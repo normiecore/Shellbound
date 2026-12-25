@@ -8,10 +8,14 @@ const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's midd
 const CLAW_Z := 13.2
 const HIGH := Vector3(-6.6, 7.3, 5.8)  ## The claw held up to the front of the garden, in metres, as the crab faces.
 const STAND := Vector3(0, 0.62, 1.15)  ## Where the player stands on the claw, in the claw's own space.
+const MiddleDress := preload("res://world/dress/middle.gd")
+const STONE_SEAT := 0.34  ## How high the flat stones in the Middle are.
 const Plug := preload("res://play/pastimes/plug.gd")
 const POOL_WIDE := 1.25  ## How far from the middle of a rock pool, in metres, a touch is on it.
 const LOG_SEAT := 0.42  ## How far below the top of a log somebody sitting on it is.
 const BIT := 15.0  ## How near a touch has to be to a shell or a bit of weed. They lie close together, so not far.
+const TOO_HIGH := 3.0  ## Metres above the player from which nobody can have a look at anything, such as a tree on a cave.
+const NEAR_BY := 4.0  ## Metres from which somebody can have a look at it.
 const LOW := {"rock": 0.3, "log": 0.3, "pan": 0.0, "plot": 0.0, "stone_seat": 0.4, "mound": 0.6, "fence": 0.8, "burrow_bed": 0.5, "burrow_table": 0.5}  ## How high these take a touch. Anything else is taken for a trunk.
 const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near.
 
@@ -671,6 +675,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		var bare := _bare_patch(at)
 		game.sound.play("step")
 		game.walker.go([part().spot(bare)] as Array[Vector2i], true, _still_growing.bind(part(), bare))
+	elif not _sight_under(at, hit[1], origin).is_empty():
+		var sight := _sight_under(at, hit[1], origin)
+		game.sound.play("step")
+		game.walker.go([sight[2]] as Array[Vector2i], false, _say_about.bind(sight[0], sight[1]))
 	elif _standing_at(at) != null and not shore.is_cut_off(_standing_at(at)):
 		var standing: Vector2i = _standing_at(at)
 		game.sound.play("step")
@@ -910,9 +918,14 @@ func go_and_talk(who: String) -> void:
 			game.islanders.talk(who))
 
 
-## A log is good for sitting, so that is what a touch on it does. Touching anywhere else gets up again.
+## A log and a seat of stone are good for sitting, so that is what a touch on them does. Touching anywhere else gets up again.
 func _sit_on_log(tile: Vector2i) -> void:
 	for part: Shore in game.shore.parts():
+		if part.kinds.get(tile, "") == "stone_seat":
+			var stone := part.at(tile)
+			var to_ring := MiddleDress.RING - stone
+			game.walker.take_seat(Transform3D(Basis(Vector3.UP, atan2(to_ring.x, to_ring.z)), stone + Vector3(0, STONE_SEAT - LOG_SEAT, 0)), "sit")
+			return
 		if part.kinds.get(tile, "") != "log":
 			continue
 		var best := {}
@@ -935,6 +948,57 @@ func _look_at(tile: Vector2i) -> void:
 			game.hud.say(lines[_looked % lines.size()])
 			_looked += 1
 			return
+
+
+## What a touch is on that is only there to be looked at, as [what, where in the world, the tile to see it from], or
+## nothing. What nobody can get near doesn't count: the touch then goes as far that way as it can.
+func _sight_under(at: Vector2, ground: float, origin: Vector3) -> Array:
+	var best := INF
+	var found := []
+	for area: Shore in game.shore.grounds():
+		if is_hidden(area):
+			continue
+		for sight: Array in area.sights:
+			var foot: Vector3 = area.global_transform * (sight[1] as Vector3)
+			var top: Vector3 = area.global_transform * (sight[2] as Vector3)
+			var away := foot.distance_to(origin)
+			if foot.y - game.person.global_position.y > TOO_HIGH or foot.distance_to(game.person.global_position) > CloseUp.FAR or away - ground > 3.0 or game.view.is_position_behind(foot) or game.view.is_position_behind(top):
+				continue
+			var gap := at.distance_to(Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(foot), game.view.unproject_position(top)))
+			if gap < best and gap < sight[3]:
+				var from: Variant = _seen_from(foot)
+				if from != null:
+					best = gap
+					found = [sight[0], foot, from]
+	return found
+
+
+## The nearest tile to stand on beside something, or null when all of them are too far off.
+func _seen_from(there: Vector3) -> Variant:
+	var here: Vector3 = game.shore.to_local(there)
+	var middle := Shore.tile_under(here.x, here.z)
+	var least := NEAR_BY
+	var found: Variant = null
+	for x in range(-4, 5):
+		for y in range(-4, 5):
+			var t := middle + Vector2i(x, y)
+			var on: Vector3 = game.shore.at(t)
+			var gap := Vector2(on.x - here.x, on.z - here.z).length()
+			if gap < least and game.shore.can_walk(t):
+				least = gap
+				found = t
+	return found
+
+
+func _say_about(what: String, there: Vector3) -> void:
+	if game.shore == null:
+		return
+	var way: Vector3 = there - game.person.global_position
+	game.person.rotation.y = atan2(way.x, way.z) - game.shore.rotation.y
+	var lines: Array = game.words.steps.look_at[what]
+	if game.hud.toast_text() == "":
+		game.hud.say(lines[_looked % lines.size()])
+		_looked += 1
 
 
 ## The small thing a touch is right on, as [what, where in the world], or nothing. `ground` is how far away the sand

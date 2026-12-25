@@ -180,6 +180,7 @@ static func _floor(shore: Shore, n: Nature) -> void:
 			n.small.tuft(p + Vector3(n.rng.randf_range(-0.42, 0.42), 0, n.rng.randf_range(-0.42, 0.42)), 6, 0.36, Color("4f7f4a"), Color("a9cc72"), 0.04)
 	# Toadstools: at the feet of the trees, by the path, and on the ledges beside the water.
 	for t: Array in [[-6.9, -2.1, 1.3, 5], [-6.8, -5.0, 1.3, 5], [6.9, -2.2, 1.3, 4], [6.8, -5.1, 1.4, 5], [5.35, -14.05, 1.2, 5], [-5.05, -5.95, 0.8, 3], [-2.95, -2.95, 0.7, 3], [-4.05, -4.05, 0.7, 3], [-6.9, -11.0, 1.2, 4], [3.05, -3.95, 0.7, 3], [4.05, -5.95, 0.8, 4]]:
+		shore.tells("toadstools", Vector3(t[0], shore.floor_at(t[0], t[1]), t[1]), 0.2)
 		Kit.toadstools(n.small, Vector3(t[0], shore.floor_at(t[0], t[1]) - 0.01, t[1]), t[2], t[3])
 	for t: Array in [[-1.75, 3.1, -21.05, 1.0], [-3.4, 1.95, -21.0, 1.1], [1.9, 3.0, -21.1, 1.0], [-4.1, 0.62, -21.15, 0.9], [3.7, 0.5, -20.2, 0.9]]:
 		Kit.toadstools(n.small, Vector3(t[0], t[1], t[2]), t[3], 4)

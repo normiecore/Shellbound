@@ -13,6 +13,7 @@ static func dress(shore: Shore, nature: Nature) -> void:
 	var rng := nature.rng
 	ShoulderModels.cairn(nature.tall, Vector3(CAIRN.x, 2.65, CAIRN.z))
 	nature.stands(CAIRN)
+	shore.tells("cairn", Vector3(CAIRN.x, 2.65, CAIRN.z), 1.6)
 	_posts(shore, nature)
 	ShoulderModels.bare_branch(nature.tall, Vector3(PERCH.x, shore.floor_at(PERCH.x, PERCH.z), PERCH.z), 1.98)
 	nature.stands(PERCH)
@@ -63,6 +64,7 @@ static func _posts(shore: Shore, nature: Nature) -> void:
 	for i in line.size():
 		var at := Vector3(line[i].x, shore.floor_at(line[i].x, line[i].y), line[i].y)
 		var top := ShoulderModels.post(m, at, [1.3, 2.5, 3.0, 3.4, 3.8][i], ShoulderModels.WIND * (0.18 + 0.10 * sin(i * 2.0)))
+		shore.tells("rope_post", at, [1.3, 2.5, 3.0, 3.4, 3.8][i])
 		if last != Vector3.ZERO and i != 3:
 			ShoulderModels.rope(m, last - Vector3(0, 0.15, 0), top - Vector3(0, 0.15, 0), 0.35)
 		last = top

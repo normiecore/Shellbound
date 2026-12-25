@@ -14,7 +14,7 @@ const SEATS := {"river_mouth": [["post", Vector3(4.9, 3.42, 6.05), -0.6], ["post
 
 static func dress(shore: Shore, nature: Nature) -> void:
 	nature.close = 0.0095  # The fullest view on the island: the whole Green Pool stands behind it.
-	_posts(nature)
+	_posts(shore, nature)
 	nature.stands(NEVER)
 	BoathouseModels.house(nature.tall)
 	nature.stands(BoathouseModels.HOUSE)
@@ -53,11 +53,13 @@ static func _trees(shore: Shore, nature: Nature) -> void:
 		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "mangrove"
 
 
-static func _posts(nature: Nature) -> void:
+static func _posts(shore: Shore, nature: Nature) -> void:
 	var m := nature.tall
 	# What is left of a landing stage, going out into the sea two by two.
 	RiverModels.pile(m, Vector3(-1.55, 0, 6.6), 0.75, 0.12)
 	RiverModels.pile(m, Vector3(-2.35, 0, 8.3), 0.85, 0.13, true)
+	for p: Array in [[Vector3(-1.55, 0, 6.6), 0.75], [Vector3(-2.35, 0, 8.3), 0.85]]:
+		shore.tells("mooring", p[0], p[1])
 	BoathouseModels.posts(m)
 	# The footbridge has a rope to hold on its seaward side, and posts at every corner.
 	for x: float in [-1.12, 0.5, 2.35]:
@@ -68,6 +70,10 @@ static func _posts(nature: Nature) -> void:
 	# An old fish trap: two woven fences that close in on a corner.
 	RiverModels.wattle(m, Vector3(5.6, 0, 8.7), Vector3(6.3, 0, 7.2), 0.52)
 	RiverModels.wattle(m, Vector3(8.2, 0, 8.6), Vector3(6.7, 0, 7.2), 0.46)
+	for p: Vector3 in [Vector3(5.9, 0, 8.0), Vector3(6.5, 0, 7.2), Vector3(7.4, 0, 7.9)]:
+		shore.tells("fish_trap", p, 0.5)
+	for p: Vector3 in [Vector3(6.75, 0.10, 4.95), Vector3(6.35, 0.10, 4.15)]:
+		shore.tells("eel_basket", p, 0.25)
 	RiverModels.eel_basket(m, Vector3(6.75, 0.10, 4.95), 0.7, 0.0)
 	RiverModels.eel_basket(m, Vector3(6.35, 0.10, 4.15), -0.5, 0.1, 0.9)
 
