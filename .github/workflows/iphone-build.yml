@@ -49,6 +49,7 @@ jobs:
       - name: Compile and check
         run: scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO
       - name: Run it in a simulator
+        timeout-minutes: 18
         run: scripts/try-in-simulator.sh build/Shellbound.xcarchive/Products/Applications/Shellbound.app
       - uses: actions/upload-artifact@v7
         if: failure()

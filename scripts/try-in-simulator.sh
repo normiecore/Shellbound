@@ -1,10 +1,12 @@
 #!/bin/bash
-# Runs the finished iPhone app in a simulator and fails unless the game finds its link to Apple. macOS on Apple silicon only.
+# Runs the finished iPhone app in a simulator. Fails if the game's files can't be read while a home is saved, or if the game
+# doesn't find its link to Apple. macOS on Apple silicon only.
 #   scripts/try-in-simulator.sh path/to/Shellbound.app
 # Godot's own simulator library is Intel only, so this takes the real iPhone program and relabels a copy for the simulator.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=build/simulator
+simctl() { perl -e 'alarm shift; exec @ARGV' "${LIMIT:-240}" xcrun simctl "$@"; }  # The simulator sometimes never answers.
 rm -rf "$work"
 mkdir -p "$work"
 app="$work/Shellbound.app"
@@ -20,9 +22,43 @@ phone="$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 found = [d["udid"] for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
 print(found[-1])')"
-xcrun simctl boot "$phone" || true
-xcrun simctl bootstatus "$phone" -b > "$work/boot.log"
-trap 'xcrun simctl shutdown "$phone" || true' EXIT
+simctl boot "$phone" || true
+LIMIT=600 simctl bootstatus "$phone" -b > "$work/boot.log"
+trap 'simctl shutdown "$phone" || true' EXIT
+
+# Files are read while folders are looked at beside it, as they are during a save. Once as testers get it, where none may go
+# missing, and once without the whole path to the game data, to see that this would still notice.
+mv "$app/Shellbound.pck" "$work/kept.pck"
+python3 scripts/pack_reading_test.py "$app/Shellbound.pck"
+plutil -insert godot_cmdline -json '["--headless"]' "$app/Info.plist"
+reading() {
+  date "+%T trying $1" >&2
+  codesign --force --sign - --timestamp=none "$app"
+  simctl install "$phone" "$app"
+  xcrun simctl spawn "$phone" log stream --level debug --style compact --predicate 'process == "Shellbound" AND subsystem == "'"$id"'"' > "$work/$1.log" 2>&1 &
+  local listening=$!
+  sleep 3
+  xcrun simctl launch --console-pty --terminate-running-process "$phone" "$id" > "$work/$1.out" 2>&1 &
+  local playing=$!
+  for _ in $(seq 30); do
+    sleep 2
+    if grep -aqE "Read while saving: [0-9]+ files" "$work/$1.log" "$work/$1.out"; then break; fi
+  done
+  LIMIT=30 simctl terminate "$phone" "$id" > /dev/null 2>&1 || true
+  kill $listening $playing 2> /dev/null || true
+  cat "$work/$1.log" "$work/$1.out" | grep -aoE "Read while saving: [0-9]+ files, [0-9]+ missing" | sed -n 1p || true
+}
+whole="$(reading whole)"
+echo "as testers get it: $whole"
+plutil -remove godot_path "$app/Info.plist"
+echo "without the whole path: $(reading short)"
+plutil -insert godot_path -string . "$app/Info.plist"
+mv "$work/kept.pck" "$app/Shellbound.pck"
+if ! echo "$whole" | grep -qE ": [1-9][0-9]* files, 0 missing"; then
+  tail -30 "$work/whole.log" "$work/whole.out"
+  echo "::error::Files could not be read while a folder was looked at, as when a home is saved"
+  exit 1
+fi
 
 # Godot's words go to the phone's log, not to the terminal. The simulator lacks Metal features the game draws with, so it is
 # started without drawing, or with OpenGL if that fails.
@@ -31,7 +67,7 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
   plutil -remove godot_cmdline "$app/Info.plist" 2> /dev/null || true
   plutil -insert godot_cmdline -json "$(echo "--verbose $way" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" "$app/Info.plist"
   codesign --force --sign - --timestamp=none "$app"
-  xcrun simctl install "$phone" "$app"
+  simctl install "$phone" "$app"
   xcrun simctl spawn "$phone" log stream --level debug --style compact --predicate 'process == "Shellbound" AND subsystem == "'"$id"'"' > "$log" 2>&1 &
   listening=$!
   sleep 3
@@ -42,8 +78,8 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
     if grep -aqE "Link to Apple: (yes|no)" "$log" || ! kill -0 $playing 2> /dev/null; then break; fi
   done
   sleep 2
-  xcrun simctl io "$phone" screenshot --display=1 "$work/screen.png" 2> /dev/null || true
-  xcrun simctl terminate "$phone" "$id" 2> /dev/null || true
+  LIMIT=60 simctl io "$phone" screenshot --display=1 "$work/screen.png" 2> /dev/null || true
+  LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
   kill $listening $playing 2> /dev/null || true
   if grep -aq "Link to Apple: yes" "$log"; then echo "ok      the game found its link to Apple ($way)"; exit 0; fi
   echo "== $way"
