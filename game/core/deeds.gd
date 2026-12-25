@@ -7,6 +7,7 @@ extends RefCounted
 ##   {"been": "washing_cove"}         one particular thing
 ##   {"cooked": ["broth", "jam"], "n": 1}   one of these. Without "n", all of them.
 ##   {"cooked": 10} or {"cooked": "any", "n": 10}   ten different ones, whichever they are
+## {"grown": ..., "home": true} is one that grew up at home. Without it, one in the dunes will do.
 ## A list of wants must all hold. {"any": [...]} holds when one of them does, and {"not": [...]} while they don't all.
 ##
 ## Once true, always true: been, grown, made, terrace, settled, cooked, sewed, found, secret, wonder, choice (with "is"),
@@ -80,7 +81,7 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return int(sim.state.choices.get(which, "") == want.is)
 	if kind == "grown" and which is String and which != "any" and most > 1:  # So many of one plant, in flower now.
 		return mini(maxi(_standing(sim, which), int(_dates(sim, kind).has(which))), most)
-	var done := _dates(sim, kind)
+	var done := _dates(sim, kind, want.get("home", false))
 	if which is String and which != "any":
 		return int(done.has(which))
 	if which is Array:
@@ -127,7 +128,7 @@ static func _when(sim: Sim, want: Dictionary) -> float:
 			return _nth(sim.crabs.data.mine.map(func(c: Dictionary) -> Variant: return c.met_utc), n)
 	if kind not in LISTS or kind in ["worn", "at", "seen"]:
 		return 0.0
-	var done := _dates(sim, kind)
+	var done := _dates(sim, kind, want.get("home", false))
 	if which is String and which != "any":
 		return float(done.get(which, 0.0))
 	return _nth((which.filter(func(id: String) -> bool: return done.has(id)).map(func(id: String) -> float: return done[id]) if which is Array else done.values()), n)
@@ -142,7 +143,7 @@ static func _nth(times: Array, n: int) -> float:
 
 static func kind_of(want: Dictionary) -> String:
 	for key: String in want:
-		if key not in ["n", "is"]:
+		if key not in ["n", "is", "home"]:
 			return key
 	return ""
 
@@ -273,13 +274,13 @@ static func _standing(sim: Sim, plant: String) -> int:
 
 
 ## Everything of a kind that has been done, with when: {id: utc}. 0 where the home never wrote down the day.
-static func _dates(sim: Sim, kind: String) -> Dictionary:
+static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 	var out := {}
 	var event: String = {"been": "place", "grown": "grown", "made": "made", "terrace": "terrace", "settled": "creature_settled", "cooked": "cooked", "sewed": "sewed",
 		"found": "found", "secret": "secret", "wonder": "wonder", "choice": "choice", "tide": "tide", "favour": "favour", "revived": "revived"}.get(kind, "")
 	if event != "":
 		for e: Dictionary in sim.state.events:
-			if e.type == event and not out.has(e.id):
+			if (e.type == event or e.type == "grown_out" and kind == "grown" and not at_home) and not out.has(e.id):
 				out[e.id] = float(e.t)
 	var s := sim.state
 	match kind:

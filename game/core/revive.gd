@@ -91,10 +91,26 @@ static func wants(sim: Sim, place: String, now: float) -> Array:
 	return out
 
 
+## What has grown up out there for the first time is written down, as it is at home. Under a name of its own, because
+## somebody may ask for one at home (core/deeds.gd).
+static func _note_grown(sim: Sim, place: String, now: float) -> void:
+	var up := {}
+	for p: Dictionary in grown(sim, place, now):
+		up[p.id] = true
+	if up.is_empty():
+		return
+	for e: Dictionary in sim.state.events:
+		if e.type in ["grown", "grown_out"]:
+			up.erase(e.id)
+	for id: String in up:
+		sim._event("grown_out", id, now)
+
+
 ## Call about once a second. Returns the places that have got further.
 static func look_after(sim: Sim, now: float) -> Array:
 	var out := []
 	for place: String in sim.state.get("revive", {}):
+		_note_grown(sim, place, now)
 		while step(sim, place) < LAST and wants(sim, place, now).all(func(w: Dictionary) -> bool: return w.have >= w.need):
 			set_step(sim, place, step(sim, place) + 1, now)
 			sim._event("revived", "%s:%d" % [place, step(sim, place)], now)
