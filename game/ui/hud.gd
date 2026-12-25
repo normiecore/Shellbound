@@ -247,7 +247,7 @@ func _process(dt: float) -> void:
 	if _fps.visible and Engine.get_process_frames() % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
-	_unread = _unread and _sheet != null
+	_unread = _unread and _hides_words()
 	if not framing and not _unread and not note.open:  # Words wait while the list of ideas lies over them.
 		_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
@@ -490,7 +490,7 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := [], h
 	_said.text = text
 	_said.names = names
 	_who.text = who
-	_unread = _sheet != null
+	_unread = _hides_words()
 	_said_left = seconds if seconds > 0.0 else (2.6 + text.length() * 0.05) * Paper.text  # Whoever wants larger words may want longer to read them.
 	if _aside:
 		_aside.queue_free()
@@ -506,6 +506,11 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := [], h
 
 func hush() -> void:
 	_said_left = 0.0
+
+
+## Whether something lies over the words at the foot of the screen. The cup's page is one the world is seen through.
+func _hides_words() -> bool:
+	return _sheet != null or is_covered() and not _page is CupPage
 
 
 ## Everything but words fades while somebody rests. 0 is all there, 1 is all gone. The way to Settings stays faintly there

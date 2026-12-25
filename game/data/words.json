@@ -906,6 +906,7 @@
   },
   "links": {
     "twice": ", twice over",
+    "thrice": ", three times over",
     "fuller": "There are more of them about here than there were. Word must have got round about the garden.",
     "cloud": "That makes three. They've all gone off the same way, towards the crab.",
     "rain": "Those are our clouds, from the kettle. They've come to do the watering.",
@@ -1045,6 +1046,8 @@
     "ate": "That's better. Plants you water now will grow a bit faster.",
     "not_there": "Not there. Try {where}.",
     "not_there_dish": "Not there. Let go over yourself to eat it, or try {where}.",
+    "not_in_here": "Nothing in here has a use for it. It's back in your satchel.",
+    "not_in_here_dish": "Not there. Let go over yourself to eat it.",
     "the_face": "{crab}'s big face, at the front",
     "planter": "You can plant in it, once you have a seed. Beaches have them.",
     "table_first": "That would get lost in the grass. It sits well on a table or a shelf.",
@@ -1057,7 +1060,7 @@
     "nothing_to_put": "There is nothing in your satchel to put here yet.",
     "no_shelf": "It wants a table or a shelf with room on it. You can make one of those.",
     "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
-    "pot": "Pull up a seed and let go over it.",
+    "pot": "Pull up a seed or a plant and let go over it.",
     "dish": "For you. Or pull it up, for the table or for %s.",
     "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]
   },

@@ -259,3 +259,73 @@ func case_things_make_way_for_a_hut() -> void:
 	main.arrange.put_back()
 	await wait(1.0)
 	check(Sites.standing(sim).is_empty() and sim.state.home.plants.size() == 35 and sim.state.bag.potted.is_empty(), "the hut is gone and every plant is back in the ground")
+
+
+## On a full shelf, a table with something on it or a full cabinet, nearly every point took a find off, so they could
+## hardly be moved. A finger right on a find still lifts that.
+func case_a_full_shelf_can_be_picked_up() -> void:
+	for id: String in ["keepsake_shelf", "table", "cabinet"]:
+		await calm([[id, 2, 2]])
+		var uid := int(thing(id).uid)
+		var places := Shelf.places(thing(id)).size()
+		for i in places:
+			var find: String = ["k_key", "s_teapot"][i % 2]
+			sim.state.bag.keepsakes = [find]
+			check(Shelf.set_at(sim, thing(id), i, "keepsake", find), "place %d of the %s is filled" % [i, id])
+		main.home.refresh()
+		await spot(uid)
+		await wait(0.5)
+		var all := 0
+		var whole := 0
+		for x in range(0, 390, 6):
+			for y in range(80, 700, 6):
+				var p := Vector2(x, y)
+				if int(main.hands.thing_at(p).get("uid", -1)) == uid:
+					all += 1
+					whole += int(main.shelf.place_at(thing(id), p, ShelfView.HOLD_REACH, true) < 0)
+		check(whole * 5 > all * 2, "the full %s comes up from a good part of it: %d of %d points" % [id, whole, all])
+		var find: Vector2 = on_screen(main.shelf._spot(thing(id), 0) + Vector3(0, 0.12, 0))
+		check(main.shelf.place_at(thing(id), find, ShelfView.HOLD_REACH, true) >= 0, "a finger on a find on the %s is for the find" % id)
+
+
+## A hat held right over a free peg went to an animal standing further off, and one let go over nothing said nothing.
+func case_clothes_go_where_they_are_let_go() -> void:
+	await calm([["washing_line", 2, 2]])
+	var hat: Dictionary = Wardrobe.find(sim, "straw_hat", main.clock.now())
+	sim.crabs.data.waiting["long_sand"] = {"kind": "dapple", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
+	sim.crabs.bring_home("long_sand", main.clock.now())
+	main.crabs._show_home()
+	main.home.refresh()
+	await wait(1.0)
+	var p: SmallCrabs.Pal = main.crabs.at_home.pals[0]
+	var line: Node3D = main.home.things[int(thing("washing_line").uid)]
+	p.path.clear()
+	p.node.global_position = line.global_position + Vector3(0, 0, 0.25)
+	var peg := on_screen(line.global_transform * (ObjectModels.peg(0) - Vector3(0, 0.32, 0)))
+	check(not main.dressing.who_at(peg, peg).is_empty(), "the crab is near enough to be meant")
+	main.dressing.drop_garment(int(hat.uid), peg, peg)
+	check(hat.at == "line", "the nearer peg has it: %s" % hat.at)
+	var crab := on_screen(p.middle())
+	Wardrobe.take_off(sim, int(hat.uid))
+	main.dressing.drop_garment(int(hat.uid), crab, crab)
+	check(hat.at == "friend", "right over the crab, it is the crab's: %s" % hat.at)
+	main.hud.hush()
+	main.dressing.give(main.dressing.who_at(crab, crab), hat)
+	check("already" in main.hud.toast_text(), "offered it again, somebody says so: %s" % main.hud.toast_text())
+	Wardrobe.wear(sim, int(hat.uid), main.clock.now())
+	main.hud.hush()
+	main.dressing.drop_garment(int(hat.uid), Vector2(20, 90), Vector2(20, 90))
+	check(hat.at == "worn" and main.hud.toast_text() == Wardrobe.words().missed_worn, "let go over nothing, it stays on and says how to take it off: %s" % main.hud.toast_text())
+
+
+## An empty planter answered only for seeds, and not when all there was to plant had been dug up.
+func case_an_empty_pot_wants_a_plant_that_was_dug_up() -> void:
+	await calm([["pot", 2, 2]], [["taro", 4, 3, 1]])
+	sim.state.bag.seeds = {}
+	check(not main.uses.has_to_plant(), "there is nothing to plant")
+	MakeSpace.lift_out(sim, thing("taro"), main.clock.now())
+	main.home.refresh()
+	check(main.uses.has_to_plant(), "now there is")
+	main.uses.touch(thing("pot"), Vector2.ZERO)
+	await until(func() -> bool: return main.hud.cloth.open, "a touch on the pot opens the satchel", 5.0)
+	main.hud.close()
