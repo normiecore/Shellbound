@@ -922,7 +922,9 @@ func come(p: Pal, next := {}) -> void:
 
 
 ## The tile next to another that it can get to soonest: straight beside it if there is one, or else at a corner.
+## With the way shut just now it is still one of those, and never one through a wall that only looks near.
 func _way_beside(p: Pal, tile: Vector2i) -> Vector2i:
+	var shut := Vector2i.MAX
 	for ring: Array in [BESIDE, CORNERS]:
 		var ends := {}
 		for d: Vector2i in ring:
@@ -934,7 +936,9 @@ func _way_beside(p: Pal, tile: Vector2i) -> Vector2i:
 			var way: Array[Vector2i] = _find.call(p.tile, ends, _now.ahead.merged(_now.taken))
 			if not way.is_empty():
 				return way[-1]
-	return free_near(tile, p, 1)
+			if shut == Vector2i.MAX:
+				shut = ends.keys()[0]
+	return shut if shut != Vector2i.MAX else free_near(tile, p, 1)
 
 
 func _think(p: Pal) -> void:

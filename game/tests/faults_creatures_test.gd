@@ -539,3 +539,9 @@ func case_making_way_goes_through_no_wall() -> void:
 	for t: Vector2i in [Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3)]:  # Beside somebody on the other side of the wall is not beside them.
 		var to := o._way_beside(p, t)
 		check(main.home.can_cross(t, to - t) if (to - t).length_squared() <= 2 else true, "beside %s is not %s" % [t, to])
+	var find := o._find
+	o._find = func(_from: Vector2i, _ends: Dictionary, _taken: Dictionary) -> Array[Vector2i]: return []  # Somebody is in the doorway just now.
+	for t: Vector2i in [Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3)]:
+		var to := o._way_beside(p, t)
+		check(to != p.tile and main.home.can_cross(t, to - t), "with the way shut, beside %s is not %s" % [t, to])
+	o._find = find
