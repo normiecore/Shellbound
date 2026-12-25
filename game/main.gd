@@ -1328,7 +1328,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		ready = sim.plant_at(tile)
 		if _is_ready(ready) and thing != sim.item_at(tile) and is_hidden(ready):  # Not from behind a house.
 			ready = {}
-	if not _is_ready(ready) and not thing.is_empty() and not thing.has("stage") and content.layer_of(thing.id) not in [Content.LAND, Content.RIM, Content.GROUND, Content.HOUSE]:
+	if not _is_ready(ready) and thing.get("id") == "pot":
 		ready = sim.plant_at(Sim.tile_of(thing))  # What grows in a pot is meant by a touch on the pot.
 	if not _is_ready(ready) or tile != null and ready == thing and sim.plant_at(tile) != ready and crabs.is_touched(at, hands.gap_to_thing):
 		ready = {}
