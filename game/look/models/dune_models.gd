@@ -108,9 +108,9 @@ static func pan(m: MeshKit, p: Vector3, half: Vector2, wet: float) -> void:
 			return at + Vector3(cos(b) * wide * v, 0.012 + 0.026 * v * v, sin(b) * wide * v * 0.9), func(_u: float, v: float, _q: Vector3) -> Color: return c.darkened(0.10 * v), true, false)
 
 
-## Clear water over that floor. `full` is how much of it is covered.
-static func water(m: MeshKit, p: Vector3, half: Vector2, full: float, deep := Color("2a8791"), edge := Color("9fdccb")) -> void:
-	m.glow = -0.30
+## Clear water over that floor. `full` is how much of it is covered, and `shine` how much light it keeps at night.
+static func water(m: MeshKit, p: Vector3, half: Vector2, full: float, deep := Color("2a8791"), edge := Color("9fdccb"), shine := 0.30) -> void:
+	m.glow = -shine
 	m.surf(28, 5, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var r := (1.0 + 0.10 * sin(a * 2.0 + 0.6) + 0.06 * sin(a * 5.0)) * v * full

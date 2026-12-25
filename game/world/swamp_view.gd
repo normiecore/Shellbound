@@ -63,7 +63,7 @@ static func _draw(s: Shore, to: int) -> MeshInstance3D:
 			n.put("reeds", mid + Vector3(p[0], 0, p[1]), p[0] * 5.0, REED, Nature.SINKS, Color.WHITE, FINE)
 	else:
 		_bed(n.tall, mid)
-		DuneModels.water(n.tall, mid + Vector3(0, FLOOR - 0.075, 0), HALF, 0.98, DEEP, EDGE)
+		DuneModels.water(n.tall, mid + Vector3(0, FLOOR - 0.075, 0), HALF, 0.98, DEEP, EDGE, 0.12)
 		for a: float in REEDS:
 			n.put("reeds", mid + _edge(a), a, REED + 0.12 * sin(a * 7.0), Nature.SINKS, Color.WHITE, FINE)
 		for p: Array in PADS:
@@ -89,13 +89,15 @@ static func _bed(m: MeshKit, mid: Vector3) -> void:
 # --- For the animals ----------------------------------------------------------------------------------------------------
 
 
-## Where a dragonfly can sit, as world/haunts.gd wants it.
+## Where a dragonfly can sit, and a frog, as world/haunts.gd wants it.
 static func seats(s: Shore) -> Array:
 	if look(s) != 2:
 		return []
 	var out := []
 	for a: float in [0.5, 3.6, 5.6]:
 		out.append(Haunts.seat("reeds", _middle(s) + _edge(a) + Vector3(0, TIP * (REED + 0.12 * sin(a * 7.0)), 0), a))
+	for i: int in [0, 2, 5]:
+		out.append(Haunts.seat("pad", _middle(s) + Vector3(PADS[i][0], FLOOR + 0.025, PADS[i][1]), i * 1.3))
 	return out
 
 

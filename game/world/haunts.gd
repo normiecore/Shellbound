@@ -2,7 +2,7 @@ class_name Haunts
 extends RefCounted
 ## Where animals can be in each place: the seats that are there for them, the water, and what they keep off.
 ## A seat is {kind, at, yaw}: what it is, where feet go in the landing's own space (for a pool, the middle of its surface) and
-## which way to face. Kinds: post bough ledge rock pool flowers reeds mud log bower hollow wrack.
+## which way to face. Kinds: post bough ledge rock pool flowers reeds pad mud log bower hollow wrack.
 ## Places note their own in world/dress in a constant called SEATS, {place: [[kind, at, yaw], ...]}. Those here are for the rest.
 
 const SEATS := {

@@ -19,6 +19,8 @@ func play() -> void:
 		await the_ground()
 	if wants("gate"):
 		await the_gate()
+	if wants("life"):
+		await the_life()
 
 
 func plant(s: Sim, ids: Array, now: float) -> void:
@@ -64,7 +66,7 @@ func the_rules() -> void:
 	check(Fields.let_in(s, now + 4000.0) and Swamp.settle(s) and Swamp.is_up(s), "opened again, the swamp is back without waiting")
 	var before := Wildlife.room(s, PLACE)
 	var likes := func(what: String) -> bool: return what == "swamp"
-	check(Wildlife.candidates(PLACE, "dusk", "clear", {}, likes).has("tree_frog") and not Wildlife.candidates(PLACE, "dusk").has("tree_frog"), "frogs come for the swamp only")
+	check(Wildlife.candidates(PLACE, "dusk", "clear", {"pad": 3}, likes).has("tree_frog") and not Wildlife.candidates(PLACE, "dusk", "clear", {"pad": 3}).has("tree_frog"), "frogs come for the swamp only")
 	s.state.swamp.look = 0
 	check(Wildlife.room(s, PLACE) == before - 2, "and there is room for more of them")
 
@@ -139,3 +141,33 @@ func the_gate() -> void:
 	await until(func() -> bool: return Fields.has_creek(sim), "a touch opens it again", 25.0)
 	await wait(1.5)
 	check(main.sound.nature.also == "swamp" and main.sound.nature.alive.has("frogs_far"), "everybody in it can be heard")
+
+
+## Who lives there, by day and as the light goes.
+func the_life() -> void:
+	var now: float = main.clock.now()
+	Revive.set_step(sim, PLACE, Revive.LAST, now)
+	Fields.let_in(sim, now)
+	sim.state.swamp.been = true
+	for id: String in ["tree_frog", "dragonfly", "swamphen", "pool_turtle", "water_rat"]:
+		Wildlife.meet(sim, id, 0, now)
+	var seen := {}
+	for light_: String in ["day", "dusk", "day", "dusk"]:  # Nobody comes or goes while somebody looks on, so they arrive each time.
+		main.ashore.go_up()
+		await quickly(func() -> bool: return main.mode == main.Mode.HOME, "going home")
+		await wait(1.0)
+		light(light_)
+		sim.state.visit.number = int(sim.state.visit.number) + 1
+		await stand_on("long_sand")
+		land = main.shore.inland
+		check(Swamp.is_up(sim), "it is there on coming back")
+		main.walker.enter(Vector2i(5, -3), main.shore.at, main.shore.can_walk)
+		sim.walk_in(main.clock.now())
+		await wait(4.0)
+		for one: Critters.One in (main.wildlife.ashore[land] as Critters).ones:
+			seen["%s %s" % [one.id, light_]] = true
+			if one.spot in ["edge", "ground"]:
+				check(main.shore.can_walk(one.tile), "the %s stands on the bank, not at %s" % [one.id, one.tile - land._origin])
+	print("  about: ", ", ".join(seen.keys()))
+	check(seen.has("tree_frog dusk") and seen.has("dragonfly day"), "frogs at dusk and dragonflies by day")
+	await picture("life")

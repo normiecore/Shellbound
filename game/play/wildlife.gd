@@ -196,12 +196,13 @@ func _settle_in(beach: Shore) -> Critters:
 ## Puts out whoever is about, once for each visit and time of day. While somebody is there to see it, nobody comes or goes.
 func _lay_out(beach: Shore, c: Critters) -> void:
 	var light: String = game.light_now()
-	var key := "%s %d %s" % [beach.place, int(game.sim.state.visit.number), light]
+	var swampy: bool = beach.place == Swamp.PLACE and Swamp.is_up(game.sim)  # Then others live there.
+	var key := "%s %d %s" % [beach.place + ("~swamp" if swampy else ""), int(game.sim.state.visit.number), light]
 	if _shown.get(c, "") == key or _shown.has(c) and not (c.ones.is_empty() and c.all_here()) and game.shore and _in_sight(c):
 		return
 	var first := not _drawn.has(key)
 	if first:
-		_drawn[key] = Wildlife.about(game.sim, beach.place, light, weather(), c.seat_count(), -1, func(what: String) -> bool: return what == "swamp" and beach.place == Swamp.PLACE and Swamp.is_up(game.sim))
+		_drawn[key] = Wildlife.about(game.sim, beach.place, light, weather(), c.seat_count(), -1, func(what: String) -> bool: return what == "swamp" and swampy)
 		Wildlife.landed(game.sim, _drawn[key])
 		var most := Wildlife.room(game.sim, beach.place)  # Nothing is said until there really are so many.
 		if _drawn[key].size() >= most and Links.fuller(game.sim, beach.place, most) and not game.sim.seen("fuller"):

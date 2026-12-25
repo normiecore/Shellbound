@@ -80,6 +80,7 @@ func _initialize() -> void:
 			Revive.set_step(main.sim, "dunes", Revive.LAST, 0.0)
 			for id: String in Dunes.PLOTS:
 				Revive.plant(main.sim, "dunes", id, "banksia", -9e9)
+			main.sim.state.swamp.look = 2
 			shore.inland.show_revive(main.sim, 0.0)
 		shore.animate(0.0, 0.0, Vector3(99, 0, 99))
 		var reach := Walker.new(person)

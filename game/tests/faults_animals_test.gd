@@ -114,10 +114,12 @@ func case_every_flower_has_a_place_for_a_butterfly() -> void:
 ## Pelicans and sea lions were missing by the water for the same reason, and butterflies at the river had no flower.
 func case_whoever_is_sent_to_a_beach_finds_a_place_there() -> void:
 	await home_at("long_sand")
+	main.sim.state.swamp.look = 2  # With the dunes as full as they get.
 	for beach: Shore in beaches():
+		beach.show_revive(main.sim, main.clock.now())
 		var c: Critters = main.wildlife._settle_in(beach)
 		for light: String in ["dawn", "day", "dusk", "night"]:
-			var can := Wildlife.candidates(beach.place, light, "clear", c.seat_count())
+			var can := Wildlife.candidates(beach.place, light, "clear", c.seat_count(), func(what: String) -> bool: return what == "swamp" and beach.place == Swamp.PLACE)
 			for id: String in can:
 				for n in 4:
 					c.show_these([{"id": id, "kind": 0, "spot": can[id].spot, "count": 1}], n * 77, Haunts.keep_off(beach, main), beach.spot("entry"), light, func(_id: String) -> bool: return false)
@@ -139,6 +141,7 @@ func case_whoever_is_sent_to_a_beach_finds_a_place_there() -> void:
 func case_whoever_the_book_sends_people_to_has_a_seat_there() -> void:
 	await home_at("long_sand")
 	Revive.set_step(main.sim, Dunes.PLACE, Revive.LAST, main.clock.now())
+	main.sim.state.swamp.look = 2
 	var of := {}
 	for beach: Shore in beaches():
 		beach.show_revive(main.sim, main.clock.now())

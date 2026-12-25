@@ -304,6 +304,9 @@ func _set_up(main: Node, shot: String) -> void:
 			if "swamp" in parts or "creek" in parts:  # A full circle with the water in.
 				_wet_circle(main, "swamp" in parts)
 			main.ashore.dress()
+			for c: Node in main.wildlife.ashore.values():  # They came before it did, and look round again.
+				c.queue_free()
+			main.wildlife.ashore.clear()
 			var tile := Vector2i(7, -3)
 			for p: String in parts:
 				if p.begins_with("x") and "y" in p:
