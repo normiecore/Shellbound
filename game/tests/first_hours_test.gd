@@ -112,3 +112,73 @@ func case_a_present_from_the_seat() -> void:
 		touch(Vector2(195, 330), false)
 		await wait(1.0)
 	check(int(sim.state.crab.gifts) == 1, "it takes the flowers")
+
+
+## Whoever wants to fish can on their first evening. It used to hang there only on the second visit.
+func case_the_cup_is_out_after_the_first_beach() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		s.visit.number = 1
+		s.steps_seen.erase("shore")
+		s.erase("quiet"))
+	var cup: Pastime = main.pastimes.named("cup")
+	check(not cup._root.visible and not Guide.cup_is_out(sim), "not before there has been a beach")
+	sim.mark_seen("about_the_sea")
+	check("cup" not in ids(), "and nobody is sent to it: %s" % [ids()])
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE and not main.walker.is_walking(), "down they go", 60.0)
+	main.ashore.go_up()
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "and up again", 60.0)
+	check(cup._root.visible, "there it hangs")
+	check("cup" in ids(), "somebody who asked the sea is told where: %s" % [ids()])
+	await wait(4.0)
+	cup.start()
+	await wait(1.0)
+	check(main.pastimes.now == cup, "and it can be used")
+	cup.kept().seen = ["octopus"]
+	check("cup" not in ids(), "after the first catch it is no longer brought up")
+
+
+## A look at the page is not the same as being told, so it doesn't make a stranger ask for things.
+func case_a_look_at_the_page_introduces_nobody() -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		s.steps_seen = s.steps_seen.filter(func(what: String) -> bool: return not what.begins_with("got"))
+		s.steps_seen.append("got")
+		s.creatures.erase("tree_frog")
+		s.home.items = s.home.items.filter(func(i: Dictionary) -> bool: return i.id != "water_bowl"))
+	check(Tasks.open(sim, main.words).any(func(t: Dictionary) -> bool: return t.id == "animal_tree_frog"), "the frog is on the page")
+	main.hopes.open_page()
+	await wait(0.5)
+	main.hud.close()
+	check(not sim.seen("got:animal_tree_frog:tree_frog"), "but nobody has told them about it")
+
+
+## The view used to swing round to his idea under somebody who was looking about, again and again.
+func case_he_does_not_turn_the_view_under_a_finger() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void: s.visit.number = 2)
+	var nipper: Nipper = main.nipper
+	await until(func() -> bool: return nipper._calm >= 0.9 and nipper._queue.is_empty(), "it is quiet", 60.0)
+	for touched: bool in [true, false]:
+		nipper._looked_in = 0
+		nipper._told = 1
+		nipper._still = 999.0
+		nipper._said_once.clear()
+		main.travel.untouched = 1.0 if touched else Nipper.STILL + 1.0
+		nipper._look_in()
+		check(nipper._looked_in == 1, "he has looked in")
+		check(nipper._said_once.has("shown " + nipper._key(nipper.idea)) != touched, "and shows it only to somebody who sits still")
+
+
+## Slow hands have time to touch it twice, and what lies there is a word also on the way up.
+func case_going_up_waits_for_slow_hands() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void: s.visit.number = 4)
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE and not main.walker.is_walking(), "down they go", 60.0)
+	main.nipper.idea = {"id": "gather", "at": "pickup", "have": 0, "need": 1}
+	main.ashore._touch_crab(Vector2(195, 300))
+	await wait(14.0)
+	main.nipper.idea = {"id": "gather", "at": "pickup", "have": 0, "need": 1}
+	main.ashore._touch_crab(Vector2(195, 300))
+	check(main.mode == main.Mode.MOVING, "a second touch after a quarter of a minute goes up")
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "home again", 60.0)
+	var said: String = main.nipper._row({"id": "wanted", "at": "pickup", "words": {"who": "green tree frog"}, "kind": "stone", "have": 0, "need": 1}).text
+	check("{" not in said, "no bare brackets: %s" % said)

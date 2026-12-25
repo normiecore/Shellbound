@@ -235,7 +235,7 @@ func _start(begin_again := false) -> void:
 	elif "water" not in saved.steps_seen:
 		sim.sleep_on(saved, now)
 	else:
-		_set_dark(GameClock.light_at(clock.local_hour()))
+		_set_dark()
 		var away: float = now - saved.last_seen_utc  # Resuming puts it to now.
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
@@ -631,7 +631,7 @@ func time() -> float:
 
 ## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
 func shown_hour(dt: float) -> float:
-	var to := Look.hour_of(light_override) if light_override != "" else clock.local_hour()
+	var to := Look.hour_of(light_override) if light_override != "" else clock.light_hour()
 	if _sweep >= 1.0:
 		return to
 	_sweep = minf(1.0, _sweep + dt / 2.4)
@@ -645,14 +645,14 @@ func turn_light() -> void:
 
 
 func light_says() -> String:
-	var own := GameClock.light_at(clock.local_hour())
+	var own := GameClock.light_at(clock.light_hour())
 	return words.lights[light_now()] + (words.lights.own if light_now() == own else words.lights.other)
 
 
 func set_light(next: String) -> void:
 	_sweep_from = hud.dial.hour
 	_sweep = 0.0
-	light_override = "" if next == GameClock.light_at(clock.local_hour()) else next
+	light_override = "" if next == GameClock.light_at(clock.light_hour()) else next
 	sound.play("tap")
 	home.show_animals()
 	hud.show_light(light_now(), light_says())
@@ -660,13 +660,15 @@ func set_light(next: String) -> void:
 
 
 ## Told to the rules, which have no clock of their own.
-func _set_dark(light: String) -> void:
-	sim.by_night = light == "night"
+func _set_dark() -> void:
+	var light := GameClock.light_at(clock.light_hour())
+	# A long summer evening is still an evening after eight, so nobody who comes then has to wait for winter to hear a story.
+	sim.by_night = light == "night" or GameClock.light_at(clock.local_hour()) == "night"
 	sim.by_dusk = light == "dusk"
 
 
 func light_now() -> String:
-	return light_override if light_override != "" else GameClock.light_at(clock.local_hour())
+	return light_override if light_override != "" else GameClock.light_at(clock.light_hour())
 
 
 func crab_is_moving() -> bool:
@@ -688,7 +690,7 @@ func _tick() -> void:
 	if now - sim.state.last_seen_utc > 120.0:
 		_come_back(now)
 		return
-	_set_dark(GameClock.light_at(clock.local_hour()))
+	_set_dark()
 	sim.tick(now)
 	home.refresh()
 	cooking.tick()
@@ -720,7 +722,7 @@ func _come_back(now: float) -> void:
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
 	hud.hush()
 	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
-	_set_dark(GameClock.light_at(clock.local_hour()))
+	_set_dark()
 	moods.opened(now - state.last_seen_utc)
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()
@@ -1331,8 +1333,12 @@ func _is_ready(plant: Dictionary) -> bool:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	var said := sim.by_uid(_called.uid) if _says_what_to_do_at(at) else {}
 	_called = {}
 	if arrange.tapped(at):
+		return
+	if not said.is_empty():
+		_touch_thing(said)
 		return
 	var thing := hands.thing_at(at)
 	if stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
@@ -2115,6 +2121,11 @@ func label_called(dt: float) -> Dictionary:
 ## What a touch on it does, while its name is there to say so: {name: words}.
 func _does() -> Dictionary:
 	return {content.name_of(sim.by_uid(_called.uid).id): _called.does} if _called.has("does") and not _called_at().is_empty() else {}
+
+
+## Words that say to touch something are touched themselves, too, and must not lead to whatever stands behind them.
+func _says_what_to_do_at(at: Vector2) -> bool:
+	return not _does().is_empty() and hud.label_rect(_does().keys()[0]).grow(6).has_point(at)
 
 
 func _label_things(dt: float) -> void:

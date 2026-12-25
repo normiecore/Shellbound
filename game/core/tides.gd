@@ -52,7 +52,7 @@ static func fits(sim: Sim, id: String) -> bool:
 		return false  # Butterflies come to the washing, so there has to be a line for it.
 	if not Deeds.met(sim, all()[id].get("after", [])) or all()[id].has("thing") and not sim.content.objects.has(all()[id].thing):
 		return false
-	return all()[id].get("when", "") in ["", "night" if sim.by_night else "day"]
+	return all()[id].get("when", "") in ["", "night" if sim.by_night and not sim.by_dusk else "day"]
 
 
 ## Once at the start of a visit. Nothing on the very first one, which has enough in it.

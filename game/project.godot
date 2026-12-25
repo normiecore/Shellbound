@@ -105,6 +105,10 @@ g_cover={
 "type": "float",
 "value": 0.0
 }
+g_green={
+"type": "float",
+"value": 0.0
+}
 g_wind={
 "type": "float",
 "value": 1.0

@@ -12,6 +12,8 @@ const PALETTES := {
 	"dusk": ["7d7fae", "f0b492", "ffc48e", "645c8c", "42468c", "272c66", "eac0a8"],
 	"night": ["131c38", "2b3c60", "98aadc", "2c3450", "1a2c5c", "0c173a", "4a5f90"],
 }
+## The same seven at noon in a storm.
+const STORM := ["8b98a6", "a3adb4", "b4bcc4", "566274", "35506e", "223650", "8e98a4"]
 ## The light blends between these hours of the player's own day.
 const HOURS := [[0.0, "night"], [4.6, "night"], [6.0, "dawn"], [8.5, "day"], [16.0, "day"], [18.3, "dusk"], [19.4, "dusk"],
 	[20.6, "night"], [24.0, "night"]]
@@ -56,6 +58,7 @@ var _lamps_sent := PackedVector4Array()
 var _light_sent := []
 var sun_at := Vector3.UP  ## Which way the sun stands in the sky, or the moon at night.
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
+var gloom := 0.0  ## 1 in the thick of a storm: less light, and grey a long way down the sky.
 var _settle := 6.0
 var budget := Budget.new()
 var _sky := SkyDome.new()
@@ -438,7 +441,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: float) -> void:
 	_sky.position = camera.global_position
 	_sea.position = Vector3(camera.global_position.x, 0, camera.global_position.z)
-	var asked := [snappedf(hour, 0.002), focus_distance, yaw, chill]  # Seven seconds of the day: no eye sees the step.
+	var asked := [snappedf(hour, 0.002), focus_distance, yaw, chill, snappedf(gloom, 0.01)]  # Seven seconds of the day: no eye sees the step.
 	if asked == _light_sent:
 		return
 	_light_sent = asked
@@ -453,6 +456,8 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 		var c := Color(from[n]).lerp(Color(to[n]), k)
 		if chill > 0.0 and n < 4:  # Sky and light, not the sea.
 			c = c.lerp(Color(c.r * 0.82, c.g * 0.96, minf(c.b * 1.10 + 0.03, 1.0)), chill)
+		if gloom > 0.0:
+			c = c.lerp(Color(STORM[n]) * lerpf(1.0, 0.35, float(HOURS[i][1] == "night") * (1.0 - k) + float(HOURS[i + 1][1] == "night") * k), gloom * 0.75)
 		RenderingServer.global_shader_parameter_set(names[n], Vector3(c.r, c.g, c.b))
 	night = lerpf(float(HOURS[i][1] == "night"), float(HOURS[i + 1][1] == "night"), k)
 	_dusk = lerpf(float(HOURS[i][1] == "dusk"), float(HOURS[i + 1][1] == "dusk"), k)

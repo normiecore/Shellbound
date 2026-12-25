@@ -24,6 +24,7 @@ func _initialize() -> void:
 	test_nell_is_home()
 	test_old_home()
 	test_asks_first()
+	test_the_far_end()
 	test_story()
 	print("%d problems" % failed)
 	quit(mini(failed, 1))
@@ -511,6 +512,37 @@ func _hear_the_animals(sim: Sim, now: float) -> void:
 		if Named.manner(sim, id, now) == "news":
 			Named.tell(sim, id, now, c.choice.options[0].id if c.has("choice") else "")
 		sim.on_ice = false
+
+
+## Two of them like the far end of Long Sand, but only with nothing to tell, and one of those only while the flat is dry.
+func test_the_far_end() -> void:
+	var far := {"choir_low": 0, "holiday": 0}
+	for who: String in far:
+		for i in 60:
+			var sim := opening(i)
+			sim.state.crab.place = "long_sand"
+			sim.state.last_seen_utc = START + i * 3.1 * H
+			sim.talk(who)
+			Folk.of(sim).visit = i
+			if i % 4 != 0:  # Everything they had to tell has been told.
+				for m: String in Folk.moments().keys() + Folk.rides().keys():
+					Favours.tell(sim, m, START)
+				for f: String in Favours.all():
+					Favours.finish(sim, f, START)
+			Folk.of(sim).about = {"long_sand": [who], "far_sand": [who] if Folk._goes_far(sim, who) else []}
+			var news := Folk.has_news(sim, who, "long_sand")
+			var is_far := Folk.is_far(sim, who)
+			far[who] += int(is_far)
+			check(not (news and is_far), "%s is where they are looked for with something to tell" % who)
+			if is_far and who == "choir_low":
+				check(not FarSand.is_under(FarSand.HUMS, Wildlife.tide(sim.state.last_seen_utc)), "the flat is dry under %s" % who)
+			var lines: Array = Folk._data.lines[who].filter(func(l: Variant) -> bool: return l is Dictionary and str(l.get("where", "")) == "far").map(func(l: Dictionary) -> String: return l.say)
+			check(lines.size() == 3, "%s has something to say out there" % who)
+			if is_far:
+				check(Folk.next(sim, who).say[0] in lines, "%s talks about being there" % who)
+			else:
+				check(Folk.next(sim, who).say[0] not in lines, "%s doesn't, anywhere else" % who)
+		check(far[who] > 5 and far[who] < 55, "%s is out there some of the time: %d of 60" % [who, far[who]])
 
 
 func _chat(sim: Sim, who: String, where: String, now: float, got: Array, day: int) -> void:

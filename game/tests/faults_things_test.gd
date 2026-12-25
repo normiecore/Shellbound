@@ -262,7 +262,7 @@ func case_things_make_way_for_a_hut() -> void:
 
 
 ## On a full shelf, a table with something on it or a full cabinet, nearly every point took a find off, so they could
-## hardly be moved. A finger right on a find still lifts that.
+## hardly be moved. A shelf and a cabinet now come up whole from anywhere, a table from beside what lies on it.
 func case_a_full_shelf_can_be_picked_up() -> void:
 	for id: String in ["keepsake_shelf", "table", "cabinet"]:
 		await calm([[id, 2, 2]])
@@ -282,10 +282,10 @@ func case_a_full_shelf_can_be_picked_up() -> void:
 				var p := Vector2(x, y)
 				if int(main.hands.thing_at(p).get("uid", -1)) == uid:
 					all += 1
-					whole += int(main.shelf.place_at(thing(id), p, ShelfView.HOLD_REACH, true) < 0)
+					whole += int(id != "table" or main.shelf.place_at(thing(id), p, ShelfView.HOLD_REACH, true) < 0)
 		check(whole * 5 > all * 2, "the full %s comes up from a good part of it: %d of %d points" % [id, whole, all])
 		var find: Vector2 = on_screen(main.shelf._spot(thing(id), 0) + Vector3(0, 0.12, 0))
-		check(main.shelf.place_at(thing(id), find, ShelfView.HOLD_REACH, true) >= 0, "a finger on a find on the %s is for the find" % id)
+		check(main.uses.pick_up(thing(id), find) == (id == "table"), "a finger right on a find is for the find on a table only: %s" % id)
 
 
 ## A hat held right over a free peg went to an animal standing further off, and one let go over nothing said nothing.

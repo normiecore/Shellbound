@@ -53,8 +53,12 @@ func old_homes() -> void:
 		check(SeaLife.shown(sim, "fish") == 0 and SeaLife.is_empty(sim) == (SeaLife.who(sim).get("fish") == null), "an odd save opens: %s" % [odd])
 	empty_out()
 	sim.state.visit.number = 1
+	var been: bool = sim.seen("shore")
+	sim.state.steps_seen.erase("shore")
 	room.begin()
-	check(not room._out.visible and room.gap_to(Vector2(200, 400)) == INF, "on the first visit there is nothing to see or touch yet")
+	check(not room._out.visible and room.gap_to(Vector2(200, 400)) == INF, "before the first beach there is nothing to see or touch yet")
+	if been:
+		sim.mark_seen("shore")
 	sim.state.visit.number = 4
 	room.begin()
 	check(room._out.visible and room.idea().is_empty(), "later it is there, and Nipper has nothing to say while nobody lives in it")

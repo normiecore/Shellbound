@@ -3,6 +3,7 @@ extends Node
 ## Going down to the beach and back. The crab turns, wades in, and lowers its small claw as a step. The beach is
 ## always there to see from the garden, so nothing has to be hidden while it happens.
 
+const PAT := 30.0  ## Seconds in which a second touch on it goes up. Slow hands and slow readers need more than a few.
 const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's middle.
 const CLAW_Z := 13.2
 const HIGH := Vector3(-6.6, 7.3, 5.8)  ## The claw held up to the front of the garden, in metres, as the crab faces.
@@ -162,7 +163,8 @@ func step(dt: float) -> void:
 			_grow_in = 1.0
 			_grow_back()
 		_left = left
-		var busy: bool = game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
+		# While one certain thing is asked for, only that shines. See asks_for in play/nipper.gd.
+		var busy: bool = game.nipper.asks_for("shell") or game.nipper.asks_for("tide") or game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
 			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
@@ -846,7 +848,7 @@ func _look_at_animal(area: Shore, id: String) -> bool:
 ## second does. When going up is what Nipper has just suggested, one is enough.
 func _touch_crab(at: Vector2) -> void:
 	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up"] and game.ideas_on
-	if sure or game.time() - _patted < 8.0:
+	if sure or game.time() - _patted < PAT:
 		_patted = -99.0
 		go_up()
 		return
