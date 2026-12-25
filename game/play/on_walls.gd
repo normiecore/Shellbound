@@ -10,6 +10,7 @@ const OUT := 0.14  ## How far from the wall it is held.
 const LOW_ENOUGH := 1.06  ## Nothing hangs behind what is taller than this.
 
 var game: Node
+var _stood := 0  ## What House went by when it was last looked at.
 
 
 func _init(main: Node) -> void:
@@ -45,7 +46,7 @@ func middle(tile: Vector2i, side: int) -> Vector3:
 
 ## Where the feet of the drawing are, for something on that side of a tile.
 func rest(tile: Vector2i, side: int) -> Vector3:
-	return game.home.tile_middle(tile) + Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y) * game.home.wall_gap
+	return game.home.tile_middle(tile) + Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y) * game.home.gap_at(tile, side)
 
 
 ## The place on a wall that is meant, as [tile, side], or []. Whatever is in the hand changes to suit it.
@@ -136,14 +137,28 @@ func go(thing: Dictionary, then: Callable) -> void:
 		game.walker.go([tile] as Array[Vector2i], true, arrived)
 
 
+## Whether the walls inside are in the way: something is carried that doesn't hang on one, and where it goes has to be seen.
+func wants_low() -> bool:
+	return game.hands.busy() and not game.hands.carrying.has("walls")
+
+
+## Whatever took a wall away, what hung on it is seen to.
+func step(_dt: float) -> void:
+	if _stood == House._stood or game.hands.busy() or game.build.stroke != null:
+		return
+	_stood = House._stood
+	sweep(false)
+
+
 ## Whatever hung on a wall that has just been taken away goes into the satchel. Undo in Build brings back both.
-func sweep() -> void:
-	var gone := Hanging.astray(game.sim)
+func sweep(joined := true) -> void:
+	var gone := Inner.astray(game.sim) + Hanging.astray(game.sim)
 	if gone.is_empty():
 		return
 	var called: String = game.content.name_of(gone[0].id).to_lower()
 	game.build.things._carry_out({"stow": gone})
-	game.build.undo.join_before()
+	if joined:
+		game.build.undo.join_before()
 	game.hud.bump()
 	var say: Dictionary = game.content.said.walls
 	_say.call_deferred((say.astray as String).format({"thing": called}) if gone.size() == 1 else say.astray_all)

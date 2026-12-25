@@ -48,12 +48,12 @@ static func give_words(words: Dictionary) -> void:
 			words.touches[MARK + id] = "look closer" if id == "painting" else words.touches[id]
 
 
-## 4 for a home with something on a wall, which a build before that would put on the floor or in the satchel, or else 1. Read
+## 4 for a home with something on a wall or a wall inside, which a build before that would put on the floor or in the satchel, or else 1. Read
 ## from a file as it is, so nothing in it can be counted on.
 static func since(state: Dictionary) -> int:
 	var rooms: Array = state.rooms.values() if state.get("rooms") is Dictionary else []
 	for home: Variant in [state.home] + rooms:
-		if home is Dictionary and home.get("items") is Array and home.items.any(func(i: Variant) -> bool: return i is Dictionary and i.get("id") is String and (is_hung(i.id) or i.id in ONLY)):
+		if home is Dictionary and home.get("items") is Array and home.items.any(func(i: Variant) -> bool: return i is Dictionary and i.get("id") is String and (is_hung(i.id) or i.id in ONLY or Inner.is_wall(i.id))):
 			return 4
 	return 1
 
@@ -73,6 +73,9 @@ static func at(sim: Sim, tile: Vector2i, turn: int) -> Dictionary:
 ## What kind of wall this side of a tile is, seen from the tile: "wall", "window", "door", "open", or "" for none at all.
 static func wall_at(sim: Sim, tile: Vector2i, turn: int) -> String:
 	turn = posmod(turn, 4)
+	var inner := Inner.kind_at(sim, tile, turn)
+	if inner != "":
+		return inner
 	var level := sim.terrace_of(tile)
 	if Content.ROOM_RECTS.has(level):
 		var r := Content.rect_of(level)
@@ -96,7 +99,11 @@ static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	if House.is_stair(sim, tile):
 		return false
 	var kind := wall_at(sim, tile, turn)
-	if kind == "door":  # One that is only there because nothing hangs here yet, as when a home is read: it goes elsewhere.
+	if kind == "door" and Inner.kind_at(sim, tile, turn) != "":  # The same for a doorway inside.
+		var piece: Dictionary = Rims.all(sim)[Rims.line(tile, turn)]
+		if piece.get("look") is Dictionary and piece.look.get("door", false):
+			return false
+	elif kind == "door":  # One that is only there because nothing hangs here yet, as when a home is read: it goes elsewhere.
 		var square := House.at(sim, tile)
 		if square.is_empty() or square.sides.get(str(posmod(turn, 4)), "") != "" or House.is_window(tile):
 			return false

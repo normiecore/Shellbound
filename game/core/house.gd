@@ -139,7 +139,7 @@ static func look_again(sim: Sim) -> bool:
 
 
 ## What stands: {tiles: tile to square, rooms: [tiles of each], roofs: [tiles under each], sides: line to [tile, side,
-## what], stops: the lines nobody walks through, stairs: tile to tile, both ways}. Asked many times a frame, so it is only worked out again when needed.
+## what], inner: line to "wall" or "door" for the walls inside (core/inner.gd), stops: the lines nobody walks through, stairs: tile to tile, both ways}. Asked many times a frame, so it is only worked out again when needed.
 static func plan(sim: Sim) -> Dictionary:
 	var items: Array = sim.state.home.items
 	var newest: int = 0 if items.is_empty() else int(items[-1].get("uid", 0))
@@ -154,9 +154,13 @@ static func _work_out(sim: Sim) -> Dictionary:
 	for item: Dictionary in sim.state.home.items:
 		if item.id == ID and item.has("tile") and item.has("wall"):
 			tiles[Sim.tile_of(item)] = item
-	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}, "stairs": {}}
+	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}, "stairs": {}, "inner": {}}
 	_stairs = out.stairs
 	if tiles.is_empty():
+		var level: String = sim.state.home.terraces[0] if sim.state.home.get("terraces") else ""
+		if Content.ROOM_RECTS.has(level):  # A hut or a cottage has walls of its own, and only what is put up inside it is known here.
+			var r := Content.rect_of(level)
+			_with_inner(out, Inner.work_out(sim, [sim.tiles_of(level)], {Vector2i(r.end.x - 1, r.position.y + Room.DOOR_ROW[level]): true}))
 		return out
 	var there := sim.standing()
 	_solid = there[0]
@@ -169,6 +173,13 @@ static func _work_out(sim: Sim) -> Dictionary:
 			out.stairs[down(to)] = to
 	out.rooms = _joined(sim, tiles.keys().filter(func(t: Vector2i) -> bool: return tiles[t].wall != ""))
 	var rims := Rims.all(sim)
+	for line: Vector3i in rims.keys():
+		if Inner.is_wall(rims[line].id):
+			rims.erase(line)
+	var ways := {}
+	for t: Vector2i in out.stairs:
+		if is_up(t):
+			ways[t] = true
 	var hung := Hanging.all(sim)
 	for room: Array in out.rooms:
 		var lines := []
@@ -192,7 +203,17 @@ static func _work_out(sim: Sim) -> Dictionary:
 			out.sides[line] = l
 			if l[2] in ["wall", "window"]:
 				out.stops[line] = true
+			elif not is_up(l[0]):
+				ways[l[0]] = true
+	_with_inner(out, Inner.work_out(sim, out.rooms, ways))
 	return out
+
+
+static func _with_inner(out: Dictionary, inner: Dictionary) -> void:
+	out.inner = inner
+	for line: Vector3i in inner:
+		if inner[line] == "wall":
+			out.stops[line] = true
 
 
 ## Whether a wall that nobody has chosen anything for has a window on this tile.

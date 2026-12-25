@@ -417,7 +417,7 @@ func take_down(tile: Vector2i) -> void:
 		game.sound.effect("tap", 0.7, 0.7)
 		game.hud.say(game.words.hints.house_site if above.any(func(t: Dictionary) -> bool: return Sites.is_site(t.id)) else game.words.things.stays, 4.0)
 		return
-	var hung: Array = game.sim.state.home.items.filter(func(t: Dictionary) -> bool: return Hanging.is_on_wall(game.sim, t) and Sim.tile_of(t) in tiles and t not in above)
+	var hung: Array = game.sim.state.home.items.filter(func(t: Dictionary) -> bool: return (Hanging.is_on_wall(game.sim, t) or Inner.is_wall(t.id)) and Sim.tile_of(t) in tiles and t not in above)
 	if not above.is_empty() or not hung.is_empty():
 		things._carry_out({"stow": above + hung})
 	var before := BuildUndo.look(game.sim)

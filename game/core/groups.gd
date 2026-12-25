@@ -126,7 +126,7 @@ static func fits(sim: Sim, way: Dictionary, moves: Array) -> bool:
 				return false
 			continue
 		if sim.content.layer_of(m.thing.id) == Content.RIM:
-			if not _lies(way, m.tile, m.turn, level):
+			if not _lies(way, m.tile, m.turn, level) or Inner.is_wall(m.thing.id) and not Inner.is_inside(sim, m.tile, m.turn):
 				return false
 			continue
 		if sim.content.layer_of(m.get("id", m.thing.id)) == Content.WALL:

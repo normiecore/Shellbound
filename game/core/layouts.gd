@@ -146,12 +146,12 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 	var paper := _paper(sim, func(_t: Dictionary) -> bool: return false)
 	var lost := []
 	jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return [int(a.has("stray")), _rank(sim, a.thing)] < [int(b.has("stray")), _rank(sim, b.thing)])
+		return [int(a.has("stray")), _rank(sim, a.thing, a.id)] < [int(b.has("stray")), _rank(sim, b.thing, b.id)])
 	for job: Dictionary in jobs:
 		if not _stand(paper, job.thing, job.tile, job.turn, job.id):
 			lost.append(job)
 	for job: Dictionary in lost:
-		var to: Variant = _nearest(paper, job.thing, job.tile, job.turn) if _rank(sim, job.thing, job.id) in [1, 3] else null
+		var to: Variant = _nearest(paper, job.thing, job.tile, job.turn) if _rank(sim, job.thing, job.id) in [1, 4] else null
 		if to != null:
 			job.tile = to
 			_stand(paper, job.thing, to, job.turn, job.id)
@@ -183,11 +183,11 @@ static func _stays(thing: Dictionary) -> bool:
 	return thing.has("stage") or thing.id in STAYS or thing.id in Rooms.TOO_BIG or Sites.is_site(thing.id)
 
 
-## What lies flat goes first, then what stands, then edging, then plants in the earth.
+## What lies flat goes first, then what stands, then edging and inside walls, then what hangs on walls, then plants in the earth.
 static func _rank(sim: Sim, thing: Dictionary, id := "") -> int:
 	if thing.has("stage"):
-		return 3
-	return {Content.GROUND: 0, Content.RIM: 2, Content.WALL: 2}.get(sim.content.layer_of(id if id != "" else str(thing.id)), 1)
+		return 4
+	return {Content.GROUND: 0, Content.RIM: 2, Content.WALL: 3}.get(sim.content.layer_of(id if id != "" else str(thing.id)), 1)
 
 
 ## The home on paper, with its ground and walls, and of what can be moved only what is asked for.
@@ -285,7 +285,7 @@ static func carry_out(sim: Sim, plan_: Dictionary, now: float, emptied := Callab
 	_forget()
 	var came := []
 	var bring: Array = plan_.get("bring", []).duplicate()
-	bring.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing) < _rank(sim, b.thing))
+	bring.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing, a.get("id", "")) < _rank(sim, b.thing, b.get("id", "")))
 	for b: Dictionary in bring:
 		var placed := {}
 		if b.thing.has("stage"):
@@ -353,7 +353,7 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 	# On paper first. A plant in a pot that moves is looked at with the pot.
 	var paper := _paper(sim, func(t: Dictionary) -> bool: return not step.now.has(int(t.uid)) and int(t.uid) not in step.came)
 	var jobs: Array = moves + step.gone.map(func(g: Dictionary) -> Dictionary: return {"thing": g.thing, "id": g.full.get("id", g.thing.id), "tile": _tile(g), "turn": int(g.turn)})
-	jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing) < _rank(sim, b.thing))
+	jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing, a.id) < _rank(sim, b.thing, b.id))
 	var fits := true
 	for job: Dictionary in jobs:
 		if job.thing.has("stage"):
@@ -375,7 +375,7 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 			m.thing.turn = was.turn
 			m.thing.id = was.id
 	var gone: Array = step.gone.duplicate()
-	gone.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing) < _rank(sim, b.thing))
+	gone.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing, a.full.get("id", "")) < _rank(sim, b.thing, b.full.get("id", "")))
 	for g: Dictionary in gone:
 		_take_out(sim, g, now)
 	_forget()

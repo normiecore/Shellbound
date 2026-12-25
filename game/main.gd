@@ -574,6 +574,7 @@ func _process(dt: float) -> void:
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)
+	on_walls.step(dt)
 	build.step(dt)
 	trying.step(dt)
 	cooking.step(dt)
@@ -627,6 +628,7 @@ func _look_into_houses(up_here: bool) -> void:
 	var at := here_home()
 	at.houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
 	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(crabs.looks_in(walker.tile)))
+	at.show_inner(crabs.looks_in(walker.tile), at.to_local(view.global_position), build.on or on_walls.wants_low())
 	at.look_in(crabs.looks_in(walker.tile) if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
 
 
@@ -1384,7 +1386,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_call(thing)
 		return
 	var edge := thing if content.layer_of(thing.get("id", "")) == Content.RIM else {}
-	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM]:  # Only ground, and what lies along it. Held, they lift.
+	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Inner.is_wall(thing.id):  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
 	if tides.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
 		return
@@ -1733,7 +1735,7 @@ func introduce(thing: Dictionary) -> void:
 
 ## What a tap walks to before it is about the thing itself: a path, and edging along a bed.
 func thing_to_walk_on(thing: Dictionary) -> bool:
-	return content.is_ground(thing.id) or content.layer_of(thing.id) == Content.RIM
+	return content.is_ground(thing.id) or content.layer_of(thing.id) == Content.RIM and not Inner.is_wall(thing.id)
 
 
 ## Such a thing gives its name the first time only, or a stroll along a path would be one name after another.

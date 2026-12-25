@@ -134,7 +134,7 @@ func thing_at(at: Vector2) -> Dictionary:
 		if thing.has("stage"):
 			points = [Vector3(0, PlantModels.height(thing.id, int(thing.stage)) * 0.5, 0)]
 		var skin: Array[MeshInstance3D] = []
-		skin.assign(node.get_children().filter(func(part: Node) -> bool: return part is MeshInstance3D))
+		skin.assign(node.get_children().filter(func(part: Node) -> bool: return part is MeshInstance3D and part.visible))
 		var reached := Ashore.along(skin, origin, ray)
 		var gap := INF
 		var away := INF
@@ -427,6 +427,7 @@ func _lines_for(job: Dictionary) -> Array:
 	var out := []
 	var known := [Rims.all(game.sim), game.sim.standing()]
 	var walls: Dictionary = House.plan(game.sim).sides
+	var inner := Inner.is_wall(job.id)
 	for level: String in game.sim.levels():
 		for t: Vector2i in game.sim.tiles_of(level):
 			if House.is_up(t) != is_high() and (House.is_up(t) or not House.at(game.sim, t).is_empty()):  # The other floor is out of sight.
@@ -434,6 +435,8 @@ func _lines_for(job: Dictionary) -> Array:
 			for side in 4:
 				# A line between two tiles is only counted from one of them.
 				if walls.get(Rims.line(t, side), [t, side, "open"])[2] != "open":  # It would take the place of the wall.
+					continue
+				if inner and not Inner.is_inside(game.sim, t, side):
 					continue
 				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and Rims.fits(game.sim, t, side, job.uid, known):
 					out.append([t, side])
@@ -940,6 +943,8 @@ func _put_back(job: Dictionary) -> void:
 func _why_not(job: Dictionary) -> String:
 	if job.on_wall:
 		return game.on_walls.why_not()
+	if Inner.is_wall(job.id):
+		return game.content.said.inner.no_house
 	var hints: Dictionary = game.words.hints
 	if game.rooms.on() or is_high():  # What belongs in the garden, and how it can come in all the same.
 		if job.plant:

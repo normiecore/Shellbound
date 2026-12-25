@@ -373,7 +373,8 @@ static func _ground_first(items: Array, content: Content, stands: Callable) -> A
 					reached.append(t + way)
 	for high: bool in [false, true]:
 		out.append_array(rooms.filter(func(i: Dictionary) -> bool: return House.is_up(Sim.tile_of(i)) == high))
-	return out + items.filter(func(i: Dictionary) -> bool: return not out.any(func(o: Dictionary) -> bool: return is_same(o, i)))
+	var rest := items.filter(func(i: Dictionary) -> bool: return not out.any(func(o: Dictionary) -> bool: return is_same(o, i)))
+	return out + Rooms.walls_last(rest, content)
 
 
 ## What is written down about a thing can be read, or it is left out.

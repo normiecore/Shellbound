@@ -372,6 +372,8 @@ func _carry_out(plan: Dictionary) -> Dictionary:
 	for part: String in ["moves", "stow"]:
 		for one: Dictionary in plan.get(part, []):
 			game.chores.finish_now(int((one.thing if part == "moves" else one).uid))
+	if plan.has("stow"):  # What hangs on a wall goes with it.
+		plan.stow = plan.stow + Inner.hung_on(game.sim, plan.stow).filter(func(t: Dictionary) -> bool: return t not in plan.stow)
 	var out := []
 	_hopping(func() -> void:
 		var step := Layouts.carry_out(game.sim, plan, game.clock.now(), game.furniture.put_away)

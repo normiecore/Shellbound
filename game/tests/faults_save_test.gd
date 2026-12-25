@@ -169,7 +169,7 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 		if sim.content.layer_of(id) == Content.SOLID and not House.is_too_big(id) and (Sites.is_site(id) or ObjectModels.height(id) > House.TALL):
 			late[id] = sim.content.size_of(id, 0)
 	check(late == House.LATELY, "older builds took these from under a roof, so House.LATELY has to know them: %s" % [late])
-	check(sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) == Content.RIM) == Rims.IDS, "and all edging is in Rims.IDS")
+	check(sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) == Content.RIM and not Inner.is_wall(id)) == Rims.IDS, "and all edging is in Rims.IDS")
 	var square := {"id": "house", "wall": "timber", "roof": "shingle", "sides": {}, "tile": [2, 2], "turn": 0, "uid": 900}
 	for one: Array in [["flag", [2, 2], 0, 3], ["flag", [3, 2], 0, 1], ["photo_line", [0, 2], 0, 3], ["photo_line", [0, 2], 1, 1], ["photo_line", [2, 0], 1, 3], ["lighthouse", [1, 1], 0, 3], ["armchair", [2, 2], 0, 1],
 			["log_edging", [2, 2], 0, 1], ["log_edging", [102, 2], 0, 3]]:

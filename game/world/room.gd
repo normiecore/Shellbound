@@ -126,7 +126,9 @@ func look_from(eye: Vector3) -> void:
 	show_hung()
 
 
-func wall_shows(_tile: Vector2i, side: int) -> bool:
+func wall_shows(tile: Vector2i, side: int) -> bool:
+	if Inner.kind_at(sim, tile, side) != "":
+		return _inner_shows(tile, side)
 	return _walls[["back", "right", "front", "left"][side]].visible
 
 

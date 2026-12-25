@@ -21,6 +21,9 @@ var _asked_when := []  ## What was so then.
 var _shown := {}
 var _stood := 0  ## What House went by when this home was last looked at.
 var _hung := []  ## What hangs on walls.
+var _inner := []  ## Walls inside the houses.
+var _sees := {}
+var _full := {}  ## Those of them that are drawn as high as they are, by line: which side the eye is on, -1 or 1. The others are drawn low.
 var wall_gap := 0.0  ## How much further back the walls are than in a drawn house.
 var _rests := {}  ## uid to where it was put when it was last looked at.
 var _crusts := {}
@@ -127,9 +130,47 @@ func show_hung() -> void:
 				_batch.disturb(uid)
 
 
+## A wall inside a house is only drawn as high as it is behind whoever is in there, seen from the eye. In front of them, and
+## when `low` is asked for, a low one is left, as with the outer walls. Call it before look_in().
+func show_inner(on: Vector2i, eye: Vector3, low: bool) -> void:
+	var known := sim.terrace_of(on) != ""
+	var here := tile_middle(on) if known else Vector3.ZERO
+	for wall: Dictionary in _inner:
+		var uid := int(wall.uid)
+		if not things.has(uid):
+			continue
+		var tile := Sim.tile_of(wall)
+		var side := int(wall.turn) % 4
+		var line := Rims.line(tile, side)
+		var out := Vector3(1, 0, 0) if line.z == 1 else Vector3(0, 0, 1)  # The same from both sides of it.
+		var on_it := tile_middle(tile) + Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y) * 0.5
+		var gap := out.dot(eye - on_it)
+		if absf(gap) > 0.2 or not _sees.has(line):  # Seen along its edge it stays as it was.
+			_sees[line] = 1 if gap > 0.0 else -1
+		var full: bool = not low and (not known or out.dot(here - on_it) * _sees[line] > 0.0) or _batch.held.has(uid)
+		if full:
+			_full[line] = _sees[line]
+		else:
+			_full.erase(line)
+		var small: Node3D = things[uid].get_node_or_null("low")
+		if small and small.visible == full:
+			small.visible = not full
+			things[uid].get_child(0).visible = full
+			_batch.disturb(uid)
+
+
 ## Whether that side of a tile has a wall that is in the picture now.
 func wall_shows(tile: Vector2i, side: int) -> bool:
-	return houses.wall_shows(tile, side)
+	return _inner_shows(tile, side) if Inner.kind_at(sim, tile, side) != "" else houses.wall_shows(tile, side)
+
+
+func _inner_shows(tile: Vector2i, side: int) -> bool:
+	return _full.get(Rims.line(tile, side), 0) == (1 if side % 4 in [0, 3] else -1)
+
+
+## How much further off the walls of this home stand than those that are drawn with Build.
+func gap_at(tile: Vector2i, side: int) -> float:
+	return wall_gap if wall_gap > 0.0 and Inner.kind_at(sim, tile, side) == "" else 0.0
 
 
 ## Whether ground or a house stands between the eye and somewhere. A floor above counts with its house.
@@ -457,6 +498,7 @@ func refresh() -> void:
 	var moved := false
 	House.look_again(sim)
 	_hung = sim.state.home.items.filter(func(i: Dictionary) -> bool: return sim.content.layer_of(i.id) == Content.WALL)
+	_inner = sim.state.home.items.filter(func(i: Dictionary) -> bool: return Inner.is_wall(i.id))
 	var stirred := _stood != House._stood or not _batch.held.is_empty()  # Kept here as well: more than one home can be drawn at a time.
 	_stood = House._stood
 	FurnitureModels.SETS.ground.there = sim.standing()
@@ -569,7 +611,7 @@ func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	var plant := thing.has("stage")
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
 	if not plant and wall_gap > 0.0 and sim.content.layer_of(thing.id) == Content.WALL:
-		middle += Vector3(Rims.SIDES[int(thing.turn) % 4].x, 0, Rims.SIDES[int(thing.turn) % 4].y) * wall_gap
+		middle += Vector3(Rims.SIDES[int(thing.turn) % 4].x, 0, Rims.SIDES[int(thing.turn) % 4].y) * gap_at(tile, int(thing.turn))
 	if plant:
 		middle.y += soils.get(tile, Vector2.ZERO).x
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)

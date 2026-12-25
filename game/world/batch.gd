@@ -112,7 +112,7 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 			continue
 		g.parts.append(things[uid])
 		for part in things[uid].get_children():
-			if part is MeshInstance3D and part.mesh and part.mesh.get_surface_count() > 0:
+			if part is MeshInstance3D and part.visible and part.mesh and part.mesh.get_surface_count() > 0:
 				# Reading the improved copies from their files can wait for the other thread. Anything else has to be asked for here.
 				from.append([part.mesh if part.mesh.has_meta("from") else Better.parts_of(part.mesh), things[uid].transform * part.transform, part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
 	if from.is_empty():
