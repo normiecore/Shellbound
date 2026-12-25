@@ -9,7 +9,7 @@ const TOUCHED := {
 	"pantry": ["jar", 0.95, 0.55], "spark_jar": ["jar", 1.15, 0.5], "candle_jars": ["jar", 1.2, 0.4], "big_teapot": ["lid", 0.9, 0.6],
 	# Dishes.
 	"tea_dresser": ["cup", 1.0, 0.5], "tea_tray": ["cup", 1.08, 0.5], "plate_rack": ["bowl", 1.12, 0.5], "kitchen_counter": ["bowl", 0.95, 0.5],
-	"clay_bowl": ["bowl", 0.9, 0.5], "mending_tray": ["clink", 1.0, 0.6], "bottle_tree": ["clink", 0.85, 0.6],
+	"clay_bowl": ["bowl", 0.9, 0.5], "clay_plate": ["bowl", 1.2, 0.5], "mending_tray": ["clink", 1.0, 0.6], "bottle_tree": ["clink", 0.85, 0.6],
 	# Clay and glass.
 	"pot": ["place_clay", 1.0, 0.45], "clay_pot": ["place_clay", 1.06, 0.45], "clay_vase": ["place_clay", 1.18, 0.45], "clay_nest": ["place_clay", 0.94, 0.45],
 	"flower_stand": ["place_clay", 1.25, 0.4], "potters_wheel": ["clay", 1.0, 0.5], "glasshouse": ["clink", 0.7, 0.5], "glasshouse_frame": ["clink", 0.78, 0.5],

@@ -12,7 +12,7 @@ Each stuff is a function in stuffs/*.py that returns a dict:
   ground     laid by where it is, seen from above, so that neighbouring pieces join
   along      it runs along the part (down the picture), as grain, fur and feathers do
 The order of the list is the number stored in models, so add new ones at the end of ORDER and never move one.
-The picture holds 48. For more, raise `tall` in main() and slices/vertical in look/tex/stuffs.png.import together (the paint
+The picture holds 56. For more, raise `tall` in main() and slices/vertical in look/tex/stuffs.png.import together (the paint
 takes 64 at most)."""
 import importlib, inspect, json, os, sys
 import numpy as np
@@ -24,7 +24,8 @@ game = os.path.normpath(here + "/../..")
 ORDER = ["clay", "smooth", "thrown", "crackle", "skin", "eye", "iron", "wood", "bark", "cloth", "knit", "wicker", "rope", "hair", "straw",
          "stone", "rock", "shingle", "sand", "wet_sand", "soil", "grass", "moss", "dry_grass", "leaf", "petal", "leaf_clump", "frond",
          "spiral_shell", "crab_shell", "coral", "ice", "fur", "feather", "scale", "wet_skin", "wing",
-         "thatch", "brick", "tiles", "plaster", "boards", "brass", "cactus", "spines", "cone_scale", "turtle_plate", "beetle"]
+         "thatch", "brick", "tiles", "plaster", "boards", "brass", "cactus", "spines", "cone_scale", "turtle_plate", "beetle",
+         "tobikanna", "takokarakusa", "aztec_lines", "water_weed", "carved_petals", "poured", "copper_splash"]
 SIZE, WIDE = 256, 8
 
 
@@ -59,11 +60,11 @@ def main(only):
     missing = [n for n in ORDER if n not in made]; extra = [n for n in made if n not in ORDER]
     if missing or extra:
         sys.exit(f"ORDER and stuffs/*.py differ. Not made: {missing}. Not in ORDER: {extra}")
-    tall = 6
+    tall = 7
     sheet_file, list_file = game + "/look/tex/stuffs.png", game + "/look/stuffs.json"
     sheet = np.zeros((tall * SIZE, WIDE * SIZE, 4), "u1"); sheet[..., :2] = 128
     if only and os.path.exists(sheet_file):
-        sheet = np.array(Image.open(sheet_file)); before = {e["name"]: e for e in json.load(open(list_file))}
+        kept = np.array(Image.open(sheet_file)); sheet[:kept.shape[0]] = kept; before = {e["name"]: e for e in json.load(open(list_file))}
     rows = []
     for i, name in enumerate(ORDER):
         if only and name not in only and name in before:
