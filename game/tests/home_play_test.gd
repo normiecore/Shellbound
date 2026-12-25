@@ -50,7 +50,7 @@ func node(id: String) -> Node3D:
 	return main.home.things[int(thing(id).uid)]
 
 
-## Long enough on the ground for a tap to use it and not turn it. put() doesn't warm a thing, so this is only a breath.
+## A breath, for a thing to be there before it is touched.
 func settle() -> void:
 	await wait(1.2)
 

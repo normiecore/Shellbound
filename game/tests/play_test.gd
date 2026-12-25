@@ -682,13 +682,13 @@ func try_with(item: Dictionary) -> void:
 	var turned := int(item.turn)
 	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
 	if not _done.has("turn"):
-		await tap_at(at.call())
+		await turn_by_token()
 		await wait(0.6)
 		if int(item.turn) != turned:
 			_done.turn = true
 	if _done.size() > 1 and _done.has("move") and _done.has("stow"):
 		return
-	await wait(8.0)  # Until a tap no longer turns it.
+	await wait(8.0)  # Until its buttons have gone.
 	var start: Vector2 = at.call()
 	if not in_view(start) or main.hands.thing_at(start).get("uid", -1) != item.uid:
 		return
