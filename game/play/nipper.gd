@@ -1017,7 +1017,7 @@ func _walk_there() -> bool:
 		return true
 	var to := _walk_goal()
 	var off: Vector2i = to - game.walker.tile
-	if maxi(absi(off.x), absi(off.y)) <= 1:
+	if maxi(absi(off.x), absi(off.y)) <= 1 and not (game.shore and at != "path" and game.walker.is_hiding(to)):  # Next to it already. In front of it, they step aside.
 		return false
 	game.sim.mark_seen("went")
 	game.sound.play("step")
