@@ -104,6 +104,18 @@ func case_what_was_just_put_down_is_used_by_a_touch() -> void:
 	check(int(thing("workbench").turn) == turn, "and it stands as it stood")
 
 
+## The words "Touch to make things" hung in front of a lantern, and a touch on them put the lantern out.
+func case_the_words_can_be_touched_themselves() -> void:
+	for low: bool in [false, true]:
+		await quiet_home([["workbench", 2, 2], ["lantern", 2, 0]])
+		main.nipper.body.visible = false
+		main.introduce(thing("workbench"))
+		await until(func() -> bool: return main.hud._does != null and main.hud._does.visible, "it says what a touch does")
+		var words: Rect2 = main.hud._does.get_global_rect() if low else main.hud._labels[sim.content.name_of("workbench")].get_global_rect()
+		await tap_at(words.get_center())
+		await until(func() -> bool: return main.furniture.sets.craft.making != null, "a touch on the %s opens it" % ("words" if low else "name"))
+
+
 ## Whatever a touch uses says so when it is put down, and whatever it doesn't has its tokens laid out by a touch.
 func case_everything_says_what_a_touch_does() -> void:
 	for id: String in main.words.touches:
@@ -195,6 +207,27 @@ func case_what_is_refused_says_where_it_goes() -> void:
 	check("Biscuit" in said and "table" not in said, "only what is really at home is named: %s" % said)
 
 
+## However full a thing is, resting a finger on it lifts it. Only what lies on a table can be taken up by itself.
+func case_what_is_full_can_still_be_moved() -> void:
+	for id: String in ["keepsake_shelf", "cabinet", "table"]:
+		await quiet_home([[id, 2, 2]])
+		main.nipper.body.visible = false
+		sim.state.bag.keepsakes = ["k_key", "s_sock", "s_teapot", "s_shell", "k_a", "k_b", "k_c", "k_d"].slice(0, Shelf.places(thing(id)).size())
+		var many: int = sim.state.bag.keepsakes.size()
+		for what: String in sim.state.bag.keepsakes.duplicate():
+			check(main.uses.lay(thing(id), "keepsake", what), "%s stands on the %s" % [what, id])
+		await wait(1.0)
+		for up: float in [0.2, 0.5, 0.8] if id != "table" else [0.1]:  # By its front, below what lies on it.
+			var at := on_screen(main.home.things[int(thing(id).uid)].global_transform * Vector3(0, ObjectModels.height(id) * up, 0.35 if id == "table" else 0.0))
+			main.hud.hush()
+			touch(at, true)
+			await until(func() -> bool: return main.hands.busy(), "the %s comes loose" % id, 3.0)
+			check(main.hands.carrying.get("id") == id, "a full %s is lifted, and not %s" % [id, main.hands.carrying.get("id")])
+			touch(at, false)
+			await wait(1.0)
+		check(many == range(Shelf.places(thing(id)).size()).filter(func(i: int) -> bool: return not Shelf.at(thing(id), i).is_empty()).size(), "and all of it is still there")
+
+
 func case_an_empty_bed_says_it_can_be_planted_in() -> void:
 	for id: String in ["trough", "clay_pot"]:
 		await quiet_home([[id, 2, 2]])
@@ -208,6 +241,13 @@ func case_an_empty_bed_says_it_can_be_planted_in() -> void:
 		await tap_at(on_it(id))
 		await wait(0.8)
 		check(main.hud.cloth.open, "with one, the seeds are laid out for %s" % id)
+		main.hud.cloth.open = false
+		await wait(1.0)
+		sim.state.bag.seeds = {}
+		sim.state.bag.potted = [{"id": "taro", "planted_utc": 1.0, "from_place": "river_mouth", "stage": 1, "stage_ready_utc": 900.0, "cared_this_stage": false, "gift_ready_utc": null}]
+		await tap_at(on_it(id))
+		await wait(0.8)
+		check(main.hud.cloth.open and "or a plant" in main.hud.toast_text(), "and so is a plant that was dug up, for %s: %s" % [id, main.hud.toast_text()])
 
 
 ## Whatever comes with time says roughly when, or it looks broken to whoever is waiting for it.
@@ -246,7 +286,7 @@ func case_what_takes_time_says_when() -> void:
 func case_what_he_points_out_ashore_says_how() -> void:
 	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|turn)")
 	for id: String in ["gather", "one_seed", "one_more", "shell", "tide", "bartle", "lamp", "lamps", "boathouse", "prints", "hut", "gap", "garden", "vanes", "old_house", "ines", "stones", "below", "stone", "flag", "nell", "boat",
-			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "extra", "hook", "wanted"]:
+			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "middle", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "extra", "hook", "wanted"]:
 		for part: String in ["say", "stuck"]:
 			var line: String = main.words.guide[id].get(part, "")
 			check(line == "" or how.search(line) != null or id in ["gather", "one_seed", "one_more"] and part == "stuck", "%s says what to do: \"%s\"" % [id, line])

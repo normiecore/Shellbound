@@ -615,7 +615,7 @@ func on_beach(place: String, light: String, busy: float) -> void:
 	for i in sim.state.places[place].spots.size():
 		if r.randf() < 0.45 + 0.3 * busy:
 			sim.take(place, i)
-	for id: String in Patches.of(sim, place):
+	for id: String in Patches.at_tide(sim, place, t):
 		if r.randf() < 0.5 * busy:
 			Patches.take(sim, place, id, t)
 	if Tides.waiting(sim, "find") != "" and r.randf() < 0.9:
@@ -716,7 +716,7 @@ func stories(place: String, busy: float) -> void:
 			elif idea.id == "garden":
 				sim.choose("c_garden", content.choices.c_garden[pick(["a", "b"])].id, t)
 			else:
-				if idea.id not in ["gather", "gather_in", "kin_find", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "back", "climb", "extra", "pool", "pool_again", "dunes", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
+				if idea.id not in ["gather", "gather_in", "kin_find", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "back", "climb", "extra", "pool", "pool_again", "dunes", "middle", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
 						"lamp", "ines", "stone", "nell", "boat", "olive"]:
 					unknown[idea.id] = int(unknown.get(idea.id, 0)) + 1
 				continue

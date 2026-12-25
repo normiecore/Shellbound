@@ -51,6 +51,16 @@ static func tide(now: float) -> float:
 	return 0.5 + 0.5 * cos(now / MOON * 2.0 * TAU)
 
 
+## How many times the water has been at its highest, for telling one tide from the next.
+static func tides_since(now: float) -> int:
+	return floori(now / MOON * 2.0)
+
+
+## When it is next at its highest.
+static func next_tide(now: float) -> float:
+	return (tides_since(now) + 1) * MOON / 2.0
+
+
 # --- Who has been met ---------------------------------------------------------------------------------------------
 
 
@@ -198,7 +208,7 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 			if at <= 0.0:
 				return id
 		return open[-1] if not open.is_empty() else ""
-	var usual := func(id: String) -> float: return OFTEN[all()[id].often]
+	var usual := func(id: String) -> float: return OFTEN[all()[id].often] * Season.favours(float(sim.state.last_seen_utc), all()[id])
 	# Somebody new is chosen before the others, so that there is a seat for them. A rare one once the rest here are known.
 	var fresh := can.keys().filter(func(id: String) -> bool: return not has_met(sim, id))
 	var comes := r.randf() < NEW and int(w.dry) > 0 or int(w.dry) >= DRY  # Never twice running, so not on both parts of one beach.

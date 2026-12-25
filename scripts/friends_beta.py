@@ -4,6 +4,7 @@
     python3 scripts/friends_beta.py prepare          makes the tester group, empty and with no link, and fills in the texts
     python3 scripts/friends_beta.py send BUILD       gives that build to the group and sends it to Apple's beta review
     python3 scripts/friends_beta.py withdraw BUILD   takes that build away from the group again. The team keeps it
+    python3 scripts/friends_beta.py tell BUILD       has Apple tell the group's testers once it approves that build, or now if it has
     python3 scripts/friends_beta.py open [LIMIT]     turns the public link on for at most LIMIT people (50)
     python3 scripts/friends_beta.py close            turns the public link off
 
@@ -110,11 +111,12 @@ def report(apple, app):
               + ("on" if about.get("publicLinkEnabled") else "off"))
     query = {"filter[app]": app["id"], "sort": "-uploadedDate", "limit": 5, "include": "buildBetaDetail"}
     recent = apple("builds?" + urllib.parse.urlencode(query))
-    states = {x["id"]: x["attributes"].get("externalBuildState") for x in recent.get("included", [])}
+    details = {x["id"]: x["attributes"] for x in recent.get("included", [])}
     for build in recent["data"]:
-        detail = (build["relationships"]["buildBetaDetail"].get("data") or {}).get("id")
+        detail = details.get((build["relationships"]["buildBetaDetail"].get("data") or {}).get("id"), {})
         who = "team only" if build["attributes"].get("buildAudienceType") == "INTERNAL_ONLY" else "can go to friends"
-        print(f"Build {build['attributes']['version']}: {who}, {states.get(detail, 'unknown')}")
+        told = "Apple tells testers by itself" if detail.get("autoNotifyEnabled") else "testers have to be told by hand"
+        print(f"Build {build['attributes']['version']}: {who}, {detail.get('externalBuildState', 'unknown')}, {told}")
 
 
 def prepare(apple, app):
@@ -173,6 +175,20 @@ def withdraw(apple, app, number):
           f"Apple's review: {review['attributes'].get('betaReviewState') if review else 'none'}")
 
 
+def tell(apple, app, number):
+    build = find_build(apple, app, number)
+    detail = apple(f"builds/{build['id']}/buildBetaDetail")["data"]
+    state = detail["attributes"].get("externalBuildState")
+    if state in ("WAITING_FOR_BETA_REVIEW", "IN_BETA_REVIEW"):
+        apple.change("buildBetaDetails", detail["id"], {"autoNotifyEnabled": True})
+        print(f"Apple tells the testers of build {number} by itself once it is approved")
+    elif state in ("BETA_APPROVED", "READY_FOR_BETA_TESTING", "IN_BETA_TESTING"):
+        apple.add("buildBetaNotifications", {}, build=build["id"])
+        print(f"Told the testers of build {number}")
+    else:
+        fail(f"Build {number} is {state}, so there is nobody to tell.")
+
+
 def link(apple, app, on, limit=50):
     group = find_group(apple, app) or fail("Run prepare first.")
     wanted = {"publicLinkEnabled": on}
@@ -186,7 +202,7 @@ def main(step="report", value=""):
     missing = [name for name in SECRETS[:3] if not os.environ.get(name)]
     if missing:
         fail("Missing repository secrets: " + ", ".join(missing) + ".")
-    if step in ("send", "withdraw") and not re.fullmatch(r"\d{8}\.\d{1,4}", value):
+    if step in ("send", "withdraw", "tell") and not re.fullmatch(r"\d{8}\.\d{1,4}", value):
         fail("Give the build number, such as 20261231.915.")
     if step == "open" and value and not (value.isdecimal() and 1 <= int(value) <= 10000):
         fail("The limit is a number from 1 to 10000.")
@@ -198,6 +214,8 @@ def main(step="report", value=""):
         send(apple, app, value)
     elif step == "withdraw":
         withdraw(apple, app, value)
+    elif step == "tell":
+        tell(apple, app, value)
     elif step == "open":
         link(apple, app, True, int(value or 50))
     elif step == "close":

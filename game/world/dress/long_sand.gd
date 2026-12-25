@@ -51,16 +51,12 @@ static func _palms(shore: Shore, nature: Nature) -> void:
 		_palm(nature, foot, p[1])
 		shore.block(Shore.tile_under(foot.x, foot.z))
 		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "palm"
-	# Behind the beach and along the coast to either side.
-	for p: Array in [[Vector2(-10.6, -1.6), Vector3(-1.6, 5.2, 0.9)], [Vector2(-12.6, 1.4), Vector3(-2.2, 4.6, 1.7)], [Vector2(-10.2, -7.0), Vector3(0.7, 6.0, 0.3)],
-			[Vector2(10.4, -0.4), Vector3(1.9, 5.0, 1.4)], [Vector2(12.4, -3.8), Vector3(0.6, 6.0, -0.5)], [Vector2(9.6, -8.6), Vector3(-0.8, 5.6, 0.4)]]:
+	# Behind the beach and along the coast to the left. What is on the right is in far_sand.gd.
+	for p: Array in [[Vector2(-10.6, -1.6), Vector3(-1.6, 5.2, 0.9)], [Vector2(-12.6, 1.4), Vector3(-2.2, 4.6, 1.7)], [Vector2(-10.2, -7.0), Vector3(0.7, 6.0, 0.3)], [Vector2(9.6, -8.9), Vector3(-0.8, 5.6, 0.4)]]:
 		var foot := Vector3(p[0].x, shore.floor_at(p[0].x, p[0].y), p[0].y)
 		_palm(nature, foot, p[1])
 	var corner := Vector3(-7.0, shore.floor_at(-7.0, -7.2), -7.2)
 	BeachModels.pandanus(nature.tall, corner, 1.25)
-	nature.stands(corner)
-	corner = Vector3(9.8, shore.floor_at(9.8, -5.6), -5.6)
-	BeachModels.pandanus(nature.tall, corner, 1.1)
 	nature.stands(corner)
 	for t: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(13, 11)]:
 		shore.block(t)
@@ -80,7 +76,7 @@ static func _pools(nature: Nature) -> void:
 	BeachModels.rock_pool(m, Vector3(6.45, 0, 7.35), Vector2(1.3, 0.95), 0.42, 0.3)
 	BeachModels.rock_pool(m, Vector3(-6.5, 0, 6.9), Vector2(1.35, 1.05), 0.46, -0.4)
 	BeachModels.rock_pool(m, Vector3(-3.6, 0, 7.75), Vector2(0.95, 0.72), 0.32, 0.8)
-	for r: Array in [["boulder_b", 8.7, 7.2, 0.75], ["boulder_a", -8.8, 7.3, 0.8], ["boulder_c", -10.4, 6.2, 0.6], ["rock_mid_a", 5.35, 8.0, 0.55], ["rock_small_b", 5.6, 6.95, 1.0], ["rock_mid_b", -4.95, 8.1, 0.7], ["rock_small_a", -7.6, 5.5, 1.2], ["rock_mid_c", -7.5, 8.1, 0.8], ["rock_small_c", -2.3, 7.5, 1.0]]:
+	for r: Array in [["boulder_a", -8.8, 7.3, 0.8], ["boulder_c", -10.4, 6.2, 0.6], ["rock_mid_a", 5.35, 8.0, 0.55], ["rock_small_b", 5.6, 6.95, 1.0], ["rock_mid_b", -4.95, 8.1, 0.7], ["rock_small_a", -7.6, 5.5, 1.2], ["rock_mid_c", -7.5, 8.1, 0.8], ["rock_small_c", -2.3, 7.5, 1.0]]:
 		nature.put(r[0], Vector3(r[1], -0.25, r[2]), nature.rng.randf() * TAU, r[3], Nature.SMALL)
 	BeachModels.starfish(s, Vector3(5.92, 0.47, 6.85), 0.24, Color("e8603c"), 0.4, Vector3(-0.35, 1, -0.3))
 	BeachModels.starfish(s, Vector3(7.15, 0.30, 7.35), 0.17, Color("f0a03c"), 1.0)
@@ -114,7 +110,7 @@ static func _dunes(shore: Shore, nature: Nature) -> void:
 	var rng := nature.rng
 	# Middle of a clump, how far it reaches, and how many tufts.
 	for c: Array in [[-7.2, 1.6, 0.9, 8], [-5.0, 2.9, 0.7, 6], [6.6, 2.7, 0.8, 7], [7.6, 5.0, 0.6, 5], [7.4, -0.6, 1.0, 9], [-7.4, -1.6, 1.0, 9], [6.2, -3.4, 1.3, 11], [-5.6, -4.4, 1.3, 11], [-3.6, 3.1, 0.35, 4], [0.95, 2.9, 0.3, 3],
-			[-3.4, -6.4, 1.5, 13], [3.6, -6.2, 1.5, 13], [0.6, -7.4, 1.4, 9], [-9.6, -0.4, 1.4, 14], [-10.8, 2.6, 1.4, 12], [-11.8, -4.4, 1.9, 14], [9.6, 1.2, 1.3, 13], [10.8, -2.4, 1.7, 14], [11.6, 2.4, 1.2, 9],
+			[-3.4, -6.4, 1.5, 13], [3.6, -6.2, 1.5, 13], [0.6, -7.4, 1.4, 9], [-9.6, -0.4, 1.4, 14], [-10.8, 2.6, 1.4, 12], [-11.8, -4.4, 1.9, 14],
 			[-8.9, -9.6, 1.0, 9], [8.9, -9.8, 1.0, 9]]:  # What grows further in is in world/dunes.gd.
 		for i in int(c[3] * 0.75):
 			var off: Vector2 = Vector2.from_angle(rng.randf() * TAU) * float(c[2]) * sqrt(rng.randf())

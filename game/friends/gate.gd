@@ -27,7 +27,7 @@ const EXPECTED := 20.0  ## Seconds a guest goes on believing that the host has b
 
 signal let_in(id: String, name: String)
 signal knocked(id: String, name: String)  ## Host only. Somebody who was asked over is waiting to be let in.
-signal sent_home(id: String)  ## Guest only. The host has sent another guest home.
+signal sent_home(id: String)  ## Guest only. The host has sent another guest home, or, with the host's own ID, us.
 signal refused(why: String)  ## "full", "no", "version" or "not_found".
 
 var hosting := false
@@ -126,6 +126,8 @@ func gone(id: String) -> void:
 	people[id].here = false
 	if not people[id].in:
 		people.erase(id)
+	if not hosting and is_alone():
+		_expected = 0.0
 
 
 func step(dt: float) -> void:
@@ -309,7 +311,10 @@ func hear(from: String, text: String) -> void:
 			if not hosting and not _knows_somebody():
 				refused.emit("full")
 		"no":
-			if not hosting and not _knows_somebody():
+			if not hosting and who.in and who.host and not m.get("code"):  # We were sent home while our line was down.
+				who.in = false
+				sent_home.emit(from)
+			elif not hosting and not _knows_somebody():
 				refused.emit("not_found" if m.get("code") is bool and m.code else "no")
 
 

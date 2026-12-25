@@ -96,6 +96,20 @@ def outwards(place, lx, lz):
 
 
 TILES = {p: tiles(p) for p in ORDER}
+ASIDE = {"long_sand": "far_sand"}  # The rest of a long beach: 16 more columns after its last, beside its own rows only.
+
+
+def far_side(place):
+    return 24.0 if place in ASIDE else 8.0
+
+
+def beyond(place, lx, lz):
+    """How far a point is from the tiles of a place, 0 on them."""
+    first = TILES[place][1]
+    e = np.hypot(np.maximum(np.abs(lx) - 8.0, 0), np.maximum(np.maximum(first - lz, lz - 8.0), 0))
+    if place in ASIDE:
+        e = np.minimum(e, np.hypot(np.maximum(np.abs(lx - 16.0) - 8.0, 0), np.maximum(np.abs(lz) - 8.0, 0)))
+    return e
 
 
 def ground_heights():
@@ -104,7 +118,7 @@ def ground_heights():
     file = os.path.join(WORK, "edges.json")
     subprocess.run([GODOT, "--headless", "--path", "game", "-s", "res://tests/ground_edges.gd", "--", os.path.abspath(file)], check=True, stdout=subprocess.DEVNULL)
     all_ = {p: np.array(h).reshape(128, 128) for p, h in json.load(open(file)).items()}
-    return {p: np.concatenate([all_[q] for q in INLAND.get(p, []) + [p]]) for p in ORDER}
+    return {p: np.concatenate([all_[q] for q in INLAND.get(p, []) + [p]]) for p in ORDER} | {q: all_[q] for q in ASIDE.values()}
 
 
 GROUND = ground_heights()
@@ -118,6 +132,11 @@ def edge_height(place, lx, lz):
     xs = (np.arange(128) + 0.5) / 8 - 8.0
     P = np.concatenate([np.c_[np.full(rows, -8.0), zs], np.c_[np.full(rows, 8.0), zs], np.c_[xs, np.full(128, first)], np.c_[xs, np.full(128, 8.0)]])
     V = np.concatenate([t[:, 0], t[:, 127], t[0], t[-1]])
+    if place in ASIDE:  # Without the side where the two meet.
+        keep = ~((P[:, 0] == 8.0) & (P[:, 1] > -8.0))
+        u, zs = GROUND[ASIDE[place]], (np.arange(128) + 0.5) / 8 - 8.0
+        P = np.concatenate([P[keep], np.c_[np.full(128, 24.0), zs], np.c_[xs + 16, np.full(128, -8.0)], np.c_[xs + 16, np.full(128, 8.0)]])
+        V = np.concatenate([V[keep], u[:, 127], u[0], u[-1]])
     V = np.where(V > 0.02, V - 0.02, -1.1)
     out = np.empty(lx.size)
     for at in range(0, lx.size, 20000):
@@ -288,7 +307,7 @@ for p in ORDER:
         continue
     t, first = TILES[p]
     lx, lz = frame(p, X, Z)
-    e = np.hypot(np.maximum(np.abs(lx) - 8.0, 0), np.maximum(np.maximum(first - lz, lz - 8.0), 0))
+    e = beyond(p, lx, lz)
     roof = np.median(t[0][t[0] > 0]) + 0.6 + 0.26 * e + 0.6 * fbm(X, Z, 11, 135, 2) + 0.011 * np.clip(e - 18, 0, None) ** 2
     lowered = -np.logaddexp(-H / 0.7, -roof / 0.7) * 0.7
     here = smooth(13, 3, lz) * (smooth(8, 14, np.abs(lx)) * smooth(-20, -8, lz) if p == "river_mouth" else 1.0)
@@ -301,7 +320,7 @@ def path_line():
     parts = []
     for i, p in enumerate(ORDER):
         q = ORDER[(i + 1) % 5]
-        x0, z0 = outwards(p, np.array([7.7, 11.0]), np.array([ends[p], ends[p] - 0.6]))
+        x0, z0 = outwards(p, np.array([7.7, 11.0]) + far_side(p) - 8.0, np.array([ends[p], ends[p] - 0.6]))
         x1, z1 = outwards(q, np.array([-11.0, -7.7]), np.array([ends[q] - 0.6, ends[q]]))
         a0, a1 = np.arctan2(x0[-1], z0[-1]), np.arctan2(x1[0], z1[0])
         t = np.linspace(0, 1, 60)
@@ -376,8 +395,7 @@ near_landing = np.full((N, N), 99.0)
 for p in ORDER:
     t, first = TILES[p]
     lx, lz = frame(p, X, Z)
-    dx, dz = np.maximum(np.abs(lx) - 8.0, 0), np.maximum(np.maximum(first - lz, lz - 8.0), 0)
-    e = np.hypot(dx, dz)
+    e = beyond(p, lx, lz)
     near_landing = np.minimum(near_landing, e)
     pick = (e < 17) & (e > 0)
     E = edge_height(p, lx[pick], lz[pick])
@@ -387,8 +405,8 @@ for p in ORDER:
     kk = smooth(0.0, 1.0, e[pick] / reach)
     target = H[pick]
     H[pick] = mix(E, target, kk) + 0.10 * fbm(X[pick], Z[pick], 3.0, 131, 2) * smooth(0.6, 3, e[pick]) * (E > 0)
-    mine = e <= 0
-    under |= mine
+    under |= e <= 0
+    mine = (np.abs(lx) <= 8.0) & (lz >= first) & (lz <= 8.0)
     col = np.clip(np.floor(lx + 8).astype(int), 0, 15)
     row = np.clip(np.floor(lz - first).astype(int), 0, len(t) - 1)
     low = nd.minimum_filter(t, 3)
@@ -399,6 +417,14 @@ for p in ORDER:
     g = nd.minimum_filter(GROUND[p], 7)
     at_ = g[np.clip(((lz[rim] - first) * 8).astype(int), 0, len(g) - 1), np.clip(((lx[rim] + 8) * 8).astype(int), 0, 127)]
     H[rim] = np.where(at_ > 0.02, at_ - 0.05, H[rim])
+    if p in ASIDE:
+        t, g = tiles(ASIDE[p])[0], nd.minimum_filter(GROUND[ASIDE[p]], 7)
+        mine = (np.abs(lx - 16.0) <= 8.0) & (np.abs(lz) <= 8.0) & (lx > 8.0)
+        low = nd.minimum_filter(t, 3)
+        H[mine] = np.where(low > 0, low - 0.8, -1.4)[np.clip(np.floor(lz + 8).astype(int), 0, 15), np.clip(np.floor(lx - 8).astype(int), 0, 15)][mine]
+        rim = mine & (np.minimum(np.minimum(24.0 - lx, lz + 8.0), 9.0) < 1.0)
+        at_ = g[np.clip(((lz[rim] + 8) * 8).astype(int), 0, 127), np.clip(((lx[rim] - 8) * 8).astype(int), 0, 127)]
+        H[rim] = np.where(at_ > 0.02, at_ - 0.05, H[rim])
 # The land goes under the water with a clear edge, not in a wide shelf that is neither.
 H = H - 0.6 * smooth(0.16, 0.0, nd.gaussian_filter(H, 4)) * smooth(0.6, 2.5, near_landing) * (H < 0.5)
 # No scraps of land in the shallows, too thin to be anything.
@@ -438,6 +464,8 @@ def grow(kind, count, chance, apart, sizes, sink=0.1, seed=0, clear=14.0):
         if kind in TALL or kind in ("hut",):
             lx, lz = frame(p, X, Z)
             free = free * ~((np.abs(lx) < 7) & (lz > TILES[p][1] - 12) & (lz < 9))
+            if p in ASIDE:
+                free = free * ~((np.abs(lx - 16) < 8) & (lz > -20) & (lz < 9))
     flat = free.ravel()
     if flat.sum() <= 0:
         return
@@ -746,6 +774,14 @@ def paint_from_above():
         k = smooth(4.2, 0.6, landing + 1.2 * stroke * smooth(0.5, 3, landing)) * (weights[p] > 0.6) * (1 - bare)
         k = k * (1 - smooth(wide + 0.08, wide - 0.08, path_gap)) * smooth(0.02, 0.08, tide)
         col = lay(c, k)
+    # The turf on the banks of a long beach runs on up the hill, thinner and in patches, and doesn't stop where the tiles do.
+    for p in ASIDE:
+        lx, lz = frame(p, x, z)
+        out = np.hypot(np.maximum(np.abs(lx - 16.0) - 8.0, 0), np.maximum(np.abs(lz) - 8.0, 0))
+        k = smooth(-0.05, 0.05, (np.minimum(h, 1.7) - 1.14) * 1.5 + 0.10 * stroke + 0.5 * patch - 0.13 * np.clip(out - 1.0, 0, None) + 0.35 * smooth(1.2, 0.0, out))
+        turf = hexes("b7b76c", "a9ad60")
+        k = k * (weights[p] > 0.6) * (1 - smooth(wide + 0.08, wide - 0.08, path_gap)) * (h > 0.9)
+        col = lay(mix(turf[0], turf[1], smooth(-0.2, 0.3, patch)[..., None]) * (1.0 + 0.03 * np.clip(stroke, -2, 2))[..., None], k)
     # Whatever grows on top of the rocks in the sea.
     per = SIZE / (2 * SPAN)
     for p in ("grass_shoulder", "sounding_caves"):
@@ -823,22 +859,24 @@ def triangles(budget):
     pts = [np.array([[-HALF, -HALF], [HALF, -HALF], [-HALF, HALF], [HALF, HALF]])]
     vals = [np.full(4, FLOOR)]
     fixed = []
-    for p in ORDER:
-        t, first = TILES[p]
+    edges = [(p, *TILES[p], along, ends, line, 0.0) for p in ORDER for first in [TILES[p][1]]
+        for along, ends, line in [("z", (first, 8.0), -8.0), ("z", (first, -8.0 if p in ASIDE else 8.0), 8.0), ("x", (-8.0, 8.0), first), ("x", (-8.0, 8.0), 8.0)]]
+    for p, q in ASIDE.items():
+        edges += [(p, *tiles(q), along, ends, line, 16.0) for along, ends, line in [("z", (-8.0, 8.0), 8.0), ("x", (-8.0, 8.0), -8.0), ("x", (-8.0, 8.0), 8.0)]]
+    for p, t, first, along, ends, line, shift in edges:
         rows = len(t)
-        for along, ends, line in [("z", (first, 8.0), -8.0), ("z", (first, 8.0), 8.0), ("x", (-8.0, 8.0), first), ("x", (-8.0, 8.0), 8.0)]:
-            s = np.arange(ends[0], ends[1] + 0.01, 1.0)
-            s = np.unique(np.r_[s - 0.06, s + 0.06, s[:-1] + 0.5])
-            s = s[(s >= ends[0]) & (s <= ends[1])]
-            for out, drop in ((0.03, 0.0), (-0.30, 0.6)):
-                w = line + np.sign(line - (0 if along == "z" else (first + 8) / 2)) * out
-                lx, lz = (np.full(len(s), w), s) if along == "z" else (s, np.full(len(s), w))
-                a, b = (np.clip(np.floor(lx + 8 - (0.1 * np.sign(lx) if along == "z" else 0)), 0, 15).astype(int), np.clip(np.floor(lz - first), 0, rows - 1).astype(int))
-                v = t[b, a]
-                lx, lz = outwards(p, lx, lz)
-                fixed.append(np.c_[lx, lz])
-                pts.append(np.c_[lx, lz])
-                vals.append(np.where(v > 0, v - 0.05, -1.1) - drop)
+        s = np.arange(ends[0], ends[1] + 0.01, 1.0)
+        s = np.unique(np.r_[s - 0.06, s + 0.06, s[:-1] + 0.5])
+        s = s[(s >= ends[0]) & (s <= ends[1])]
+        for out, drop in ((0.03, 0.0), (-0.30, 0.6)):
+            w = line + np.sign(line - (0 if along == "z" else (first + 8) / 2)) * out
+            lx, lz = (np.full(len(s), w), s) if along == "z" else (s, np.full(len(s), w))
+            a, b = (np.clip(np.floor(lx + 8 - (0.1 * np.sign(lx) if along == "z" else 0)), 0, 15).astype(int), np.clip(np.floor(lz - first), 0, rows - 1).astype(int))
+            v = t[b, a]
+            lx, lz = outwards(p, lx + shift, lz)
+            fixed.append(np.c_[lx, lz])
+            pts.append(np.c_[lx, lz])
+            vals.append(np.where(v > 0, v - 0.05, -1.1) - drop)
     pts, vals = np.concatenate(pts), np.concatenate(vals)
     j, i = np.mgrid[0:N:2, 0:N:2]
     j, i = j.ravel(), i.ravel()

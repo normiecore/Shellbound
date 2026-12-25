@@ -26,10 +26,14 @@ const FLIGHTS := ["petals", "fish", "star"]  ## Left out for whoever wants less 
 const ALL := {"sail": 90.0, "whale": 31.0, "fish": 15.0, "bottle": 80.0, "lanterns": 90.0, "star": 6.0, "petals": 17.0, "cloud": 40.0, "sparkle": 42.0, "jellies": 48.0,
 	"bubbles": 60.0}
 
+const CALF := 0.45  ## How large a young whale is beside its mother.
+const ROAM := [70.0, 150.0]  ## Seconds until a whale goes by somebody who isn't resting, in their season. Once a visit.
+
 var _now: Array[Dictionary] = []
 var _lately: Array[String] = []
 var _wait := 9.0
 var _blow := 40.0
+var _roam := 100.0
 var _row := 0  ## Bubbles popped one after another.
 var _row_for := 0.0
 var _drops: MultiMeshInstance3D
@@ -48,6 +52,9 @@ func begin() -> void:
 	clear()
 	_wait = 9.0
 	_blow = randf_range(35.0, 70.0)
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash(int(game.clock.now()))
+	_roam = luck.randf_range(ROAM[0], ROAM[1])
 
 
 ## Takes everything away at once.
@@ -85,6 +92,7 @@ func going() -> Array[String]:
 
 func step(dt: float) -> void:
 	var rests: bool = game.quiet.resting()
+	_roams(dt, rests)
 	if not rests and _now.is_empty() and _drop.is_empty() and _fly.is_empty() and game.travel.untouched < AWAKE_BLOW:
 		return
 	_time += dt
@@ -122,6 +130,16 @@ func _choose(dt: float, rests: bool) -> void:
 		_wait = randf_range(WAIT[0], WAIT[1]) if _start(_pick()) else 2.5
 
 
+## In their season a whale goes by whoever is up and about, too, on the open water they happen to be facing.
+func _roams(dt: float, rests: bool) -> void:
+	if _roam <= 0.0 or rests or game.mode not in [game.Mode.HOME, game.Mode.SHORE, game.Mode.LOOKING] or Season.within(game.clock.now(), Season.WHALES) < 0.3 \
+			or game.sim.is_first_visit() or game.quiet._busy() or game._whale_t >= 0.0 or game.tides._t >= 0.0 or not _now.is_empty():
+		return
+	_roam -= dt
+	if _roam <= 0.0 and not _start("whale"):
+		_roam = 6.0
+
+
 ## Standing in the garden with nothing in hand and nothing to read.
 func _stands_about() -> bool:
 	return game.mode == game.Mode.HOME and game.travel.untouched > AWAKE_BLOW and int(game.sim.state.visit.number) >= 2 and not game.quiet._busy() and not game.pastimes.is_on()
@@ -133,7 +151,7 @@ func _pick() -> String:
 	for kind: String in ways:
 		if kind in _lately or kind in going() or kind in LARGE and _is_full() or game.view.still and kind in FLIGHTS:
 			continue
-		for i: int in ways[kind]:
+		for i: int in (_whales() if kind == "whale" else ways[kind]):
 			bag.append(kind)
 	bag.shuffle()
 	game.quiet.views._measure()
@@ -145,6 +163,11 @@ func _pick() -> String:
 		if ways.has(kind) and kind not in going() and not (kind in LARGE and _is_full()) and _has_place(kind):
 			return kind
 	return ""
+
+
+## They are on their way past from June to November, and one or another is late at any time of the year.
+func _whales() -> int:
+	return 1 + roundi(7.0 * Season.within(game.clock.now(), Season.WHALES))
 
 
 func _is_full() -> bool:
@@ -395,6 +418,8 @@ func _run_sail(p: Dictionary, _dt: float) -> void:
 ## Two breaths, then the long dark back rolls through the water and the flukes go down after it.
 func _begin_whale(p: Dictionary) -> void:
 	_one(p, PassingModels.find("whale"))
+	if Season.has_calves(game.clock.now()):
+		_one(p, PassingModels.find("whale")).scale = Vector3.ONE * CALF
 	p.go = (p.along + p.away * randf_range(-0.35, 0.35)).normalized()
 	p.at -= p.go * 17.0 - p.along * absf(_pan()) * p.far * 20.0  # The long roll at the end comes in the middle.
 	p.blown = 0
@@ -412,6 +437,9 @@ func _run_whale(p: Dictionary, dt: float) -> void:
 		turn = lerpf(0.05, 2.45, smoothstep(0.0, 1.0, last) * 0.55 + last * 0.45)
 	back.visible = up > 0.0
 	back.transform = Transform3D(Basis(Vector3.UP, atan2(p.go.x, p.go.z)) * Basis(Vector3.RIGHT, turn), p.at + Vector3(0, -PassingModels.BEND - 1.9 + 2.7 * up, 0))
+	if p.nodes.size() > 1:  # Its young one, close by on the near side and doing the same a little smaller.
+		p.nodes[1].visible = up > 0.0
+		p.nodes[1].transform = Transform3D(back.transform.basis.scaled(Vector3.ONE * CALF), p.at + p.go * 2.0 - p.away * 6.5 + Vector3(0, (-PassingModels.BEND - 1.9 + 2.7 * up) * CALF, 0))
 	if p.blown < 2 and t > [3.2, 13.4][p.blown]:
 		p.blown += 1
 		game.sound.effect("whale", 1.0, 0.10)
@@ -495,6 +523,8 @@ func _read(p: Dictionary, dt: float) -> void:
 	var t: float = p.open_t
 	var sheet: MeshInstance3D = p.sheet
 	var view: View = game.view
+	if game.pastimes.is_on() and p.closing <= 0.0:  # Something else has begun, and it must not hang in front of that.
+		p.close_in = minf(p.close_in, 0.001)
 	if p.close_in > 0.0:
 		p.close_in -= dt
 		if p.close_in <= 0.0:
@@ -526,7 +556,7 @@ func _read(p: Dictionary, dt: float) -> void:
 
 func _open_bottle(p: Dictionary) -> void:
 	if p.has("sheet"):
-		if p.open_t > 1.4:
+		if p.open_t > 1.4 and p.closing <= 0.0:  # One that is rolling itself up already goes on doing so.
 			p.close_in = 0.001
 		return
 	if _paper == null:

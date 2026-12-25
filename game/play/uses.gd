@@ -155,10 +155,20 @@ func has_soil(pot: Dictionary) -> bool:
 	return game.content.is_planter(pot.id) and game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn)).any(func(t: Vector2i) -> bool: return game.sim.plant_at(t).is_empty())
 
 
+## Whether the satchel has a seed, or a plant that was dug up.
+func has_to_plant() -> bool:
+	var bag: Dictionary = game.sim.state.bag
+	return not bag.get("potted", []).is_empty() or bag.seeds.values().any(func(n: Variant) -> bool: return int(n) > 0)
+
+
 func _pot(pot: Dictionary) -> bool:
-	if not has_soil(pot) or game.sim.state.bag.seeds.values().all(func(n: Variant) -> bool: return int(n) < 1):
+	if not has_soil(pot) or not has_to_plant():
 		return false
-	game.satchel.open()
+	var bag: Dictionary = game.sim.state.bag
+	if bag.seeds.values().any(func(n: Variant) -> bool: return int(n) > 0):
+		game.satchel.open()
+	else:  # Straight to what was dug up.
+		game.satchel.open("", bag.potted[0].id)
 	game.hud.say(game.words.home.pot, 4.0)
 	return true
 
@@ -265,9 +275,12 @@ func take_off(thing: Dictionary) -> void:
 			return
 
 
-## A finger rests on something that lies there: that comes into the hand, and what it lay on stays.
+## A finger rests right on something that lies on a table: that comes into the hand, and the table stays. A shelf or a
+## cabinet always comes along whole, however full it is. Its finds are taken by touch, from close by.
 func pick_up(thing: Dictionary, at: Vector2) -> bool:
-	var got := Shelf.take_at(game.sim, thing, game.shelf.place_at(thing, at, ShelfView.FAR_REACH, true))
+	if thing.get("id") != "table":
+		return false
+	var got := Shelf.take_at(game.sim, thing, game.shelf.place_at(thing, at, ShelfView.HOLD_REACH, true))
 	if got.is_empty():
 		return false
 	game.home.refresh()
@@ -300,7 +313,7 @@ func takes(thing: Dictionary, how: String, id: String) -> bool:
 
 
 ## What to say when something small was let go over what has no use for it: the two nearest things at home that would have
-## it, and the crab, who would always.
+## it, and the crab, who would always, except from inside a room, where its face can't be reached.
 func not_there(how: String, id: String, at: Vector2) -> String:
 	var said: Dictionary = game.words.home
 	var others: Array = game.sim.state.home.items.filter(func(item: Dictionary) -> bool: return _is_seen(item) and takes(item, how, id))
@@ -311,7 +324,10 @@ func not_there(how: String, id: String, at: Vector2) -> String:
 		var called := "the " + (game.content.name_of(item.id) as String).to_lower()
 		if called not in where and where.size() < 2:
 			where.append(called)
-	where.append((said.the_face as String).format({"crab": game.crab_name()}))
+	if not game.rooms.on():
+		where.append((said.the_face as String).format({"crab": game.crab_name()}))
+	if where.is_empty():
+		return said.not_in_here_dish if how == "dish" else said.not_in_here
 	return (said.not_there_dish if how == "dish" else said.not_there).format({"where": Content.listed(where, "or")})
 
 

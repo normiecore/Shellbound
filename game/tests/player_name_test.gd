@@ -30,6 +30,14 @@ func play() -> void:
 	await wait(0.6)
 	var first := "Zoë"
 	var field: LineEdit = main.hud._sheet.find_children("*", "LineEdit", true, false)[0]
+	for blank: String in ["<>[]", "\u200b"]:
+		field.text = blank
+		field.text_changed.emit(blank)
+		await press("Use this name")
+		check(Friends.me(sim) == "" and main.hud.is_open(), "one with nothing to read in it isn't taken")
+		check(main.hud._sheet.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return main.words.nipper.you_unread in l.text), "and he asks for another")
+		await wait(0.6)
+		field = main.hud._sheet.find_children("*", "LineEdit", true, false)[0]
 	field.text = "  {Zoë}\n "
 	field.text_changed.emit(field.text)
 	field.grab_focus()

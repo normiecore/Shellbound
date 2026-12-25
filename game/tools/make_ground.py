@@ -27,6 +27,7 @@ STEP, PAD, SIDE_SEA = .05, 3, 4.0        # raster in metres, tiles added round t
 MATT, GLAZED = -1.75, 0.0
 INNER = ('green_pool', 'dunes', 'middle', 'burrows')      # reached on foot, all of them at one height rule
 ALONE = {'middle': -32, 'burrows': -16}                 # made by themselves: how far in their first row is, moved there at the end
+BESIDE = {'far_sand': 'long_sand'}                      # carries on from the last column of the other, along the shore, and is moved there at the end
 
 
 def rgb(h): return np.array([int(h[i:i+2], 16) for i in (0, 2, 4)])/255.
@@ -40,6 +41,8 @@ def ramp(a, b, x): x = np.clip((x-a)/(b-a), 0, 1); return x*x*(3-2*x)
 LOOK = {
     'long_sand': dict(sand='f8d29a', pale='fff0ce', damp='cda674', wet='8c6a48', turf=['b7b76c', 'a3ad60'], patch='c9c56c', worn='f3d79a',
                       rim='d3cf90', drip='7f8a48', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
+    # The same beach, further along.
+    'far_sand': 'long_sand',
     # The same sand, blown paler. What turns green as it comes back is painted over it by the game (TURF in paint.gdshader).
     'dunes': dict(sand='f6d6a2', pale='fff2d6', damp='cda674', wet='8c6a48', turf=['f0cd96', 'eac78e'], patch='f0cd96', worn='f3d79a',
                   rim='fff2d6', drip='b9925c', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
@@ -63,6 +66,7 @@ LOOK = {
 # Where people live, feet have worn ways to the doors instead, and round the houses (whose middles these are).
 DOORS = {'washing_cove': [(2, 7), (12, 8), (13, 4), (2, 3)]}
 HOUSES = [(2, 5), (13, 6), (14, 2), (1, 1)]
+LOOK = {k: dict(LOOK[v]) if isinstance(v, str) else v for k, v in LOOK.items()}
 for each in LOOK.values():
     for k, v in each.items():
         if isinstance(v, str): each[k] = rgb(v)
@@ -91,6 +95,11 @@ class Board:
         if places[0] not in ALONE:
             pads[PAD+self.n:] = -9
             pads[PAD+first_sea:, :PAD] = -9; pads[PAD+first_sea:, PAD+16:] = -9
+        self.seams = []                          # sides where another board carries on, which have no wall and no sea of their own
+        for here, there in BESIDE.items():
+            t = lambda q: np.array([[-9. if c in '~=' else .1+.35*(int(c, 16)-1)+(.15 if y < 12 else 0) for c in r] for y, r in enumerate(LAYOUTS[q])])
+            if places[-1] == here: pads[PAD:PAD+16, :PAD] = t(there)[:, -PAD:]; pads[PAD+16:, :PAD] = -9; self.seams.append(-8.)
+            if places[-1] == there: pads[PAD+self.n-16:PAD+self.n, PAD+16:] = t(here)[:, :PAD]; self.seams.append(8.)
         k = round(1/STEP); self.big = np.kron(pads, np.ones((k, k)))
         self.x = -8-PAD+(np.arange(self.big.shape[1])+.5)*STEP; self.z = self.z0-PAD+(np.arange(self.big.shape[0])+.5)*STEP
         self.X, self.Z = np.meshgrid(self.x, self.z)
@@ -105,7 +114,14 @@ class Board:
 
     def _noise(self, size):
         a = gaussian_filter(np.random.default_rng(self.seed+int(size*100)).normal(size=self.big.shape), size/STEP)
-        return a/a.std()
+        a /= a.std()
+        if self.places[-1] in BESIDE:            # The same as the other board has where they meet, so that nothing steps there.
+            deep = 2                             # the other one is made with what lies behind it: two places, one behind the other
+            rows, k = 16*deep+2*PAD, round(1/STEP); wide = 2*PAD*k; seed = 7+5*13+ord('d')
+            o = gaussian_filter(np.random.default_rng(seed+int(size*100)).normal(size=(rows*k, self.big.shape[1])), size/STEP); o /= o.std()
+            o = o[-a.shape[0]:, -wide:]; t = np.clip((np.arange(wide)*STEP-PAD-.3)/2.2, 0, 1); t = t*t*(3-2*t)
+            a[:, :wide] = o*(1-t)+a[:, :wide]*t
+        return a
 
     def at(self, field, x, z):
         out = map_coordinates(field, [(np.atleast_1d(z)-self.z[0])/STEP, (np.atleast_1d(x)-self.x[0])/STEP], order=1, mode='nearest')
@@ -264,25 +280,28 @@ def pressed(b, P2, much=.07):
     return n/np.linalg.norm(n, axis=1)[:, None]
 
 
-def skirt(b, v, f, y, colour, down=-.35):
-    """Walls straight down wherever the sheet stops at the edge of the board."""
+def skirt(b, v, f, y, colour, down=-.35, turf=None):
+    """Walls straight down wherever the sheet stops at the edge of the board. Given the outline of the turf, the first bit is
+    lit and coloured like the top beside it: the land outside carries that on, a few centimetres lower."""
     e = np.sort(np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=1); e, n = np.unique(e, axis=0, return_counts=True); e = e[n == 1]
     for axis, value in ((0, -8.), (0, 8.), (1, float(b.z0))):
         for i, j in e[(np.abs(v[e][:, :, axis]-value) < 1e-3).all(1)]:
             p, q = np.array([v[i, 0], y[i], v[i, 1]]), np.array([v[j, 0], y[j], v[j, 1]])
             low = down if b.look(p[2])['hard'] < 9 else -1.0
-            if max(p[1], q[1]) < low: continue
+            if max(p[1], q[1]) < low or (axis == 0 and value in b.seams and p[2] > -8): continue
             earth = b.look((p[2]+q[2])/2)['earth']; marks = [0, .14, .55, 3.5]; from_ = [p, q]
             for k in range(3):
                 to = []
                 for c in (p, q):
                     d = c.copy(); d[1] = max(low, c[1]-marks[k+1]-.02*b.at(b.noise[.5], c[0], c[2])); to.append(d)
                 c = colour*.82 if k == 0 else earth[(k-1) % len(earth)]
+                level = k == 0 and turf is not None
+                if level: c = b.look(p[2])['turf'][0] if turf.contains(LineString([v[i], v[j]]).centroid) else colour
                 quad = np.array([from_[0], from_[1], to[1], to[0]])
                 m = quad.mean(0); out = np.zeros(3); out[2 if axis else 0] = np.sign(value) if axis == 0 else -1
                 t = [[0, 1, 2], [0, 2, 3]]
                 if np.dot(np.cross(quad[2]-quad[0], quad[1]-quad[0]), out) < 0: t = [[0, 2, 1], [0, 3, 2]]
-                b.add(quad, t, c, normals=np.tile(out, (4, 1)))
+                b.add(quad, t, c, normals=np.tile([0., 1., 0.] if level else out, (4, 1)))
                 from_ = to
                 if from_[0][1] <= low+1e-6 and from_[1][1] <= low+1e-6: break
 
@@ -331,7 +350,7 @@ def make_sand(b, soft, hard_shape):
     # The board, and a slope that runs on under the sea in front and at the sides.
     tiles = unary_union([box(x-8, y+b.z0, x-7, y+1+b.z0) for y in range(b.n) for x in range(16) if 0 < b.tile[y, x] < min(b.look(y+b.z0)['hard'], 9)])
     b.sand_area = tiles.buffer(.95, join_style='mitre')
-    whole = soft[low].buffer(.8).intersection(b.sand_area).intersection(unary_union([box(-8, b.z0, 8, 8), box(-9.2, SIDE_SEA, 9.2, 9.2)]))
+    whole = soft[low].buffer(.8).intersection(b.sand_area).intersection(unary_union([box(-8, b.z0, 8, 8), box(-8 if -8. in b.seams else -9.2, SIDE_SEA, 8 if 8. in b.seams else 9.2, 9.2)]))
     if hard_shape is not None and not hard_shape.is_empty: whole = whole.difference(hard_shape.buffer(-.22))
     whole = whole.simplify(.03).segmentize(.8)
     def along(shape, d, fine=.03): return [np.array(LineString(l).simplify(fine).segmentize(.7).coords) for l in lines_of(shape.buffer(d).boundary.intersection(whole))]
@@ -342,7 +361,7 @@ def make_sand(b, soft, hard_shape):
     # Each wave leaves a rounded tongue, with a point between it and the next.
     tongue = np.minimum(np.abs(gaussian_filter(b.noise[.5], .3/STEP)*2.2+.55*b.noise[1.3]+.35*b.noise[2.6]), 1.15)
     f = shore-.52*tongue+.02*b.noise[.5]
-    f = np.where((b.Z > 8.5) | (np.abs(b.X) > 8.6), -2, f)
+    f = np.where((b.Z > 8.5) | ((b.X > 8.6) & (8. not in b.seams)) | ((b.X < -8.6) & (-8. not in b.seams)), -2, f)
     dry = b.outline(f-.16, 0., 1., .012); damp_gone = b.outline(f-.30-.16*np.clip(b.noise[2.6]+.4, 0, 1.5), 0., .8, .012)
     dry = dry.buffer(-.13).buffer(.13).simplify(.012); damp_gone = damp_gone.buffer(-.10).buffer(.10).simplify(.012)
     turfy = Polygon()
@@ -351,7 +370,7 @@ def make_sand(b, soft, hard_shape):
         turfy = b.outline(t, 0., .35)
     # Paler sand, blown dry and lying in long tongues beside the shore.
     drift = gaussian_filter(np.random.default_rng(b.seed+5).normal(size=H.shape), (.24/STEP, .85/STEP)); drift /= drift.std()
-    blown = b.outline(np.where((shore > 1.0) & (inland < -.4) & (b.places[-1] in ('long_sand', 'river_mouth')), drift+.22*b.noise[.5]-.72, -1), 0., .35, .015)
+    blown = b.outline(np.where((shore > 1.0) & (inland < -.4) & (b.places[-1] in ('long_sand', 'far_sand', 'river_mouth')), drift+.22*b.noise[.5]-.72, -1), 0., .35, .015)
     if not blown.is_empty: blown = blown.difference(turfy.buffer(.1))
     for s in (dry, damp_gone, turfy, blown):
         lines += [np.array(LineString(l).simplify(.012).segmentize(.6).coords) for l in lines_of(s.boundary.intersection(whole))]
@@ -380,7 +399,7 @@ def make_sand(b, soft, hard_shape):
         if k != 3: c = mix(c, paler, np.clip(hump[used]*9, 0, .8)); c = c*(1-np.clip(-hump[used]*5.0, 0, .30))[:, None]
         if k < 2: c = mix(c*(1-.13*(rip[used]*(1-crest[used])))[:, None], paler, .35*rip[used]*crest[used])
         b.add(np.c_[p[:, 0], y[used], p[:, 1]], t, c, GLAZED if k == 3 else MATT, N[used])
-    skirt(b, v, f, y, look['sand'])
+    skirt(b, v, f, y, look['sand'], turf=turfy.buffer(.03) if b.places[0] in BESIDE else None)
     if not turfy.is_empty:                      # blades along the edge of the dune turf
         for l in lines_of(turfy.boundary.intersection(box(-7.9, b.z0+.1, 7.9, 8))):
             l = LineString(l)
@@ -772,7 +791,7 @@ def make(places, folder):
         # One point for all that is the same in every way.
         key = np.round(np.c_[P*2000, N*40, C*200, X*1000]).astype('i8'); _, first, at_ = np.unique(key, axis=0, return_index=True, return_inverse=True); T = at_.reshape(-1)[T]
         P, N, C, X = P[first], N[first], C[first], X[first]
-        P = P+[0, 0, ALONE.get(place, 0)]
+        P = P+[16 if place in BESIDE else 0, 0, ALONE.get(place, 0)]
         ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); T = T[ok]
         with open(Path(folder)/(place+'.bin'), 'wb') as f:
             f.write(struct.pack('II', len(P), len(T)*3))
@@ -787,5 +806,5 @@ def make(places, folder):
 
 if __name__ == '__main__':
     Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
-    for places in (['middle'], ['burrows'], ['dunes', 'long_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['sounding_caves'], ['washing_cove']):
+    for places in (['middle'], ['burrows'], ['dunes', 'long_sand'], ['far_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['sounding_caves'], ['washing_cove']):
         if len(sys.argv) < 3 or places[-1] in sys.argv[2:]: make(places, sys.argv[1])

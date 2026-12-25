@@ -3,6 +3,7 @@ extends RefCounted
 ## What a tide can bring: things lying on a beach, things out at sea, and two visitors. The rules are in core/tides.gd.
 
 const FINDS := ["bottle", "shell_hat", "sea_glass", "crate", "sandcastle", "boot", "kite", "footprints", "hatchlings", "starfish", "half_shell", "board", "umbrella", "picnic", "fleet", "jar", "wool", "clock", "drawing"]
+const DRAWN := ["footprints", "drawing"]  ## Only marks in the sand, on a damp patch that shows them up on grass and in shade too.
 const OTHERS := ["dolphin", "fish", "boat", "wing", "bell", "star", "bow", "butterfly", "prints"]  ## Four are only for the page in the satchel, and prints are what a visitor leaves.
 
 static var _made := {}
@@ -46,6 +47,11 @@ static func _mound(m: MeshKit, at: Vector3, size: Vector3) -> void:
 	m.ball(at, size, Color("e9d3a2"), 14, 6, 0.04)
 
 
+## Smoothed, damp sand for marks to show on.
+static func _damp(m: MeshKit, size: Vector2) -> void:
+	m.ball(Vector3(0, -0.012, 0), Vector3(size.x, 0.016, size.y), Color("d9bd87"), 22, 6, 0.03)
+
+
 static func _find(m: MeshKit, id: String) -> void:
 	var wood := Color("a98a66")
 	match id:
@@ -70,12 +76,12 @@ static func _find(m: MeshKit, id: String) -> void:
 			ClothesModels._hat(m, "shell_hat")
 			m.xf = Transform3D.IDENTITY
 		"sea_glass":
-			_mound(m, Vector3(0, -0.02, 0), Vector3(0.27, 0.045, 0.22))
+			_mound(m, Vector3(0, -0.02, 0), Vector3(0.34, 0.045, 0.28))
 			for i in 6:
 				var a := i * 2.4
-				var far := 0.05 + 0.024 * i
+				var far := 0.07 + 0.032 * i
 				m.xf = Transform3D(Basis(Vector3(cos(a), 0.3, sin(a)).normalized(), 0.5), Vector3(cos(a) * far, 0.055 - 0.004 * i, sin(a) * far * 0.8))
-				m.ball(Vector3.ZERO, Vector3(0.060 - 0.004 * i, 0.026, 0.044), [Color("5fc4b4"), Color("7fb8e0"), Color("f0f4e4"), Color("8fd07f"), Color("e8a24a"), Color("5fc4b4")][i], 7, 5, 0.08)
+				m.ball(Vector3.ZERO, Vector3(0.086 - 0.005 * i, 0.036, 0.064), [Color("5fc4b4"), Color("7fb8e0"), Color("f0f4e4"), Color("8fd07f"), Color("e8a24a"), Color("5fc4b4")][i], 7, 5, 0.08)
 			m.xf = Transform3D.IDENTITY
 		"crate":
 			_mound(m, Vector3(0.02, -0.02, 0), Vector3(0.50, 0.06, 0.42))
@@ -144,7 +150,8 @@ static func _find(m: MeshKit, id: String) -> void:
 				for s: float in [-1.0, 1.0]:
 					m.ball(p + Vector3(s * 0.036, 0, 0.012 * s), Vector3(0.036, 0.020, 0.026), [red, Color("4f8fb8"), Color("f3b23c")][i], 7, 5)
 		"footprints":  # Two rows of dots each, going round and round.
-			var dent := Color("c8a873")
+			var dent := Color("8a6440")
+			_damp(m, Vector2(0.62, 0.58))
 			for i in 34:
 				var a := i / 34.0 * TAU
 				for r: float in [0.36, 0.44]:
@@ -272,7 +279,8 @@ static func _find(m: MeshKit, id: String) -> void:
 			m.ball(Vector3(0, 0.060, 0), 0.016, Color("d9553c"), 8, 5)
 			m.xf = Transform3D.IDENTITY
 		"drawing":  # Done with a stick, and the stick left behind.
-			var dent := Color("b8946a")
+			var dent := Color("7d5a3a")
+			_damp(m, Vector2(0.66, 0.56))
 			var line := func(points: Array) -> void:
 				var widths := []
 				for p in points.size():

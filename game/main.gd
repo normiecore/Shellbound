@@ -235,7 +235,7 @@ func _start(begin_again := false) -> void:
 	elif "water" not in saved.steps_seen:
 		sim.sleep_on(saved, now)
 	else:
-		_set_dark(GameClock.light_at(clock.local_hour()))
+		_set_dark()
 		var away: float = now - saved.last_seen_utc  # Resuming puts it to now.
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
@@ -631,7 +631,7 @@ func time() -> float:
 
 ## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
 func shown_hour(dt: float) -> float:
-	var to := Look.hour_of(light_override) if light_override != "" else clock.local_hour()
+	var to := Look.hour_of(light_override) if light_override != "" else clock.light_hour()
 	if _sweep >= 1.0:
 		return to
 	_sweep = minf(1.0, _sweep + dt / 2.4)
@@ -645,14 +645,14 @@ func turn_light() -> void:
 
 
 func light_says() -> String:
-	var own := GameClock.light_at(clock.local_hour())
+	var own := GameClock.light_at(clock.light_hour())
 	return words.lights[light_now()] + (words.lights.own if light_now() == own else words.lights.other)
 
 
 func set_light(next: String) -> void:
 	_sweep_from = hud.dial.hour
 	_sweep = 0.0
-	light_override = "" if next == GameClock.light_at(clock.local_hour()) else next
+	light_override = "" if next == GameClock.light_at(clock.light_hour()) else next
 	sound.play("tap")
 	home.show_animals()
 	hud.show_light(light_now(), light_says())
@@ -660,13 +660,15 @@ func set_light(next: String) -> void:
 
 
 ## Told to the rules, which have no clock of their own.
-func _set_dark(light: String) -> void:
-	sim.by_night = light == "night"
+func _set_dark() -> void:
+	var light := GameClock.light_at(clock.light_hour())
+	# A long summer evening is still an evening after eight, so nobody who comes then has to wait for winter to hear a story.
+	sim.by_night = light == "night" or GameClock.light_at(clock.local_hour()) == "night"
 	sim.by_dusk = light == "dusk"
 
 
 func light_now() -> String:
-	return light_override if light_override != "" else GameClock.light_at(clock.local_hour())
+	return light_override if light_override != "" else GameClock.light_at(clock.light_hour())
 
 
 func crab_is_moving() -> bool:
@@ -688,7 +690,7 @@ func _tick() -> void:
 	if now - sim.state.last_seen_utc > 120.0:
 		_come_back(now)
 		return
-	_set_dark(GameClock.light_at(clock.local_hour()))
+	_set_dark()
 	sim.tick(now)
 	home.refresh()
 	cooking.tick()
@@ -720,7 +722,7 @@ func _come_back(now: float) -> void:
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
 	hud.hush()
 	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
-	_set_dark(GameClock.light_at(clock.local_hour()))
+	_set_dark()
 	moods.opened(now - state.last_seen_utc)
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()
@@ -1331,8 +1333,12 @@ func _is_ready(plant: Dictionary) -> bool:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	var said := sim.by_uid(_called.uid) if _says_what_to_do_at(at) else {}
 	_called = {}
 	if arrange.tapped(at):
+		return
+	if not said.is_empty():
+		_touch_thing(said)
 		return
 	var thing := hands.thing_at(at)
 	if stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
@@ -1501,6 +1507,8 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 func _touch_sea(where: Vector3) -> void:
 	sound.play("tap")
 	crab.look_at_point(where, 2.5)
+	if ashore.about_the_sea():
+		return
 	if ideas_on and not sim.is_walking() and not is_coming_in() and _sea_asked < 2:
 		_sea_asked += 1
 		nipper.say(words.steps.water)
@@ -1605,7 +1613,8 @@ func ask_you(asks: String, then := Callable()) -> void:
 		names.erase(Friends.me(sim))
 		names.push_front(Friends.me(sim))
 	hud.open_naming(names.slice(0, 6), then if then.is_valid() else func(chosen: String) -> void:
-		if Friends.tidy_call(chosen) == "":
+		if FitName.is_blank(Friends.tidy_call(chosen)):
+			ask_you(words.nipper.you_unread)
 			return
 		Friends.call_me(sim, chosen)
 		together.tell_name()
@@ -1789,7 +1798,7 @@ func take_ripe(plant: Dictionary) -> bool:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), words.links.twice if int(got.n) > 1 else "", words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
+	hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), ["", "", words.links.twice, words.links.thrice][clampi(int(got.n), 0, 3)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
 	return true
 
 
@@ -2114,6 +2123,11 @@ func _does() -> Dictionary:
 	return {content.name_of(sim.by_uid(_called.uid).id): _called.does} if _called.has("does") and not _called_at().is_empty() else {}
 
 
+## Words that say to touch something are touched themselves, too, and must not lead to whatever stands behind them.
+func _says_what_to_do_at(at: Vector2) -> bool:
+	return not _does().is_empty() and hud.label_rect(_does().keys()[0]).grow(6).has_point(at)
+
+
 func _label_things(dt: float) -> void:
 	var at := label_called(dt)
 	if hands.carrying.get("how") in ["gift", "dish"] and not view.is_position_behind(crab.face()):
@@ -2263,16 +2277,21 @@ func start_again() -> void:
 		hud.say(words.backup.no_room)
 		return
 	backup.began_again()
+	var reported := Friends.reported(sim)
 	swap_home(0.0, true)
+	Friends.hide_too(sim, reported)
 
 
 ## Opens whatever is in the save file now, or a new home, in place of the home on the screen. Nothing of the one being left
 ## is saved on the way out, or it would be written over the one about to be opened.
 func swap_home(skipped: float, begin_again := false) -> void:
 	_leaving = true
-	homes += 1
 	var kept := together.neighbours.left()
 	together.stop()
+	if together.away.on():  # Its walk home waits for the page to turn, and by then this home is gone.
+		together.company.clear()
+		together.away.close()
+	homes += 1
 	hud.close()
 	rooms.out_now()
 	_called = {}

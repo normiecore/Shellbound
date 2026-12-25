@@ -151,3 +151,58 @@ func case_weeks_away_on_a_beach_are_like_weeks_away_at_home() -> void:
 	sim.happened.disconnect(hear)
 	check(main.mode == main.Mode.HOME and not sim.ashore, "the player is home again")
 	check(told.is_empty(), "no walk is told as if somebody had been there: %s" % [told])
+
+
+# --- What looks as if it could be used ---------------------------------------------------------------------------------
+
+
+## Rock pools looked like the place to catch things, and a palm or the giant crab answered for them.
+func case_a_rock_pool_answers_and_says_where_catching_is() -> void:
+	await home_at("long_sand")
+	await down()
+	sim.mark_seen("nipper")
+	var land: Shore = main.ashore.land()
+	var pools: Array = main.ashore._pools(land)
+	check(pools.size() == 5, "Long Sand has its five rock pools (%d)" % pools.size())
+	for pool: Vector3 in pools.slice(0, 2):
+		await until(func() -> bool: return main.hud.toast_text() == "", "it is quiet", 30.0)
+		var at := func() -> Vector2: return on_screen(land.global_transform * pool)
+		var by := Shore.tile_under(pool.x, pool.z - 3.0)
+		while not land.can_walk(by):  # Up to it first: from across the beach the giant crab's claw is in front.
+			by += Vector2i(1 if pool.x < 0.0 else -1, 0)
+		main.walker.go([by] as Array[Vector2i], false)
+		await until(func() -> bool: return not main.walker.is_walking(), "walking up to the pool", 20.0)
+		await wait(2.0)  # Until the view has come to rest behind you.
+		await bring(at)
+		await tap_at(at.call())
+		await until(func() -> bool: return main.hud.toast_text() in main.words.steps.pools + main.words.steps.about_the_sea, "the pool at %s has a word" % pool, 15.0)
+		check(main.person.global_position.distance_to(land.global_transform * pool) < 3.0, "you stand beside the pool at %s" % pool)
+	for i in 3:
+		if sim.seen("about_the_sea"):
+			break
+		await until(func() -> bool: return main.hud.toast_text() == "", "it is quiet again", 30.0)
+		main.ashore.about_the_sea()
+	check(sim.seen("about_the_sea"), "somebody has said where catching is")
+	check(not main.ashore.about_the_sea(), "and says it once")
+
+
+## "Good for sitting", and nobody could.
+func case_a_log_is_for_sitting() -> void:
+	await home_at("long_sand")
+	await down()
+	main.walker.go([Vector2i(6, 10)] as Array[Vector2i], true, main.ashore._look_at.bind(Vector2i(6, 10)))
+	await until(func() -> bool: return main.person.action == "sit", "sitting on the log", 20.0)
+	main.walker.go([Vector2i(8, 12)] as Array[Vector2i], false)
+	await until(func() -> bool: return main.person.action == "" and not main.walker.is_walking(), "and getting up again", 20.0)
+
+
+## A touch on Nell's face went past her to the sand, and began a drawing.
+func case_somebody_answers_from_head_to_foot() -> void:
+	await home_at("washing_cove")
+	await down()
+	if not main.shore.people.has("nell"):
+		return
+	var nell: Node3D = main.shore.people.nell
+	await bring(func() -> Vector2: return on_screen(nell.global_position + Vector3(0, 0.8, 0)))
+	for high: float in [0.4, 0.9, 1.4]:
+		check(main.ashore._gap_to_person(nell, on_screen(nell.global_position + Vector3(0, high, 0))) < main.REACH, "a touch %.1f up is on her" % high)

@@ -286,7 +286,7 @@ func case_nobody_walks_through_an_animal_on_its_way() -> void:
 func case_a_hive_a_bowl_and_a_pool_have_visitors() -> void:
 	await garden([["fish_bowl", 1, 1], ["rock_pool", 3, 1], ["beehive", 5, 1]])
 	var came := {}
-	for n in 60:
+	for n in 160:  # Some of them come on one visit in twenty.
 		sim.state.visit.number = 300 + n
 		main.light_override = "day"
 		await process_frame

@@ -16,10 +16,7 @@ func _part(state: Dictionary, what: String) -> Variant:
 		"clothes": return Friends.clothes_out(state)
 		"kin": return Friends.tidy_kin(state.get("kin"))
 		"folk": return Friends.tidy_folk(state.get("folk"))
-		"crab":
-			var c: Dictionary = state.crab.duplicate()
-			c.name = ""  # Typed by the player, so it stays here.
-			return c
+		"crab": return Friends.giant_for(state.crab)
 	return null
 
 
@@ -32,7 +29,7 @@ func changes(state: Dictionary) -> Array:
 		var uid := int(thing.uid)
 		now[uid] = thing.hash()
 		if _told.get(uid) != now[uid]:
-			put.append(thing)
+			put.append(Friends.thing_for(thing))
 	var gone := _told.keys().filter(func(uid: int) -> bool: return not now.has(uid))
 	_told = now
 	var parts := {}

@@ -101,7 +101,7 @@ func _switch(fire: Dictionary) -> void:
 func fill(cloth: Cloth) -> void:
 	var sim: Sim = game.sim
 	var thumbs: Dictionary = game.hud.thumbs
-	if not pot.is_empty():
+	if not pot.is_empty() and not game.together.sharing_pot():  # What a friend has put in is for everybody's bowl.
 		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("satchel"), "under": "%d in the %s" % [pot.size(), "oven" if _at_oven() else "pot"], "name": "Take it back"})
 	if pot.size() < Kitchen.MOST:
 		for id: String in Kitchen.larder(sim):

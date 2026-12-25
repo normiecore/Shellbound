@@ -9,7 +9,7 @@ global uniform vec3 g_top;
 global uniform vec3 g_shade;
 global uniform vec3 g_deep;
 global uniform float g_night;
-uniform float amount = 0.0;  // How much of it is falling, 0 to 1.
+uniform float amount = 0.0;  // How much of it is falling, 0 to 1, and to 2 in a storm.
 uniform float drip = 0.0;  // Roofs go on dripping for a while afterwards.
 uniform vec3 about;  // The middle of the air that is in the picture.
 uniform vec2 lean = vec2(0.1, 0.0);  // How far it is blown aside for each metre it falls.

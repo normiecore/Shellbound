@@ -430,24 +430,190 @@ func _lived_in() -> Dictionary:
 	h.folk.aboard = [{"id": ride, "who": Folk.rides()[ride].who, "walks": 1, "visit": 80}]
 	h.neighbours = {"norris": {"told": {"met": now - 9000.0, "wants": now - 100.0}, "days": 3, "last_day": "2026-12-20", "choice": {"later": "a"}, "at": "", "said": {"a": 2}, "did": {"later": [now - 50.0]}}}
 	h.friends.seen = ["norris", "little_one"]
+	h.friends.on_way = [{"kind": "stored", "id": "stool", "item": {"id": "stool", "from_place": "long_sand", "skin": "pigface"}}, {"kind": "seed", "id": "taro"}]
+	h.friends.away = _with_friends(now)
+	h.patterns_new = ["log_stool"]
+	h.quiet = {"brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
+		if item.id == "table":
+			item.holds = {"kind": "gift", "id": "pigface"}
+	for id: String in ["pantry", "picnic_blanket", "lantern"]:
+		if not h.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
+			h.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+	for item: Dictionary in h.home.items + h.bag.stored_items:
+		match item.id:
+			"pantry": item.look = {"on": [{"kind": "dish", "id": "honey", "t": now - 50.0}, null]}
+			"picnic_blanket": item.look = {"dishes": ["honey"]}
+			"lantern": item.on = false
 	return h
 
 
-## Every part of a home is either cleared from what friends get, or named here because they are meant to have it. A new part
-## fails until somebody has decided: clear it in Friends.for_friends, or add it here if it can be seen at a visit.
-const FRIENDS_GET := ["save_version", "content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home",
-	"creatures", "places", "people", "choices", "secrets", "wonders", "wardrobe", "kitchen", "berg", "tides", "quiet", "favours", "folk", "patterns_utc",
-	"patterns_new", "patterns_days", "cups_utc", "links", "revive", "kin", "hoard", "paintings_made", "events", "home_snapshots", "bag"]
+## Two friends whose homes can be visited, one of them with a present by the door, and somebody who has knocked.
+func _with_friends(now: float) -> Dictionary:
+	var shut := "s".repeat(Visits.SHUT_LONG)
+	var code := Visits.code_for(shut)
+	var others := range(4).map(func(i: int) -> String: return Visits.code_for("t%d" % i))
+	return {"code": code, "lock": {"open": "o", "shut": shut}, "key": Visits.new_code(Visits.KEY_LONG), "door": {"0": {"code": others[0], "n": 4}}, "let_go": [others[3]], "next_uid": 3,
+		"pals": [{"uid": 1, "code": others[0], "name": "n_fern", "since_utc": now - 9000.0, "slot": 2, "n": 5, "sent": 5, "tried": 5, "seen_utc": now - 90.0, "visited_utc": now - 80.0,
+				"key": "k", "has": "h", "shut": shut, "yes": {"key": "a", "text": "b"},
+				"acts": [{"n": 4, "do": "gift", "gift": {"kind": "stored", "id": "bench"}, "tile": [2, 3]}, {"n": 5, "do": "water", "uid": 7, "stage": 1}]},
+			{"uid": 2, "code": others[1], "name": "n_wren", "since_utc": now - 900.0, "slot": -1, "n": 1, "sent": 0, "tried": 0, "acts": [], "seen_utc": null, "visited_utc": null, "wait": true}],
+		"knocks": [{"code": others[2], "name": "n_pip", "slot": 3, "shut": shut}], "prints": [{"tile": [2, 4], "from": 1, "crab": "", "t": now - 50.0, "until_utc": now + 5000.0}], "paired": [others[0]], "gone": ["door-x-1"],
+		"back": [{"note": "door-y-1", "home": others[3], "to": 9, "slot": 1, "n": 3, "gift": {"kind": "seed", "id": "taro"}, "tile": [2, 4], "saved": now, "asked_utc": now}]}
 
 
-func case_every_part_of_a_home_is_shown_to_friends_on_purpose() -> void:
-	var out := Friends.for_friends(_lived_in())
+## Every piece of what lies on things, of quiet things and of friends, wrong: what asks for it goes on, and what was whole is still there.
+## ALL=1 tries each in every way, which takes minutes.
+func case_damaged_things_friends_and_quiet_things() -> void:
+	var rich := _lived_in()
+	var said := Mend.home(rich.duplicate(true), sim.content, GameClock.time())
+	check(said.is_empty(), "there is nothing to mend: %s" % said)
+	var whole := SaveFile.encode(rich)
+	var home: Dictionary = JSON.parse_string(whole)
+	var places := [["patterns_new"], ["patterns_new", 0], ["berg", "finds", 0], ["berg", "taken", 0], ["kin", "mine", 0, "parents"]]
+	for part: String in ["friends", "quiet"]:
+		_of(home[part], [part], places)
+	places.append(["friends", "away", "pals", 0, "acts", 1])
+	_of(home.friends.away.pals[0].acts[1], ["friends", "away", "pals", 0, "acts", 1], places)
+	for inside: Array in [["home", "items"], ["bag", "stored_items"]]:
+		var had := {}
+		for i: int in home[inside[0]][inside[1]].size():
+			var item: Dictionary = home[inside[0]][inside[1]][i]
+			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern"]:
+				continue
+			had[item.id] = true
+			for key: String in ["holds", "shows", "spots", "look", "on"]:
+				if item.has(key):
+					places.append(inside + [i, key])
+					if item[key] is Array or item[key] is Dictionary:
+						_of(item[key], inside + [i, key], places)
+	check(places.size() > 90, "there is something in all of them: %d" % places.size())
+	var wrongs := ["gone", null, "x", -1, {}, [], [3], {"kind": "gift"}]
+	for n: int in places.size():
+		var where: Array = places[n]
+		for wrong: Variant in wrongs if OS.has_environment("ALL") else [wrongs[n % 8]]:
+			home = JSON.parse_string(whole)
+			var part: Variant = home
+			for step: Variant in where.slice(0, -1):
+				part = part[step]
+			if wrong is String and wrong == "gone":
+				if part is Array:
+					part.remove_at(where[-1])
+				else:
+					part.erase(where[-1])
+			else:
+				part[where[-1]] = wrong
+			var state := SaveFile.decode(JSON.stringify(home))
+			var now := GameClock.time()
+			Mend.home(state, sim.content, now)
+			check(Mend.home(state, sim.content, now).is_empty(), "with %s as %s, once is enough" % [where, wrong])
+			if where[0] == "home" or where[0] == "bag":
+				check(state.home.items.size() == home.home.items.size(), "with %s as %s, everything still stands" % [where, wrong])
+			var trial := Sim.new(sim.content, 7)
+			trial.resume(state, now)
+			trial.tick(now + 60.0)
+			_ask_all(trial, now)
+			for line in ear.all():
+				failures.append("with %s as %s: %s" % [where, wrong, line.left(400)])
+
+
+## What the game asks of a home for the things in it, its friends and what is quiet.
+func _ask_all(s: Sim, now: float) -> void:
+	Guide.ideas(s, now)
+	Patterns.fresh(s)
+	Berg.has_keepsake(s, "k_old_mitten")
+	Berg.lying(s, true)
+	for item: Dictionary in Rooms.items(s) + s.state.bag.stored_items:
+		Sim.look_key(item)
+		s.is_on(item)
+		Shelf.spots(item)
+		Friends.story_of(item)
+		for each: Variant in Holds.on(item):
+			if each != null:
+				Holds.is_dry(each, now)
+	for c: Dictionary in Kin.mine(s):
+		Young.of(s, c)
+	Calm.moved(s, "long_sand 1")
+	Visits.shift(s, -60.0)
+	Visits.gate_of(s)
+	Visits.prints(s, now)
+	Visits.who_is_home(s, now)
+	Visits.without_key(s)
+	for pal: Dictionary in Visits.pals(s):
+		Visits.called(s, pal)
+		Visits.note(s, pal, {})
+		Visits.can_leave_gift(pal)
+		Visits.opens(pal, {"at": ""})
+		Visits.has_yes(pal, {"yes": "", "at": ""})
+		Visits.take_read(s, pal, {"read": {}})
+	for b: Dictionary in Visits.of(s).back.duplicate():
+		Visits.can_tell(s, b, {}, now, now)
+		Visits.bring_back(s, b, {})
+	for k: Dictionary in Visits.knocks(s).duplicate():
+		Visits.let_in(s, k.code, now)
+	Visits.tired_of_waiting(s, now, Visits.pals(s).map(func(p: Dictionary) -> int: return int(p.uid)))
+	Visits.nobody_at(s, 3)
+	Friends.bring_all_back(s)
+	Visits.stop(s)
+	Visits.records(s)
+
+
+## A present whose record can't be read is in the satchel again, and the friends beside a damaged one stay.
+func case_presents_outlive_a_damaged_record() -> void:
+	var home := _lived_in()
+	home.friends.on_way[0].erase("kind")
+	home.friends.away.pals[0].acts[0].erase("n")
+	home.friends.away.pals[1].erase("uid")
+	home.friends.away.back[0].erase("home")
+	home.friends.away.code = 4
+	var had := [_stored(home, "bench"), int(home.bag.seeds.get("taro", 0)), Visits.code_for(home.friends.away.lock.shut)]
+	Mend.home(home, sim.content, GameClock.time())
+	check(home.friends.on_way.size() == 2 and home.friends.on_way[0].kind == "stored" and home.friends.on_way[0].item.skin == "pigface", "what is on its way is known by what it is")
+	check(_stored(home, "bench") == had[0] + 1 and int(home.bag.seeds.taro) == had[1] + 1, "both presents are in the satchel")
+	check(home.friends.away.pals.size() == 2 and int(home.friends.away.pals[1].uid) == 3 and int(home.friends.away.next_uid) == 4, "and both friends are there, each with a number of their own")
+	check(home.friends.away.code == had[2], "the code is the one that goes with the lock")
+
+
+func _stored(home: Dictionary, id: String) -> int:
+	return home.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id == id).size()
+
+
+## A dish on a table that can't be read used to stop the drawing of everything after it.
+func case_a_damaged_table_hides_nothing() -> void:
+	for wrong: Variant in ["x", {}, {"kind": "gift"}]:
+		var home := _settled()
+		var spot := Vector2i.ZERO
+		var rules := Sim.new(sim.content, 7)
+		rules.state = home
+		for x in 8:
+			for y in 8:
+				if rules.can_place("table", Vector2i(x, y), 0):
+					spot = Vector2i(x, y)
+		home.home.items.push_front({"uid": int(home.home.next_uid), "id": "table", "from_place": "long_sand", "skin": null, "tile": [spot.x, spot.y], "turn": 0, "holds": wrong, "shows": wrong})
+		home.home.next_uid = int(home.home.next_uid) + 1
+		await open_home(home)
+		check(main.home.things.size() == sim.state.home.items.size() + sim.state.home.plants.size() and thing("table").get("holds") == null, "with %s on the table all of it is drawn" % [wrong])
+
+
+## What friends get of a home, because it can be seen at a visit. Anything new has to be named here and in Friends.for_friends.
+const FRIENDS_GET := ["save_version", "last_seen_utc", "crab", "home", "creatures", "kin", "folk", "wardrobe", "cups_utc", "visit", "favours", "choices"]
+
+
+## Friends get what they can see, and it is the same home as if they had got all of it.
+func case_friends_get_what_they_can_see() -> void:
+	var home := _lived_in()
+	home.home.items.append({"id": "parcel", "uid": 7001, "tile": [5, 5], "turn": 0, "gift": {"kind": "seed", "id": "taro"}, "from": "n_fern"})
+	home.choices.c_lamp = "dark"
+	var out := Friends.for_friends(home)
 	for part: String in out:
 		check(part in FRIENDS_GET, "%s goes to friends' phones, and nobody has said that it may" % part)
 	check(not out.has("handy"), "what the player reaches for is nobody else's business")
+	check(not out.home.items[-1].has("gift"), "what is in a present stays a surprise")
+	var content := Content.new()
+	var there := Friends.tidy_visit(Party.unpack(Party.pack(out)), content)
+	check(not there.is_empty() and SaveFile.encode(there) == SaveFile.encode(Friends.tidy_visit(Party.unpack(Party.pack(home)), content)), "nothing that can be seen is left out")
 
 
 ## What a newer build knows and this one doesn't is kept, and stops nothing.
@@ -463,6 +629,15 @@ func case_what_this_build_does_not_know_is_kept() -> void:
 	home.creatures.later_animal = {"step": "settled", "since_utc": 1.7e9, "home_uid": null}
 	home.wardrobe.items.append({"uid": 900, "id": "later_hat", "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	home.wardrobe.next_uid = 901
+	home.quiet.later = 3
+	home.friends.away.later = 5
+	home.friends.away.pals[0].later = "x"
+	home.friends.away.pals[0].acts.append({"n": 6, "do": "later"})
+	home.bag.stored_items[-1].holds = {"kind": "later", "id": "later", "more": 1}
+	home.bag.stored_items[-1].later = [1]
+	home.kin.mine.append({"uid": 50, "id": "tree_frog", "from": "settled", "creature": "later_frog"})
+	home.kin.mine.append(Kin.USUAL.merged({"uid": 51, "id": "tree_frog", "from": "born", "creature": "later_frog", "came_utc": 1.7e9}, true).duplicate(true))
+	home.kin.news = [{"uid": 1, "what": "job_from", "thing": "77"}]
 	await open_home(home)
 	await close_and_open(5.0)
 	await close_and_open(30.0)
@@ -470,6 +645,10 @@ func case_what_this_build_does_not_know_is_kept() -> void:
 	check(now.folk.aboard.any(func(s: Dictionary) -> bool: return s.id == "later_ride"), "somebody on the crab")
 	check(int(now.revive.dunes.planted.plot_2.later) == 3 and int(now.revive.later_place.step) == 5, "what grows in a place that comes back")
 	check(now.later_part.mine[0].uid == 1, "a part of the save")
+	var bowl: Dictionary = now.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id == "later_bowl")[0]
+	check(int(now.quiet.later) == 3 and int(now.friends.away.later) == 5 and now.friends.away.pals[0].later == "x" and now.friends.away.pals[0].acts.any(func(a: Dictionary) -> bool: return a.do == "later"), "what quiet things and friends keep")
+	check(bowl.holds.kind == "later" and int(bowl.holds.more) == 1 and bowl.later.size() == 1, "what lies on a thing")
+	check(Kin.by_uid(sim, 50).name != "" and Kin.by_uid(sim, 51).name != "", "somebody new in the garden has a name")
 	check(sim.stored_count("later_bowl") == 1 and int(now.bag.seeds.later_plant) == 2, "things in the satchel")
 	check(now.creatures.has("later_animal") and now.wardrobe.items.any(func(g: Dictionary) -> bool: return g.id == "later_hat"), "an animal and something to wear")
 
