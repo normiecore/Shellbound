@@ -131,10 +131,24 @@ func go(thing: Dictionary, then: Callable) -> void:
 		var yaw: float = game.person.rotation.y
 		game.person.create_tween().tween_property(game.person, "rotation:y", yaw + wrapf(atan2(to.x, to.z) - yaw, -PI, PI), 0.16)
 		then.call()
-	if game.open_at_home(tile):
+	var aside: Array[Vector2i] = []
+	if Hanging.of(thing.id) == "keepsake_shelf":
+		aside = _aside(tile, int(thing.turn))
+	if not aside.is_empty():
+		game.walker.go(aside, false, arrived)
+	elif game.open_at_home(tile):
 		game.walker.go([tile] as Array[Vector2i], false, arrived)
 	else:
 		game.walker.go([tile] as Array[Vector2i], true, arrived)
+
+
+## Where to stand to the left or right of something on a wall, for what is looked at from the front while it is filled.
+func _aside(tile: Vector2i, side: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for along: Vector2i in [Rims.SIDES[posmod(side + 1, 4)], Rims.SIDES[posmod(side + 3, 4)]]:
+		if game.open_at_home(tile + along) and game.sim.terrace_of(tile + along) == game.sim.terrace_of(tile) and House.can_cross(game.sim, tile, along):
+			out.append(tile + along)
+	return out
 
 
 ## Whether the walls inside are in the way: something is carried that doesn't hang on one, and where it goes has to be seen.

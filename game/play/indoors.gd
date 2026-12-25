@@ -186,6 +186,7 @@ func step(dt: float) -> void:
 	game.walker.step(dt)
 	var light: String = game.light_now()
 	room.light_up(light)
+	room.weather(game.weather.rain, game.weather.cover)
 	game.surroundings.step(dt, "sea", light, game.crab_is_moving())
 	var view: View = game.view
 	game.shelf.step(dt)
@@ -199,7 +200,8 @@ func step(dt: float) -> void:
 	if not game.close.aims(dt):
 		view.follow(dt, room.rotation.y, there + Vector3(0, 0.75, 0))
 	_look_at_walls()
-	view.environment.background_color = view.environment.background_color.lerp(RoomModels.BEHIND[light], 1.0 - exp(-dt * 2.0))
+	room.look_from(view.global_position)
+	view.environment.background_color = view.environment.background_color.lerp(RoomModels.BEHIND[light].darkened(0.22 * clampf(game.weather.cover, 0.0, 1.0)), 1.0 - exp(-dt * 2.0))
 	game.hands.step(dt)
 	game.chores.step(dt)
 	game.arrange.step(dt)
@@ -268,9 +270,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			game._call_once(thing)
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)
-	elif room.window_near(at, game.view) < 40.0:
-		game.sound.play("tap")
-		game.hud.say(game.content.said.indoors["window_" + game.light_now()], 4.0)
+	elif room.window_near(at, game.view) < 40.0 or room.is_window_under(origin, ray):
+		_at_window()
 	elif room.wall_under(origin, ray) != "":
 		game.sound.play("tap")
 		game.sim.mark_seen("told:walls")
@@ -303,6 +304,20 @@ func dress(n: int, floor_too := false) -> void:
 		room.raise_walls()
 	for i in 3:
 		get_tree().create_timer(i * 0.12).timeout.connect(func() -> void: game.sound.effect("wood", [0.75, 0.84, 1.0][i], 0.7))
+
+
+## A touch on a window draws the curtains, and another opens them and looks out.
+func _at_window() -> void:
+	var on := not room.is_drawn()
+	room.draw_curtains(on)
+	game.sound.effect("cloth", 0.85 if on else 1.0, 0.9)
+	game.buzz(0.15)
+	var say: Dictionary = game.content.said.indoors
+	if not on:
+		game.hud.say(say.window_storm if game.weather.stormy and game.weather.rain > 0.3 else say.window_rain if game.weather.rain > 0.1 else say["window_" + game.light_now()], 4.0)
+	elif not game.sim.seen("told:curtains"):
+		game.sim.mark_seen("told:curtains")
+		game.hud.say(say.curtains_dark if game.light_now() in ["dusk", "night"] else say.curtains, 4.5)
 
 
 func _to_door() -> void:

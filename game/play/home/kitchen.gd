@@ -75,8 +75,16 @@ func choose(thing: Dictionary) -> void:
 	say("pantry_choose" if how_many(thing) < room(thing) else "pantry_full")
 
 
+## The rack takes a mended plate straight off the mending tray too.
+func _choices(thing: Dictionary) -> Array:
+	return game.furniture.sets.dining.ware_choices(false) if thing.id == "plate_rack" else super(thing)
+
+
 func fill(cloth: Cloth) -> void:
 	var thing: Dictionary = game.sim.by_uid(_for)
+	if thing.get("id") == "plate_rack":
+		game.furniture.sets.dining.add_ware(cloth, _choices(thing))
+		return
 	if thing.get("id") == "tea_tray":
 		_fill_tea(cloth)
 		return
@@ -89,6 +97,12 @@ func fill(cloth: Cloth) -> void:
 func act(choice: Dictionary) -> void:
 	var thing: Dictionary = game.sim.by_uid(_for)
 	match choice.kind:
+		"mended":
+			game.furniture.sets.dining.put_ware(thing, choice)
+			if how_many(thing) >= room(thing) or _choices(thing).is_empty():
+				game.hud.cloth.open = false
+			else:
+				game.satchel.fill()
 		"back":
 			Holds.clear(game.sim, thing)
 			game.home.refresh()

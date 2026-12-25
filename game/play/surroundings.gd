@@ -9,6 +9,7 @@ const OF := {"wood": "step_wood", "stone": "step_stone", "cloth": "step_rug", "m
 const SAND := {"long_sand": 99, "far_sand": 4, "dunes": 99, "river_mouth": 1, "grass_shoulder": 1, "sounding_caves": 1, "washing_cove": 1}  ## Up to which level a place is sand,
 const ABOVE := {"far_sand": "step_grass", "middle": "step_grass", "burrows": "step_earth", "river_mouth": "step_grass", "green_pool": "step_earth", "grass_shoulder": "step_grass", "sounding_caves": "step_stone", "washing_cove": "step_grass"}  ## and what comes after.
 const NEAR_ICE := 0.35  ## How much of the ice is heard from the beach it lies at.
+const UNDER := 1.7  ## In a hut or a cottage the roof is the nearest thing there is to hear, but the walls turn everything down.
 const GREEN := 2  ## The step from which grass has covered the floor of the dunes.
 
 var game: Node
@@ -35,7 +36,7 @@ func step(dt: float, place: String, light: String, moving: bool) -> void:
 	sound.small.ground = under_foot()
 	sound.set_scene(place, light, moving, game.chill.on_ice())
 	if game.weather.rain > 0.05 and is_covered():
-		sound.keep("rain_roof", game.weather.rain)
+		sound.keep("rain_roof", game.weather.rain * (UNDER if game.rooms.on() else 1.0))
 
 
 func _on_footfall(left: bool) -> void:

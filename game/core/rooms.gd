@@ -51,6 +51,8 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 		room.style = 0
 	if room.has("floor") and not Mend.is_number(room.floor):
 		room.erase("floor")
+	if not room.get("curtains", false) is bool:
+		room.erase("curtains")
 	var rules := Sim.new(sim.content, 1)  # To ask what may stand where, one thing after another.
 	rules.state = {"home": {"terraces": room.terraces, "items": [], "plants": []}}
 	for part: String in ["items", "plants"]:

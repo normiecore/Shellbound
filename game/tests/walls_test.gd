@@ -180,6 +180,7 @@ func in_a_cottage() -> void:
 	await picture("cottage")
 	await tap_it(shelf)
 	await until(func() -> bool: return main.shelf.is_on(), "the shelf opens")
+	check(main.walker.tile != Sim.tile_of(shelf), "and they stand beside it, not in front")
 	await wait(1.5)
 	await picture("shelf")
 	main.shelf.finish()

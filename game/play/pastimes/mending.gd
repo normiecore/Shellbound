@@ -78,7 +78,7 @@ func _check() -> void:
 
 ## Six the first time, and between seven and twelve after that.
 static func _count(number: int) -> int:
-	return 6 if number == 0 else 7 + (number * 5 + number / 3) % 6
+	return Plates.pieces(number)
 
 
 func _id() -> String:
@@ -183,8 +183,17 @@ func _lay_out(node: Node3D) -> void:
 	_rack = [null, null, null, null]
 	_going = null
 	for i in range(maxi(0, plates.size() - 4), plates.size()):
-		_rack[i % 4] = _stood_up(i)
+		if not Plates.is_taken(game.sim, i):
+			_rack[i % 4] = _stood_up(i)
 	_rest()
+
+
+## A mended plate has gone to be eaten off, or to stand somewhere better.
+func gone(id: String) -> void:
+	var i := int(id.get_slice(":", 2))
+	if is_instance_valid(_base) and i >= kept().plates.size() - 4 and is_instance_valid(_rack[i % 4]) and _rack[i % 4] != _going:
+		_rack[i % 4].queue_free()
+		_rack[i % 4] = null
 
 
 ## One mended plate for the rack.

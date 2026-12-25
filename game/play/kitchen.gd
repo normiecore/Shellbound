@@ -20,6 +20,7 @@ var _time := 0.0
 var _bites := 0.0  ## Seconds of eating still to go.
 var _eating := ""
 var _first_meal := false
+var _then := Callable()  ## What happens once it is eaten.
 var _hum := 14.0
 var _notes: Array[float] = []
 
@@ -64,6 +65,7 @@ func _top() -> Vector3:
 func stop() -> void:
 	_left = 0.0
 	_bites = 0.0
+	_then = Callable()
 	pot.clear()
 	game.person.hold_bowl(game.look, null)
 
@@ -335,6 +337,8 @@ func eat(dish: String) -> void:
 	if _bites > 0.0 or Kitchen.bowls(game.sim, dish) < 1:
 		return
 	game.hud.cloth.open = false
+	if game.furniture.sets.dining.bring(dish):
+		return
 	var seat := {} if game.shore or game.travel.seated or game.person.action in PersonModel.SITS else _seat_near()
 	if seat.is_empty():
 		if game.walker.is_walking():
@@ -358,19 +362,37 @@ func _seat_near() -> Dictionary:
 
 
 func _tuck_in(dish: String) -> void:
-	if _bites > 0.0 or not Kitchen.take_bowl(game.sim, dish):
-		return
+	if _bites <= 0.0 and Kitchen.take_bowl(game.sim, dish):
+		begin(dish, FoodModels.bowl(dish))
+
+
+func is_eating() -> bool:
+	return _bites > 0.0
+
+
+## Eats something that is no longer in the satchel, holding `held`: the bowl, or a spoon at a table.
+func begin(dish: String, held: Mesh, then := Callable()) -> void:
+	_then = then
 	_eating = dish
 	_bites = 2.6
 	_first_meal = not game.sim.seen("ate")
 	Kitchen.eaten(game.sim, game.clock.now())  # With the bowl gone it has done its good, even if the game ends before the last bite.
-	game.person.hold_bowl(game.look, FoodModels.bowl(dish))
+	game.person.hold_bowl(game.look, held)
 	game.person.eating = 1.0
 	game.munch(4, 1.0, 0.45)
 
 
+## They got up before the last bite.
+func enough() -> void:
+	_bites = 0.0
+	_finish_eating()
+
+
 func _finish_eating() -> void:
 	game.person.hold_bowl(game.look, null)
+	if _then.is_valid():
+		_then.call()
+	_then = Callable()
 	game.dressing.refresh()
 	for i in 4:
 		_notes_in(0.16 * i, [7, 9, 12, 16][i], 0.35)
