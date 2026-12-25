@@ -40,7 +40,7 @@ func show_kinds() -> void:
 		list.add_child(_line_of(mine[i], pictures[i]))
 	if mine.size() > 1 and play.game.shore == null and not play.game.together.away.on():
 		_column.add_child(_answer(_said.portrait, _portrait.bind(mine)))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("kinds:" + tab)
 
 
 ## Everybody in one picture, with the player in what they have on. Whoever is youngest sits in front.
@@ -173,7 +173,7 @@ func show_one(uid: int) -> void:
 		_column.add_child(_dress_button(who))
 	_column.add_child(_answer(_said.postcard, func() -> void:
 		_postcard(_job_of(c), c.name, _what(c))))
-	_column.add_child(_answer(_said.back, show_kinds))
+	_foot("one:%d" % uid, show_kinds)
 
 
 ## Parents and young, each a picture that opens their own page.

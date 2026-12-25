@@ -52,7 +52,7 @@ func show_kinds() -> void:
 	var pictures := _paint(ids)
 	for i in ids.size():
 		list.add_child(_line_of(ids[i], pictures[i]))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("kinds")
 
 
 func _line_of(id: String, texture: Texture2D) -> Control:
@@ -85,7 +85,7 @@ func show_one(id: String) -> void:
 		body.add_child(_words(_said()[id].first[0], 19))
 	var count: String = "" if times < 2 else (" and once more, on %s" if times == 2 else " and " + str(times - 1) + " times more, the last on %s") % _date(t.last_utc[id])
 	body.add_child(_words("Came on %s%s." % [_date(t.seen_utc[id]), count], 16, Color(CREAM, 0.8)))
-	_column.add_child(_answer("Back", show_kinds))
+	_foot("one:" + id, show_kinds)
 
 
 ## The letters, in the order they came.
@@ -108,4 +108,4 @@ func show_mine() -> void:
 			list.add_child(_words("You wrote: " + answer[0].format(crab), 17, Color(CREAM, 0.8), false))
 			if i + 1 < int(Tides.of(play.game.sim).letters):  # The answer has come.
 				list.add_child(_words(answer[1].format(crab) + " P.", 20, CREAM, false))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("mine")

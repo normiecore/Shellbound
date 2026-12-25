@@ -368,14 +368,17 @@ func _is_busy_there(moves: Array) -> bool:
 		return game.together.is_building_on_any([m.tile] if m.thing.has("stage") else game.sim.cells(m.thing.id, m.tile, m.turn)))
 
 
-func _carry_out(plan: Dictionary) -> void:
+func _carry_out(plan: Dictionary) -> Dictionary:
 	for part: String in ["moves", "stow"]:
 		for one: Dictionary in plan.get(part, []):
 			game.chores.finish_now(int((one.thing if part == "moves" else one).uid))
+	var out := []
 	_hopping(func() -> void:
 		var step := Layouts.carry_out(game.sim, plan, game.clock.now(), game.furniture.put_away)
 		if not Layouts.is_nothing(step):
-			tray.undo.add(game.sim, step))
+			tray.undo.add(game.sim, step)
+		out.append(step))
+	return out[0]
 
 
 ## The last step is taken back. Returns whether it could be.

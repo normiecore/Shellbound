@@ -13,10 +13,10 @@ const LIFT := 2.9  ## How far the garden is raised above the tray.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
 const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
-	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs",
+	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs", "whole_house": "All of it",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
 const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
-	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood"}
+	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood", "whole_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors", "Things"]
 const THINGS := 4  ## The tab for what stands about, and the only one in a room.
 const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
@@ -157,7 +157,7 @@ func _settle() -> void:
 		what = ""
 		things.look()
 	elif what not in choices():
-		what = choices()[0]
+		what = choices().filter(func(id: String) -> bool: return id != House.WHOLE)[0]
 
 
 ## What there is to choose from on this tab.
@@ -167,6 +167,8 @@ func choices() -> Array:
 			var walls := House.WALLS.map(func(id: String) -> String: return "wall_" + id)
 			if is_high():  # After those everybody can make, so that it's seen without pulling.
 				walls.insert(4, House.BALCONY)
+			if is_removing() and has_floors():  # First, so that it's seen at once.
+				walls.push_front(House.WHOLE)
 			return walls
 		2: return House.ROOFS.map(func(id: String) -> String: return "roof_" + id)
 		THINGS: return things.choices()
@@ -182,7 +184,7 @@ func remover() -> String:
 
 
 func is_removing() -> bool:
-	return what in [Groundwork.REMOVE, House.REMOVE, ThingsTab.FORGET]
+	return what in [Groundwork.REMOVE, House.REMOVE, House.WHOLE, ThingsTab.FORGET]
 
 
 func show_tab(i: int) -> void:
@@ -304,6 +306,12 @@ func takes(event: InputEvent) -> bool:
 		_pressed = ""
 		if _line == Vector3i.MAX:
 			game.hud.say(game.words.hints.house_no_wall if House.map(game.sim).is_empty() else game.words.hints.house_side, 4.0)
+	elif _pressed == "house":
+		_pressed = ""
+		if _at.distance_to(_from) <= SLIP * 2.0:
+			_take_house()
+		else:
+			_say_how()
 	elif _pressed == "things":
 		_pressed = ""
 		if not _slid:
@@ -337,6 +345,13 @@ func _touch(event: InputEventScreenTouch) -> bool:
 		if _pressed == "":
 			_pressed = "tray"
 		return true
+	if game.fingers_down() == 0 and _means_house(event.position):
+		_off = -1
+		_finger = event.index
+		_from = event.position
+		_slid = true  # Not a pull at the tray.
+		_pressed = "house"
+		return true
 	if game.fingers_down() > 0 or tile_at(event.position) == null:  # The view is turned from anywhere but the garden.
 		_off = event.index if game.fingers_down() == 0 else -1
 		_from = event.position
@@ -358,6 +373,71 @@ func _touch(event: InputEventScreenTouch) -> bool:
 	stroke = Groundwork.Stroke.new(game.sim, _brush(), game.clock.now())
 	_go_on()
 	return true
+
+
+# --- A whole house --------------------------------------------------------------------------------------------------
+
+
+## The hut or the cottage under a finger, staked out or up, or {}.
+func _cabin_at(at: Vector2) -> Dictionary:
+	var thing: Dictionary = game.hands.thing_at(at)
+	return thing if Sites.of(thing.get("id", "")) in Rooms.TOO_BIG else {}
+
+
+## Whether a touch here takes away a house at once, and draws nothing.
+func _means_house(at: Vector2) -> bool:
+	return what == House.WHOLE or what == House.REMOVE and not _cabin_at(at).is_empty()
+
+
+func _take_house() -> void:
+	var cabin := _cabin_at(_from)
+	if not cabin.is_empty():
+		if Sites.is_site(cabin.id):
+			game.arrange.put_away([cabin])
+			return
+		var called: String = game.content.name_of(cabin.id).to_lower()
+		if not Rooms.has_room(cabin):
+			game.hud.say(game.words.hints.put_away % called, 4.0)
+		things._carry_out({"stow": [cabin]})
+		game.hud.bump()
+		return
+	var tile: Variant = tile_at(_from)
+	if tile == null or House.at(game.sim, tile).is_empty():
+		_say_how()
+		return
+	take_down(tile)
+
+
+## All of a drawn house, with one Undo for all of it. What stands upstairs goes into the satchel first. What stands below
+## stays where it is.
+func take_down(tile: Vector2i) -> void:
+	var tiles := House.whole(game.sim, tile)
+	var above := House.upstairs(game.sim, tiles)
+	if above.any(func(t: Dictionary) -> bool: return Sites.is_site(t.id) or t.id in [Friends.PARCEL, Bond.SHELL]):
+		game.sound.effect("tap", 0.7, 0.7)
+		game.hud.say(game.words.hints.house_site if above.any(func(t: Dictionary) -> bool: return Sites.is_site(t.id)) else game.words.things.stays, 4.0)
+		return
+	if not above.is_empty():
+		things._carry_out({"stow": above})
+	var before := BuildUndo.look(game.sim)
+	for t in tiles:
+		House.take_down(game.sim, House.at(game.sim, t))
+	House.settle(game.sim)
+	undo.keep(game.sim, before)
+	if not above.is_empty():
+		undo.join()
+	game.home.refresh()
+	var where := Vector3.ZERO
+	for t in tiles:
+		where += game.home.tile_middle(House.down(t)) / tiles.size()
+	game.hands.puff(game.home.to_global(where), 1.2)
+	game.sound.effect("scoop", 0.9, 0.9)
+	game.buzz(0.5)
+	game.hands._make_room()
+	game.hud.say(game.words.hints.house_down if above.is_empty() else game.words.hints.house_down_too, 5.0)
+	if not has_floors():
+		what = House.REMOVE
+	_mark_out()
 
 
 func lose_finger() -> void:
@@ -559,12 +639,15 @@ func go_back() -> void:
 			game.sound.effect("tap", 0.7, 0.7)
 			game.hud.say(game.words.hints.undo_not, 4.0)
 		return
+	var both := undo.is_joined(game.sim)
 	var tiles := undo.back(game.sim)
 	if tiles.is_empty():
 		game.sound.effect("tap", 0.7, 0.7)
 		game.hud.say(game.words.hints.undo_not, 4.0)
 		return
 	game.home.refresh()
+	if both and not things.go_back():  # The house stands again, and what was upstairs has been used meanwhile.
+		game.hud.say(game.words.hints.undo_not, 4.0)
 	game.home.houses.pop(tiles)
 	var where := Vector3.ZERO
 	for tile in tiles:
@@ -607,6 +690,8 @@ func _how() -> String:
 	var how: Dictionary = game.words.hints.build_how
 	if tab == THINGS:
 		return game.words.things.which if is_removing() else how.Things
+	if what == House.WHOLE:
+		return game.words.hints.whole_house
 	if is_removing():
 		return how.remove if tab == 0 else how.remove_house
 	if tab in [2, 3] and House.map(game.sim).is_empty():
@@ -654,12 +739,13 @@ func _choose(spot: String) -> void:
 	if tab == THINGS and spot != remover():
 		things.act(spot)
 		return
-	if spot == remover() and what == spot:
+	if spot == remover() and is_removing():
 		what = _had[tab]
 	else:
 		if not is_removing():
 			_had[tab] = what
 		what = spot
+		_slide = 0.0 if what in [House.REMOVE, House.WHOLE] else _slide
 		if what.begins_with("roof_"):
 			roof = what.trim_prefix("roof_")
 	game.sound.effect("tap", 1.1, 0.5)
@@ -841,7 +927,9 @@ func _draw_tray() -> void:
 		if tab == THINGS:
 			_draw_thing_chip(id, box)
 			continue
-		var picture: Texture2D = _picture(id)
+		if id == House.WHOLE:
+			_draw_house(box)
+		var picture: Texture2D = _picture(id) if id != House.WHOLE else null
 		if picture:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
 		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
@@ -888,6 +976,15 @@ func _purse() -> Array:
 	return kinds if kinds.any(func(m: String) -> bool: return m in Materials.FOUND) else Materials.PLAIN
 
 
+## A gable, and an arrow down through it.
+func _draw_house(box: Rect2) -> void:
+	var c := Vector2(box.get_center().x, box.position.y + 2.0 + PICTURE * 0.5)
+	_layer.draw_polyline(PackedVector2Array([c + Vector2(-12, 0), c + Vector2(-12, 16), c + Vector2(12, 16), c + Vector2(12, 0)]), Cloth.CREAM, 3.0, true)
+	_layer.draw_polyline(PackedVector2Array([c + Vector2(-18, 2), c + Vector2(0, -15), c + Vector2(18, 2)]), Cloth.CREAM, 3.0, true)
+	_layer.draw_line(c + Vector2(0, -5), c + Vector2(0, 7), Cloth.CREAM, 3.0, true)
+	_layer.draw_polyline(PackedVector2Array([c + Vector2(-5, 3), c + Vector2(0, 9), c + Vector2(5, 3)]), Cloth.CREAM, 3.0, true)
+
+
 func _picture(id: String) -> Texture2D:
 	if tab == 0:
 		return game.satchel.picture_of(Groundwork.picture_of(id))
@@ -902,7 +999,7 @@ func _picture(id: String) -> Texture2D:
 
 ## What one of these costs, or nothing for what is free, ready or made several at a time.
 func _wants(id: String) -> Dictionary:
-	if id.begins_with("side_") or id == "stairs" or id in Groundwork.PIECES:
+	if id.begins_with("side_") or id in ["stairs", House.WHOLE] or id in Groundwork.PIECES:
 		return {}
 	if id.begins_with("roof_") or id == House.BALCONY:
 		return House.cost_of(id)

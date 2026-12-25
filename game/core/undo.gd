@@ -8,6 +8,7 @@ extends RefCounted
 
 const MOST := 30  ## Steps.
 
+## `with` on a step means that it and the one before it were one touch, and go back together.
 var _steps: Array[Dictionary] = []  ## {was: {uid: square before, or {}}, now: {uid: square after, or {}}, materials: {id: what comes back}, gone: [], come: []}
 var _home: Dictionary = {}  ## The home they belong to.
 
@@ -46,12 +47,28 @@ func keep(sim: Sim, before: Dictionary) -> void:
 		_steps.pop_front()
 
 
+## The last two steps were one touch.
+func join() -> void:
+	if _steps.size() > 1:
+		_steps[-1].with = true
+
+
+## Whether the one before the last goes back with it.
+func is_joined(sim: Sim) -> bool:
+	return can(sim) and _steps[-1].get("with", false) and _steps.size() > 1
+
+
 ## A step that core/layouts.gd made.
 func add(sim: Sim, step: Dictionary) -> void:
 	_belongs(sim)
 	_steps.append(step)
 	if _steps.size() > MOST:
 		_steps.pop_front()
+
+
+## Whether this very step is the one that would be taken back next.
+func is_last(sim: Sim, step: Dictionary) -> bool:
+	return can(sim) and is_same(_steps[-1], step)
 
 
 ## Whether the last step is one of those, and not something drawn.

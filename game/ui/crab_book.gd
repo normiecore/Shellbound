@@ -19,6 +19,11 @@ var _look: Look
 var _safe := Vector2.ZERO
 var _column := VBoxContainer.new()
 var _shelf := GridContainer.new()  ## The other books, along the top of each.
+var _ways := HBoxContainer.new()  ## The ways out, under everything else. See _foot.
+var _slides: ScrollContainer  ## What scrolls on this page.
+var _here_now := ""  ## Which page this is, for coming back to the same place on it.
+var _left_at := {}  ## How far down each page was when it was left.
+var _going_back := false
 var _turning: Node3D  ## The large picture, going slowly round.
 var _views := []
 var _waiting := []  ## [holder, job, view]: painted a few at a time, so that a page opens at once.
@@ -51,6 +56,8 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 	whole.add_theme_constant_override("separation", 8)
 	whole.add_child(_shelf)
 	whole.add_child(_column)
+	_ways.add_theme_constant_override("separation", 8)
+	whole.add_child(_ways)
 	edge.add_child(whole)
 	if page == "mine":
 		show_mine()
@@ -113,11 +120,49 @@ func _process(dt: float) -> void:
 
 
 func _clear() -> void:
+	if _here_now != "" and is_instance_valid(_slides) and not _slides.is_queued_for_deletion():
+		_left_at[_here_now] = _slides.scroll_vertical
+	_slides = null
+	for b: Node in _ways.get_children():  # At once, or for a frame there would be two of each.
+		_ways.remove_child(b)
+		b.queue_free()
 	for node: Node in _column.get_children() + _views:
 		node.queue_free()
 	_views.clear()
 	_waiting.clear()
 	_turning = null
+
+
+## The ways out, the same on every page and always last: Close on the right goes to the world, and Back on the left, on a
+## page that was opened from another, goes to that one, where the player had got to on it. They have a row of their own, so
+## however much is on a page they stay on the screen. Every page ends with this. `here` names the page.
+func _foot(here: String, back := Callable(), says := "Back") -> void:
+	var first := not back.is_valid()
+	if first:  # Nothing is in the place of Back, or a second quick touch on it would shut the book.
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ways.add_child(gap)
+	else:
+		_ways.add_child(_answer(says, func() -> void:
+			_going_back = true
+			back.call()
+			_going_back = false))
+	_ways.add_child(_answer("Close", play.close_book))
+	if _slides and _left_at.get(here, 0) > 0 and (first or _going_back or here == _here_now):
+		_slide_to(_slides, _left_at[here])
+	_here_now = here
+
+
+## A page has to be laid out before it can slide, and a long list grows as it does.
+func _slide_to(what: ScrollContainer, down: int) -> void:
+	for i in 12:
+		await get_tree().process_frame
+		if not is_instance_valid(what) or what.is_queued_for_deletion():
+			return
+		what.scroll_vertical = down
+		if what.scroll_vertical >= down:
+			return
 
 
 func _words(text: String, size: int, color := CREAM, middle := true) -> Label:
@@ -161,6 +206,7 @@ func _scroll() -> VBoxContainer:
 	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	s.scroll_deadzone = 12
 	_column.add_child(s)
+	_slides = s
 	var inside := VBoxContainer.new()
 	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inside.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -327,7 +373,7 @@ func show_kinds() -> void:
 		var met: bool = book.has(ids[i])
 		var kind: Dictionary = play.rules.kinds[ids[i]]
 		grid.add_child(_cell(pictures[i + 1], not met, kind.name.trim_suffix(" crab") if met else "", CREAM, show_kind.bind(ids[i])))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("kinds")
 
 
 ## Kinds side by side. Fewer when words are large, so that every name still fits.
@@ -360,7 +406,7 @@ func show_nipper() -> void:
 	body.add_child(_words("Nipper", 32))
 	body.add_child(_words("One of a kind", 17, THREAD))
 	body.add_child(_words("Blue, with half a teacup for a hat. Has always lived here, and usually knows something worth doing.", 19))
-	_column.add_child(_answer("Back", show_kinds))
+	_foot("nipper", show_kinds)
 
 
 ## Where the words of one crab's page go. Large words need room to scroll.
@@ -394,7 +440,7 @@ func show_kind(id: String) -> void:
 		body.add_child(_words("Not met yet", 28))
 		body.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
 		body.add_child(_words(hint(kind), 19))
-		_column.add_child(_answer("Back", show_kinds))
+		_foot("kind:" + id, show_kinds)
 		return
 	var best: String = page.stamps[-1] if not page.stamps.is_empty() else "little"
 	var glaze := int(page.glazes[-1]) if not page.glazes.is_empty() else 0
@@ -431,7 +477,7 @@ func show_kind(id: String) -> void:
 	body.add_child(dots)
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard(_job(id, best, glaze), "", "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
-	_column.add_child(_answer("Back", show_kinds))
+	_foot("kind:" + id, show_kinds)
 
 
 ## One line about where to look, or the way to be sure of a rare one.
@@ -491,7 +537,7 @@ func show_mine() -> void:
 		bar.value_changed.connect(func(at: float) -> void:
 			if at + bar.page > bar.max_value - 800.0:
 				more.call())
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("mine")
 
 
 func _row(c: Dictionary, texture: Texture2D) -> Control:
@@ -542,13 +588,12 @@ func _tell(text: String) -> void:
 	var l := _words(text, 18, THREAD)
 	_told = l
 	_column.add_child(l)
-	_column.move_child(l, _column.get_child_count() - 2)
 	l.create_tween().tween_callback(l.queue_free).set_delay(3.0)
 
 
 func show_crab(uid: int) -> void:
 	_clear()
-	var body := _scroll()  # There is more to do here than fits under the picture. Only the way back always shows.
+	var body := _scroll()  # There is more to do here than fits under the picture.
 	var c := play.rules.by_uid(uid)
 	var kind: Dictionary = play.rules.kinds[c.kind]
 	body.add_child(_large(_own_job(c), 220))
@@ -573,7 +618,7 @@ func show_crab(uid: int) -> void:
 			show_crab(uid)))
 	under.add_child(_answer("Send a postcard", func() -> void:
 		_postcard(_own_job(c), c.name, "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
-	_column.add_child(_answer("Back", show_mine))
+	_foot("crab:%d" % uid, show_mine)
 
 
 func _name_it(uid: int) -> void:

@@ -171,7 +171,7 @@ func asking() -> void:
 		await picture(who, "my_code")
 		await fits(who, "my code")
 		await until(func() -> bool: return shelf.records.has(Visits.home_record(code(who))), who + "'s home is kept")
-		await press(who, "Back")
+		await press(who, "Close")
 	for id: String in shelf.records:
 		check(id.begins_with("home-") != JSON.parse_string(shelf.records[id].text).has("home"), "the home isn't kept under the code: " + id)
 		var all: String = shelf.records[id].text + JSON.stringify(Party.unpack(JSON.parse_string(shelf.records[id].text).get("home", "")))
@@ -204,7 +204,7 @@ func a_code() -> void:
 	await until(func() -> bool: return read_page("ben").contains("knocked at " + listed), "Ben has knocked at Ann's")
 	await picture("ben", "knocked")
 	await fits("ben", "a knock")
-	await press("ben", "Back")
+	await press("ben", "Close")
 	check(phones.ben.sim.stored_count(Visits.HALF) == 0, "nothing else has happened")
 	await until(func() -> bool: return shelf.records.has(Visits.door_record(code("ann"), 0)), "his note is at Ann's door")
 	await round_of("ben")
@@ -215,7 +215,7 @@ func a_code() -> void:
 	await fits("ben", "waiting")
 	check(button("ben", "Go over") == null, "or go there")
 	await press("ben", "Back")
-	await press("ben", "Back")
+	await press("ben", "Close")
 
 
 ## Ann hears of it once, leaves it, and nothing comes of that. Then she lets him in.
@@ -429,7 +429,7 @@ func no_signal() -> void:
 	await press("ben", "Go")
 	await until(func() -> bool: return button("ben", "Try again") != null, "the code page gives up")
 	check(read_page("ben").contains("isn't answering"), "and says why")
-	await press("ben", "Back")
+	await press("ben", "Close")
 	await friends_page("ben")
 	await press("ben", "Fern, with a light on")
 	await press("ben", "Go over")
@@ -493,7 +493,7 @@ func both() -> void:
 	await fits("ann", "a friend")
 	await press("ann", "Back")
 	await press("ann", "Back")
-	await press("ann", "Back" if button("ann", "Back") else "Not now")
+	await press("ann", "Close")
 	phones.ann.main.hud.close()
 	Friends.switched_on = false
 

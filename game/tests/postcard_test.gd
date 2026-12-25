@@ -96,7 +96,7 @@ func garden() -> void:
 	await tap_at(middle_of(cards.page._swatches.rope[0]))
 	await press("Send or save")
 	check(cards.sent.is_absolute_path(), "sending hands over a file (%s)" % cards.sent)
-	await press("Done")
+	await press("Close")
 	await wait(1.0)
 	check(not cards.is_open() and not main.hud.is_open() and main.hud.satchel_shown(), "the garden is back")
 	check(world() == was, "and just as it was")
@@ -134,8 +134,8 @@ func beach() -> void:
 	await wait(4.0)
 	check(main.mode == main.Mode.SHORE and str(sim.state.places) == spots, "nothing on the beach is picked up")
 	check(cards.page.card.under.begins_with(sim.content.name_of(main.shore.place)), "the card says where it is: %s" % cards.page.card.under)
-	await press("Back")
-	check(not cards.is_open(), "Back puts it away")
+	await press("Close")
+	check(not cards.is_open(), "Close puts it away")
 	await go_home()
 
 

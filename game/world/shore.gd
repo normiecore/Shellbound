@@ -265,6 +265,7 @@ const BAGS := Vector2i(3, 11)  ## Everything Bartle has packed, on River Mouth.
 
 const GLIMMER_AFTER := 5.0  ## Seconds since the last thing was picked up.
 
+var sights: Array = []  ## What looks as if it had a use and has none: [a key of steps.look_at, its foot, its top, its reach]. See tells().
 var bits: Array = []  ## Small things that lie about and stay there, for a word about them when touched: [what, where].
 static var bare := false  ## Without grass and shells, for tests/fit.gd: those may brush against people.
 static var _star_mesh: ArrayMesh
@@ -614,6 +615,13 @@ func shade(where: Transform3D, half: Vector2, dark: float) -> void:
 	_contact.add(where, half, dark)
 
 
+## Whatever looks as if it could be used, taken or sailed away in, and can't, says what it is when it is touched. Silence
+## made people try again and again. Never for a hidden spot. `tall` is how much of it stands above its foot, and `reach`
+## how near a touch has to be, in points: less for small things beside a path.
+func tells(what: String, foot: Vector3, tall := 0.4, reach := 22.0) -> void:
+	sights.append([what, foot, foot + Vector3(0, tall, 0), reach])
+
+
 func _block(m: MeshKit, x: int, y: int, draw: Callable, size: float) -> void:
 	_blocked[Vector2i(x, y) + _origin] = true
 	kinds[Vector2i(x, y) + _origin] = String(draw.get_method()) if draw.is_standard() else "rock"
@@ -663,6 +671,7 @@ func _dress_river_mouth(m: MeshKit) -> void:
 	var bags := [[Vector3(0, 0.22, 0), Vector3(0.7, 0.44, 0.45), Color("8a5a44")], [Vector3(0.02, 0.58, 0), Vector3(0.6, 0.28, 0.4), Color("4f7f86")],
 		[Vector3(0, 0.80, 0.02), Vector3(0.42, 0.16, 0.34), Color("e9b44c")], [Vector3(-0.55, 0.16, 0.15), Vector3(0.32, 0.32, 0.3), Color("c9b48a")]]
 	_blocked[BAGS] = true  # Not on the one tile that leads to the boards.
+	tells("bags", at(BAGS), 1.2)
 	for b: Array in bags:
 		m.box(at(BAGS) + b[0], b[1], b[2], Vector3(0, m.rng.randf_range(-0.2, 0.2), 0))
 	m.tube([at(BAGS) + Vector3(0.1, 0.86, 0), at(BAGS) + Vector3(0.12, 1.25, 0)], [0.02, 0.02], Color("a98a66"), 5, 1)
@@ -994,6 +1003,8 @@ func _dress_washing_cove(m: MeshKit) -> void:
 	Scenery.boat(m, at(Vector2i(13, 12)) + Vector3(0.2, 0.12, 0), 0.7, Color("3d7f8c"))
 	_keep_off([[13, 12], [12, 12], [14, 12], [13, 11], [12, 11], [14, 11]])
 	Scenery.boat(m, Vector3(4.2, 0.2, 6.9), -0.5, Color("e8c069"))
+	for along: float in [-0.8, 0.0, 0.8]:
+		tells("moored_boat", Vector3(4.2, 0.2, 6.9) + Vector3(0, 0, along).rotated(Vector3.UP, -0.5), 0.4)
 	for y in [13, 15]:
 		m.stick(Vector3(0.95, 0.4, y - 7.5), Vector3(0.95, 1.1, y - 7.5), 0.07, Color("7a5f48"))
 	m.glow = 1.0

@@ -270,6 +270,16 @@ static func boulder(m: MeshKit) -> void:
 # --- Inside -------------------------------------------------------------------------------------------------------
 
 
+## Where they grow out of the rock, which way, how big, their colour and how many.
+const CRYSTALS := [
+	[Vector3(-2.2, 0.58, -6.35), Vector3(0.1, 1, 0.35), 1.55, "teal", 11],
+	[Vector3(4.55, 0.58, -6.45), Vector3(-0.1, 1, 0.4), 1.05, "violet", 8],
+	[Vector3(5.62, 0.92, -0.45), Vector3(-0.45, 1, 0.25), 0.72, "teal", 7],
+	[Vector3(-5.62, 0.92, -0.5), Vector3(0.45, 1, 0.1), 0.55, "violet", 6],
+	[Vector3(-1.35, 0.58, -6.5), Vector3(0.3, 1, 0.5), 0.5, "violet", 5],
+]
+
+
 ## Dripstone, crystals and the back wall, in the cave's own light. The back wall is in daylight once the stone is gone.
 static func inside(s: Shore, pushed: bool) -> MeshInstance3D:
 	var m := MeshKit.new(80)
@@ -296,11 +306,8 @@ static func inside(s: Shore, pushed: bool) -> MeshInstance3D:
 		_column(walls[0], Vector3(p[0], 0.5, p[1]), p[2])
 	var teal := Color("4fb3ad")
 	var violet := Color("8877c4")
-	crystals(m, Vector3(-2.2, 0.58, -6.35), Vector3(0.1, 1, 0.35), 1.55, teal, 11)
-	crystals(m, Vector3(4.55, 0.58, -6.45), Vector3(-0.1, 1, 0.4), 1.05, violet, 8)
-	crystals(m, Vector3(5.62, 0.92, -0.45), Vector3(-0.45, 1, 0.25), 0.72, teal, 7)
-	crystals(m, Vector3(-5.62, 0.92, -0.5), Vector3(0.45, 1, 0.1), 0.55, violet, 6)
-	crystals(m, Vector3(-1.35, 0.58, -6.5), Vector3(0.3, 1, 0.5), 0.5, violet, 5)
+	for c: Array in CRYSTALS:
+		crystals(m, c[0], c[1], c[2], teal if c[3] == "teal" else violet, c[4])
 	_rimstone(m)
 	var node := s._look.put(m, s)
 	node.name = "ground_inside"

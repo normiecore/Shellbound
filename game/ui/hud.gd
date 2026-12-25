@@ -983,8 +983,15 @@ func open_note(text: String, answers: Array) -> void:
 
 
 func open_credits(done: Callable, pieces := []) -> void:
-	_reading = Credits.new(_answer("Back", func() -> void: pass), _safe, pieces)
-	_reading.left.connect(func() -> void:
-		_reading.queue_free()
-		done.call())
+	var ways := HBoxContainer.new()  # As on every page: Back to where it was opened, Close to the world.
+	ways.add_theme_constant_override("separation", 8)
+	for way: Array in [["Back", done], ["Close", close]]:
+		var b := _answer(way[0], func() -> void:
+			_reading.queue_free()
+			way[1].call(), 21)
+		Tray.dress(b)
+		ways.add_child(b)
+	_reading = Credits.new(ways, _safe, pieces)
+	if _sheet:  # It has a Back of its own.
+		_sheet.visible = false
 	_root.add_child(_reading)
