@@ -6,6 +6,9 @@ extends RefCounted
 
 ## Game Center puts two people together only while both are looking, and a search ends with the first person it finds. So an
 ## open home keeps looking for as long as there is room, and starts again whenever something may have ended the search.
+##
+## There are two ways to look. Somebody opens their home or types a code, and is told how it goes. Or it goes on by itself,
+## between friends who were let in long ago, and then nobody hears of anything that doesn't work: see `quietly` and meeting.gd.
 
 const LOOK_AGAIN := 15.0  ## Guests with one code can find each other before the host. After this long they look again.
 const LOOK_ON := 3.0  ## Seconds after somebody has come before an open home looks for the next.
@@ -17,6 +20,7 @@ const INVITE_COMES := 40.0  ## Seconds an invite that was accepted may take to b
 const INVITE_GONE := 10.0  ## And how long we wait once whoever was there has gone. Without a code we can't look for them.
 const SAY_BYE := 0.8  ## Seconds the last words get before the line is cut.
 const SETTLE := 4.0  ## And when a present has not been answered yet.
+const REST := 60.0  ## Seconds before we look by ourselves again for somebody who can't have us now.
 const CALLED_OFF := 2  ## Apple's number for a search that was cancelled.
 
 signal ready_to_host
@@ -45,6 +49,8 @@ var _wait_left := INVITE_COMES
 var _me := ""
 var _called_back := false  ## Guests who are still together have asked Apple to bring the host back to them.
 var _inviting := false  ## Apple's own page is up.
+var quiet_for := ""  ## Whom we look for by ourselves, as `quietly` was told, or "".
+var _tries := 0  ## Times we have looked for them in vain.
 
 
 func _init() -> void:
@@ -73,15 +79,48 @@ func listen() -> void:
 
 
 func open_home() -> void:
+	stop_quietly()
 	code = Gate.new_code()
 	gate.begin(true, code)
 	_start("host")
 
 
 func visit(their_code: String) -> void:
+	stop_quietly()
 	code = their_code
 	gate.begin(false, code)
 	_start("visit")
+
+
+## Looks for friends who know this secret, for as long as it takes and without a word. `host` is whether it is my home we
+## would meet in.
+func quietly(host: bool, secret: String) -> void:
+	stop_quietly()
+	code = secret
+	quiet_for = who_for(host, secret)
+	_tries = 0
+	gate.begin(host, secret)
+	_start("host" if host else "visit")
+
+
+static func who_for(host: bool, secret: String) -> String:
+	return ("host " if host else "guest ") + secret
+
+
+func stop_quietly() -> void:
+	if quiet_for == "":
+		return
+	quiet_for = ""
+	_want = ""
+	_look_in = -1.0
+	_stop_searching()
+	apple.ask("leave")
+	gate.left()
+
+
+## Whether the last words of a visit are still on their way.
+func is_leaving() -> bool:
+	return _leave_in >= 0.0
 
 
 func _start(what: String) -> void:
@@ -92,7 +131,12 @@ func _start(what: String) -> void:
 	elif not can() or not apple.ask("start"):
 		_want = ""
 		if what != "":
-			trouble.emit("no_apple")
+			_complain("no_apple")
+
+
+func _complain(what: String) -> void:
+	if quiet_for == "":
+		trouble.emit(what)
 
 
 func _go_on() -> void:
@@ -100,7 +144,8 @@ func _go_on() -> void:
 	_want = ""
 	match what:
 		"host":
-			ready_to_host.emit()
+			if quiet_for == "":
+				ready_to_host.emit()
 			_open = true
 			_failed = 0
 			_said_unheard = false
@@ -109,6 +154,8 @@ func _go_on() -> void:
 
 
 func _look() -> void:
+	if quiet_for != "" and not _signed_in:
+		return
 	_searching = true
 	_search_in = -1.0
 	_looked = 0.0
@@ -155,6 +202,7 @@ func send(to: String, sure: bool, text: String) -> void:
 
 ## `wait` is longer when somebody may still have something to answer.
 func leave(wait := SAY_BYE) -> void:
+	quiet_for = ""
 	_want = ""
 	_look_in = -1.0
 	_leave_in = wait
@@ -171,6 +219,9 @@ func _stop_searching() -> void:
 ## The phone was put away for a while. Whatever Apple was looking for may have been dropped without a word.
 func woke() -> void:
 	if _inviting or _want != "":
+		return
+	if quiet_for != "" and not _signed_in:  # They may have been in the phone's own Settings to sign in.
+		_start(quiet_for.get_slice(" ", 0).replace("guest", "visit"))
 		return
 	_searching = false
 	if _open:
@@ -201,6 +252,9 @@ func _cut() -> void:
 func _refused(why: String) -> void:
 	if why == "not_found" and code != "":
 		_look_later()
+	elif quiet_for != "":
+		_look_later()
+		_look_in = REST
 	else:
 		trouble.emit(why)
 
@@ -227,6 +281,7 @@ func _look_later() -> void:
 	_apart = 0.0
 	_searching = false
 	_look_in = randf_range(1.0, 4.0)  # Not all at the same moment.
+	_tries += 1
 	apple.ask("leave")
 	gate.left()
 
@@ -253,7 +308,7 @@ func step(dt: float, lost: bool) -> void:
 			trouble.emit("not_found")
 	var idle := _want == "" and _look_in < 0.0 and not (gate.is_alone() and _searching)
 	_apart = _apart + dt if lost and code != "" and idle and not gate.is_expected() else 0.0
-	if _apart > LOOK_AGAIN:
+	if _apart > (LOOK_AGAIN if quiet_for == "" else minf(LOOK_AGAIN * (1 + _tries), REST)):  # By ourselves it may take hours.
 		_call_back()
 	if _look_in >= 0.0:
 		_look_in -= dt
@@ -270,12 +325,13 @@ func _on_apple(e: Dictionary) -> void:
 				_go_on()
 			else:
 				_want = ""
-				trouble.emit("no_apple")
+				_complain("no_apple")
 		"sign_in_failed":
 			if _want != "":
 				_want = ""
-				trouble.emit("no_apple")
+				_complain("no_apple")
 		"accepted":
+			quiet_for = ""
 			code = ""
 			_wait_left = INVITE_COMES
 			_stop_searching()
@@ -294,6 +350,7 @@ func _on_apple(e: Dictionary) -> void:
 			_failed = 0
 			if gate.people.has(str(e.id)) and gate.people[str(e.id)].host:
 				_called_back = false
+				_tries = 0
 			if _open:
 				_search_in = LOOK_ON
 			gate.met(str(e.id), str(e.name))
@@ -327,9 +384,12 @@ func _on_apple(e: Dictionary) -> void:
 			if _open:
 				_failed = _failed + 1 if _looked < LOOK_LATER else 1  # One that lasted has only found nobody.
 				_search_in = minf(MEND * _failed, LOOK_LATER)
-				if is_unheard() and not _said_unheard and _friends_here().is_empty():
+				if quiet_for == "" and is_unheard() and not _said_unheard and _friends_here().is_empty():
 					_said_unheard = true
 					trouble.emit("unheard")
+			elif quiet_for != "":
+				_failed += 1
+				_look_in = minf(MEND * _failed, REST)
 			else:
 				trouble.emit("not_found")
 		"failed":  # Something couldn't be sent, or the match broke. Whoever matters is asked again, and `left` says who has gone.

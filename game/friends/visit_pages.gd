@@ -61,7 +61,7 @@ func open_page() -> void:
 		together._page_waits = false
 		together.door.page_gone()
 		var parts := [hud._line(together._start_name(Friends.say("with", {"names": Friends.listed(names) + (" is" if names.size() == 1 else " are")})) if not names.is_empty() else Friends.say("unheard" if together.door.is_unheard() else "alone"))]
-		if names.size() < Party.MOST - 1:
+		if names.size() < Party.MOST - 1 and not together.meeting.is_on():
 			parts.append(hud._answer("Invite a friend", together.door.invite))
 			parts.append(hud._answer("Share your code, " + together.door.code_text(), together.door.share))
 		if not names.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME:
@@ -70,9 +70,12 @@ func open_page() -> void:
 			parts.append(hud._answer("Report a name", report.bind(typed_names(), open_page), 18))
 		if not names.is_empty():
 			parts.append(hud._answer("Send somebody home", _choose_who_goes, 18))
-		parts.append(hud._answer("Say goodnight", _ask_goodnight if not names.is_empty() else func() -> void:
-			hud.close()
-			together.goodnight()))
+		if together.meeting.is_on():  # They came by themselves, and my home is never closed to them.
+			parts.append(hud._answer("My friends", together.neighbours.open_page))
+		else:
+			parts.append(hud._answer("Say goodnight", _ask_goodnight if not names.is_empty() else func() -> void:
+				hud.close()
+				together.goodnight()))
 		parts.append(hud._answer("Close", hud.close, 18))
 		together._home_page = parts[0]
 		hud.open_parts(parts, hud.close)
@@ -89,11 +92,10 @@ func open_page() -> void:
 		hud.open_choice(Friends.say("visiting", {"host": together.called(together.party.host)}), [["Stay a while", hud.close]] + ([[Friends.say_in("guest_book", "door"), together.guests.ask]] if together.guests.can_write() else []) + [["Walk home", together.go_home]] + ([["Report a name", report.bind(typed_names(), open_page)]] if not typed_names().is_empty() else []))
 	elif together.party:
 		_wait_page()
-	elif not Friends.on():
+	elif Visits.on():  # One page for friends who are in and friends who are out.
 		together.neighbours.open_page()
 	else:
-		var more := [hud._answer("Friends who are away", together.neighbours.open_page)] if Visits.on() else []
-		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", func() -> void: _ask_code("code", Gate.written(together._last_code) if together._last_code != "" else ""))] + more + [
+		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", func() -> void: _ask_code("code", Gate.written(together._last_code) if together._last_code != "" else "")),
 			hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), _choose_name.bind(open_page)), hud._answer("Close", hud.close, 18)], hud.close)
 
 
@@ -124,6 +126,7 @@ func send_home(id: String) -> void:
 	if together.hosting() and together.party.people.has(id):
 		together.party.send_home(id)
 		together.door.gate.send_home(id)
+		together.meeting.sent_home(id)
 
 
 func _ask_goodnight() -> void:
@@ -154,6 +157,8 @@ func _keep_looking(dt: float) -> void:
 ## Somebody has the code, which may have been passed on, or came by Apple's invite, which doesn't tell us whom it was for.
 ## So the host has a look. The question waits while something else is open, apart from the page the invite was sent from.
 func _answer_door() -> void:
+	if together.meeting.is_on():
+		return  # Those are let in already: see meeting.gd.
 	together._knocks = together._knocks.filter(func(k: String) -> bool: return together.hosting() and together.door.gate.is_waiting(k))
 	var asking := is_instance_valid(together._question) and together._question.is_visible_in_tree()
 	if asking and not _asked_about in together._knocks:

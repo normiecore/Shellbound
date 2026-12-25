@@ -20,7 +20,7 @@ extends RefCounted
 ##   present {n, gift, with}     one to one, and again until the answer comes, so that no gift is lost or doubled
 ##   got {n, ok}                 the answer. When `ok` is false the giver keeps it
 ##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
-##   bye {}
+##   bye {out}                   `out` is there when the host sends somebody home, and the home isn't just closed
 
 const VERSION := 4
 const MOST := 4
@@ -191,7 +191,7 @@ func lost(id: String, why := "dropped") -> void:
 ## Host only. To them it is a goodnight.
 func send_home(id: String) -> void:
 	if hosting and people.has(id):
-		_tell(id, {"k": "bye"})
+		_tell(id, {"k": "bye", "out": true})
 		lost(id, "left")
 
 
@@ -437,7 +437,7 @@ func hear(from: String, text: String) -> void:
 			if may(from, "again", 3.0, 0.1):
 				_tell_afresh(from)
 		"bye":
-			lost(from, "left")
+			lost(from, "sent" if from == host and Friends.yes(m.get("out")) else "left")
 
 
 ## Sure messages come in order, so a number left out is a message lost. Nothing counts before the hello.

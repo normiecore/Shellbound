@@ -121,9 +121,11 @@ static func numbered(sim: Sim, n: int) -> Dictionary:
 
 ## The last page of somebody who was here in the last few hours and has not written on it. One visit while the player is out
 ## may be told in several notes.
-static func lately(sim: Sim, who: String, now: float) -> Dictionary:
-	for p: Dictionary in pages(sim).slice(-LATEST):
-		if p.who == who and p.stamp == "" and absf(now - float(p.t)) < SAME_VISIT:
+static func lately(sim: Sim, who: String, now: float, written := false) -> Dictionary:
+	var latest := pages(sim).slice(-LATEST)
+	latest.reverse()
+	for p: Dictionary in latest:
+		if p.who == who and (written or p.stamp == "") and absf(now - float(p.t)) < SAME_VISIT:
 			return p
 	return {}
 

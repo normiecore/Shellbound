@@ -532,6 +532,10 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 	for k: Dictionary in away.get("knocks", []):
 		_fill(k, {"name": ""}, "friends.away.knocks", said)
 		_texts(k, ["shut"], "friends.away.knocks", said)
+	_only(away.get("invites", []), "friends.away.invites", said, func(v: Variant) -> bool: return v is Dictionary and v.get("code") is String and is_number(v.get("until_utc")))
+	if not away.get("own", {}).is_empty() and not (away.own.get("key") is String and away.own.get("text") is String):
+		said.append("friends.away.own")
+		away.own = {}
 	_only(away.get("back", []), "friends.away.back", said, func(v: Variant) -> bool:
 		if v is Dictionary and _is_one(v.get("gift")) and v.get("home") is String and v.get("note") is String and ["to", "slot", "n"].all(func(k: String) -> bool: return is_number(v.get(k))):
 			return true
@@ -568,7 +572,7 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray) -> void:
 	var where := "friends.away.pals"
 	_fill(pal, {"name": "", "since_utc": 0.0, "slot": -1, "n": 0, "sent": 0, "acts": []}, where, said)
-	_texts(pal, ["key", "has", "shut"], where, said)
+	_texts(pal, ["key", "has", "shut", "inv"], where, said)
 	if pal.has("yes") and not (pal.yes is Dictionary and pal.yes.get("key") is String and pal.yes.get("text") is String):
 		said.append(where + ".yes")
 		pal.erase("yes")

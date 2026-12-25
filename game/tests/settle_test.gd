@@ -1,11 +1,11 @@
 extends "res://tests/together_test.gd"
-## Sitting down beside somebody, the crab that finds you, and scarves on loan. Four people at one home.
+## Sitting down beside somebody, the crab that finds you, and everybody in their own clothes. Four people at one home.
 ##   scripts/test.py settle
 
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat", "dee"])
-	await play([arrive, scarves, sit_by, asked, same_place, seat_goes, set_down_on, own_crab, eat, naps, ashore, seat_left, rubbish, leaving, home_again])
+	await play([arrive, own_clothes, sit_by, asked, same_place, seat_goes, set_down_on, own_crab, eat, naps, ashore, seat_left, rubbish, leaving, home_again])
 	finish("Settle test")
 
 
@@ -59,22 +59,26 @@ func arrive() -> void:
 		await until(func() -> bool: return me("ann").crabs.at_home.pals.any(func(p: SmallCrabs.Pal) -> bool: return gap_to(p, who) < 2.6), "a crab comes to say hello to " + who, 40.0)
 
 
-func scarves() -> void:
-	await until(func() -> bool: return phones.keys().all(func(who: String) -> bool: return settle(who).lent.size() == 4), "everybody dressed alike has a scarf")
-	var ann := settle("ann").lent
-	var colours := {}
-	for dye: String in ann.values():
-		colours[dye] = true
-	check(colours.size() == 4, "four colours: %s" % [ann])
-	for who: String in ["ben", "cat", "dee"]:
-		var theirs := settle(who).lent
-		check(theirs.me == ann[who] and theirs.ann == ann.me, who + " sees the same scarves")
-		for other: String in ["ben", "cat", "dee"]:
-			check(other == who or theirs[other] == ann[other], "on %s too" % other)
-	check(phones.ben.main.together._me().worn.get("neck", {}).is_empty(), "and it is never told as his own")
-	await picture("ann", "scarves")
-	await picture("ben", "scarves")
-	await close_up("ann", "scarves_close")
+## Everybody looks as they do on their own phone, also when others are dressed the same.
+func own_clothes() -> void:
+	settle("ben").told("ann", "scarves", {"me": "pigface", "host": "moonflower", "others": {"cat": "coconut"}})  # A game from before said this.
+	var dyed := Wardrobe.find(me("cat").sim, "scarf", 0.0)
+	dyed.dye = "beach_glory"
+	Wardrobe.wear(me("cat").sim, int(dyed.uid), 0.0)
+	me("cat").dressing.refresh()
+	await wait(3.0)
+	check(look_of(me("cat").person) != look_of(me("dee").person), "a scarf shows")
+	for who: String in phones:
+		for other: String in phones:
+			if other != who:
+				check(look_of(company(other).body(who)) == look_of(me(who).person), "%s looks the same to %s as at home" % [who, other])
+	await picture("ann", "clothes")
+	await close_up("ann", "clothes_close")
+
+
+## Every colour somebody is drawn with.
+func look_of(p: PersonModel) -> int:
+	return hash(range(p.rig.mesh.get_surface_count()).map(func(i: int) -> int: return hash(p.rig.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR])))
 
 
 func sit_by() -> void:
@@ -284,7 +288,6 @@ func seat_left() -> void:
 
 ## Another phone can say anything at all.
 func rubbish() -> void:
-	var before := settle("ben").lent.duplicate()
 	for bad: Variant in [null, 7, -1e30, "x", [], {}, [1, {}], {"me": 4, "ben": []}, {"cat": "<b>"}, true]:
 		for id: String in ["ann", "cat", "who"]:
 			for what: String in ["yours", "scarves", "hi"]:
@@ -293,11 +296,7 @@ func rubbish() -> void:
 		company("ann").stand("cat", {"a": bad, "at": bad, "r": bad})
 		company("ann").stand("cat", {"a": "floor", "at": [bad, bad, bad], "r": bad})
 		settle("ann").beside("cat")
-	check(settle("cat").lent.is_empty(), "what isn't a scarf is nobody's: %s" % [settle("cat").lent])
-	settle("ben").told("cat", "scarves", {"me": "ginger"})
-	check(settle("ben").lent == before, "only the host lends")
-	await until(func() -> bool: return settle("cat").lent.size() == 4, "what is true comes round again")
-	check(phones.ann.sim.state.home.items.size() == away("ben").sim.state.home.items.size(), "and the home is as it was")
+	await until(func() -> bool: return phones.ann.sim.state.home.items.size() == away("ben").sim.state.home.items.size(), "and the home is as it was")
 
 
 func leaving() -> void:
@@ -306,7 +305,7 @@ func leaving() -> void:
 	me("dee").together.go_home()
 	await until(func() -> bool: return not company("ann").people.has("dee"), "Dee leaves as they come to sit by her")
 	await wait(3.0)
-	check(settle("ann").lent.size() == 3 and not settle("ann")._since.has("dee"), "and is forgotten")
+	check(not settle("ann")._since.has("dee"), "and is forgotten")
 
 
 func home_again() -> void:
@@ -315,8 +314,4 @@ func home_again() -> void:
 	await wait(1.5)
 	check(me("ann").crabs.at_home.pals.all(func(p: SmallCrabs.Pal) -> bool: return not p.stay), "every crab is free again")
 	for who: String in phones:
-		check(settle(who)._shades.is_empty() and settle(who).lent.is_empty() and settle(who).mine == -1, who + " has given the scarf back")
-		check(not me(who).dressing._shown.contains("neck"), who + " isn't wearing it")
-		me(who).save()
-		var kept := SaveFile.new(phones[who].path).read()
-		check(not kept.has("lent") and kept.wardrobe.items.filter(func(i: Dictionary) -> bool: return i.id == "scarf" and i.at == "worn").is_empty(), "nor is it in a save")
+		check(settle(who)._shades.is_empty() and settle(who).mine == -1, who + " has nothing left of the visit")

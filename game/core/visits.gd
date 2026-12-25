@@ -5,20 +5,27 @@ extends RefCounted
 ##
 ## A player who wants visitors gets a code. Under that code there is a gate, which only they can change: it says the name
 ## they picked and which notes have been read, so nothing is left twice and a visitor knows when their parcel was found.
-## What a visitor leaves is a note of their own, at one of the twelve places by the gate, and the home reads its door when
-## it is next opened. A note from somebody new is a knock. It waits until whoever lives there lets them in, or for good.
+## What a visitor leaves is a note of their own, at one of the places by the gate, and the home reads its door when it is
+## next opened. A note from somebody new is a knock. It waits until whoever lives there lets them in, or for good.
+##
+## An invitation saves the waiting. It has a code of its own, and under that code the key to the home. Whoever has it can go
+## over at once, and their note shows that they had it, so nobody is asked. It runs out, and a new key withdraws it.
 ##
 ## The copy of the home is kept apart, under a long key. Whoever is let in finds the key at the gate, locked so that only
 ## they can read it, and it is taken down once their note says that they have it. When a friend is let go the key changes,
 ## and the others find the new one. For that every home has a lock in two halves: `open` stays on the phone, and `shut` is
 ## in every note and at the gate. The friend code is worked out from `shut`, so nobody can put theirs under another's code.
 ##
-## Saved in state.friends.away as {code, lock, key, pals, knocks, door, let_go, prints, paired, gone, back, next_uid, given_up}:
+## One home can be open on two phones of one player. Each looks at the gate before it writes there: see `is_changed`.
+##
+## Saved in state.friends.away as {code, lock, key, pals, knocks, door, let_go, prints, paired, gone, back, next_uid, given_up,
+## invites, turn, own, kept}:
 ##   pals    friends: {uid, code, name, since_utc, slot, n, sent, tried, acts, seen_utc, visited_utc}. `slot` is my place at their
 ##           door, `acts` what I left that they may not have found, `seen_utc` when their home was last kept. `n` is the
 ##           last thing I did, `sent` the last that is surely at their door and `tried` the last that may be.
 ##           `key` is the key to their home, `has` which of mine they have, and `wait` is there until they let me in.
-##           `shut` is their half of a lock, and `yes` my key locked with it: {key, text}.
+##           `shut` is their half of a lock, and `yes` my key locked with it: {key, text}. `inv` is what shows them that
+##           I had an invitation.
 ##   knocks  people who would like to be let in: {code, name, slot, shut}
 ##   door    what has been read at each place by my own door: {"0": {code, n}}
 ##   let_go  codes of people who are friends no longer
@@ -29,6 +36,10 @@ extends RefCounted
 ##   given_up  codes and keys of mine that count no more, and "mine>theirs" for people let go. An older copy of the home
 ##           doesn't know, and is told when it is opened. See `keep_to`.
 ##   paired  codes that have already brought half a shell and a scarf
+##   invites  invitations I have sent: {code, until_utc}, and `over` once it is taken away. The last is the one to send.
+##   turn    how many times my key has changed, so that two phones with this home can tell whose is newer
+##   own     my key, locked for my other phone in the same way as `yes`
+##   kept    whether my gate has been there since this home was opened here. If it is gone, visits were stopped elsewhere.
 
 const OTHERS := 800001  ## Small crabs in a copy that came without a number of their own are numbered from here.
 const KEY_LONG := 24
@@ -38,16 +49,23 @@ const KNOCKS_FOR := 30.0 * 86400.0  ## Then I take my knock back, so that there 
 const LATEST := int(Friends.LATEST) + 1000000  ## Notes are numbered by the time or a little more. A larger number is nobody's.
 const LETTERS := "23456789BCDFGHJKLMNPQRSTVWXYZ"  ## No vowels, so no code is a word, and nothing that looks like something else.
 const LONG := 9  ## The last letter is worked out from the others, so a slip of the thumb is noticed.
-const PLACES := 12  ## By each door, and so the most friends.
+const PLACES := 12  ## The most friends.
+const SLOTS := 24  ## Places by each door. More than friends, as whoever was let go or turned away may leave their note standing.
+const INVITE_LONG := 12
+const INVITE_FOR := 14.0 * 86400.0
+const INVITE_LEFT := 7.0 * 86400.0  ## One with less time than this isn't sent any more.
+const MOST_INVITES := 6  ## Kept in mind. Somebody may have come by one that has run out since.
 const HOME_FOR := 20.0 * 3600.0  ## A friend who was at home this recently has a light on, and the shells glow.
 const PRINTS_LAST := 3.0 * 86400.0
 const MOST_PRINTS := 3
 const MOST_WATERED := 6
 const TELLS_WITHIN := 7.0 * 86400.0  ## How long a present waits for a home that nobody opens to say whether it was found.
 const MOST_GIVEN_UP := 40
+const MOST_OUT := 24
 const HALF := "half_shell"
 const BEACH := "friend:"  ## Whoever waits on a friend's beach is kept under this and the friend's number.
-const EMPTY := {"code": "", "lock": {}, "key": "", "pals": [], "knocks": [], "door": {}, "let_go": [], "prints": [], "paired": [], "gone": [], "back": [], "next_uid": 1, "given_up": []}
+const EMPTY := {"code": "", "lock": {}, "key": "", "pals": [], "knocks": [], "door": {}, "let_go": [], "prints": [], "paired": [], "gone": [], "back": [], "next_uid": 1, "given_up": [],
+	"invites": [], "turn": 0, "own": {}, "kept": false}
 
 static var switched_on: Variant = null  ## A test sets this. Otherwise it is `shellbound/visits` in project.godot.
 
@@ -77,6 +95,8 @@ static func shift(sim: Sim, by: float) -> void:
 	for p: Dictionary in of(sim).prints:
 		p.t = float(p.t) + by
 		p.until_utc = float(p.until_utc) + by
+	for i: Dictionary in of(sim).invites:
+		i.until_utc = float(i.until_utc) + by
 
 
 # --- Codes ------------------------------------------------------------------------------------------------------------
@@ -93,13 +113,17 @@ static func new_code(long := LONG) -> String:
 
 ## The code that goes with a lock.
 static func code_for(shut: String) -> String:
-	var mixed := shut
-	for i in TURNS:
-		mixed = mixed.sha256_text()
+	var mixed := _slowly(shut)
 	var out := ""
 	for i in LONG - 1:
 		out += LETTERS[mixed.substr(i * 8, 8).hex_to_int() % LETTERS.length()]
 	return out + _last_letter(out)
+
+
+static func _slowly(text: String) -> String:
+	for i in TURNS:
+		text = text.sha256_text()
+	return text
 
 
 static func _last_letter(of_code: String) -> String:
@@ -122,9 +146,26 @@ static func read_code(typed: String, long := LONG) -> String:
 	return out if out.length() == long and _last_letter(out.left(-1)) == out[-1] else ""
 
 
-## In threes, which is how people read them out.
+## A friend code or the code of an invitation, wherever it is in what somebody typed or pasted. Often that is the whole
+## message it came in.
+static func find_code(typed: String) -> String:
+	for long: int in [INVITE_LONG, LONG]:
+		var all := read_code(typed, long)
+		if all != "":
+			return all
+	for shape: String in ["[%s]{4}[ -]?[%s]{4}[ -]?[%s]{4}", "[%s]{3}[ -]?[%s]{3}[ -]?[%s]{3}"]:
+		var each := RegEx.create_from_string("(?<![A-Za-z0-9])" + shape.replace("%s", LETTERS) + "(?![A-Za-z0-9])")
+		for found in each.search_all(typed):
+			var code := read_code(found.get_string(), LONG if "{3}" in shape else INVITE_LONG)
+			if code != "":
+				return code
+	return ""
+
+
+## In threes, which is how people read them out. An invitation is in fours, so nobody takes one for the other.
 static func written(code: String) -> String:
-	return "%s %s %s" % [code.substr(0, 3), code.substr(3, 3), code.substr(6, 3)] if code != "" else ""
+	var n := code.length() / 3
+	return "%s %s %s" % [code.substr(0, n), code.substr(n, n), code.substr(2 * n)] if code != "" else ""
 
 
 ## The gate.
@@ -135,9 +176,12 @@ static func home_record(code: String) -> String:
 ## A lock of my own, and the code that goes with it. The code can stay as it is for a home that had one before it had a
 ## lock, so that its friends still find it.
 static func take_lock(sim: Sim, lock: Dictionary, with_code := true) -> void:
-	of(sim).lock = {"open": lock.open, "shut": lock.shut}
+	var d := of(sim)
+	d.lock = {"open": lock.open, "shut": lock.shut}
+	d.own = {}
 	if with_code:
-		of(sim).code = code_for(lock.shut)
+		d.code = code_for(lock.shut)
+		d.kept = false
 	sim.dirty = true
 
 
@@ -147,6 +191,10 @@ static func _known_shut(shut: Variant) -> String:
 
 static func copy_record(key: String) -> String:
 	return "copy-" + key
+
+
+static func invite_record(code: String) -> String:
+	return "invite-" + code
 
 
 static func door_record(code: String, slot: int) -> String:
@@ -322,7 +370,9 @@ static func new_key(sim: Sim) -> void:
 	if d.key != "":
 		forget(sim, [copy_record(d.key)])
 		_give_up(sim, d.key)
+	withdraw(sim)
 	d.key = new_code(KEY_LONG) if d.code != "" else ""
+	d.turn = int(d.turn) + 1
 	sim.dirty = true
 
 
@@ -334,6 +384,9 @@ static func records(sim: Sim) -> Array:
 		out.append(home_record(d.code))
 	if d.key != "":
 		out.append(copy_record(d.key))
+	for i: Dictionary in d.invites:
+		if not i.has("over"):
+			out.append(invite_record(i.code))
 	for pal: Dictionary in d.pals:
 		if int(pal.slot) >= 0:
 			out.append(door_record(pal.code, int(pal.slot)))
@@ -359,6 +412,9 @@ static func stop(sim: Sim) -> void:
 	d.code = ""
 	d.key = ""
 	d.lock = {}
+	d.own = {}
+	d.invites = []
+	d.kept = false
 	d.knocks = []
 	d.door = {}
 	for pal: Dictionary in d.pals:
@@ -473,11 +529,95 @@ static func shells_glow(sim: Sim, now: float) -> bool:
 	return not who_is_home(sim, now).is_empty() if not friends(sim).is_empty() else sim.by_night
 
 
+# --- Invitations ------------------------------------------------------------------------------------------------------
+
+
+## The one to send, which may have been sent before: a friend who still has it can use it as well.
+static func invite(sim: Sim, now: float) -> Dictionary:
+	var d := of(sim)
+	if d.invites.is_empty() or d.invites[-1].has("over") or absf(float(d.invites[-1].until_utc) - now - INVITE_FOR) > INVITE_FOR - INVITE_LEFT:
+		d.invites.append({"code": new_code(INVITE_LONG), "until_utc": now + INVITE_FOR})
+		if d.invites.size() > MOST_INVITES:
+			forget(sim, d.invites.slice(0, -MOST_INVITES).filter(func(i: Dictionary) -> bool: return not i.has("over")).map(func(i: Dictionary) -> String: return invite_record(i.code)))
+			d.invites = d.invites.slice(-MOST_INVITES)
+		sim.dirty = true
+	return d.invites[-1]
+
+
+## Those that have run out are taken away. Who came by one is still let in, however long their note has waited.
+static func end_invites(sim: Sim, now: float) -> void:
+	for i: Dictionary in of(sim).invites:
+		if not i.has("over") and now >= float(i.until_utc):
+			i.over = true
+			forget(sim, [invite_record(i.code)])
+
+
+## Nobody can use one any more. Whoever has, and hasn't been heard of yet, knocks instead.
+static func withdraw(sim: Sim) -> void:
+	forget(sim, of(sim).invites.filter(func(i: Dictionary) -> bool: return not i.has("over")).map(func(i: Dictionary) -> String: return invite_record(i.code)))
+	of(sim).invites = []
+
+
+## What is kept under an invitation's code.
+static func invite_text(sim: Sim, one: Dictionary) -> String:
+	return JSON.stringify({"v": 1, "code": of(sim).code, "key": of(sim).key, "until": int(one.until_utc)})
+
+
+## {code, key}, or {} if it makes no sense or has run out.
+static func read_invite(text: String, now: float) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary or _whole(json.data.get("v")) != 1 or _whole(json.data.get("until")) < now:
+		return {}
+	var code: Variant = json.data.get("code")
+	var key: Variant = json.data.get("key")
+	return {"code": code, "key": key} if code is String and code != "" and read_code(code) == code and key is String and key != "" and read_code(key, KEY_LONG) == key else {}
+
+
+## Shows that somebody had an invitation, without saying which to others who can read the note.
+static func _had(invitation: String, their_code: String) -> String:
+	return _slowly(invitation + their_code).left(32)
+
+
+## I have an invitation, so we are friends and I have the key. `gate` is what their gate says now. {} if there is no room
+## for more friends, or it isn't their gate.
+static func take_invite(sim: Sim, invitation: String, says: Dictionary, gate: Dictionary, now: float) -> Dictionary:
+	if gate.get("at") != _seal(says.key) or code_for(gate.shut) != says.code:
+		return {}
+	var pal := find_pal(sim, says.code)
+	if pal.is_empty():
+		pal = _new_pal(sim, says.code, gate.name, now)
+		if pal.is_empty():
+			return {}
+		pal.shut = gate.shut
+		pal.wait = true
+	elif not is_theirs(sim, pal, gate.shut):
+		return {}
+	pal.inv = _had(invitation, of(sim).code)
+	take_key(sim, pal, gate, says.key)
+	if pal.has("wait"):
+		welcome(sim, pal)
+	greet(pal, now)
+	return pal
+
+
+static func _was_invited(sim: Sim, code: String, shows: Variant) -> bool:
+	return shows is String and shows.length() == 32 and of(sim).invites.any(func(i: Dictionary) -> bool: return _had(i.code, code) == shows)
+
+
+# --- Both playing -----------------------------------------------------------------------------------------------------
+
+
+## What friends who have this key look for each other by, when both are playing. It says nothing about the key.
+static func live(key: String) -> String:
+	return ("live " + key).sha256_text() if key != "" else ""
+
+
 # --- The gate ---------------------------------------------------------------------------------------------------------
 
 
 ## What is kept under my code. `at` says which key opens the home now. `yes` is that key, for each friend who
-## hasn't got it, locked for them.
+## hasn't got it, locked for them. `turn` and `own` are for another phone of mine with this home: how many times the
+## key has changed, and what is in `own_words`, locked for myself.
 static func gate_of(sim: Sim) -> String:
 	var d := of(sim)
 	var read := {}
@@ -487,7 +627,49 @@ static func gate_of(sim: Sim) -> String:
 	for pal: Dictionary in friends(sim):
 		if pal.get("has") != _seal(d.key) and pal.get("yes", {}).get("key") == _seal(d.key):
 			yes[_seal(pal.code + d.code)] = pal.yes.text
-	return JSON.stringify({"v": 2, "name": Friends.outside(sim), "at": _seal(d.key), "shut": d.lock.get("shut", ""), "read": read, "yes": yes})
+	return JSON.stringify({"v": 2, "name": Friends.outside(sim), "at": _seal(d.key), "shut": d.lock.get("shut", ""), "read": read, "yes": yes,
+		"turn": int(d.turn), "own": d.own.get("text", "") if d.own.get("key") == _seal(d.key) else ""})
+
+
+## My key, and who had been let go when it was new. Nobody can tell from the gate when somebody is turned away later.
+static func own_words(sim: Sim) -> String:
+	return " ".join([of(sim).key] + of(sim).let_go.slice(-MOST_OUT))
+
+
+## Whether that still has to be locked for my other phone.
+static func needs_own(sim: Sim) -> bool:
+	return of(sim).own.get("key") != _seal(of(sim).key) and of(sim).lock.has("shut")
+
+
+static func lock_own(sim: Sim, key: String, text: String) -> void:
+	of(sim).own = {"key": _seal(key), "text": text}
+	sim.dirty = true
+
+
+## `gate` is my own, as it stands. Whether another phone with this home has changed the key since this one knew it.
+static func is_changed(sim: Sim, gate: Dictionary) -> bool:
+	var d := of(sim)
+	return gate.get("shut", "") != "" and gate.shut == d.lock.get("shut") and gate.own != "" and gate.at != _seal(d.key) and int(gate.turn) >= int(d.turn)
+
+
+## The other phone's key is mine too, and whoever was let go there is let go here. `own` is what the gate's said once unlocked.
+static func keep_up(sim: Sim, gate: Dictionary, own: String) -> bool:
+	var d := of(sim)
+	var key := own.get_slice(" ", 0)
+	var out := own.split(" ").slice(1)
+	if key == "" or read_code(key, KEY_LONG) != key or _seal(key) != gate.at:
+		return false
+	for one: Dictionary in pals(sim) + knocks(sim):
+		if one.code not in out:
+			continue
+		if one.has("uid"):
+			let_go(sim, one)
+		else:
+			turn_away(sim, one.code)
+	new_key(sim)
+	d.key = key
+	d.turn = int(gate.turn)
+	return true
 
 
 ## Friends who haven't got my key, and whose lock I know. It is locked for each of them before the gate is kept.
@@ -501,7 +683,7 @@ static func locked(sim: Sim, pal: Dictionary, key: String, text: String) -> void
 	sim.dirty = true
 
 
-## {v, name, at, shut, read, yes}, or {} if it makes no sense. `yes` is there for somebody who was let in. The first version had
+## {v, name, at, shut, read, yes, turn, own}, or {} if it makes no sense. `yes` is there for somebody who was let in. The first version had
 ## the whole home here.
 static func read_gate(text: String, sim: Sim, whose: String) -> Dictionary:
 	var json := JSON.new()
@@ -509,7 +691,8 @@ static func read_gate(text: String, sim: Sim, whose: String) -> Dictionary:
 		return {}
 	var yes: Variant = Friends._group(json.data.get("yes")).get(_seal(of(sim).code + whose))
 	return {"v": _whole(json.data.v), "name": _known_name(json.data.get("name")), "at": json.data.at if json.data.get("at") is String else "",
-		"shut": _known_shut(json.data.get("shut")), "read": _read_places(json.data), "yes": yes if yes is String and yes.length() < 400 else ""}
+		"shut": _known_shut(json.data.get("shut")), "read": _read_places(json.data), "yes": yes if yes is String and yes.length() < 400 else "",
+		"turn": _whole(json.data.get("turn")), "own": json.data.own if json.data.get("own") is String and json.data.own.length() < 1000 else ""}
 
 
 ## Whether it is theirs. A friend from before there were locks is known by the first one they show.
@@ -522,7 +705,7 @@ static func is_theirs(sim: Sim, pal: Dictionary, shut: String) -> bool:
 
 static func _read_places(data: Dictionary) -> Dictionary:
 	var read := {}
-	for slot in PLACES:
+	for slot in SLOTS:
 		var place: Variant = Friends._group(data.get("read")).get(str(slot))
 		if place is Dictionary:
 			read[str(slot)] = {"n": _whole(place.get("n")), "to": _whole(place.get("to"), -1)}
@@ -778,7 +961,7 @@ static func greet(pal: Dictionary, now: float) -> void:
 
 ## My note at a friend's door. `crab` is who walks with me.
 static func note(sim: Sim, pal: Dictionary, crab: Dictionary) -> String:
-	return JSON.stringify({"v": 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "acts": pal.acts})
+	return JSON.stringify({"v": 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "inv": pal.get("inv", ""), "acts": pal.acts})
 
 
 static func is_from(text: String, code: String) -> bool:
@@ -786,8 +969,8 @@ static func is_from(text: String, code: String) -> bool:
 	return json.parse(text) == OK and json.data is Dictionary and is_same(json.data.get("from"), code)
 
 
-## Reads one of the notes at my door. Returns what came of it: {pal, new, gifts, watered, printed}, {knock} for
-## somebody who would like to be let in, or {} for nothing new.
+## Reads one of the notes at my door. Returns what came of it: {pal, new, invited, gifts, watered, printed}, {knock} for
+## somebody who would like to be let in, or {} for nothing new. `invited`: they are a friend since, by an invitation.
 static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictionary:
 	var room := Rooms.step_out(sim)  # They called at the garden, also while the player is in a room.
 	var news := _read_note(sim, slot, text, now)
@@ -801,9 +984,12 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		return {}
 	var d := of(sim)
 	var code: String = json.data.from if json.data.get("from") is String else ""
-	if d.code == "" or code == d.code or read_code(code) != code or code in d.let_go:
+	if d.code == "" or code == d.code or read_code(code) != code:
 		return {}
 	var pal := find_pal(sim, code)
+	var invited := pal.is_empty() and _was_invited(sim, code, json.data.get("inv"))  # Also somebody who was let go before that.
+	if code in d.let_go and not invited:
+		return {}
 	var name := _known_name(json.data.get("name"))
 	var shut := _known_shut(json.data.get("shut"))
 	if not is_theirs(sim, pal, shut) if not pal.is_empty() else find_knock(sim, code).get("shut") != shut and code_for(shut) != code:
@@ -813,10 +999,15 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		place = {"code": code, "n": 0}
 		d.door[str(slot)] = place
 		sim.dirty = true
+	if invited:
+		pal = add_pal(sim, code, name, now)
+		if not pal.is_empty():
+			pal.shut = shut
+			greet(pal, now)
 	if pal.is_empty():  # What else is in the note stays unread until they are let in.
 		return _hear_knock(sim, slot, code, name, shut)
-	var fresh := pal.has("wait")
-	if fresh:  # I knocked there too, so we have both asked.
+	var fresh := pal.has("wait") or invited
+	if pal.has("wait"):  # I knocked there too, so we have both asked.
 		welcome(sim, pal)
 	var has: String = json.data.has if json.data.get("has") is String and json.data.has.length() <= 16 else ""
 	if pal.name != name or pal.get("has", "") != has:
@@ -824,7 +1015,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		pal.has = has
 		sim.dirty = true
 	var crab: String = json.data.crab if sim.crabs.kinds.has(json.data.get("crab")) else ""
-	var out := {"pal": pal, "new": fresh, "gifts": 0, "watered": [], "printed": false, "wrote": false}
+	var out := {"pal": pal, "new": fresh, "invited": invited, "gifts": 0, "watered": [], "printed": false, "wrote": false}
 	var acts := Friends._list(json.data.get("acts")).slice(0, 50)
 	acts = acts.filter(func(a: Variant) -> bool: return a is Dictionary and _whole(a.get("n"), -1) > int(place.n) and _whole(a.n) <= LATEST)
 	acts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _whole(a.n) < _whole(b.n))
@@ -845,7 +1036,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 					page = _page(sim, page, name, crab, now, "water")
 			"page":
 				var known := GuestBook.numbered(sim, GuestBook.number(act.get("k")))
-				page = known if known.get("who") == name else _page(sim, page, name, crab, now)
+				page = known if known.get("who") == name else _page(sim, page if page.get("stamp", "") == "" else {}, name, crab, now, "", false)
 				out.wrote = GuestBook.write(sim, page, {"n": act.get("k"), "s": act.get("s"), "l": act.get("l")}) or out.wrote
 			"print":
 				d.prints = d.prints.filter(func(p: Dictionary) -> bool: return p.from != int(pal.uid))
@@ -861,9 +1052,10 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 
 
 ## The page of whoever this note is from, begun if there is none yet, with what else they did.
-static func _page(sim: Sim, page: Dictionary, name: String, crab: String, now: float, what := "") -> Dictionary:
+## They may have written on it already: a visit can take more than one note.
+static func _page(sim: Sim, page: Dictionary, name: String, crab: String, now: float, what := "", written := true) -> Dictionary:
 	if page.is_empty():
-		page = GuestBook.lately(sim, name, now)
+		page = GuestBook.lately(sim, name, now, written)
 	if page.is_empty():
 		page = GuestBook.begin(sim, name, crab, now)
 	GuestBook.did(sim, page, what)
