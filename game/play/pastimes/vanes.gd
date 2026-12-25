@@ -252,6 +252,10 @@ func trail() -> Dictionary:
 	return {"id": "vane", "path": across([[0.28, 0.52], [0.72, 0.52]]), "any": true} if not is_right(_which) else {}
 
 
+func next_step() -> Dictionary:
+	return step_of("push", Callable(), {"after": 0.5}) if not is_right(_which) else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:

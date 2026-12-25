@@ -607,8 +607,8 @@ func _process(dt: float) -> void:
 func _look_into_houses(up_here: bool) -> void:
 	var at := here_home()
 	at.houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
-	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(walker.tile))
-	at.look_in(walker.tile if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
+	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(crabs.looks_in(walker.tile)))
+	at.look_in(crabs.looks_in(walker.tile) if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
@@ -1335,7 +1335,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if arrange.tapped(at):
 		return
 	var thing := hands.thing_at(at)
-	if stories.tap_home(at) or thing.is_empty() and links.tap_home(at):
+	if stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
 	if thing.is_empty() and tile != null and _go_in(tile):
@@ -1473,6 +1473,8 @@ func _climb(tile: Vector2i) -> bool:
 func _go_in(tile: Vector2i) -> bool:
 	var free: Array[Vector2i] = []
 	free.assign(here_home().houses.shut_round(tile).filter(open_at_home))
+	if House.is_up(tile) and walker.find_path(walker.tile, free.reduce(func(all: Dictionary, t: Vector2i) -> Dictionary: return all.merged({t: true}), {}), {}, {}, true).is_empty():
+		return _go_in(House.down(tile))  # No stairs lead up there, so into the room below it.
 	if free.is_empty():
 		return false
 	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
@@ -1866,7 +1868,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 	for side: int in [1, -1] if item.id in ["hammock", "feast_table"] else [1]:
 		for cell in cells:
 			var t: Vector2i = cell + front * side
-			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell):
+			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell) and here_home().can_cross(cell, front * side):
 				from.append(t)
 	var stood := [Sim.tile_of(item), int(item.turn)]
 	var on := func() -> void:
@@ -1875,7 +1877,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			_use(now, then)
 			return
 		seat = together.free_seat(item)
-		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty():
+		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty() or House.is_up(walker.tile) != House.is_up(Sim.tile_of(now)):
 			return
 		# Where it stands by now, which with friends can be a moment before it is seen to have been moved there.
 		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), here_home().rest_of(now).origin + here_home().way_out(item) * seat[0]), seat[2])

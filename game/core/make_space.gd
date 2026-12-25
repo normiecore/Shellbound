@@ -136,10 +136,12 @@ static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float, e
 					out.stowed.append(held.id)
 					lift_out(sim, held, now)
 					out.was.append({"thing": sim.state.bag.potted[-1], "tile": cell, "turn": 0, "plant": true, "stowed": true})
+		var full: Dictionary = thing.duplicate(true)
+		var before := _small_things(sim)
 		if emptied.is_valid():
 			emptied.call(thing)
 		sim.put_away(thing)
-		out.was.append(was.merged({"thing": sim.state.bag.stored_items[-1], "stowed": true}, true))
+		out.was.append(was.merged({"thing": sim.state.bag.stored_items[-1], "stowed": true, "full": full, "held": _since(before, _small_things(sim))}, true))
 	if not in_hand.is_empty():  # Still the next one out, even if another of its kind has just gone in.
 		var stored: Array = sim.state.bag.stored_items
 		for i in stored.size():
@@ -173,7 +175,47 @@ static func _goes_back(sim: Sim, was: Dictionary, now: float) -> bool:
 	bag.append(bag.pop_at(at))  # The last of a kind comes out first.
 	if was.plant:
 		return not _set_down(sim, thing, was.tile, now).is_empty()
-	return not sim.place_stored(thing.id, was.tile, was.turn, now).is_empty()
+	var back := sim.place_stored(thing.id, was.tile, was.turn, now)
+	if not back.is_empty():
+		_fill_again(sim, back, was)
+	return not back.is_empty()
+
+
+## How many there are in the satchel of all that may lie on a thing or stand in it: {[kind, id]: n}.
+static func _small_things(sim: Sim) -> Dictionary:
+	var out := {}
+	for id: String in sim.state.bag.gifts:
+		out[["gift", id]] = int(sim.state.bag.gifts[id])
+	for id: String in sim.state.kitchen.dishes:
+		out[["dish", id]] = int(sim.state.kitchen.dishes[id])
+	for id: String in sim.state.bag.keepsakes:
+		out[["keepsake", id]] = out.get(["keepsake", id], 0) + 1
+	return out
+
+
+static func _since(before: Dictionary, after: Dictionary) -> Dictionary:
+	var out := {}
+	for what: Array in after:
+		if after[what] > before.get(what, 0):
+			out[what] = after[what] - before.get(what, 0)
+	return out
+
+
+## What it held goes back to where it was on it, if all of that is still in the satchel.
+static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
+	var have := _small_things(sim)
+	if was.held.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]):
+		return
+	for what: Array in was.held:
+		for i in was.held[what]:
+			match what[0]:
+				"gift": sim.give_away(what[1])
+				"dish": Kitchen.take_bowl(sim, what[1])
+				"keepsake": sim.state.bag.keepsakes.erase(what[1])
+	for part: String in ["holds", "shows", "spots", "look"]:
+		if was.full.has(part):
+			thing[part] = was.full[part]
+	sim.dirty = true
 
 
 static func _nearest(sim: Sim, thing: Dictionary, but_not: Array[Vector2i]) -> Variant:

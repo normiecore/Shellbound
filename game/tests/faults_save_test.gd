@@ -385,6 +385,8 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var worn: int = home.wardrobe.items.size() - 1
 	_of(home.wardrobe.items[worn], ["wardrobe", "items", worn], places)
 	places.append(["wardrobe", "loved"])
+	var nest: int = home.bag.stored_items.find_custom(func(i: Dictionary) -> bool: return i.id == "clay_nest" and i.has("egg"))
+	_of(home.bag.stored_items[nest], ["bag", "stored_items", nest], places)
 	places.append_array([["places", "long_sand", "picked"], ["paintings_made"], ["hope"]])
 	places.shuffle()
 	for where: Array in places if OS.has_environment("ALL") else places.slice(0, 20):
@@ -401,6 +403,7 @@ func _lived_in() -> Dictionary:
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8001, "style": 0}
 	h.bag.stored_items.append({"id": "feeder", "from_place": "long_sand", "skin": null, "look": {"of": "clay", "paint": "pigface", "mark": "dots", "food": ["taro", "taro"], "left": ["ginger"], "eats_utc": now + 900.0, "n": 3}})
+	h.bag.stored_items.append({"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.low(Pottery.lump()), "glaze": "", "bands": []}, "egg": true})
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	h.home.next_uid = 8002
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}

@@ -456,6 +456,14 @@ func trail() -> Dictionary:
 	return {"id": "sand", "path": path, "any": true}
 
 
+func next_step() -> Dictionary:
+	if _place == "" or _wave >= 0.0 or _hold != "":
+		return {}
+	if kept().get("lines", []).is_empty():
+		return step_of("draw", Callable(), {"id": "sand"})
+	return step_of("wash", let_wave)
+
+
 func touched(event: InputEvent) -> void:
 	if _place == "":
 		return

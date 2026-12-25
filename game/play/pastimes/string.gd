@@ -259,6 +259,14 @@ func trail() -> Dictionary:
 	return {"id": "string", "path": across([[0.5, 0.32], [0.5, 0.60]])} if stage == BELOW and goal < 1.0 and _tug <= 0.0 else {}
 
 
+func next_step() -> Dictionary:
+	return step_of("wind", _all_the_way) if stage == BELOW and goal < 1.0 and _tug <= 0.0 else {}
+
+
+func _all_the_way() -> void:
+	goal = 1.0
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:

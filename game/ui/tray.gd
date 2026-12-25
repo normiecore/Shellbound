@@ -132,7 +132,12 @@ static func cost(on: CanvasItem, font: Font, middle: Vector2, wide: float, wants
 	var fits := minf(1.0, wide / maxf(1.0, room - 7.0))
 	points = maxi(11, floori(points * fits))
 	side *= fits
-	var x := middle.x - (room - 7.0) * fits * 0.5
+	var gap := 7.0 if fits == 1.0 else 4.0
+	var numbers := 0.0
+	for m: String in wants:
+		numbers += font.get_string_size(str(int(wants[m])), HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	side = minf(side, (wide - numbers - gap * (wants.size() - 1)) / maxi(1, wants.size()))  # Letters stop shrinking at 11, so the pictures give way.
+	var x := middle.x - (numbers + side * wants.size() + gap * (wants.size() - 1)) * 0.5
 	for m: String in wants:
 		var n := str(int(wants[m]))
 		var tall := side * size_of(m)
@@ -144,4 +149,4 @@ static func cost(on: CanvasItem, font: Font, middle: Vector2, wide: float, wants
 		if lacks:
 			on.draw_line(Vector2(x, middle.y + points * 0.5 + 2.0), Vector2(x + long, middle.y + points * 0.5 + 2.0), LACKS, 1.6)
 		on.draw_string(font, Vector2(x, middle.y + points * 0.35), n, HORIZONTAL_ALIGNMENT_LEFT, -1, points, LACKS if lacks else Cloth.SOFT)
-		x += long + 7.0 * fits
+		x += long + gap

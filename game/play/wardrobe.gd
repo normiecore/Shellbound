@@ -182,7 +182,7 @@ func _peg_under(at: Vector2, finger: Vector2) -> Array:
 	var best := []
 	var near := PEG_REACH
 	for line: Dictionary in game.sim.state.home.items:
-		if line.id != "washing_line" or not game.home.things.has(int(line.uid)):
+		if line.id != "washing_line" or not game.home.things.has(int(line.uid)) or not game.home.things[int(line.uid)].visible:
 			continue
 		var hung := Wardrobe.on_line(game.sim, int(line.uid))
 		for peg in Wardrobe.PEGS:
@@ -371,7 +371,7 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 			near = gap
 			best = Wardrobe.worn(sim)[slot]
 	for line: Dictionary in sim.state.home.items:
-		if line.id == "washing_line":
+		if line.id == "washing_line" and game.home.things[int(line.uid)].visible:
 			var hung := Wardrobe.on_line(sim, int(line.uid))
 			for peg: int in hung:
 				var gap: float = game.screen_gap(game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0)), at)

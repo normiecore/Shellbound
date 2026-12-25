@@ -12,13 +12,14 @@ const SEAT := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-3.50, 9.40, 3.7
 const ASIDE := 1.20  ## The rod is swung round to the front while nobody is at it, where it can be seen from the garden.
 const HANGS := 9.62  ## Height of the cup's foot when it is drawn up.
 const AFLOAT := -0.13  ## The same in the water, in the world.
+const HOLD := 20.0  ## How near the lower part of the cane, in points, a touch counts.
 const FASTEST := 0.34  ## Of the whole way, each second.
 const PULL := 330.0  ## Points a thumb slides for the whole way down.
 const VIEW := 3.0  ## Where the player looks into the cup from: from beside the rod, with the sea behind it.
 const TURNED := VIEW - 0.85  ## The handle is towards them.
 const HELLO := 60.0  ## After this long the first touch only says hello.
 const NIPPER := "There's a cup on a string at the edge, out over the sea. Same set as my hat. Let it down some time. Somebody always gets in."
-const FIRST := "Let it down as far as it goes. The sea does the rest."
+const FIRST := "Let it down to the sea, and wait. Somebody always gets in."
 const NUDGED := "Feel that? Somebody's having a look at it. When it pulls, be quick."
 const HANDS_OFF := 45.0  ## After this long untouched it is only seen to be nudged, not felt or heard.
 const PULLED := 0.115  ## How far down a pull takes it.
@@ -309,8 +310,9 @@ func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return true
 
 
-## How far a touch is from the cup, or from where the rod stands in its stones. 1 is as far as a touch still counts.
-## The cane and the string themselves don't answer. They reach across half the picture, and what is seen past them, the
+## How far a touch is from the cup, or from the lower part of the rod, where a hand would hold it. 1 is as far as a touch
+## still counts. The rod only answers along that part while the cup is down in the sea, out of sight.
+## The rest of the cane and the string don't answer. They reach across half the picture, and what is seen past them, the
 ## crab, the shore or the sea, is what is meant there.
 func gap_to(at: Vector2) -> float:
 	if not _is_here() or not is_instance_valid(_root):
@@ -321,7 +323,14 @@ func gap_to(at: Vector2) -> float:
 		best = game.screen_gap(cup, at) / clampf(game.screen_gap(cup + game.view.global_transform.basis.x * 0.5, game.view.unproject_position(cup)), 22.0, 32.0)
 	var grip: Vector3 = _rod.global_transform * Vector3(-0.05, 0.30, 0)
 	if not is_hidden(grip):
-		best = minf(best, game.screen_gap(grip, at) / 18.0)
+		best = minf(best, game.screen_gap(grip, at) / 24.0)
+	for i in 2 if low > 0.3 else 0:
+		var a: Vector3 = _rod.global_transform * (SeaCupModels.LINE[i] as Vector3)
+		var b: Vector3 = _rod.global_transform * (SeaCupModels.LINE[i + 1] as Vector3)
+		if is_hidden(a.lerp(b, 0.5)) or game.view.is_position_behind(a) or game.view.is_position_behind(b):
+			continue
+		var near := Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(a), game.view.unproject_position(b))
+		best = minf(best, near.distance_to(at) / HOLD)
 	return best
 
 
@@ -817,6 +826,30 @@ func trail() -> Dictionary:
 	return {"id": "cup", "path": across([[0.62, 0.34], [0.62, 0.60]])} if stage == ROD and inside == "" and goal == 0.0 and low < 0.05 else {}
 
 
+## Down, up and out, one after another for as long as anybody likes.
+func next_step() -> Dictionary:
+	if stage == OPEN:
+		return step_of("tip", _tips_out)
+	if stage != ROD or inside != "" or _held:
+		return {}
+	if low < 0.05 and goal == 0.0:
+		return step_of("down", _sends.bind(true))
+	if low == 1.0 and goal == 1.0:
+		return step_of("pull", _sends.bind(false), {"calls": true}) if _bite.in_time() else step_of("up", _sends.bind(false))
+	return {}
+
+
+func _sends(down: bool) -> void:
+	_idle = 0.0
+	_quick = not down and low == 1.0 and _bite.in_time()
+	_send(down)
+
+
+func _tips_out() -> void:
+	_idle = 0.0
+	tip()
+
+
 func touched(event: InputEvent) -> void:
 	var away := _idle
 	_idle = 0.0
@@ -887,8 +920,7 @@ func _press_water(at: Vector2) -> void:
 	var middle: Vector2 = game.view.unproject_position(_cup.global_transform * Vector3(0, 2.0, 0))
 	var side: Vector2 = game.view.unproject_position(_cup.global_transform * Vector3(0, 2.0, 0) + game.view.global_transform.basis.x * 0.25)
 	if p == Vector3.INF or p.length() > SeaCupModels.WIDE * 1.12:
-		if at.distance_to(middle) < middle.distance_to(side) * 1.06:  # On the cup itself. It rings, and that is all.
-			_ignore = true
+		if at.distance_to(middle) < middle.distance_to(side) * 1.06:  # On the cup itself. It rings, and then it is tipped.
 			game.sound.effect("clay", 1.5, 0.3)
 			ring(Vector3.ZERO, 0.6)
 		return
