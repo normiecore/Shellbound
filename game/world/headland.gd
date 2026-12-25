@@ -41,7 +41,7 @@ static func grass_shoulder(s: Shore, m: MeshKit) -> void:
 	for p: Array in [[1, 6], [0, 8], [6, 2], [15, 6], [14, 9], [4, 4], [13, 11], [2, 10], [5, 11], [15, 10]]:  # Trees and stones: see world/dress/grass_shoulder.gd.
 		s._keep_off([p])
 	s._keep_off([[2, 6], [1, 8], [7, 2], [5, 4], [15, 9], [0, 3], [1, 3], [1, 7], [2, 8], [5, 3], [6, 3], [6, 4], [7, 1], [7, 3], [7, 4], [15, 1], [15, 2], [15, 3], [15, 4], [15, 5]])
-	s._keep_off([[0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [0, 5], [1, 5], [2, 5], [0, 4], [1, 4], [15, 7], [14, 7], [15, 8], [4, 0], [5, 0], [6, 0], [7, 0]])
+	s._keep_off([[0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [0, 5], [1, 5], [2, 5], [0, 4], [1, 4], [14, 7], [4, 0], [5, 0], [6, 0], [7, 0]])
 	# The skirt of the shell takes up the ground round the garden on top. Only the stair goes through it.
 	for x in range(8, 15):
 		for y in range(0, 7):
