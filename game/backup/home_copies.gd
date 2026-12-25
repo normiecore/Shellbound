@@ -145,6 +145,20 @@ func moved_phone() -> void:
 	writer = new_name()
 
 
+## Whether iCloud holds something under this phone's name that this phone doesn't remember putting there, because the home
+## and the notes here are from an earlier day. `last_kept` stands in for notes from before that was written down.
+func is_behind(last_kept: int) -> bool:
+	var last := newest()
+	return last.has(writer) and last[writer].at > int(known.get(writer, last_kept))
+
+
+## The home on this phone is older than its own copies may be. It goes on under a new name, so that it can't replace them,
+## and they are asked about like any other.
+func fell_behind() -> void:
+	known.erase(writer)
+	moved_phone()
+
+
 # --- What may go --------------------------------------------------------------------------------------------------
 
 
