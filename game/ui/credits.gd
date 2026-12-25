@@ -1,26 +1,23 @@
 class_name Credits
 extends ColorRect
-## Who else's work is in the game, and the notices their licences ask for. A page to scroll, with one way out.
+## Who else's work is in the game, and the notices their licences ask for. A page to scroll, over the ways out.
 ## Given other `pieces`, each [words, size], it shows those instead, as for the privacy page.
 
 const CREAM := Color("fdf6e6")
 const THREAD := Color("f2d28b")
 const A_FRAME := 1200  ## Letters laid out in one frame. A whole licence at once holds up the picture.
 
-signal left
-
 var _scroll := ScrollContainer.new()
-var _back: Button
 var _text := VBoxContainer.new()
 var _to_come := []  ## Pieces further down than anybody has read. They are laid out over the next frames.
 
 
-func _init(back: Button, safe: Vector2, pieces := []) -> void:
+func _init(ways: Control, safe: Vector2, pieces := []) -> void:
 	color = Color("0d2230")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var edge := MarginContainer.new()
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: Array in [["left", 26], ["right", 26], ["top", int(safe.x) + 16], ["bottom", int(safe.y) + 6]]:
+	for side: Array in [["left", 18], ["right", 18], ["top", int(safe.x) + 16], ["bottom", int(safe.y) + 6]]:
 		edge.add_theme_constant_override("margin_" + side[0], side[1])
 	add_child(edge)
 	var column := VBoxContainer.new()
@@ -28,13 +25,17 @@ func _init(back: Button, safe: Vector2, pieces := []) -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
-	_back = back
-	column.add_child(back)
-	back.pressed.connect(left.emit)
+	column.add_child(ways)
 	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_text.mouse_filter = Control.MOUSE_FILTER_PASS
 	_text.add_theme_constant_override("separation", 10)
-	_scroll.add_child(_text)
+	var edges := MarginContainer.new()  # Words need more room at the sides than buttons do.
+	edges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edges.mouse_filter = Control.MOUSE_FILTER_PASS
+	edges.add_theme_constant_override("margin_left", 8)
+	edges.add_theme_constant_override("margin_right", 8)
+	edges.add_child(_text)
+	_scroll.add_child(edges)
 	_to_come = pieces.duplicate() if not pieces.is_empty() else _pieces()
 	_lay_out()
 

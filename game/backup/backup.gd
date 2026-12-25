@@ -367,7 +367,7 @@ func open_page(look := true) -> void:
 		open_page()], [words.others, open_list.bind(0)]]
 	if not on and not copies.all.is_empty():
 		options.append([words.delete, _ask_delete])
-	options.append([words.back, game.open_settings])
+	options.append([words.back, game.open_settings.bind(true)])  # It is behind More.
 	game.hud.open_choice(say, options)
 	_page = game.hud._sheet
 	if look:
@@ -418,7 +418,7 @@ func open_list(from: int) -> void:
 		options.append(["%s, %s" % [_name_of(copy), _when(copy.at)], _confirm.bind(copy, from)])
 	if list.size() > from + PAGE:
 		options.append([words.more, open_list.bind(from + PAGE)])
-	options.append([words.back, (open_page if can() else game.open_settings) if from == 0 else open_list.bind(maxi(0, from - PAGE))])
+	options.append([words.back, (open_page if can() else game.open_settings.bind(true)) if from == 0 else open_list.bind(maxi(0, from - PAGE))])
 	game.hud.open_choice((words.list if can() else game.words.saving.homes) if not list.is_empty() else words.none, options)
 
 
