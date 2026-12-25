@@ -1601,7 +1601,7 @@ func _show_button(dt: float) -> void:
 	_button.modulate.a = move_toward(_button.modulate.a, float(on), dt * 5.0)
 	_button.visible = _button.modulate.a > 0.0
 	var size: Vector2 = game.hud._root.get_viewport_rect().size
-	_button.position = Vector2(18, size.y - game.hud._safe.y - 84)
+	_button.position = Vector2(size.x - 18.0 - BUTTON if game.hud.left_hand else 18.0, size.y - game.hud._safe.y - 84)
 
 
 ## A speech bubble on the same round of cloth as the cog.
