@@ -352,6 +352,54 @@ func case_the_longest_words_fit() -> void:
 	main.apply_wishes()
 
 
+## Somebody who isn't in sight has their own name over what they say, and their id is never read out: every line there is.
+func case_who_is_not_in_sight_is_only_heard() -> void:
+	await calm_home()
+	var body: Node3D = main.nipper.body
+	body.visible = false  # Then nobody is in sight at all.
+	var bubble: Bubble = main.hud.open_bubble("", func() -> Vector2: return Vector2.INF)
+	var heard := {}
+	for file: String in ["folk", "neighbours"]:
+		var all := []
+		_lines(JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)), all)
+		for line: String in all:
+			var end := line.find(": ")
+			if end <= 0 or line.left(end) != line.left(end).to_lower() or " " in line.left(end):
+				continue
+			var id := line.left(end)
+			var who: Dictionary = main.neighbours._who(id) if file == "neighbours" else main.islanders.who_says(id)
+			var named: String = "Nipper" if id == "nipper" else Named.about(id).name if Named.all().has(id) else Folk.name_of(id, sim)
+			main.close._say(bubble, line, null, "Somebody else", {"cast": func(_id: String) -> Dictionary: return who})
+			check(bubble._who.text == named and (bubble.told or who.node != null) and not bubble.said.text.begins_with(id + ":"), "%s is %s: %s, %s" % [id, named, bubble._who.text, bubble.said.text])
+			heard[id] = true
+	check(heard.has("nell") and heard.has("ines") and heard.has("nipper") and heard.has("pearl"), "those were all of them: %s" % [heard.keys()])
+	main.hud.close()
+	body.visible = true
+
+
+## What the player is called is said as they said it, by everybody who uses it.
+func case_the_name_the_player_gave_is_said() -> void:
+	await calm_home()
+	Friends.call_me(sim, "Marigold")
+	var body: Node3D = main.nipper.body
+	var names := 0
+	for id: String in Named.all():
+		var all := []
+		_lines(Named.about(id), all)
+		for line: String in all.filter(func(l: String) -> bool: return "{" in l):
+			main.neighbours._say(id, body, ["Hello.", line], Callable(), func() -> String: return line)
+			for i in 2:
+				await wait(0.3)
+				main.hud.touched_at = main.close._on_screen(body.global_position + main.close._middle)
+				main.hud._outside.call()
+				await wait(0.1)
+				check("Marigold" in main.hud.toast_text() and "{" not in main.hud.toast_text(), "%s says it: %s" % [id, main.hud.toast_text()])
+			main.hud.close()
+			await wait(0.1)
+			names += 1
+	check(names >= 5, "%d lines have a name in them" % names)
+
+
 func _lines(of: Variant, into: Array) -> void:
 	if of is String and " " in of:
 		into.append(of)
