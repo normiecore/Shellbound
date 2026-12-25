@@ -204,7 +204,7 @@ func trail() -> Dictionary:
 
 
 func next_step() -> Dictionary:
-	return step_of("go", _all_the_way) if stage != THERE and goal < 1.0 else {}
+	return step_of("in" if stage == LISTENING else "go", _all_the_way) if stage != THERE and goal < 1.0 else {}
 
 
 func _all_the_way() -> void:

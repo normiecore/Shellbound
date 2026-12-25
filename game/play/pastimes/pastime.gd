@@ -98,12 +98,12 @@ func next_step() -> Dictionary:
 
 ## What the way out is called. It never does anything else.
 func way_out() -> String:
-	return game.words.steps.get(id, {}).get("out", game.words.steps.out)
+	return game.words.what_next.get(id, {}).get("out", game.words.what_next.out)
 
 
 ## A step by its name in words.json.
 func step_of(which: String, do := Callable(), more := {}) -> Dictionary:
-	var out := {"say": game.words.steps[id][which]}
+	var out := {"say": game.words.what_next[id][which]}
 	if do.is_valid():
 		out.do = do
 	out.merge(more)

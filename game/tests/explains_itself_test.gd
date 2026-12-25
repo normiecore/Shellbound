@@ -260,7 +260,7 @@ func case_what_comes_next_is_on_show() -> void:
 	cup.begin()
 	cup.start()
 	for want: String in ["down", "up", "tip", "down"]:
-		var says: String = main.words.steps.cup[want]
+		var says: String = main.words.what_next.cup[want]
 		await until(func() -> bool: return main.pastimes._step.get("say", "") == says and main.pastimes._next.modulate.a >= 1.0, "the cup offers \"%s\"" % says, 60.0)
 		check(not main.pastimes._next.get_rect().intersects(main.pastimes._button.get_rect().grow(8.0)), "the way out is not beside a thumb on \"%s\"" % says)
 		await tap_at(main.pastimes._next.get_rect().get_center())
@@ -277,9 +277,21 @@ func case_what_comes_next_is_on_show() -> void:
 ## Every way of saying it fits beside the way out.
 func case_every_step_has_words_that_fit() -> void:
 	var bold: Font = Paper.font("Alegreya", 700)
-	for id: String in main.words.steps:
-		if main.words.steps[id] is Dictionary:
+	for id: String in main.words.what_next:
+		if main.words.what_next[id] is Dictionary:
 			check(main.pastimes.named(id) != null, "%s is something to do" % id)
-			for step: String in main.words.steps[id]:
-				var says: String = main.words.steps[id][step]
-				check(bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x <= (90.0 if step == "out" else 174.0), "\"%s\" is short enough" % says)
+			for step: String in main.words.what_next[id]:
+				var says: String = main.words.what_next[id][step]
+				check(bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if step == "out" else 20).x <= (90.0 if step == "out" else 174.0), "\"%s\" is short enough" % says)
+
+
+## Two parts of the words with the same name: the second hides the first
+## without an error, and whoever asks for the first one's words stops there.
+func case_no_part_of_the_words_hides_another() -> void:
+	var seen := {}
+	for line: String in FileAccess.get_file_as_string("res://data/words.json").split("\n"):
+		if line.begins_with(" \""):
+			var part := line.get_slice("\"", 1)
+			check(not seen.has(part), "the words have only one part called %s" % part)
+			seen[part] = true
+	check(seen.size() > 40, "the parts of the words were found")

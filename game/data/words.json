@@ -382,13 +382,13 @@
   "big_shell": {"goal": "Put out the big shell", "say": "{thing} has outgrown that shell. Put the big one from your satchel on the ground, and give it a night.", "stuck": "The big shell is still in your satchel. Pull it out and stand it anywhere in the garden."},
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like. Touch it."}
  },
- "steps": {
+ "what_next": {
   "out": "Done",
   "cup": {"down": "Let it down", "up": "Pull it up", "pull": "Pull!", "tip": "Tip it out"},
   "sea_room": {"out": "Go out"},
   "bucket": {"down": "Let it down", "up": "Pull it up", "again": "Send it down"},
   "string": {"wind": "Wind it in", "out": "Let go"},
-  "shell": {"go": "Go further in", "out": "Go out"},
+  "shell": {"in": "Go in", "go": "Go further in", "out": "Go out"},
   "plug": {"pull": "Pull the plug", "down": "Follow it down", "out": "Put it back"},
   "stones": {"throw": "Flick one out"},
   "stars": {"stars": "Slide star to star", "clouds": "Slide the clouds"},
