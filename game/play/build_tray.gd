@@ -36,6 +36,7 @@ var _pressed := ""  ## What on the tray the finger is on, or "sides" while it is
 var _line := Vector3i.MAX  ## The wall it changed last.
 var _from := Vector2.ZERO
 var _slid := false
+var _off := -1  ## A finger that went down beside the garden, where there is nothing to draw on.
 var _slide := 0.0  ## How far the row of grounds has been pulled along.
 var _slide_from := 0.0
 var _out := 0.0  ## How far out the tray is, from 0 to 1.
@@ -134,6 +135,7 @@ func open() -> void:
 	if what not in choices():
 		what = choices()[0]
 	_mark_out()
+	_tell_how()
 
 
 ## What there is to choose from on this tab.
@@ -165,6 +167,7 @@ func show_tab(i: int) -> void:
 	what = _had[i] if _had[i] in choices() else choices()[0]
 	_slide = 0.0
 	_mark_out()
+	_tell_how()
 
 
 ## Whether the floor above can be chosen: there is a house, and it is walls or doors that are drawn.
@@ -242,9 +245,18 @@ func takes(event: InputEvent) -> bool:
 			open()
 			_pressed = "opened"
 			return true
+		if event.index == _finger:  # It pulled the tray down.
+			if event is InputEventScreenTouch and not event.pressed:
+				_finger = -1
+			return true
 		return false
 	if event is InputEventScreenTouch and event.pressed:
 		return _touch(event)
+	if event.index == _off:
+		if event is InputEventScreenTouch or event.position.distance_to(_from) > SLIP:  # Let go where it went down, or turning the view.
+			_off = -1
+			if event is InputEventScreenTouch:
+				_say_how()
 	if event.index != _finger:
 		return false
 	_at = event.position
@@ -294,7 +306,10 @@ func _touch(event: InputEventScreenTouch) -> bool:
 			_pressed = "tray"
 		return true
 	if game.fingers_down() > 0 or tile_at(event.position) == null:  # The view is turned from anywhere but the garden.
+		_off = event.index if game.fingers_down() == 0 else -1
+		_from = event.position
 		return false
+	_off = -1
 	_finger = event.index
 	_last = event.position
 	if tab == 3:
@@ -339,6 +354,7 @@ func _set_side() -> void:
 	if House.set_side(game.sim, found[1][0], found[1][1], what.trim_prefix("side_")):
 		undo.keep(game.sim, before)
 		game.sim.mark_seen("house_drawn")
+		game.sim.mark_seen(_step())
 		game.home.refresh()
 		game.home.houses.pop([found[1][0]])
 		game.hands._make_room()
@@ -459,6 +475,8 @@ func _finish() -> void:
 	_drop_stroke()
 	if not done.is_empty():
 		game.sim.mark_seen("ground_drawn")
+		if not is_removing():
+			game.sim.mark_seen(_step())
 		if House.is_ours(what):
 			game.sim.mark_seen("house_drawn")
 		game.home.refresh()
@@ -512,14 +530,40 @@ func _why() -> String:
 	if short in Materials.FOUND:  # Where it is found is what they need to know.
 		return "%s %s" % [game.words.home.stuff[short], game.where_from(short)]
 	if short != "":
-		return hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1)
+		return "%s %s" % [hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1), game.where_from(short)]
 	var said := {"most": hints.ground_most, "used": hints.land_used, "full": hints.house_full if is_high() else hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
 		"tall": hints.house_tall, "many": hints.house_most, "bare": hints.house_bare,
 		"stairs": hints.house_stairs, "above": hints.house_above, "under": hints.house_under}
 	for reason: String in said:
 		if reason in stroke.refused.values() and (reason != "far" or stroke.tiles.is_empty()):
 			return said[reason]
-	return ""
+	return _how() if stroke.tiles.is_empty() else ""
+
+
+## What to do with what is chosen, in one line.
+func _how() -> String:
+	var how: Dictionary = game.words.hints.build_how
+	if is_removing():
+		return how.remove if tab == 0 else how.remove_house
+	if tab in [2, 3] and House.map(game.sim).is_empty():
+		return game.words.hints.house_no_wall if tab == 3 else how.no_room
+	return how.stairs if what == "stairs" else how[TABS[tab]]
+
+
+func _say_how() -> void:
+	game.hud.say(_how(), 5.0)
+
+
+## Said by itself until something has been drawn from this part of the tray.
+func _tell_how() -> void:
+	if is_removing() or not game.sim.seen(_step()):
+		_say_how()
+	else:
+		game.hud.hush()
+
+
+func _step() -> String:
+	return "drew_" + TABS[tab].to_lower()
 
 
 # --- The tray -------------------------------------------------------------------------------------------------------
@@ -551,9 +595,16 @@ func _choose(spot: String) -> void:
 			roof = what.trim_prefix("roof_")
 	game.sound.effect("tap", 1.1, 0.5)
 	_mark_out()
+	_tell_how()
 
 
 func _pull() -> void:
+	var down := _at - _from
+	if not _slid and _box().has_point(_from) and down.y > Tray.PULLED and down.y > absf(down.x) * 1.2:
+		var by := _finger
+		close()
+		_finger = by  # Until it lets go.
+		return
 	if absf(_at.x - _from.x) > SLIP:
 		_slid = true
 	if _slid:

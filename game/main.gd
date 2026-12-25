@@ -76,6 +76,7 @@ var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var surroundings := Surroundings.new(self)
 var build := BuildTray.new(self)
+var trying := Trying.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var shelf := ShelfView.new(self)
@@ -150,7 +151,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -557,6 +558,7 @@ func _process(dt: float) -> void:
 	chores.step(dt)
 	arrange.step(dt)
 	build.step(dt)
+	trying.step(dt)
 	cooking.step(dt)
 	furniture.step(dt)
 	chill.step(dt)
@@ -705,6 +707,7 @@ func _come_back(now: float) -> void:
 	light_override = ""
 	hands.cancel()
 	build.close()
+	trying.close()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
@@ -1039,7 +1042,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pastimes.takes(event) or satchel.takes(event):
 			_touches.clear()
 			return
-		if build.takes(event) or arrange.takes(event):
+		if build.takes(event) or trying.takes(event) or arrange.takes(event):
 			return
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
@@ -1590,7 +1593,7 @@ func ask_name(then: Callable, asks := "") -> void:
 		sim.state.crab.name = chosen
 		sim.dirty = true
 		hud.close()
-		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
+		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"], hud.close if sim.state.crab.name != "" else Callable(), sim.state.crab.name)
 
 
 ## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen. `then` takes the name if it
@@ -2226,7 +2229,7 @@ func _on_settings(what: String) -> void:
 			together.open_page()
 		"credits", "privacy":
 			look.covered = true  # The page covers the world, so it rests.
-			hud.open_credits(open_settings, Privacy.pieces(backup.can()) if what == "privacy" else [])
+			hud.open_credits(open_settings.bind(true), Privacy.pieces(backup.can()) if what == "privacy" else [])
 			hud._reading.tree_exiting.connect(func() -> void: look.covered = false)  # However it goes.
 		"testing":
 			open_testing()
@@ -2277,6 +2280,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	hud.hush()
 	hands.cancel()
 	build.close()
+	trying.close()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
@@ -2343,6 +2347,7 @@ func _lose_fingers() -> void:
 	hands.lay_down()
 	arrange.lose_finger()
 	build.lose_finger()
+	trying.lose_finger()
 	satchel.lose_finger()
 	quiet.lose_fingers()
 	hints.lose_fingers()

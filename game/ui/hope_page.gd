@@ -29,10 +29,7 @@ func _heading(here: String) -> void:
 			_unrolled = ""
 			t[2].call(), 23 if Paper.text < 1.3 else 20)
 		if t[0] == here:
-			b.add_theme_color_override("font_color", CREAM)
-			b.add_theme_color_override("font_hover_color", CREAM)
-		else:
-			b.modulate.a = 0.62
+			Tray.dress(b, true)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 
@@ -157,7 +154,7 @@ func _task(task: Dictionary, with_place: bool) -> Control:
 		small = play.game.content.name_of(task.place)
 	elif next.is_empty():
 		small = _said().for_today
-	elif task.steps.size() > 1 and next.text != task.title:
+	elif next.text != task.title:
 		small = next.text
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -215,15 +212,20 @@ func _steps(task: Dictionary) -> Control:
 	column.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_theme_constant_override("separation", 0)
 	out.add_child(column)
+	var way: Dictionary = play.game.hopes.way_to(task) if not task.done else {}
 	for i in task.steps.size():
-		column.add_child(_step(task.steps[i], i > 0, i < task.steps.size() - 1))
+		var row := _step(task.steps[i], i > 0, i < task.steps.size() - 1)
+		if not task.steps[i].done and way.get("answer", "") != "" and task.pin == "":  # As the button under them.
+			for part: Control in [row] + row.get_children():
+				part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row = _whole(row, task.steps[i].text, way.go)
+		column.add_child(row)
 	if task.note != "" and not task.done:
 		column.add_child(_words(task.note, 16, Cloth.SOFT, false))
 	if not task.done:
-		var way: Dictionary = play.game.hopes.way_to(task)
 		if way.answer != "":
 			var b := _answer(way.answer, way.go)
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			Tray.dress(b, task.pin == "")
 			column.add_child(b)
 		elif way.says != "":
 			column.add_child(_words(way.says, 16, Cloth.SOFT, false))
