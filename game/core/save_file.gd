@@ -223,12 +223,16 @@ func _thin_out(kind: String, most: int) -> void:
 ## build that goes to testers.
 ##   2  the floor above, and what House.SINCE says
 ##   3  edging indoors, and what is tall or still being built in a room (House.stands_since)
-##   4  what hangs on a wall (Hanging.since)
+##   4  what hangs on a wall (Hanging.since), and more squares of garden than Land.PLAIN
 static func version_of(state: Dictionary) -> int:
 	var out := 1
+	var squares := 0
 	for item: Variant in state.home.get("items", []):
 		if item is Dictionary and House.is_house(item):
 			out = maxi(out, House.version_of(item))
+		squares += int(item is Dictionary and item.get("id") is String and item.id in [Land.BOARDS, Land.LAWN])
+	if squares > Land.PLAIN:
+		out = 4
 	return maxi(maxi(out, House.stands_since(state)), Hanging.since(state))
 
 

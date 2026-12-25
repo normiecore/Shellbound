@@ -112,7 +112,7 @@ func case_he_keeps_his_distance() -> void:
 	var down := func() -> bool: return one("river_mouth", "sid").node.position.distance_to(Strand.POST) > 0.5 and not one("river_mouth", "sid").is_busy()
 	main.walker.enter(Vector2i(12, 8), main.shore.at, main.shore.can_walk)
 	await until(down, "he goes down to his things while nobody is near", 90.0)
-	main.walker.enter(Vector2i(3, 12), main.shore.at, main.shore.can_walk)
+	main.walker.enter(Vector2i(4, 12), main.shore.at, main.shore.can_walk)
 	await wait(4.0)
 	check(one("river_mouth", "sid").node.position.distance_to(Strand.POST) < 0.05, "and up when somebody comes: %s" % one("river_mouth", "sid").node.position)
 	await wait(60.0)

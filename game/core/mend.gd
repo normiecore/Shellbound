@@ -121,6 +121,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Layouts.mend(state, said)
 	if state.has("revive"):
 		_revive(state.revive, said)
+	if state.has("wild"):
+		Wild.mend(state, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
@@ -415,6 +417,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if look.get("eats_utc") != null and not is_number(look.eats_utc):
 			said.append("feeder.look.eats_utc")
 			look.eats_utc = null
+	Refine.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)
 		item.erase("egg")

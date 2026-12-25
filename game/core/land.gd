@@ -8,7 +8,8 @@ const BOARDS := "boards"
 const LAWN := "lawn"  ## Boards with grass on them. In the satchel they are boards and grass seed again.
 const SEED := "grass_seed"
 const WAYS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
-const MOST := 24  ## Squares. A garden with everything in it is near the limit of what a phone draws (scripts/places.py).
+const PLAIN := 24  ## Squares that lie on boards of driftwood. Those after them stand further out, on planks (core/refine.gd).
+const MOST := 52  ## Squares: all there is room for. Planted all over, that is near the limit of what a phone draws (tests/garden_cost.gd).
 const ROOTED := 150.0  ## Seconds until new grass is as thick as the rest. It can be planted in from the first.
 
 

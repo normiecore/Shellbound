@@ -306,6 +306,7 @@ func _night() -> StrandNight:
 
 ## What somebody has left about: one thing about it at a time, and another for each touch on it.
 func _look_over(what: String, shore: Shore) -> void:
+	game.sound.play("tap")  # Whoever stands beside it already takes no step to be heard.
 	var all := Strand.words(game.sim, what)
 	var next := [0]
 	var more := func() -> String:

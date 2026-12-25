@@ -35,7 +35,7 @@ func begin() -> void:
 	var today: Dictionary = Folk.of(game.sim).today
 	if Folk.caller(game.sim) != "" and _caller != null and not today.has("caller"):  # Once a visit, however often the game is put down.
 		today.caller = 1
-		game.nipper.later(Sayings.turn(game.sim, "caller").format({"who": Folk.name_of(Folk.caller(game.sim), game.sim).get_slice(",", 0).get_slice(" the ", 0)}))
+		game.nipper.sometime(Sayings.turn(game.sim, "caller").format({"who": Folk.name_of(Folk.caller(game.sim), game.sim).get_slice(",", 0).get_slice(" the ", 0)}))
 
 
 func step(dt: float) -> void:

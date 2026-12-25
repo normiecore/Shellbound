@@ -12,10 +12,10 @@ const CLOSER := 0.72  ## How far the view comes in, so that a square is wide eno
 const LIFT := 2.9  ## How far the garden is raised above the tray.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
-const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
+const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "brick_path": "Paving", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
 	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs", "whole_house": "All of it",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
-const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
+const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "brick_path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
 	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood", "whole_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors", "Things"]
 const THINGS := 4  ## The tab for what stands about, and the only one in a room.
@@ -284,7 +284,10 @@ func takes(event: InputEvent) -> bool:
 		if event is InputEventScreenTouch or event.position.distance_to(_from) > SLIP:  # Let go where it went down, or turning the view.
 			_off = -1
 			if event is InputEventScreenTouch:
-				_say_how()
+				if tab == 0 and not is_removing() and not Land.can_grow(game.sim):  # It was the edge they touched, most likely.
+					game.hud.say(game.words.hints.land_all if Land.map(game.sim).size() < Land.MOST else no_more_ground(), 5.0)
+				else:
+					_say_how()
 	if event.index != _finger:
 		return false
 	_at = event.position
@@ -676,7 +679,9 @@ func no_more_ground() -> String:
 func _why() -> String:
 	var hints: Dictionary = game.words.hints
 	var short := stroke.short_of()
-	if short in Materials.FOUND:  # Where it is found is what they need to know.
+	if short in Materials.MADE and what in Groundwork.SURFACES:
+		return "%s %s" % [hints.ground_planks, game.where_from(short)]
+	if short in Materials.FOUND + Materials.MADE:  # Where it is found is what they need to know.
 		return "%s %s" % [game.words.home.stuff[short], game.where_from(short)]
 	if short != "":
 		return "%s %s" % [hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1), game.where_from(short)]
@@ -975,7 +980,9 @@ func _purse() -> Array:
 	if tab == THINGS:
 		return []
 	if not House.is_ours(what) or is_removing():
-		return Materials.PLAIN
+		if what == "brick_path":
+			return game.content.objects[what].cost.keys()
+		return Materials.PLAIN + (["planks"] if Groundwork.needs_planks(game.sim) or int(game.sim.state.bag.materials.get("planks", 0)) > 0 else [])
 	var kinds := House.cost_of(_brush()).keys()
 	return kinds if kinds.any(func(m: String) -> bool: return m in Materials.FOUND) else Materials.PLAIN
 
@@ -1012,7 +1019,7 @@ func _wants(id: String) -> Dictionary:
 		if is_high():  # With its floor.
 			House._sum(takes_it, House.FLOOR)
 		return takes_it
-	return Groundwork.COST[id]
+	return Groundwork.PLANKS if id == "boards" and Groundwork.needs_planks(game.sim) else Groundwork.COST[id]
 
 
 func _price(id: String) -> String:

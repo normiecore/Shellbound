@@ -302,8 +302,11 @@ func case_by_me_only_in_sight() -> void:
 			main.turn_towards(main.person.global_position * 2.0 - main.nipper.body.global_position)
 			await until(func() -> bool: return main.nipper._head_on_screen() == Vector2.INF, "he is out of the picture", 20.0)
 		main.hud.hush()
-		main.nipper._said_once.clear()
+		sim.state.sayings.erase("told " + main.nipper.idea.id)
+		main.nipper._own_ends = -INF
 		main.nipper._told = 0
+		if not sees:  # He explains what is left over only to whoever asks, by a touch beside him.
+			main.nipper.ask()
 		await until(func() -> bool: return main.hud.toast_text() != "", "he says something", 40.0)
 		check(main.nipper.idea.at == "pickup" and main.hud.toast_text().contains("by me") == sees, "in sight %s: %s" % [sees, main.hud.toast_text()])
 

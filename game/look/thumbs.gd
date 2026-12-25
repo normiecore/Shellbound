@@ -26,6 +26,8 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	for kind: String in Materials.FOUND:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
+	for kind: String in Materials.MADE:
+		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_cog_mesh()], 0.92, 0.72]
 	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:
@@ -150,6 +152,14 @@ static func add_garment(into: Dictionary, look: Look, parent: Node, id: String, 
 ## Paints a dish the first time it is needed. There are too many to paint them all while the game opens.
 static func add_dish(into: Dictionary, look: Look, parent: Node, id: String) -> void:
 	await add(into, look, parent, "dish:" + id, [[FoodModels.bowl(id)], 0.50, 0.24], into.get("fire_ring"))
+
+
+## A pot of one ware, for the potter's wheel.
+static func add_ware(into: Dictionary, look: Look, parent: Node, id: String) -> void:
+	if into.has("ware:" + id) or DisplayServer.get_name() == "headless":
+		return
+	var form := Pottery.form("pot", Wares.kind_of(id))
+	await add(into, look, parent, "ware:" + id, [[PotteryModels.pot({"rings": form, "glaze": Pottery.WHITE, "ware": id})], 0.64, Pottery.height(form) * Pottery.GROWS * 1.15], null)
 
 
 ## Paints a piece of a room in one of its looks.
