@@ -68,6 +68,7 @@ static func knows(sim: Sim, id: String) -> bool:
 static func step(sim: Sim, now: float, all_of_them := false) -> Array:
 	var waiting := all(sim)
 	var learnt := waiting.keys().filter(func(id: String) -> bool: return not sim.state.patterns_utc.has(id) and Deeds.met(sim, waiting[id]))
+	learnt = Unfold.let_through(sim, learnt, now)
 	for id: String in learnt:
 		learn(sim, id, now)
 	if _count_days(sim, now):

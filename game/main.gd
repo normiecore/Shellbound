@@ -74,6 +74,7 @@ var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
+var field := FieldPlay.new(self)
 var wild := WildPlay.new(self)
 var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
@@ -156,7 +157,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -598,6 +599,7 @@ func _process(dt: float) -> void:
 	dressing.step(dt)
 	links.step(dt)
 	beds.step(dt)
+	field.step(dt)
 	wild.step(dt)
 	nipper.step(dt)
 	arrivals.step(dt)

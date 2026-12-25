@@ -197,6 +197,12 @@ func everything_open(place: String) -> void:
 		if not sim.state.places.has(each):
 			sim.state.places[each] = {"spots": [], "visits": 1, "refills_utc": 0.0, "last_utc": main.clock.now()}
 	Revive.set_step(sim, "dunes", Revive.LAST, main.clock.now())
+	var then: float = main.clock.now() - 40.0 * 86400.0
+	for each: String in Fields.TILES:  # Every row ploughed and every bed grown.
+		sim.state.fields.at[each] = {"rows": Fields.SHAPE[each].y, "beds": {}}
+		for b in Fields.ploughed(sim, each):
+			sim.state.fields.at[each].beds[b] = {"id": {"long_sand": "sea_daisy", "dunes": "taro"}.get(each, "banksia"), "t": then, "from": each, "cared": 2, "gift_utc": main.clock.now() - 60.0}
+	sim.state.fields.plough = true
 	for what: String in OPENED + Guide.OTHERS:
 		sim.mark_seen(what)
 	sim.state.crab.merge({"place": place, "next_place": main.content.neighbours(place)[0], "state": "resting", "leaves_utc": main.clock.now() + 48.0 * 3600.0}, true)

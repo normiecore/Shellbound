@@ -4,7 +4,7 @@ extends RefCounted
 
 const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055}
 const SEATS := {
-	"pergola": [[Vector3(-0.84, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.84, 0.18, 0.0), -PI * 0.5, "sit"]],
+	"pergola": [[Vector3(-0.85, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.85, 0.18, 0.0), -PI * 0.5, "sit"]],
 	"tiled_pool": [[Vector3(0, 0.17, 0.74), PI, "sit"], [Vector3(0, 0.17, -0.74), 0.0, "sit"]],
 }
 const UNDER := {"storehouse": [1.10, 0.94, 0.80], "saw_bench": [0.96, 0.44, 0.62], "kiln": [0.62, 0.60, 0.85],

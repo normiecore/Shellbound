@@ -226,7 +226,7 @@ static func is_clear(s: Shore, p: Vector3) -> bool:
 		for t: Array in (Shore.SPOTS.dunes.pickups if what == "pickups" else [Shore.SPOTS.dunes[what]]):
 			if Vector2(p.x - t[0] + 7.5, p.z - t[1] + 7.5 - s._origin.y).length() < 0.68:
 				return false
-	return true
+	return not Fields.is_near("dunes", Vector2(p.x + 7.5, p.z + 7.5 - s._origin.y))
 
 
 # --- The beds -----------------------------------------------------------------------------------------------------------
