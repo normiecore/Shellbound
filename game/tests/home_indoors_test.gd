@@ -120,6 +120,15 @@ func use_things() -> void:
 	await until(func() -> bool: return sim.is_on(thing("stove")), "a touch lights it")
 	await wait(3.0)
 	check(main.home.lamps().size() == 3, "the stove and the lamp give light")
+	sim.state.bag.gifts["taro"] = 1
+	await tap_thing("stove", Vector3(0, 0.45, 0.2))
+	await until(func() -> bool: return main.hud.cloth.open and main.satchel.mode == "cooking", "touched again, it cooks")
+	main.cooking.act({"kind": "food", "id": "taro"})
+	main.cooking.start()
+	await until(func() -> bool: return not main.cooking.busy(), "the pot is done")
+	check(Kitchen.bowls(sim, "roast_taro") == 1 and sim.is_on(thing("stove")), "a dish comes off the stove, which stays lit")
+	sim.state.kitchen.dishes = {}
+	await wait(3.0)
 	await tap_thing("floor_lamp", Vector3(0.1, 1.35, 0))
 	await until(func() -> bool: return not sim.is_on(thing("floor_lamp")), "a touch puts the lamp out")
 	await tap_thing("mirror", Vector3(0, 0.95, 0))
