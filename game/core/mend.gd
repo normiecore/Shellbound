@@ -416,6 +416,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if look.get("eats_utc") != null and not is_number(look.eats_utc):
 			said.append("feeder.look.eats_utc")
 			look.eats_utc = null
+	Refine.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)
 		item.erase("egg")

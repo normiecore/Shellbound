@@ -474,6 +474,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 				out.last = Workshop.tidy(value, value.job if value is Dictionary and value.get("job") in Workshop.JOBS else "feeder")
 	if look.has("rings"):
 		out.merge(Pottery.tidy(look))
+	if Refine.is_machine(str(thing.get("id"))):
+		out.merge(Refine.tidy(thing.id, look))
 	if thing.get("id") == "feeder":
 		out.merge(Workshop.tidy(look))
 		for part: String in ["food", "left"]:
