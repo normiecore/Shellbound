@@ -251,7 +251,7 @@ func go_through(way: String) -> void:
 	game.island.seen_from(shore.place)
 	if first:
 		_first_time(to[0])
-	elif not game.sim.seen("through_" + way):
+	elif way == "hill" and not game.sim.seen("through_" + way):
 		game.hud.say(Named.about("doris").things.through.trim_prefix("~ "), 5.0)
 	game.sim.mark_seen("through_" + way)
 	game.save()
