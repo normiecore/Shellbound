@@ -669,7 +669,10 @@ func _talk(dt: float) -> void:
 			before = game.words.nipper.where
 		_where = false
 		life.show_place()
-		say(before + _fill(Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say), idea))
+		var words: String = Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say)
+		if game.shore and idea.get("at", "") == "pickup" and _head_on_screen() == Vector2.INF:  # "By me" is no help from somebody behind the camera.
+			words = game.words.nipper.far_off
+		say(before + _fill(words, idea))
 		# The first time, the view comes round to it by itself. On a first visit it does so for the shell and the ring too.
 		if idea.id == "ashore" or (int(game.sim.state.visit.number) < 2 and idea.get("at", "") in ["shell", "secret", "line"]):
 			show_it()
@@ -960,6 +963,7 @@ func ask(line := false, chosen := false) -> void:
 
 
 const AT_HOME := ["thing", "kin", "tile", "hook", "cup", "doorstep"]  ## What can be walked up to in the garden.
+const WAYS_ON := ["path", "spot:way_in", "spot:way_on", "spot:burrow_door"]  ## Ways to a place further in. Going there is going through.
 const PEOPLE := ["bartle", "nell", "ines", "olive"]
 
 
@@ -1027,7 +1031,7 @@ func _walk_there() -> bool:
 	game.sound.play("step")
 	var key := _key(idea)
 	var ground: Object = game.shore
-	game.walker.go([to] as Array[Vector2i], at != "path" and not at.begins_with("spot:prints"), func() -> void:
+	game.walker.go([to] as Array[Vector2i], at not in WAYS_ON and not at.begins_with("spot:prints"), func() -> void:
 		if game.shore == ground and _key(idea) == key and not game.hud.is_open():
 			show_it())
 	return true
@@ -1040,12 +1044,12 @@ func _walk_goal() -> Vector2i:
 			return _nearest_open(game.home.to_local(cup)) if cup != Vector3.INF else game.walker.tile
 		"hook", "doorstep":
 			return game.ashore.hook_tile() if idea.at == "hook" else _nearest_open(game.home.tile_middle(_goal_tile()))
-		"path":  # On past the end of the beach, to where the other place begins.
+		"path", "spot:way_in", "spot:way_on", "spot:burrow_door":  # On past the end of this place, to where the next one begins.
 			var from := _goal_tile()
 			for y in range(from.y, from.y - 14, -1):
 				for x: int in [0, -1, 1, -2, 2, -3, 3]:
 					var t := Vector2i(from.x + x, y)
-					if Shore.part_at(game.shore.place, y + 1) != game.shore.place and game.shore.can_walk(t):
+					if Shore.part_at(game.shore.place, y + 1) != game.sim.here() and game.shore.can_walk(t):
 						return t
 			return from
 	if idea.at.begins_with("spot:prints"):  # Beside them, or whoever came to see them would stand on them.
