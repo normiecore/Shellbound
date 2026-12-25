@@ -667,6 +667,11 @@ func is_coming_in() -> bool:
 	return _approach > 0.0
 
 
+## Seconds until the first walk in is over, or a little less: it slows down at the end.
+func coming_in_for() -> float:
+	return _approach / 1.5
+
+
 func _tick() -> void:
 	var now := clock.now()
 	if now - sim.state.last_seen_utc > 120.0:
@@ -1490,6 +1495,7 @@ func _first_touch(at: Vector2) -> void:
 		sound.play("step")
 		crab.peek = 0.3
 		nipper.say(words.nipper.hello, 9.0)
+		_show_seedling()
 		sim.mark_seen("nipper")
 		return
 	var plant: Dictionary = sim.state.home.plants[0]
@@ -1503,10 +1509,31 @@ func _first_touch(at: Vector2) -> void:
 		if tile == null or not hands.thing_at(at).is_empty():  # The young tree has green leaves and soil round it, so it is easily mistaken for the seedling.
 			travel.untouched = -4.0
 			nipper.say(words.nipper.nudge)
+			_show_seedling()
 		return
 	_watered = true
 	hud.hush()
 	walker.go([Sim.tile_of(plant)] as Array[Vector2i], true, _first_water.bind(plant))
+
+
+## Which one is thirsty, without words: it stirs and Nipper points at it. Whoever has turned or moved the view until it is
+## behind the shelter or out of the picture gets it back, because nothing else happens until it is watered.
+func _show_seedling() -> void:
+	var plant: Dictionary = sim.state.home.plants[0]
+	var node: Node3D = home.things[int(plant.uid)]
+	var at := node.global_position + Vector3(0, 0.3, 0)
+	var size := get_viewport().get_visible_rect().size
+	if view.is_position_behind(at) or not Rect2(30, 90, size.x - 60, size.y - 330).has_point(view.unproject_position(at)):
+		view.turn = wrapf(view.turn, -PI, PI)
+		view.ease_to({"turn": 0.0, "tilt": 0.0, "zoom": 1.0, "slide": Vector3.ZERO}, 0.9)
+	else:
+		nipper.point_out_if_hidden(int(plant.uid))
+	nipper.body.point_at(at, 2.5)
+	if less_motion():
+		return
+	var stirs := home.move(int(plant.uid))
+	for tall: float in [1.3, 0.92, 1.22, 0.95, 1.0]:
+		stirs.tween_property(node, "scale", Vector3(2.0 - tall, tall, 2.0 - tall) if tall < 1.0 else Vector3(1.0, tall, 1.0), 0.24).set_trans(Tween.TRANS_SINE)
 
 
 func _first_water(plant: Dictionary) -> void:
@@ -2018,6 +2045,7 @@ func _guide() -> void:
 		travel.untouched = -4.0
 		if _woken:
 			nipper.say(words.nipper.nudge)
+			_show_seedling()
 		else:
 			hud.say(words.hints.wake, 6.0)
 
