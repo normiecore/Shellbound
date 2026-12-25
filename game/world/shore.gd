@@ -1039,6 +1039,8 @@ func _show_patches(growing: Dictionary) -> void:
 		var turn := 0.25 if kind in Materials.FOUND else hash(place + id) % 7 * 0.9  # Those have a front.
 		var stem := _look.put_mesh(PatchModels.stem(kind), _stands_there, at(spot(id)), false) if id != "patch_boat" else FarSand.hold(_look, _stands_there)
 		stem.rotation.y = turn
+		if kind not in PatchModels.OURS and not Favours.is_lost(kind):
+			_look.put_mesh(PatchModels.rough(), stem, Vector3.ZERO, false)
 		var gift := Node3D.new()
 		_lying.add_child(gift)
 		gift.position = stem.position if id != "patch_boat" else FarSand.LIES
