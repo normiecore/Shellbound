@@ -5,7 +5,7 @@ extends "res://tests/build_play_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["every_page_has_its_way_out_on_the_screen", "a_name_can_be_kept", "reading_back_up_closes_nothing",
+		OS.set_environment("ONLY", ",".join(["every_page_has_its_way_out_on_the_screen", "back_goes_to_the_same_place_in_the_list", "a_name_can_be_kept", "reading_back_up_closes_nothing",
 			"one_book_after_another_keeps_the_world_at_rest", "build_says_what_to_do", "build_is_pulled_down_like_the_others"]))
 
 
@@ -35,6 +35,33 @@ func case_every_page_has_its_way_out_on_the_screen() -> void:
 	await press("Back")
 	await wait(0.4)
 	check(on_the_screen("Close"), "back at the first page")
+
+
+func case_back_goes_to_the_same_place_in_the_list() -> void:
+	var home := begun()
+	await open_home(home)
+	with_a_crab()
+	var one: Dictionary = sim.crabs.mine()[0]
+	for i in 60:
+		var c := one.duplicate(true)
+		c.uid = 1000 + i
+		c.out = false
+		c.name = "Crab %d" % i
+		sim.crabs.data.mine.append(c)
+	main.crabs.open_book("mine")
+	await wait(0.6)
+	var book: CrabBook = main.crabs.book
+	book._slides.scroll_vertical = 900
+	await wait(0.3)
+	check(book._slides.scroll_vertical == 900, "the list is long")
+	book.show_crab(1020)
+	await wait(0.4)
+	check(book._slides.scroll_vertical == 0, "a crab's page begins at its top")
+	await press("Back")
+	await wait(0.4)
+	check(book._slides.scroll_vertical == 900, "Back leads to where the list was left (%d)" % book._slides.scroll_vertical)
+	await press("Close")
+	check(not main.hud.is_open(), "and Close to the garden")
 
 
 func case_a_name_can_be_kept() -> void:

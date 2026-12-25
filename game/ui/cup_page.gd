@@ -9,7 +9,7 @@ const INK := Color("22386f")
 const COME := 2.6  ## Seconds the painting takes to appear.
 
 const BACK := 17.0  ## Metres further off than the garden is usually seen from, so that the whole shell is in the picture.
-const LOW := 4.5  ## And lower in the world, which leaves room under it for the words.
+const LOW := 7.5  ## And lower in the world, which leaves room under it for the words and the ways out.
 
 var _far := 1.0
 var _past: SubViewport  ## The old home, with a crab of its own to stand on.
@@ -20,8 +20,6 @@ var _under: Label
 var _hint: Label
 var _ink := 0.0
 var _leaving := false
-var _slid := 0.0
-var _looked := 0.0
 var _held: Dictionary = {}
 
 
@@ -55,7 +53,7 @@ func show_kinds() -> void:
 	list.add_child(grid)
 	for i in ids.size():
 		grid.add_child(_shelf_cup(ids[i], pictures[i], grid.columns))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("kinds")
 
 
 func _shelf_cup(id: String, texture: Texture2D, across: int) -> Control:
@@ -94,7 +92,7 @@ func show_one(id: String) -> void:
 	body.add_child(_words(about.says, 20))
 	if Cups.can_look_back(_sim(), id):
 		_column.add_child(_answer(_said().look, look_back.bind(id)))
-	_column.add_child(_answer("Back", show_kinds))
+	_foot("one:" + id, show_kinds)
 
 
 func _dated(id: String) -> String:
@@ -202,15 +200,21 @@ func look_back(id: String) -> void:
 	var words := VBoxContainer.new()
 	words.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	words.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	words.offset_left = 26
-	words.offset_right = -26
-	words.offset_bottom = -_safe.y - 22
+	words.offset_left = 18
+	words.offset_right = -18
+	words.offset_bottom = -_safe.y - 6
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_under = _words(_date(Then.plan_near(_sim(), Cups.day_shown(_sim(), id)).t), 24, INK)
 	words.add_child(_under)
 	_hint = _words(about.says, 18, INK)
 	words.add_child(_hint)
 	words.modulate.a = 0.0
+	words.add_theme_constant_override("separation", 8)
+	var ways := HBoxContainer.new()  # As on every page.
+	ways.add_theme_constant_override("separation", 8)
+	ways.add_child(_answer("Back", _put_down.bind(id)))
+	ways.add_child(_answer("Close", come_home))
+	words.add_child(ways)
 	_china.add_child(words)
 	create_tween().tween_property(words, "modulate:a", 1.0, 1.2).set_delay(1.4)
 	game.view.recentre()
@@ -218,7 +222,6 @@ func look_back(id: String) -> void:
 	_column.get_parent().visible = false
 	_ink = 0.0
 	_leaving = false
-	_looked = 0.0
 	_far = 1.0
 
 
@@ -258,15 +261,23 @@ func _stage(then: Sim) -> SubViewport:
 	return view
 
 
-## A finger turns it. A tap goes home.
+## A finger turns it.
 func _touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag or event is InputEventMouseMotion and event.button_mask != 0:
-		_slid += event.relative.length()
 		play.game.view.spin(event.relative)
-	elif (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
-		_slid = 0.0
-	elif (event is InputEventScreenTouch or event is InputEventMouseButton) and _slid < 14.0 and _looked > 0.8:
-		come_home()
+
+
+## The cup again, as it was before the look back.
+func _put_down(id: String) -> void:
+	if _leaving:
+		return
+	for gone: Node in [_china, _past]:
+		gone.queue_free()
+	_past = null
+	play.game.view.recentre()
+	play.game.view.cut()
+	_column.get_parent().visible = true
+	show_one(id)
 
 
 ## The painting melts into the garden as it is now, seen from the same place.
@@ -292,7 +303,6 @@ func _process(dt: float) -> void:
 			_held.t += dt if not game.view.still else 0.0
 			_held.node.rotation.y = 0.24 + 0.36 * sin(_held.t * 0.7)
 		return
-	_looked += dt
 	_ink = minf(1.0, _ink + dt / (COME if not game.view.still else 0.6))
 	(_china.material as ShaderMaterial).set_shader_parameter("ink", _ink)
 	if not _leaving:

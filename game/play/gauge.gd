@@ -212,7 +212,7 @@ func open_page(back: Callable) -> void:
 			DisplayServer.clipboard_set(report())
 			game.hud.close()
 			game.hud.say("Copied. Paste it into a message.", 4.0)])
-	answers.append(["Back", back])
+	answers.append(["Close" if back == game.hud.close else "Back", back])
 	game.hud.open_note(report(), answers)
 
 

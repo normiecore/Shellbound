@@ -278,7 +278,7 @@ func meet() -> void:
 	check(Gate.read_code(code.to_lower().insert(4, " ")) == code, "the code can be typed as it is read out: " + code)
 	await press("ann", "Share your code, " + phones.ann.main.together.door.code_text())
 	check("share" in phones.ann.apple.asked, "the share sheet opens")
-	await press("ann", "Back")
+	await press("ann", "Close")
 	for who: String in ["ben", "cat"]:
 		await press(who, "Visit a friend")
 		var field: LineEdit = phones[who].main.hud.find_children("*", "LineEdit", true, false)[-1]
