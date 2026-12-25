@@ -48,6 +48,7 @@ func _initialize() -> void:
 		await steady_light()
 		await numbers()
 		went_by_itself()
+		stood_still()
 		await again()
 	for f in failures:
 		printerr("FAILED: " + f)
@@ -497,6 +498,33 @@ func went_by_itself() -> void:
 	for g in made:
 		g.free()
 	main.gauge.data = was
+	main.gauge.save()
+
+
+## A pause of seconds is the worst there is, so it has to be in the numbers. Time spent in another app is not a pause.
+func stood_still() -> void:
+	var g := Gauge.new(main)
+	var at := [1000000]
+	g.ticks = func() -> int: return at[0]
+	g._ready()
+	g.data.places = {}
+	var pass_by := func(ms: int) -> void:
+		at[0] += ms * 1000
+		g._process(0.0)
+	for i in 40:
+		pass_by.call(16)
+	g.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	for i in 40:  # Still drawn for a moment under the phone's own pages.
+		pass_by.call(16)
+	g.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	pass_by.call(60000)
+	for i in 40:
+		pass_by.call(16)
+	var here: String = g._here()
+	check(g.data.places[here][3] < 0.1, "a minute in another app isn't counted as a pause: %s" % [g.data.places])
+	pass_by.call(3000)
+	check("longest 3000 ms" in g.report(), "three seconds of standing still are: %s" % g.report())
+	g.free()
 	main.gauge.save()
 
 
