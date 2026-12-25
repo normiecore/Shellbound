@@ -104,6 +104,19 @@ func in_mind() -> void:
 	s._event("grown", "coral_daisy", T0)
 	var all: Array = mine.call()
 	check(all.size() == 2 and all[0].done and not all[1].done and all[1].id == "cross_blue_glory", "then the next that could be made, one at a time")
+	# Whatever else grows while they are away, the one they have read about is still there.
+	for id: String in Crosses.ALL:
+		for p: String in Crosses.ALL[id].of:
+			if not Crosses.ALL.has(p):
+				s._event("grown", p, T0)
+	var last := ""
+	for id: String in Crosses.ALL:
+		if id != "coral_daisy" and Crosses.ALL[id].of.all(func(p: String) -> bool: return Deeds.holds(s, {"grown": p})):
+			last = id
+	check(last != "blue_glory", "there is more than one to choose from")
+	s.mark_seen(Tasks.HEARD + "cross_" + last)
+	all = mine.call()
+	check(all.size() == 2 and all[1].id == "cross_" + last, "the one that has been read about stays")
 
 
 func seen() -> void:

@@ -854,7 +854,9 @@
     "crossed": ", and the seed of a %s"
   },
   "known": {"title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
-    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
+    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "news_ice": "{what}, out on the ice at {place}.",
+    "kinds": {"crablets": "little crab", "possum": "possum", "crab": "crab", "bowerbird": "bowerbird", "gull": "gull", "wombat": "wombat", "penguin": "penguin", "rockhopper": "penguin", "turtle": "turtle", "quokka": "quokka"},
+    "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
   "mind": {
     "about": "None of this runs out. Touch one to see more.",
     "open": "In mind",
@@ -865,6 +867,7 @@
     "home": "At home",
     "here": "{place}, where we are",
     "far": "Not seen yet",
+    "for_today": "All it wants for today",
     "hopes": "To look forward to",
     "all": "See everything",
     "show": "Show me",
@@ -875,6 +878,9 @@
     "going": "We're on our way somewhere. Ask me again when {crab} stops.",
     "on": "Done on {date}",
     "for": "For {who}, at {place}",
+    "got": {"nipper": "Nipper has spotted something", "told": "{who} mentioned this", "asked": "{who} asked you", "new": "Something new to do",
+      "by": {"lamp": "bartle", "stone": "ines", "boat": "nell", "cupboard": "nell", "jetty": "nell", "burrows": "doris", "burrows_home": "doris"}},
+    "touch": {"there": "Touch to go there", "talk": "Touch to go and say hello", "up": "Touch to climb up", "open": "Touch to open it"},
     "from": "Seen at {place}",
     "animal": "They come by themselves once these are in the garden. First for a look round, and some days later to stay.",
     "comes": "Give it a few days to settle in",

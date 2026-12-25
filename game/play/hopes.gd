@@ -33,13 +33,17 @@ func _on_it() -> Array:
 	return Tasks.all(game.sim, game.words) if game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in() else []
 
 
-func open_page() -> void:
+## With `offers` it opens at the two to choose from, which are at its foot.
+func open_page(offers := false) -> void:
 	game.sim.mark_seen("hopes")
+	game.arrivals.know_all()
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
 	page = HopePage.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
 	game.hud.show_page(page)
+	if offers:
+		page.go_to_offers()
 
 
 # --- What can be done about one from the page -------------------------------------------------------------------------

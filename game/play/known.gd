@@ -4,6 +4,7 @@ extends Node
 ## where they had got to. The rules are in core/known.gd.
 
 const LONG := 3.0 * 86400.0  ## Away for this long, and people forget where they were.
+const LONGER := 21.0 * 86400.0  ## And after this long, who everybody was.
 const SEVERAL := 3  ## With this many to remember, Nipper mentions the page, once.
 
 var game: Node
@@ -37,15 +38,15 @@ func reminder() -> String:
 	var out: String = said.moving if sim.is_walking() else (said.at as String).format({"place": sim.content.place_in(sim.state.crab.place)})
 	var task := Known.unfinished(sim, game.words)
 	if not task.is_empty():
-		var line: String = said.middle if not Known.is_news(task) else said.news_home if task.place == Tasks.HOME else said.news
-		out += " " + line.format({"what": task.title, "place": sim.content.place_in(task.place) if sim.content.places.has(task.place) else ""})
+		var line: String = said.middle if not Known.is_news(task) else said.news_home if task.place == Tasks.HOME else said.news_ice if Known.is_on_ice(sim, task) else said.news
+		out += " " + line.format({"what": Known.with_kind(task, game.words), "place": sim.content.place_in(task.place) if sim.content.places.has(task.place) else ""})
 	return out
 
 
-## And where to look if the names have gone. Said once.
+## And where to look if the names have gone. Said once, and again after a very long time.
 func names() -> String:
 	var sim: Sim = game.sim
-	if sim.away_for < LONG or sim.seen("neighbours") or Known.all(sim).size() < SEVERAL:
+	if sim.away_for < LONG or sim.seen("neighbours") and sim.away_for < LONGER or Known.all(sim).size() < SEVERAL:
 		return ""
 	sim.mark_seen("neighbours")
 	return game.words.known.names
