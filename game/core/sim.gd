@@ -1119,10 +1119,6 @@ func things_placed() -> int:
 	return int(count + 0.01)
 
 
-func settled_count() -> int:
-	return state.creatures.values().filter(func(c: Dictionary) -> bool: return c.step == "settled").size()
-
-
 func _check_terraces(now: float) -> void:
 	if Rooms.is_inside(self):
 		return

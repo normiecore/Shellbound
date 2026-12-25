@@ -78,7 +78,7 @@ func say(what: String, fill := {}) -> String:
 
 
 func sentence(text: String) -> String:
-	return text.left(1).to_upper() + text.substr(1)
+	return Sayings.capital(text)
 
 
 # --- Every frame --------------------------------------------------------------------------------------------------

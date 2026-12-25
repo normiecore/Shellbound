@@ -767,4 +767,4 @@ func _to_sew(id: String) -> Dictionary:
 
 
 static func _first_up(text: String) -> String:
-	return text.left(1).to_upper() + text.substr(1)
+	return Sayings.capital(text)

@@ -1,4 +1,4 @@
-extends Pastime
+extends RoomPastime
 ## Inside the old ferry boathouse at the end of the landing stage. It is dark and very tall. A lantern hangs on a rope, and
 ## a finger hauls it up. On the way its light finds chalk on the wall: somebody kept count of how high a crab had grown,
 ## from a bucket to where the wall stops. At the top a sail hangs over the hole it left by, and somebody looks in.
@@ -16,8 +16,6 @@ const ARM := 1.15  ## One haul.
 const NOTES := [0, 2, 4, 7, 9, 12, 14, 16]
 const EYE := Vector3(0.05, 8.05, -4.1)
 
-var words: Dictionary
-var _root: Node3D
 var _boards := ShaderMaterial.new()
 var _lantern: Node3D
 var _flame: MeshInstance3D
@@ -45,16 +43,14 @@ var _notch := 0
 var _chirp := 0.0
 var _idle := 0.0
 var _asked := false
-var _busy := false
-var _leaving := false
 var _day := 1.0
 var _pressed := Vector2.INF
 var _held := false
 var _hauls := false
-var _run := 0  ## Goes up each time they come or go, so that what was under way knows to stop.
 
 
 func build() -> void:
+	seen_as = "boathouse"
 	words = game.words.boathouse
 
 
@@ -173,32 +169,6 @@ static func _glow() -> StandardMaterial3D:
 # --- In and out ---------------------------------------------------------------------------------------------------------
 
 
-func enter(shore: Shore) -> void:
-	if on or not may_begin(shore):
-		return
-	_run += 1
-	var run := _run
-	game.hud.close()
-	game.hud.hush()
-	game.sound.play("step")
-	game.set_mode(game.Mode.MOVING)
-	await game._turn_page(func() -> void:
-		if run == _run and game.mode == game.Mode.MOVING and game.shore == shore:
-			start())
-	if run != _run:
-		return
-	if not on:
-		if game.mode == game.Mode.MOVING and game.shore == shore:
-			game.set_mode(game.Mode.SHORE)
-		return
-	await pause(0.9)
-	if run != _run:
-		return
-	var first: bool = not game.sim.seen("boathouse")
-	game.sim.mark_seen("boathouse")
-	say(words.first if first else (words.again if _told() < 3 else words.after), 5.5)
-
-
 func began() -> void:
 	_day = 0.0 if game.light_now() in ["dusk", "night"] else 1.0
 	_hang = LOW
@@ -237,41 +207,23 @@ func _middle() -> Vector3:
 	return _root.global_transform * Vector3(0, maxf(2.75, _hang + 0.75), -1.0)
 
 
-func back() -> void:
-	if not on or _leaving:
-		return
-	_leaving = true
-	_busy = true
-	_run += 1
-	var run := _run
-	game.sound.play("step")
-	await game._turn_page(func() -> void:
-		if run == _run and on:
-			leave())
-
-
-func ended() -> void:
-	_run += 1
+func _count() -> void:
 	if kept().get("seen", false):
 		count_told("told:boathouse", game.words.nipper.boathouse)
-	_busy = false
-	_leaving = false
+
+
+func _let_go() -> void:
 	_held = false
-	game.walker.stop()
-	game.person.action = ""
-	var shore: Shore = game.shore
-	game.person.reparent(shore if shore else game.home, false)
-	if shore:
-		game.pastimes.named("lamps").out_of_the_door()
-	game.look.show_outside(true)
-	game.weather.visible = true
-	if is_instance_valid(_root):
-		_root.queue_free()
-	_root = null
+
+
+func _step_out(_shore: Shore) -> void:
+	game.pastimes.named("lamps").out_of_the_door()
+
+
+func _forget() -> void:
 	_bucket = null
 	_chicks.clear()
 	_lids.clear()
-	game.view.cut()
 
 
 # --- Every frame --------------------------------------------------------------------------------------------------------

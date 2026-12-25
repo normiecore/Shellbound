@@ -477,7 +477,7 @@ func _fill(text: String, about: Dictionary) -> String:
 	if about.get("id", "") == "ride":
 		gaps.left = _ride_left()
 	var out := text.format(gaps)
-	return out.left(1).to_upper() + out.substr(1)
+	return Sayings.capital(out)
 
 
 ## The plants, things and animals that what he says about an idea may name: what is written, to its id.

@@ -11,7 +11,6 @@ const ENOUGH := 12  ## Tiles to walk about on, below which it looks for more els
 const FURTHEST := 8  ## Tiles it looks round for one.
 const SEEN := 25.0  ## Further off than this nothing is posed.
 const NOTICE := 5.0  ## Metres from which they take an interest in somebody.
-const WINGS := ["fly"]
 const AROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 const DEPTH := {"shallows": 0.30, "pool": 0.16}  ## How far under the surface the middle of it is.
 const SWIMS := ["shallows", "afloat"]

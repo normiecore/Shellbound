@@ -68,7 +68,7 @@ func say(what: String, c := {}, fill := {}) -> String:
 	if not c.is_empty():
 		fill = fill.merged({"name": Kin.called(c), "kind": Kin._plain(c)})
 	var text := (line as String).format(fill)
-	return text.left(1).to_upper() + text.substr(1)
+	return Sayings.capital(text)
 
 
 # --- Every frame --------------------------------------------------------------------------------------------------

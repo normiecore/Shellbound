@@ -346,7 +346,7 @@ func _take(area: Shore, id: String, how: String) -> void:
 		game.hud.got(Satchel.list({kind: got.materials}))
 	elif got.has("gifts"):
 		var gift: String = game.content.plants[kind].gift
-		game.hud.got("%s, and a seed" % (gift.left(1).to_upper() + gift.substr(1)))
+		game.hud.got("%s, and a seed" % (Sayings.capital(gift)))
 	elif got.has("seeds"):
 		game.hud.got("%s seed" % called)
 	game.ashore._lay_out(area)

@@ -64,7 +64,7 @@ func put_away(thing: Dictionary) -> void:
 
 func _what(material: String, n: int, about := {}) -> Dictionary:
 	var words := YardPage.amount(game.content.said.yard, material, n)
-	return about.merged({"what": words, "What": words.left(1).to_upper() + words.substr(1), "crab": game.crab_name(), "Crab": game.sentence_name()})
+	return about.merged({"what": words, "What": Sayings.capital(words), "crab": game.crab_name(), "Crab": game.sentence_name()})
 
 
 func _at_machine(machine: Dictionary) -> void:

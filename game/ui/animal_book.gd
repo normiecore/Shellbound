@@ -223,7 +223,7 @@ func _where(a: Dictionary) -> String:
 	var times := TIMES.keys().filter(func(t: String) -> bool: return lights.has(t))
 	var when: String = ", at any time" if times.size() > 3 else ", " + _list(times.map(func(t: String) -> String: return TIMES[t]))
 	var text := _list(places) + when + "."
-	return text.left(1).to_upper() + text.substr(1)
+	return Sayings.capital(text)
 
 
 static func _list(of: Array) -> String:

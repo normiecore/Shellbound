@@ -583,7 +583,7 @@ static func is_done(site: Dictionary) -> bool:
 
 ## The finished thing goes into the home, with the names of everybody who helped.
 static func finish(sim: Sim, site: Dictionary, by: Array, now: float) -> Dictionary:
-	var tile := Vector2i(int(site.tile[0]), int(site.tile[1]))
+	var tile := Sim.tile_of(site)
 	var item := {"id": site.id, "from_place": sim.state.crab.place, "skin": null, "by": tidy_names(by), "built_utc": now}
 	if sim.can_place(site.id, tile, int(site.turn)):
 		item.merge({"uid": sim._uid(), "tile": [tile.x, tile.y], "turn": int(site.turn), "placed_utc": now, "placed_at": sim.state.crab.place, "memory": null})

@@ -143,7 +143,7 @@ func _pick(spot: String) -> void:
 	flying.global_position = from
 	game.into_satchel(flying, flying.queue_free)
 	var gift: String = game.content.plants[got.gift].gift
-	game.hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), game.words.links.twice if int(got.n) > 1 else "", ", and a seed" if got.seed else ""])
+	game.hud.got("%s%s%s" % [Sayings.capital(gift), game.words.links.twice if int(got.n) > 1 else "", ", and a seed" if got.seed else ""])
 	_after()
 
 

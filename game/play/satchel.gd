@@ -664,7 +664,7 @@ func add_potted(id: String) -> void:
 func add_gift(id: String) -> void:
 	var count := int(game.sim.state.bag.gifts[id])
 	var gift: String = game.content.plants.get(id, {}).get("gift", "something")
-	_add("gift", id, game.hud.thumbs.get("gift:" + id), "picked" if count == 1 else "%d picked" % count, gift.left(1).to_upper() + gift.substr(1))
+	_add("gift", id, game.hud.thumbs.get("gift:" + id), "picked" if count == 1 else "%d picked" % count, Sayings.capital(gift))
 
 
 func add_keepsake(id: String) -> void:

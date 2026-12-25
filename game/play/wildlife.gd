@@ -27,7 +27,6 @@ var _ask_in := 0.0  ## Seconds until it is asked again where the animals with a 
 var _drawn := {}  ## Who is about, by place, visit and light, so that looking twice gives the same.
 var _still := 0.0  ## Seconds the player has not moved.
 var _was_at := Vector3.ZERO
-var _tile := Vector2i(-99, 0)
 var _glances := {}  ## Seconds that each of the regulars not met yet has been in view.
 var _landed := -99.0  ## When somebody last came ashore.
 var _was_ashore := false

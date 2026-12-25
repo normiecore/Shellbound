@@ -1,4 +1,4 @@
-extends Pastime
+extends RoomPastime
 ## Inside the old shell on Grass Shoulder, behind its front door: one round room with a bed worn into a hollow, and a lamp
 ## on a nail that isn't lit. Somebody knocks. Behind the door it is always another evening from when a crab lived here:
 ## somebody small has brought it a lamp to find its way home by, then everybody is calling, and last it is the crab, which
@@ -19,8 +19,6 @@ const EVENINGS := [
 ]
 const Boathouse := preload("res://play/pastimes/boathouse.gd")
 
-var words: Dictionary
-var _root: Node3D
 var _walls := ShaderMaterial.new()
 var _door: Node3D
 var _pane: Node3D
@@ -46,17 +44,16 @@ var _glad := 0.0
 var _blink_in := 2.0
 var _stood := 0.0  ## How long the door has been open.
 var _t := 0.0
-var _busy := false
-var _leaving := false
 var _pressed := Vector2.INF
 var _held := false
 var _on_door := false
-var _run := 0
 var _was_home := true  ## For the lamp at home.
 var _light_in := -1.0
 
 
 func build() -> void:
+	seen_as = "old_house"
+	words_for = 5.0
 	words = game.words.house
 
 
@@ -237,33 +234,6 @@ func _the_crab() -> void:
 # --- In and out ---------------------------------------------------------------------------------------------------------
 
 
-func enter(shore: Shore) -> void:
-	if on or not may_begin(shore):
-		return
-	_run += 1
-	var run := _run
-	game.hud.close()
-	game.hud.hush()
-	game.sound.play("step")
-	game.set_mode(game.Mode.MOVING)
-	await game._turn_page(func() -> void:
-		if run == _run and game.mode == game.Mode.MOVING and game.shore == shore:
-			start())
-	if run != _run:
-		return
-	if not on:
-		if game.mode == game.Mode.MOVING and game.shore == shore:
-			game.set_mode(game.Mode.SHORE)
-		return
-	await pause(0.9)
-	if run != _run:
-		return
-	var first: bool = not game.sim.seen("old_house")
-	game.sim.mark_seen("old_house")
-	say(words.first if first else (words.again if told() < 3 else words.after), 5.0)
-	_knock_in = 5.2 if first else (3.0 if told() < 3 else 9.0)
-
-
 func began() -> void:
 	_ajar = 0.0
 	_to = 0.0
@@ -292,38 +262,32 @@ func began() -> void:
 	game.view.cut()
 
 
-func back() -> void:
-	if not on or _leaving:
-		return
-	_leaving = true
-	_busy = true
-	_run += 1
-	var run := _run
-	game.sound.play("step")
-	sound("door", 0.4, 0.9)
-	await game._turn_page(func() -> void:
-		if run == _run and on:
-			leave())
+func _door_sound(out: bool) -> void:
+	if out:
+		game.sound.play("step")
+		sound("door", 0.4, 0.9)
+	else:
+		game.sound.play("step")
 
 
-func ended() -> void:
-	_run += 1
+func _came_in(first: bool) -> void:
+	_knock_in = 5.2 if first else (3.0 if told() < 3 else 9.0)
+
+
+func _count() -> void:
 	if told() == 3:
 		count_told("told:shell", game.words.nipper.old_house)
-	_busy = false
-	_leaving = false
+
+
+func _let_go() -> void:
 	_held = false
-	game.walker.stop()
-	game.person.action = ""
-	var shore: Shore = game.shore
-	game.person.reparent(shore if shore else game.home, false)
-	if shore:
-		game.pastimes.named("vanes").out_of_the_door()
-	game.look.show_outside(true)
-	game.weather.visible = true
-	if is_instance_valid(_root):
-		_root.queue_free()
-	_root = null
+
+
+func _step_out(_shore: Shore) -> void:
+	game.pastimes.named("vanes").out_of_the_door()
+
+
+func _forget() -> void:
 	_outside = null
 	_lamp = null
 	_lamp_lit = null
@@ -334,7 +298,10 @@ func ended() -> void:
 	_claws.clear()
 	_gazes.clear()
 	_lids.clear()
-	game.view.cut()
+
+
+func _told() -> int:
+	return told()
 
 
 func hour() -> float:

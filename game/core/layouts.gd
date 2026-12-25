@@ -384,7 +384,7 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 
 
 static func _tile(at: Dictionary) -> Vector2i:
-	return Vector2i(int(at.tile[0]), int(at.tile[1]))
+	return Sim.tile_of(at)
 
 
 ## Out of the satchel to where it stood, under its old number, with what was on it if that is still in the satchel too.

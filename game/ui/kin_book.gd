@@ -74,7 +74,7 @@ func _portrait(mine: Array) -> void:
 		_set_out(holder, _job_of(all[i]))
 	var about: String = _said.portrait_about.format({"names": ", ".join(all.map(func(c: Dictionary) -> String: return Kin.called(c)))}) if all.size() < 4 else _said.portrait_many.format({"n": mine.size()})
 	visible = false
-	play.game.postcards.open_crab(view, func(by: float) -> void: stand.rotation.y = clampf(stand.rotation.y + by * 0.012, -0.9, 0.9), "", about.left(1).to_upper() + about.substr(1), func() -> void:
+	play.game.postcards.open_crab(view, func(by: float) -> void: stand.rotation.y = clampf(stand.rotation.y + by * 0.012, -0.9, 0.9), "", Sayings.capital(about), func() -> void:
 		_views.erase(view)
 		view.queue_free()
 		visible = true, _said.portrait_lines)
@@ -121,7 +121,7 @@ func _line_of(c: Dictionary, texture: Texture2D) -> Control:
 
 func _name_of(c: Dictionary) -> String:
 	var n := Kin.called(c)
-	return n.left(1).to_upper() + n.substr(1)
+	return Sayings.capital(n)
 
 
 func _what(c: Dictionary) -> String:

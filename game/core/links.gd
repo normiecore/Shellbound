@@ -199,7 +199,7 @@ static func _find(sim: Sim, link: String, now: float) -> void:
 
 
 static func _tile(seed_: Dictionary) -> Vector2i:
-	return Vector2i(int(seed_.tile[0]), int(seed_.tile[1]))
+	return Sim.tile_of(seed_)
 
 
 ## The tile of what lies there waiting, or null.
