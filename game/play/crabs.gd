@@ -997,7 +997,7 @@ func touch_thing(thing: Dictionary) -> bool:
 			return true
 		"shell_smooth", "shell_ridged":
 			game.home.pop(int(thing.uid), 0.10, false)
-			game.hands.thud(thing.id, 0.45)
+			game.hands.touched(thing.id)
 			var line := rules.line_for(int(thing.uid))
 			if line.is_empty():
 				var change: bool = rules.out().any(rules.wants_shell)

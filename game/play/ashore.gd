@@ -746,7 +746,6 @@ func _look_at_animal(area: Shore, id: String) -> bool:
 	var looks := int(kept.get("looks", 0))
 	game.wildlife.regular(area.animals[id], id, lines[looks % lines.size()])
 	kept.looks = looks + 1
-	game.sound.play("chirp")
 	return true
 
 

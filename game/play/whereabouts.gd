@@ -225,7 +225,7 @@ func regular(called: String, node: Node3D) -> bool:
 		return false
 	if not game.neighbours.talk(id, node.get_child(0) if node.get_child_count() > 0 else node):
 		return false
-	game.sound.play("chirp")
+	game.sound.answer(id)
 	var known := Kin.settled(game.sim, called)
 	if not known.is_empty():
 		Kin.be_kind(game.sim, known, "stroke")
@@ -333,7 +333,7 @@ func talk(id: String) -> bool:
 		var node: Animal = s.ones[id].node
 		if not game.neighbours.talk(id, node):
 			return false
-		game.sound.play("chirp")
+		game.sound.answer(id)
 		var shy := PI * 0.8 if s.ones[id].manner == "not_yet" else 0.0  # Whoever won't talk shows their back.
 		if shy > 0.0 and node.can("turn_away"):  # In their own way, for some.
 			s.ones[id].act = "turn_away"
