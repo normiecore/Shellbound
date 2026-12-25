@@ -68,7 +68,7 @@ func _under(at: Vector2) -> Array:
 		seen.call("plough", "", v.plough.position + Vector3(0, 0.35, 0))
 	if v.weed and v.weed.visible:
 		seen.call("weed", "", v.weed.position + Vector3(0, 0.2, 0))
-	if v.gate and not Fields.has_creek(game.sim):
+	if v.gate:
 		seen.call("gate", "", v.gate.position + Vector3(0, 0.4, 0))
 	return best
 
@@ -205,12 +205,23 @@ func _toss(place: String, from: Vector3, b: String) -> void:
 
 
 func _use_gate(place: String, _which: String) -> void:
+	if Fields.has_creek(game.sim):
+		game.hud.open_choice(game.words.fields.shut, [[game.words.fields.shut_yes, _shut_gate.bind(place)], [game.words.fields.shut_no, game.hud.close]])
+		return
 	if not Fields.let_in(game.sim, game.clock.now()):
 		return
 	Unfold.met_alone(game.sim, "creek", game.clock.now())
 	_do("haul", "water")
 	_after(place)
-	game.hud.say(game.words.fields.creek, 7.0)
+	if not Swamp.has_been(game.sim):  # Whoever has had a swamp knows what a creek does.
+		game.hud.say(game.words.fields.creek, 7.0)
+
+
+func _shut_gate(place: String) -> void:
+	game.hud.close()
+	if Fields.shut_out(game.sim, game.clock.now()):
+		_do("haul", "water")
+		_after(place)
 
 
 func _use_bed(place: String, b: String) -> void:

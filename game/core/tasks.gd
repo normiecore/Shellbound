@@ -387,7 +387,7 @@ static func _fields(sim: Sim, words: Dictionary, out: Array) -> void:
 		var sown := sim.seen("sown_row")
 		_add(out, "field", "long_sand", "grow", said.title, [_step(said.mend, Fields.has_plough(sim), "field"), _step(said.plough, Fields.rows(sim, "long_sand") > 0, "field"), _step(said.sow, sown, "field")])
 	if Unfold.knows(sim, "creek") or Fields.has_creek(sim):
-		_add(out, "creek", "dunes", "try", said.creek, [_step(said.gate, Fields.has_creek(sim), "creek")])
+		_add(out, "creek", "dunes", "try", said.creek, [_step(said.gate, Fields.has_creek(sim) or sim.seen("creek_in"), "creek")])
 
 
 ## The dunes, one step at a time.

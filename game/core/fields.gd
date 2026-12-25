@@ -305,21 +305,34 @@ static func can_let_in(sim: Sim) -> bool:
 	return not has_creek(sim) and Revive.step(sim, "dunes") >= Revive.SHELTER
 
 
-## Opens the little gate at the top of the circle, for good. What stands there grows on from how far it is, faster.
+## Opens the little gate at the top of the circle. What stands there grows on from how far it is, faster.
 static func let_in(sim: Sim, now: float) -> bool:
 	if not can_let_in(sim):
 		return false
+	_set_creek(sim, true, now)
+	sim.mark_seen("creek_in")  # Whoever shuts it again isn't asked to open it.
+	return true
+
+
+## And shuts it. Nothing is lost: what stands there grows on at its usual pace.
+static func shut_out(sim: Sim, now: float) -> bool:
+	if not has_creek(sim):
+		return false
+	_set_creek(sim, false, now)
+	return true
+
+
+static func _set_creek(sim: Sim, on: bool, now: float) -> void:
 	var before := {}
 	for b: String in beds(sim, "dunes"):
 		var p := _in(sim, "dunes", b)
 		if not p.is_empty():
 			before[b] = (now - float(p.t)) / _half(sim, "dunes", p.id)
-	_open(sim, "dunes").creek = true
+	_open(sim, "dunes").creek = on
 	for b: String in before:
 		var p := _in(sim, "dunes", b)
 		p.t = now - before[b] * _half(sim, "dunes", p.id)
 	sim.dirty = true
-	return true
 
 
 ## The wind at Grass Shoulder: from something grown to an empty bed next to it, one a gust. Only what is at home up there.

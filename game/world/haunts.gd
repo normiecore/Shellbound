@@ -33,14 +33,18 @@ static func of(beach: Shore) -> Array:
 	var path := "res://world/dress/%s.gd" % beach.place
 	var own: Dictionary = (load(path) as GDScript).get_script_constant_map() if ResourceLoader.exists(path) else {}
 	for s: Array in (own.SEATS if own.has("SEATS") else SEATS).get(beach.place, []):
-		if s.size() > 3 and int(beach.extras.get("step", 0)) < int(s[3]):
+		if s.size() > 3 and int(beach.extras.get("step", 0)) < int(s[3]) or s[0] == "reeds" and SwampView.look(beach) == 2:  # The swamp has its own.
 			continue
 		out.append(seat(s[0], s[1], s[2] if s.size() > 2 else 0.0))
+	if beach.place == Dunes.PLACE:
+		out.append_array(SwampView.seats(beach))
 	return out + of(beach.aside) if beach.aside else out
 
 
 ## Water tiles of this part, to how far from dry land each is, and the height of its surface.
 static func water(beach: Shore) -> Array:
+	if beach.place == Dunes.PLACE:
+		return SwampView.water(beach)
 	var origin: Vector2i = Shore.ORIGIN.get(beach.place, Vector2i.ZERO)
 	var wet := {}
 	var rows := Shore.SIZE + (0 if Shore.OUTER.has(beach.place) else FAR_ROWS)

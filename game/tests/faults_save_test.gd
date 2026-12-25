@@ -389,7 +389,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "unfold", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -425,6 +425,7 @@ func _lived_in() -> Dictionary:
 	h.revive = {"dunes": {"step": 1, "since_utc": now - 100.0, "planted": {"plot_1": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0}, "plot_2": {"id": "sea_daisy", "t": now - 100.0}}}}
 	h.fields = {"plough": true, "at": {"long_sand": {"rows": 2, "weed_utc": now + 500.0, "beds": {"0_0": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0, "rich": true}, "1_3": {"id": "taro", "t": now - 100.0}}},
 		"grass_shoulder": {"rows": 1, "wind_utc": now - 50.0, "beds": {"0_2": {"id": "banksia", "t": now - 100.0, "from": "grass_shoulder", "blown": true}}}}}
+	h.swamp = {"look": 1, "visits": 2, "last_utc": now - 400.0, "been": false}
 	h.unfold = {"walks": 2, "last_utc": now - 400.0, "known": {"field": {"t": now - 400.0}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1

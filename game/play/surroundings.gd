@@ -9,6 +9,7 @@ const OF := {"wood": "step_wood", "stone": "step_stone", "cloth": "step_rug", "m
 const SAND := {"long_sand": 99, "far_sand": 4, "dunes": 99, "river_mouth": 1, "grass_shoulder": 1, "far_shoulder": 1, "sounding_caves": 1, "washing_cove": 1}  ## Up to which level a place is sand,
 const ABOVE := {"far_sand": "step_grass", "middle": "step_grass", "burrows": "step_earth", "river_mouth": "step_grass", "green_pool": "step_earth", "grass_shoulder": "step_grass", "far_shoulder": "step_grass", "sounding_caves": "step_stone", "washing_cove": "step_grass"}  ## and what comes after.
 const NEAR_ICE := 0.35  ## How much of the ice is heard from the beach it lies at.
+const SWAMP := {"frogs_far": 1.0, "insects_dusk": 0.9, "insects_night": 0.9}  ## What the swamp in the dunes adds: everybody in it at once, as the light goes.
 const GREEN := 2  ## The step from which grass has covered the floor of the dunes.
 
 var game: Node
@@ -30,7 +31,8 @@ func step(dt: float, place: String, light: String, moving: bool) -> void:
 	if _look <= 0.0:
 		_look = 1.0
 		var sim: Sim = game.here_sim()
-		sound.nature.alive = living(sim) if place == "sea" else {"ice": NEAR_ICE} if game.shore and game.shore.berg else {}
+		sound.nature.alive = living(sim) if place == "sea" else {"ice": NEAR_ICE} if game.shore and game.shore.berg else SWAMP if place == Swamp.PLACE and Swamp.is_up(sim) else {}
+		sound.nature.also = "swamp" if place == Swamp.PLACE and Swamp.is_up(sim) else ""
 		sound.nature.beyond = sim.state.crab.place if place == "sea" and not moving else ""
 	sound.small.ground = under_foot()
 	sound.set_scene(place, light, moving, game.chill.on_ice())

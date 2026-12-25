@@ -201,7 +201,7 @@ func _lay_out(beach: Shore, c: Critters) -> void:
 		return
 	var first := not _drawn.has(key)
 	if first:
-		_drawn[key] = Wildlife.about(game.sim, beach.place, light, weather(), c.seat_count())
+		_drawn[key] = Wildlife.about(game.sim, beach.place, light, weather(), c.seat_count(), -1, func(what: String) -> bool: return what == "swamp" and beach.place == Swamp.PLACE and Swamp.is_up(game.sim))
 		Wildlife.landed(game.sim, _drawn[key])
 		var most := Wildlife.room(game.sim, beach.place)  # Nothing is said until there really are so many.
 		if _drawn[key].size() >= most and Links.fuller(game.sim, beach.place, most) and not game.sim.seen("fuller"):

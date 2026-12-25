@@ -16,7 +16,7 @@ const LOG_SEAT := 0.42  ## How far below the top of a log somebody sitting on it
 const BIT := 15.0  ## How near a touch has to be to a shell or a bit of weed. They lie close together, so not far.
 const TOO_HIGH := 3.0  ## Metres above the player from which nobody can have a look at anything, such as a tree on a cave.
 const NEAR_BY := 4.0  ## Metres from which somebody can have a look at it.
-const LOW := {"rock": 0.3, "log": 0.3, "pan": 0.0, "plot": 0.0, "stone_seat": 0.4, "mound": 0.6, "fence": 0.8, "burrow_bed": 0.5, "burrow_table": 0.5}  ## How high these take a touch. Anything else is taken for a trunk.
+const LOW := {"rock": 0.3, "log": 0.3, "pan": 0.0, "swamp": 0.0, "plot": 0.0, "stone_seat": 0.4, "mound": 0.6, "fence": 0.8, "burrow_bed": 0.5, "burrow_table": 0.5}  ## How high these take a touch. Anything else is taken for a trunk.
 const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near.
 
 var game: Node
@@ -101,6 +101,7 @@ func dress() -> void:
 ## The same, over the next frames: people, shells and the way across are too much for one.
 func _begin_dressing() -> void:
 	_dressed = game.sim.state.crab.place
+	Swamp.settle(game.sim)
 	_to_dress.clear()
 	for shore: Shore in land().parts():
 		_to_dress.append(_lay_out.bind(shore))

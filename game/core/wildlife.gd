@@ -175,7 +175,7 @@ static func has_news(sim: Sim, place: String) -> bool:
 ## How many sorts may be about there at once: few at first, and more as things from there are grown at home.
 static func room(sim: Sim, place: String) -> int:
 	if place == "dunes":  # Empty until something grows there.
-		return Revive.step(sim, place)
+		return Revive.step(sim, place) + (2 if Swamp.is_up(sim) else 0)
 	return Links.room(sim, place, HOW_MANY.get(place, 3))
 
 

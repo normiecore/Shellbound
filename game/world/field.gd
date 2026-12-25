@@ -202,6 +202,9 @@ func _show_tools(sim: Sim, now: float, quietly: bool) -> void:
 				gate.queue_free()
 			gate = _look.put_mesh(FieldModels.gate(up), self, Vector3(GATE.x, part.floor_at(GATE.x, GATE.z), GATE.z))
 			_far(gate)
+		if not up and creek:  # The pool goes on standing until the next time somebody comes.
+			creek.queue_free()
+			creek = null
 		if up and creek == null:
 			if quietly:
 				_run()
@@ -222,7 +225,9 @@ func _run() -> void:
 	var t := create_tween()
 	for i in 12:
 		t.tween_interval(0.35)
-		t.tween_callback(_draw_creek.bind((i + 1) / 12.0))
+		t.tween_callback(func() -> void:
+			if creek:  # Else the gate has been shut again.
+				_draw_creek((i + 1) / 12.0))
 
 
 ## Seen from the crab's back it is drawn like the rest of the land.

@@ -168,6 +168,9 @@ func step(dt: float) -> void:
 		return
 	_look = 1.0
 	game.shore.inland.show_revive(game.sim, game.clock.now(), true)
+	if Swamp.is_up(game.sim) and not game.sim.seen("swamp"):
+		game.sim.mark_seen("swamp")
+		game.nipper.later_here(game.words.beds.swamp)
 	var at := Revive.step(game.sim, PLACE)
 	if at > 0 and not game.sim.seen("revived:%d" % at):
 		for i in range(1, at + 1):

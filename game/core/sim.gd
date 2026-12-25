@@ -110,6 +110,7 @@ func _furnish(now: float) -> void:
 	Crosses.ensure(self)
 	Revive.ensure(self, Dunes.PLACE)
 	Fields.ensure(self)
+	Swamp.ensure(self)
 	Unfold.ensure(self)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
@@ -240,6 +241,7 @@ func _shift_pending(by: float) -> void:
 	Crosses.shift(self, by)
 	Revive.shift(self, by)
 	Fields.shift(self, by)
+	Swamp.shift(self, by)
 	Unfold.shift(self, by)
 	Workshop.shift(self, by)
 	Tales.shift(self, by)
@@ -1333,6 +1335,8 @@ func walk_in(now: float, to := "") -> bool:
 	if first:
 		_event("place", place, now)
 	dirty = true
+	if place == Swamp.PLACE:
+		Swamp.came(self, now)
 	# Rain goes up the first time there is a frog at home to have told the others. Later, now and then.
 	if place == "green_pool" and content.wonders.has("rising_rain") and creature_step("tree_frog") == "settled":
 		var known: bool = state.wonders.has("rising_rain")

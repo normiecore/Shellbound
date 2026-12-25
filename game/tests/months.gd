@@ -565,8 +565,9 @@ func animals(place: String, light: String) -> void:
 			if not Wildlife.ROOM.has(where.spot):
 				seats[where.spot] = 2 if not SHELTERS.has(where.spot) else here_count(sim, SHELTERS[where.spot]) if place == "home" else 0
 	seats.flowers = 2
+	var swampy := func(what: String) -> bool: return what == "swamp" and place == Swamp.PLACE and Swamp.is_up(sim)
 	var weather: String = "clear" if r.randf() < 0.75 else pick(["rain", "mist"])
-	var here := Wildlife.about(sim, place, light, weather, seats)
+	var here := Wildlife.about(sim, place, light, weather, seats, -1, swampy)
 	Wildlife.landed(sim, here)
 	for one: Dictionary in here:
 		if r.randf() < 0.6:
@@ -689,6 +690,8 @@ func field(place: String) -> void:
 	if Fields.can_plough(sim, place) and Fields.empty_beds(sim, place).is_empty() and r.randf() < 0.7:
 		Fields.plough(sim, place)
 		t += 6.0
+	if place == Swamp.PLACE:
+		Swamp.settle(sim)
 	if place == "dunes" and Unfold.knows(sim, "creek") and Fields.let_in(sim, t):
 		t += 8.0
 	for row in Fields.rows(sim, place):

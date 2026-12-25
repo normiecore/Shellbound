@@ -152,7 +152,7 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "beds", "spot:" + _free_bed(sim, place))
 	if place == "long_sand" and Unfold.knows(sim, "field") and Fields.rows(sim, place) == 0:
 		_add(out, "field", "spot:plough")
-	if place == "dunes" and Unfold.knows(sim, "creek") and Fields.can_let_in(sim):
+	if place == "dunes" and Unfold.knows(sim, "creek") and Fields.can_let_in(sim) and not sim.seen("creek_in"):
 		_add(out, "creek", "spot:gate")
 	if place == "burrows" and Named.is_told(sim, "doris", "wants") and Named.did(sim, "doris", "dug") < Burrows.DIGS.size():
 		_add(out, "earth", "spot:" + Burrows.DIGS[Named.did(sim, "doris", "dug")])
