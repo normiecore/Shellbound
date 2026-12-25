@@ -81,6 +81,7 @@
  "hard_hostile_test": 39,
  "hard_offline_test": 73,
  "hard_offline_test HALF=2": 92,
+ "hard_offline_test HALF=3": 35,
  "hard_versions_test": 75,
  "hard_wire_test": 160,
  "hard_wire_test HALF=2": 115,

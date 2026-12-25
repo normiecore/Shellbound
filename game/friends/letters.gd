@@ -5,6 +5,7 @@ extends Node
 ## {}, and whoever asked tries again another time.
 
 const PATIENCE := 25.0  ## Seconds before no answer counts as none.
+const SIGNED_OUT := 9  ## CloudKit's word for a phone without iCloud (CKError.notAuthenticated). It can still read.
 const NOT_YOURS := 10  ## CloudKit's word for a record somebody else made (CKError.permissionFailure).
 const NOT_THERE := 11  ## And for one that isn't there (CKError.unknownItem).
 
@@ -12,6 +13,7 @@ signal strayed(id: String)  ## Something arrived in iCloud after everybody had s
 signal _answered
 
 var apple: Node
+var trouble := 0  ## Why the last thing written didn't arrive: SIGNED_OUT, or 1 for anything else. 0 when it did.
 var patience := PATIENCE  ## A test has less.
 var _asking := []  ## [what, id] of what is on its way.
 var _answer := {}
@@ -83,6 +85,8 @@ func _ask(what: String, with: Dictionary) -> Dictionary:
 		while _answer.is_empty() and _left > 0.0 and is_inside_tree():
 			await get_tree().process_frame
 	var out := _answer
+	if what == "publish":
+		trouble = 0 if out.has("done") or out.has("taken") else (SIGNED_OUT if out.get("failed") == SIGNED_OUT else 1)
 	_asking = []
 	_answered.emit()
 	return out if not out.has("failed") else {}
@@ -110,4 +114,4 @@ func _on_apple(event: Dictionary) -> void:
 		["cloud_failed", _]:
 			if event.get("about") == _asking[0]:
 				var code := int(event.get("code", 0))
-				_answer = {"taken": true} if code == NOT_YOURS else ({"done": true} if code == NOT_THERE and _asking[0] == "unpublish" else {"failed": true})
+				_answer = {"taken": true} if code == NOT_YOURS else ({"done": true} if code == NOT_THERE and _asking[0] == "unpublish" else {"failed": code})

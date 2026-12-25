@@ -1766,8 +1766,9 @@ func _choose_name(then: Callable, asks := "who") -> void:
 		then.call())
 
 
-## Friends who are here hear of another name.
+## Friends hear of another name, those who are here and those who are out.
 func tell_name() -> void:
+	neighbours.tell_name()
 	if party:
 		party.change_me(_me())
 
