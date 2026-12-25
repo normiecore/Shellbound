@@ -3,6 +3,7 @@ extends Node3D
 ## The rules are in core/sim.gd. How things look is in look/ and world/. What the player does by hand is in play/:
 ## travel.gd (the crab and where it goes), hands.gd (lifting and dropping), satchel.gd, ashore.gd and nipper.gd (the guide).
 
+const TOGETHER := Opening.TOGETHER  ## Has to be here, in the script that is read first. See opening.gd.
 const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere else. See is_sure().
