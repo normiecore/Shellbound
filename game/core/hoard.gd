@@ -69,7 +69,8 @@ static func line(sim: Sim) -> Dictionary:
 ## Whether he is after a peg just now, with the player at home. Never before he has been met, or it would be a gull like any other.
 static func is_due(sim: Sim) -> bool:
 	var h := of(sim)
-	return not sim.ashore and Named.is_met(sim, WHO) and left(sim) == 1.0 and int(h.pegs) < MOST and int(sim.state.visit.number) - int(h.visit) >= EVERY and not line(sim).is_empty()
+	return not sim.ashore and Named.is_met(sim, WHO) and left(sim) == 1.0 and int(h.pegs) < MOST and int(sim.state.visit.number) - int(h.visit) >= EVERY and not line(sim).is_empty() \
+			and Named.ready(sim, WHO, float(sim.state.last_seen_utc)).is_empty()  # Or he stays where he can be heard out.
 
 
 static func take(sim: Sim) -> bool:

@@ -234,7 +234,7 @@ const SPOTS := {
 		"rope": [3, 9],
 	},
 	"burrows": {
-		"entry": [3, 15], "pickups": [[8, 10], [3, 9], [5, 3], [3, 3]],
+		"entry": [3, 15], "pickups": [[8, 10], [2, 9], [5, 3], [3, 3]],
 		"far_door": [12, 1], "inner_door": [11, 9], "doris": [8, 8], "bedroom": [2, 8], "pantry": [4, 2], "ninth": [13, 8],
 		"dig_1": [4, 13], "dig_2": [3, 8], "dig_3": [6, 1],
 	},

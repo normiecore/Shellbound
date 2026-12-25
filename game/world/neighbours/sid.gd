@@ -20,10 +20,9 @@ const WINGS := 5.5  ## How much faster he flies than he walks.
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	if not Named.all().has(Hoard.WHO):
 		return {}
-	var to_tell := not Named.ready(sim, Hoard.WHO, float(sim.state.last_seen_utc)).is_empty()
 	if Hoard.is_stopping(sim):  # He sits with the baker until somebody has heard him out.
 		return {Hoard.WHO: {"at": Strand.STEP_TILE, "yaw": 0.5}} if place == "washing_cove" else {}
-	var after_peg := Hoard.is_due(sim) and light != "night" and not to_tell
+	var after_peg := Hoard.is_due(sim) and light != "night"
 	match place:
 		"home":
 			if after_peg:
@@ -55,6 +54,10 @@ static func _up_and_down(spots: NeighbourSpots, one: NeighbourSpots.One, dt: flo
 	if person.distance_to(one.node.position) < NeighbourSpots.SEES and one.manner == "news":
 		return
 	m.left = float(m.left) - dt
+	if one.keeps > 0.0 and Vector2(person.x - Strand.ROW.x, person.z - Strand.ROW.z).length() < one.keeps:  # Not beside somebody he doesn't think much of.
+		if not m.get("down", false):
+			return
+		m.left = 0.0
 	if m.left > 0.0:
 		return
 	var shore: Shore = spots.get_parent()

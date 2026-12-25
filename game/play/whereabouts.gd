@@ -81,7 +81,7 @@ func step(dt: float) -> void:
 		if not spots.has(place):
 			_open(place, here[place])
 		var s: NeighbourSpots = spots[place]
-		s.visible = place != "home" or game.shore == null and not game.rooms.on()
+		s.visible = game.shore == null and not game.rooms.on() if place == "home" else here[place] != game.shore or not game.ashore.is_hidden(here[place])
 		if not s.visible:
 			continue
 		if again:
@@ -142,28 +142,38 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 	var inside := s.get_parent()
 	if inside is Shore:  # Dressed anew, its animals are other ones.
 		asked += " %s" % [inside.animals.values().map(func(n: Node) -> int: return n.get_instance_id())]
+	elif _told.has(place):  # Something put down where one of them stays, and they find another place. In a full garden there may be none.
+		asked += " %s" % [_told[place].values().map(func(to: Dictionary) -> bool: return to.at is Vector2i and PoolDays._is_free(game.sim, to.at))]
+	_light_the_night(place, s)
 	if _asked.get(place, "") != asked:
 		_asked[place] = asked
 		_told[place] = {}
 		for who: GDScript in HERE:
 			_told[place].merge(who.here(game.sim, place, game.light_now()))
 	var told: Dictionary = _told[place]
+	if inside is Shore:  # The plain ones only stood in for them. They would be there twice, or while they are somewhere else.
+		for called: String in AT_HOME:
+			var who: String = AT_HOME[called]
+			var plain: Animal = inside.animals.get(called)
+			if plain and Named.all().has(who) and (not told.has(who) or NeighbourSpots.model(who) != plain.id):
+				plain.visible = false
 	for id: String in s.ones.keys():
 		if not told.has(id) and not _is_seen(s, id):
 			s.take_away(id)
 	for id: String in told:
 		var to: Dictionary = told[id]
 		var node: Animal = inside.animals.get(to.as) if to.has("as") and inside is Shore else null
+		if node and NeighbourSpots.model(id) != node.id:  # They have a drawing of their own.
+			node = null
 		var one: NeighbourSpots.One = s.ones.get(id)
 		if one and one.held:
 			continue
+		var moved := false
 		var fresh := not s.has(id) or node != null and one.node != node and not one.mine
 		if fresh:
-			if node and NeighbourSpots.model(id) != node.id:  # They have a drawing of their own, so that one was only standing in.
-				node.visible = false
-				node = null
 			one = s.put(id, to.at, to.get("yaw", 0.0), node)
 		elif not is_same(one.minds.get("at"), to.at):  # A tile or a point: != can't compare the two.
+			moved = true
 			if to.at is Vector2i and s.go(id, to.at):
 				pass
 			elif _is_seen(s, id) and not to.get("now", false):
@@ -175,7 +185,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 				one = s.put(id, to.at, to.get("yaw", 0.0), null if one.mine else one.node)
 				one.minds = minds
 		one.minds.at = to.at
-		if fresh or not to.has("live"):  # Otherwise their own day decides from here on.
+		if fresh or moved or not to.has("live"):  # Otherwise their own day decides from here on.
 			one.yaw = to.get("yaw", 0.0)
 			one.act = to.get("act", "")
 			one.acts = to.get("acts", [])
@@ -186,6 +196,22 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 			Whereabouts.match_far(one.node, inside.is_far)
 		if fresh:
 			one.manner = StrandNight.manner(game.sim, id, now)
+
+
+## The one night on Long Sand, when evening comes with the player on the beach already, and once more from the beginning when
+## the telling of it was broken off: what had come up out of the sand is in the sea by then.
+func _light_the_night(place: String, s: NeighbourSpots) -> void:
+	if place != "long_sand" or s.get_parent() != game.shore or talking_to() != "" or game.close.is_on() or not StrandNight.is_on(game.sim):
+		return
+	var night: StrandNight = game.shore.extras.get("night")
+	if night and (night.stage < 0 or Named.is_told(game.sim, StrandNight.TELLS, StrandNight.CHAPTER)):
+		return
+	game.view.blink()
+	if night:
+		night.queue_free()
+		game.shore.extras.erase("night")
+		s.take_away("sid")  # He had gone out in front.
+	StrandNight.put_out(game.shore, game.sim)
 
 
 ## As Shore.set_far does for whoever is there when it is called.
@@ -248,8 +274,15 @@ func node_of(id: String) -> Node3D:
 
 ## Tiles that somebody with a name stands on, where the player is, for others to walk round.
 func tiles() -> Dictionary:
-	var place: String = game.ashore.part().place if game.shore else "home"
-	return spots[place].tiles() if is_instance_valid(spots.get(place)) else {}
+	var out := {}
+	for place: String in spots:
+		if (place == "home") == (game.shore == null):
+			out.merge(tiles_at(place))
+	return out
+
+
+func tiles_at(place: String) -> Dictionary:
+	return spots[place].tiles() if is_instance_valid(spots.get(place)) and spots[place].visible else {}
 
 
 func _high(place: String, id: String) -> Vector3:
@@ -257,12 +290,18 @@ func _high(place: String, id: String) -> Vector3:
 	return spots[place].ones[id].node.global_position + Vector3(0, high, 0) if high > 0.0 else spots[place].middle_of(id)
 
 
+## Whether somebody at this place can be meant by a touch: not from outside while they are under a hill, nor the other way round.
+func _can_be_touched(place: String) -> bool:
+	var s: Variant = spots[place]
+	return is_instance_valid(s) and s.is_visible_in_tree() and (place == "home") == (game.shore == null) and not (s.get_parent() is Shore and game.ashore.is_hidden(s.get_parent()))
+
+
 ## How far a touch is from the nearest of them, on the screen.
 func gap(at: Vector2) -> float:
 	var least := INF
 	for place: String in spots:
 		var s: NeighbourSpots = spots[place]
-		if is_instance_valid(s) and s.is_visible_in_tree() and (place == "home") == (game.shore == null):
+		if _can_be_touched(place):
 			for id: String in s.ones:
 				if s.has(id) and s.ones[id].node.is_visible_in_tree():
 					least = minf(least, game.screen_gap(_high(place, id), at))
@@ -286,7 +325,7 @@ func _young_at(at: Vector2) -> Array:
 	var best := [-1, INF, null]
 	for place: String in spots:
 		var s: NeighbourSpots = spots[place]
-		if not is_instance_valid(s) or not s.is_visible_in_tree() or place == "home":
+		if place == "home" or not _can_be_touched(place):
 			continue
 		var young := s.get_node_or_null("young") as PoolYoung
 		var small: Array = young.nearest(game, at) if young else [-1, INF]
@@ -305,7 +344,7 @@ func _touch_young(young: PoolYoung, which: int) -> void:
 func tap(at: Vector2, most: float) -> bool:
 	for place: String in spots:
 		var s: NeighbourSpots = spots[place]
-		if not is_instance_valid(s) or not s.is_visible_in_tree() or (place == "home") != (game.shore == null):
+		if not _can_be_touched(place):
 			continue
 		var best := ""
 		var near := most
@@ -327,12 +366,13 @@ func tap(at: Vector2, most: float) -> bool:
 
 ## They stop and turn round, the talk begins, and the player walks over if it is a way off.
 func talk(id: String) -> bool:
-	for s: NeighbourSpots in _all():
-		if not s.has(id) or not s.is_visible_in_tree():
+	for place: String in spots:
+		var s: NeighbourSpots = spots[place]
+		if not is_instance_valid(s) or not s.has(id) or not s.is_visible_in_tree():
 			continue
 		var node: Animal = s.ones[id].node
 		if not game.neighbours.talk(id, node):
-			return false
+			return _is_only_an_animal(place, s, id)
 		game.sound.answer(id)
 		var shy := PI * 0.8 if s.ones[id].manner == "not_yet" else 0.0  # Whoever won't talk shows their back.
 		if shy > 0.0 and node.can("turn_away"):  # In their own way, for some.
@@ -345,6 +385,12 @@ func talk(id: String) -> bool:
 	return false
 
 
+## Until it is their turn to be met, there is what can be said of any gull or penguin.
+func _is_only_an_animal(place: String, s: NeighbourSpots, id: String) -> bool:
+	var called: String = _told.get(place, {}).get(id, {}).get("as", "")
+	return called != "" and game.ashore.look_at_animal(s.get_parent(), called, s.ones[id].node)
+
+
 func _walk_over(s: NeighbourSpots, node: Node3D) -> void:
 	var person: Vector3 = s.to_local(game.person.global_position)
 	if Vector2(node.position.x - person.x, node.position.z - person.z).length() < NEAR:
@@ -352,10 +398,11 @@ func _walk_over(s: NeighbourSpots, node: Node3D) -> void:
 	var middle: Vector2i = Shore.tile_under(node.position.x, node.position.z) if game.shore else game.walker.tile
 	var best := NeighbourSpots.NOWHERE
 	var least := INF
+	var taken := s.tiles()
 	for x in range(-4, 5):
 		for y in range(-4, 5):
 			var t := middle + Vector2i(x, y)
-			if not s._open.call(t):
+			if taken.has(t) or not s._open.call(t):
 				continue
 			var p: Vector3 = s._middle.call(t)
 			var off := Vector2(p.x - node.position.x, p.z - node.position.z).length()

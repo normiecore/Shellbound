@@ -4,6 +4,7 @@ extends "res://tests/faults.gd"
 ## scripts/test.py whereabouts
 
 
+const BESIDE_WREN := preload("res://world/neighbours/norris.gd").BESIDE_WREN
 var his_own: Dictionary = Named.all().norris
 
 
@@ -27,6 +28,19 @@ func go_out(place: String, light: String) -> void:
 	await wait(2.0)
 	main.nipper._queue.clear()
 	main.hud.hush()
+
+
+## He has moved into the garden.
+func with_box() -> void:
+	sim.state.creatures.penguin = {"step": "settled", "since_utc": main.clock.now()}
+	sim.state.bag.stored_items.append({"id": "burrow_box", "from_place": "", "skin": null})
+	for i in 64:
+		if sim.can_place("burrow_box", Vector2i(i % 8, i / 8), 0):
+			sim.place_stored("burrow_box", Vector2i(i % 8, i / 8), 0, main.clock.now())
+			break
+	main.home.refresh()
+	main.home.show_animals()
+	check(main.home._has("burrow"), "his box stands in the garden")
 
 
 func norris() -> NeighbourSpots.One:
@@ -89,8 +103,53 @@ func case_a_touch_talks_to_him() -> void:
 	check(not norris().held, "then he goes on with his night")
 
 
+## The plain penguin of the caves is only a stand-in for him, so it is never seen beside him, nor while he is somewhere else.
+func case_there_is_only_one_of_him() -> void:
+	await go_out("sounding_caves", "day")  # Seen from home first, and dressed again on the way down.
+	check(norris() != null and not main.shore.animals.penguin.visible, "no second penguin stands in his burrow")
+	Berg.arrive(sim, main.clock.now(), "sounding_caves")
+	sim.came_across.norris = true
+	sim.state.crab.next_place = "washing_cove"
+	main.shore.show_life(sim)
+	await wait(2.5)
+	check(Berg.has_norris(sim, main.clock.now()) and norris().tile != Vector2i(2, 11), "he is out on the ice")
+	check(not main.shore.animals.penguin.visible, "and not in his burrow as well")
+	sim.state.berg.place = ""
+	sim.came_across.erase("norris")
+	with_box()
+	main.light_override = "night"
+	main.shore.show_life(sim)
+	await wait(2.5)
+	check(load("res://world/neighbours/norris.gd").sleeps_at_home(sim), "he has gone home for the night")
+	check(not main.shore.animals.penguin.visible, "and nobody is left standing in the burrow")
+
+
+## Before it is his turn to be met, a touch on him says what one on the plain penguin says.
+func case_a_stranger_is_still_a_penguin() -> void:
+	var made_up: Dictionary = Named._data.neighbours.norris
+	Named._data.neighbours.norris = his_own.duplicate()
+	await go_out("sounding_caves", "day")
+	sim.state.neighbours = {}
+	Named._kept(sim, "button").told.met = main.clock.now()  # Somebody else has only just been met, and he has to wait.
+	sim.state.creatures.erase("penguin")
+	main.whereabouts.begin()
+	await wait(2.0)
+	check(main.neighbours.manner("norris") == "", "it isn't his turn yet")
+	var said := []
+	var hear := func(line: String) -> void: said.append(line)
+	main.close.said.connect(hear)
+	check(main.whereabouts.talk("norris"), "a touch on him is answered")
+	await wait(1.0)
+	check(main.close.is_on() and main.close.node == norris().node, "over his own head")
+	check(said.size() == 1 and main.words.creatures_ashore.penguin.any(func(l: String) -> bool: return said[0].ends_with(l)), "in the words there are for a penguin: %s" % [said])
+	check(not Named.is_met(sim, "norris"), "and he hasn't been met by that")
+	main.close.said.disconnect(hear)
+	Named._data.neighbours.norris = made_up
+
+
 func case_he_sees_wren_home() -> void:
 	await open_home(Homes.full(main.content))
+	with_box()
 	Named.tell(sim, "norris", main.clock.now())
 	Favours.tell(sim, "r_maud", main.clock.now())
 	main.light_override = "dusk"
@@ -108,12 +167,13 @@ func case_he_sees_wren_home() -> void:
 	check(s.has("norris"), "he is beside Wren")
 	if not s.has("norris"):
 		return
+	check(not main.home.animals.has("penguin") or not main.home.animals.penguin.visible, "and not at home in the garden as well")
 	await wait(15.0)
-	check(s.ones.norris.tile != Vector2i(9, 11) or s.ones.norris.is_busy(), "he goes along")
+	check(s.ones.norris.tile != BESIDE_WREN or s.ones.norris.is_busy(), "he goes along")
 	await wait(15.0)
 	check(main.shore.people.boat_child.position.distance_to(main.shore.at(Vector2i(12, 8))) < 0.3, "Wren gets to the door")
 	await wait(45.0)
-	check(s.ones.norris.tile == Vector2i(9, 11), "then he goes back to the water: %s" % s.ones.norris.tile)
+	check(s.ones.norris.tile == BESIDE_WREN, "then he goes back to the water: %s" % s.ones.norris.tile)
 
 
 func case_he_shows_how_he_is() -> void:

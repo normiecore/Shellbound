@@ -12,6 +12,7 @@ const Plug := preload("res://play/pastimes/plug.gd")
 const POOL_WIDE := 1.25  ## How far from the middle of a rock pool, in metres, a touch is on it.
 const LOG_SEAT := 0.42  ## How far below the top of a log somebody sitting on it is.
 const BIT := 15.0  ## How near a touch has to be to a shell or a bit of weed. They lie close together, so not far.
+const LOW := {"rock": 0.3, "log": 0.3, "pan": 0.0, "plot": 0.0, "stone_seat": 0.4, "mound": 0.6, "fence": 0.8, "burrow_bed": 0.5, "burrow_table": 0.5}  ## How high these take a touch. Anything else is taken for a trunk.
 const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near.
 
 var game: Node
@@ -57,7 +58,10 @@ func wanted() -> Array:
 
 
 ## The angle a landing is first seen from. The headland is seen from the sea side, because everything on it stands on a slope.
+## Whoever stands further in keeps the angle of that place.
 func shot() -> String:
+	if game.shore and game.sim.walked_in != "" and not game.together.away.on():
+		return shot_in(game.sim.walked_in)
 	return "cliff" if game.here_sim().state.crab.place in ["sounding_caves", "grass_shoulder"] else "shore"
 
 
@@ -73,6 +77,12 @@ func part() -> Shore:
 			if further.place == game.sim.walked_in:
 				return further
 	return shore
+
+
+## Whether none of a place is drawn just now: the rooms in the hill for whoever is outside, and the slope for whoever is inside.
+func is_hidden(area: Shore) -> bool:
+	var inside: bool = game.sim.walked_in == Burrows.PLACE
+	return inside and area == game.shore or not inside and area.place == Burrows.PLACE
 
 
 ## Puts out what is lying about and who is there. Called when the crab arrives and when the player steps off.
@@ -190,6 +200,8 @@ func _roof_over() -> void:
 ## Which place they are in, by the ground they stand on. A step or two over an edge isn't yet somewhere else, so that
 ## nobody who stops there has the view turn to and fro.
 func _keep_place() -> void:
+	if game.close.has_view():  # Nobody turns away from somebody who is talking. It is looked at again when they have finished.
+		return
 	var shore := land()
 	if shore.inland == null:
 		return
@@ -227,7 +239,7 @@ func _walk_in(to: String) -> void:
 
 func _first_time(to: String) -> void:
 	game.hud.say(game.words.arrive[to], 4.5)
-	game.nipper.later(game.words.nipper[shot_in(to)])
+	game.nipper.later_here(game.words.nipper[shot_in(to)], to)
 	game.sound.play("arrive")
 
 
@@ -303,7 +315,7 @@ func rain() -> void:
 	await _wait(4.0)
 	if game.sim.walked_in != "":
 		game.hud.say(Sayings.next(game.sim, "rain", game.words.rain), 6.0)
-		game.nipper.later(game.words.nipper.rain)
+		game.nipper.later_here(game.words.nipper.rain, game.sim.walked_in)
 
 
 ## The crab's place and heading, part of the way in to the beach.
@@ -441,6 +453,7 @@ func go_up() -> void:
 	game.hud.close()
 	game.hud.hush()
 	game.set_mode(game.Mode.MOVING)
+	var deep: bool = game.walker.tile.y < -Shore.SIZE or game.sim.here() == Burrows.PLACE
 	game.sim.walk_out()
 	game.view.reframe("shore")
 	game.sound.play("crab")
@@ -448,7 +461,7 @@ func go_up() -> void:
 	crab.sit = 0.75
 	_down = 1.0
 	_ease("near", 1.0, 1.8, Tween.TRANS_SINE)
-	if game.walker.tile.y < -Shore.SIZE:  # A long way in. Nobody has to watch all of the walk back.
+	if deep:  # A long way in, or under a hill, where nobody would see them walk. Nobody has to watch all of the way back.
 		game.view.blink(0.5)
 		await _wait(0.25)
 		if run != _run:
@@ -650,7 +663,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			game.person.play("wave")
 	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
 		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
-	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
+	elif shore.place == "grass_shoulder" and sim.walked_in == "" and _touch_old_shell(shore, origin, ray, hit):
 		return
 	elif _bare_patch(at) != "":
 		var bare := _bare_patch(at)
@@ -693,8 +706,7 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 		if gap < most:
 			out.append([gap, out.size(), what])
 	var here: Array[Shore] = shore.parts()
-	if game.sim.walked_in == Burrows.PLACE:  # Nothing on the hill overhead.
-		here = [part()]
+	here = here.filter(func(area: Shore) -> bool: return not is_hidden(area))  # Nothing on the hill overhead, and nothing under it.
 	for area: Shore in here:
 		var spots: Array = game.sim.state.places[area.place].spots
 		for i in spots.size():
@@ -836,13 +848,18 @@ func _ask_nipper() -> bool:
 
 
 func _look_at_animal(area: Shore, id: String) -> bool:
+	return look_at_animal(area, id, area.animals[id])
+
+
+## `node` is whoever is there to be looked at, who may be somebody that the plain one only stood in for.
+func look_at_animal(area: Shore, id: String, node: Node3D) -> bool:
 	if id == Residents.CRABLETS:
 		game.residents.look_ashore()
 		return true
 	var lines: Array = game.words.creatures_ashore[id]
 	var kept: Dictionary = game.sim.state.places[area.place]
 	var looks := int(kept.get("looks", 0))
-	game.wildlife.regular(area.animals[id], id, lines[looks % lines.size()])
+	game.wildlife.regular(node, id, lines[looks % lines.size()])
 	kept.looks = looks + 1
 	return true
 
@@ -869,7 +886,7 @@ func _standing_at(at: Vector2) -> Variant:
 	for part: Shore in game.shore.grounds():
 		for tile: Vector2i in part.kinds:
 			var foot: Vector3 = game.shore.global_transform * game.shore.at(tile) + Vector3(0, 0.3, 0)
-			var top: Vector3 = foot + Vector3(0, 0.3 if part.kinds[tile] in ["rock", "log"] else 2.6, 0)
+			var top: Vector3 = foot + Vector3(0, LOW.get(part.kinds[tile], 2.6), 0)
 			if game.view.is_position_behind(foot) or game.view.is_position_behind(top):
 				continue
 			var wide := 1.7 if part.kinds[tile] in ["rock", "log"] else 1.0  # Rocks are broad, and trunks are not.

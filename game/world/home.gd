@@ -15,6 +15,7 @@ var bartle: PersonModel
 var _basking := -1  ## The flat stone the water dragon has taken.
 var _look: Look
 var _penguin_out := false  ## Away from here with its neighbours.
+var dusk := false  ## Whether it is only getting dark, for whoever is somewhere else just then.
 var _ask_in := 0.0  ## Seconds until it is asked again.
 var _asked_when := []  ## What was so then.
 var _shown := {}
@@ -928,12 +929,12 @@ func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 
 ## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
 func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
-	var about := [sim.state.crab.place, sim.is_walking(), sim.ashore, night]
+	var about := [sim.state.crab.place, sim.is_walking(), sim.ashore, night, dusk]
 	_ask_in -= dt
 	if _ask_in <= 0.0 or about != _asked_when:  # That goes through a good part of the stories, so not on every frame.
 		_ask_in = 0.5
 		_asked_when = about
-		_penguin_out = Whereabouts.is_out(sim, "penguin", "night" if night else "day")
+		_penguin_out = Whereabouts.is_out(sim, "penguin", "dusk" if night and dusk else "night" if night else "day")
 	node.visible = _has("burrow") and not _penguin_out
 	for item: Dictionary in sim.state.home.items:
 		if item.id != "burrow_box" or not things.has(int(item.uid)):

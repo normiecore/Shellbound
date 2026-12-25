@@ -23,6 +23,7 @@ var _patches := {}  ## Pieces of drawn ground there were when it was last looked
 var _came := {}  ## Grounds that somebody has already come for on this visit.
 var _look_in := 0.0  ## Seconds until it is looked at again.
 var _landing := ""  ## Whose list it is that has yet to find places, before it counts who came.
+var _ask_in := 0.0  ## Seconds until it is asked again where the animals with a name are, ashore.
 var _drawn := {}  ## Who is about, by place, visit and light, so that looking twice gives the same.
 var _still := 0.0  ## Seconds the player has not moved.
 var _was_at := Vector3.ZERO
@@ -137,13 +138,18 @@ func _look_after_shore(dt: float) -> void:
 		if not ashore.has(beach):
 			ashore[beach] = _settle_in(beach)
 	_look_after_ice(out, dt)
+	_ask_in -= dt
+	if _ask_in <= 0.0:  # The animals with a name are put out after them now and then, and go about.
+		_ask_in = 1.0
+		for beach: Shore in ashore:
+			ashore[beach].shut = game.whereabouts.tiles_at(beach.place)
 	var busy := false  # One part of the beach after the other, so that no frame has to wait for both.
 	for beach: Shore in ashore:
 		var c: Critters = ashore[beach]
 		if not busy:
 			_lay_out(beach, c)
 		busy = busy or not c.all_here()
-		c.visible = true
+		c.visible = not game.shore or not game.ashore.is_hidden(beach)
 		c.step(dt, _now(game.person.position if game.shore else Vector3(99, 0, 99)))
 
 
@@ -463,6 +469,8 @@ func gap_ashore(at: Vector2) -> float:
 func _under(at: Vector2) -> Array:
 	var best := []
 	for where: Critters in ashore.values() + ([on_ice] if is_instance_valid(on_ice) else []):
+		if not where.is_visible_in_tree():
+			continue
 		var one: Critters.One = where.nearest(game.screen_gap.bind(at), best[0] if best else game.REACH * 1.1)
 		if one:
 			best = [game.screen_gap(one.middle(), at), one, where]
