@@ -143,7 +143,6 @@ func show_one(one: Dictionary) -> void:
 		speaker = line.who
 	if one.asks != "":
 		body.add_child(_words(_said().asks.format({"what": one.asks}), 17, THREAD))
-	_fill()
 	if play.game.content.places.has(one.place):
 		var way: Dictionary = play.game.hopes.way_to({"pin": "", "place": one.place, "steps": []})
 		if way.answer != "" and not (play.game.sim.ashore and one.place == _here()):

@@ -1,0 +1,277 @@
+extends "res://tests/panels_shot.gd"
+## Every page and place as it is on an iPhone, with a check of the words and buttons on it. scripts/look_over.py runs this
+## with each shape of phone and size of words, and lists what it finds.
+## A name in PAGES opens that page in a home after sixty days. Any other name is one of tests/shot.gd or tests/panels_shot.gd.
+## NOTCH=62,34 is what to keep clear at the top and bottom, TEXT=1.45 is for larger words, LIGHT=night is the light on pages.
+
+const SMALLEST := 11  ## Letters, in points.
+const FINGER := 40.0  ## A button less high than this is reported.
+
+var main: Node
+var PAGES := {
+	"satchel": func() -> void: main.satchel.open(),
+	"satchel_end": func() -> void:
+		main.satchel.open()
+		main.hud.cloth.slide = main.hud.cloth.widest(),
+	"make_first": func() -> void: main.satchel.open("making"),
+	"make_last": func() -> void:
+		main.satchel.pocket = main.satchel._pockets()[-1].id
+		main.satchel.open("making"),
+	"sew": func() -> void: main.satchel.open("sewing"),
+	"cook": func() -> void: main.satchel.open("cooking"),
+	"dress": func() -> void: main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c)),
+	"looks": func() -> void: main.dressing.open_looks(),
+	"mind": func() -> void: main.hopes.open_page(),
+	"mind_done": func() -> void:
+		main.hopes.open_page()
+		main.hopes.page._lay(true),
+	"mind_open": func() -> void:
+		main.hopes.open_page()
+		main.hopes.page._unrolled = Tasks.open(main.sim, main.words)[0].id
+		main.hopes.page._lay(false),
+	"known": func() -> void: main.known.open_page(),
+	"known_one": func() -> void:
+		main.known.open_page()
+		main.known.page.show_one(Known.all(main.sim)[0]),
+	"crabs_kinds": func() -> void: main.crabs.open_book("kinds"),
+	"crabs_mine": func() -> void: main.crabs.open_book("mine"),
+	"crabs_kind": func() -> void:
+		main.crabs.open_book("kinds")
+		main.crabs.book.show_kind(main.sim.crabs.mine()[0].kind),
+	"crabs_unmet": func() -> void:
+		main.crabs.open_book("kinds")
+		main.crabs.book.show_kind("lantern_keeper"),
+	"crabs_one": func() -> void:
+		main.crabs.open_book("mine")
+		main.crabs.book.show_crab(int(main.sim.crabs.mine()[0].uid)),
+	"animals": func() -> void: main.wildlife.open_page(),
+	"animals_one": func() -> void:
+		main.wildlife.open_page()
+		main.wildlife.page.show_kind(Wildlife.met(main.sim)[0]),
+	"tides": func() -> void: main.tides.open_page(),
+	"tides_one": func() -> void:
+		main.tides.open_page()
+		main.tides.page.show_one(Tides.met(main.sim)[0]),
+	"cups": func() -> void: main.cups.open_page(),
+	"kin": func() -> void: main.kin.open_page(),
+	"kin_one": func() -> void: main.kin.open_page(int(Kin.mine(main.sim)[0].uid)),
+	"postcard": func() -> void: main.postcards.open(),
+	"settings": func() -> void: main.open_settings(),
+	"more": func() -> void: main.open_settings(true),
+	"testing": func() -> void: main.open_testing(),
+	"runs": func() -> void: main._on_settings("runs"),
+	"credits": func() -> void: main._on_settings("credits"),
+	"privacy": func() -> void: main._on_settings("privacy"),
+	"homes": func() -> void: main._on_settings("homes"),
+	"again": func() -> void: main._on_settings("reset"),
+	"name_crab": func() -> void: main.ask_name(func() -> void: pass),
+	"name_you": func() -> void: main._on_settings("you"),
+	"friends": func() -> void: main.together.open_page(),
+	"friends_named": func() -> void:
+		Friends.call_me(main.sim, "Wilhelmina Rose")
+		main.sim.state.friends.shown = "Wilhelmina Rose"
+		main.together.open_page(),
+	"friends_words": func() -> void: main.together.open_words(),
+	"visits": func() -> void: main.together.neighbours.open_page(),
+	"code": func() -> void: main.together._ask_code("code", ""),
+	"card": func() -> void: main.cards.open("grass_tree"),
+	"card_animal": func() -> void: main.cards.open("honeyeater"),
+	"ideas": func() -> void: main._touch_note("line"),
+	"build_ground": func() -> void: main.build.open(),
+	"build_walls": func() -> void:
+		main.build.open()
+		main.build.show_tab(1),
+	"build_roofs": func() -> void:
+		main.build.open()
+		main.build.show_tab(2),
+	"build_sides": func() -> void:
+		main.build.open()
+		main.build.show_tab(3),
+	"said": func() -> void: main.nipper.say("We've stopped at a beach. Touch the sand and {crab} will help you down.", 60.0),
+	"said_wide": func() -> void: main.hud.say("A place this full has something to look at wherever you turn, and nobody has to do anything about any of it.", 60.0),
+	"question": func() -> void: main.hud.open_choice("Would you send us how smoothly Teacup Tide runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]]),
+}
+var _is_home := false
+
+
+## Apple, who never answers.
+class Pretend extends Node:
+	func ask(_what: String, _with := {}) -> bool:
+		return false
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	seed(7)
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("user://look_over.json")
+	main.save_file.erase()
+	root.add_child(main)
+	await _loaded()
+	for shot: String in args.slice(1):
+		seed(7)
+		main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if PAGES.has(shot):
+			await _turn_to(shot)
+		else:
+			_is_home = false
+			await _set_up(main, shot)
+			_as_on_a_phone()
+			if shot.get_slice("_", 0) not in ["talk", "first"]:
+				main.hud.hush()
+		for i in 40:
+			await process_frame
+		main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], shot])
+		for wrong: String in look_at(root):
+			print("FOUND %s: %s" % [shot, wrong])
+		print("TAKEN %s" % shot)
+	quit()
+
+
+func _loaded() -> void:
+	while main.mode == main.Mode.LOADING:
+		await process_frame
+
+
+func _as_on_a_phone() -> void:
+	var clear := OS.get_environment("NOTCH").split(",") if OS.has_environment("NOTCH") else PackedStringArray(["62", "34"])
+	main.hud.notch = Vector2(float(clear[0]), maxf(0.01, float(clear[1])))
+	main.sim.state.get_or_add("options", {}).text = float(OS.get_environment("TEXT")) if OS.has_environment("TEXT") else 1.0
+	main.apply_wishes()
+	main.hud._layout()
+
+
+## The home is opened once, and every page closed again before the next.
+func _turn_to(page: String) -> void:
+	if not _is_home:
+		_is_home = true
+		main.save_file.write(SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_full.json")))
+		main.swap_home(0.0)
+		await _loaded()
+		main.cover.visible = false
+		main.light_override = OS.get_environment("LIGHT") if OS.has_environment("LIGHT") else "day"
+		main.backup.apple = Pretend.new()
+		main.feel.here = true
+		Friends.switched_on = true
+		for i in 600:  # Crabs that have grown swap shells first, and nothing opens meanwhile.
+			await process_frame
+			if i > 60 and not main.crabs.busy() and main.hud.toast_text() == "":
+				break
+	if main.postcards.is_open():
+		main.postcards.close()
+	if is_instance_valid(main.hud._reading):
+		main.hud._reading.queue_free()
+	main.hands.cancel()
+	main.build.close()
+	main.crabs.close_book()
+	main.hud.cloth.open = false
+	main.hud.close()
+	_as_on_a_phone()
+	for i in 20:
+		await process_frame
+	main.hud.hush()
+	(PAGES[page] as Callable).call()
+
+
+# --- What can be told without looking ----------------------------------------------------------------------------------
+
+
+## Words that don't fit, lie over each other or are too small, and buttons that are hard to reach. What is drawn by hand
+## has no words to ask about, so the pictures still have to be looked at.
+func look_at(top: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	var room := root.get_viewport().get_visible_rect().size
+	var clear: Vector2 = main.hud._safe
+	var words: Array[Control] = []
+	var page: Control = main.crabs.book if is_instance_valid(main.crabs.book) else (main.hud._reading if is_instance_valid(main.hud._reading) else null)
+	for c: Control in (page if page and page.is_visible_in_tree() else top).find_children("*", "Control", true, false):  # What a page covers isn't seen.
+		if not c.is_visible_in_tree() or _clearness(c) < 0.3:
+			continue
+		var text: String = c.text if c is Label or c is Button else (c.placeholder_text if c is LineEdit and c.text == "" else "")
+		if text.strip_edges() == "" and not (c is Button):
+			continue
+		var box := c.get_global_rect()
+		var seen := _window(c)
+		if not box.intersects(seen):
+			continue
+		var name_ := '"%s"' % text.left(40).replace("\n", " ")
+		var scrolls := seen.size.y < room.y - 1.0
+		if box.position.x < -1.0 or box.end.x > room.x + 1.0:
+			out.append("%s runs off the side" % name_)
+		if not scrolls and (box.position.y < clear.x - 1.0 and c is Button or box.position.y < clear.x - 8.0):
+			out.append("%s is under the notch (%d)" % [name_, box.position.y])
+		if not scrolls and box.end.y > room.y - (clear.y if c is Button else clear.y * 0.5) + 1.0:
+			out.append("%s is under the home bar (%d of %d)" % [name_, box.end.y, room.y])
+		if text == "":
+			continue
+		var size := c.get_theme_font_size("font_size")
+		if size < SMALLEST:
+			out.append("%s has letters of %d" % [name_, size])
+		if c is Label:
+			if c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x / c.scale.x + 2.0 and (c.clip_text or c.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING):
+				out.append("%s is cut off" % name_)
+			elif c.get_visible_line_count() < c.get_line_count():
+				out.append("%s shows %d of %d lines" % [name_, c.get_visible_line_count(), c.get_line_count()])
+		elif c is Button:
+			if c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x + 2.0:
+				out.append("%s is wider than its button" % name_)
+			if box.size.y < FINGER:
+				out.append("%s is only %d high" % [name_, box.size.y])
+		elif c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x - 12.0:
+			out.append("%s is wider than its field" % name_)
+		if not c is LineEdit:
+			words.append(c)
+	for i in words.size():
+		for j in range(i + 1, words.size()):
+			var a := words[i]
+			var b := words[j]
+			if a.is_ancestor_of(b) or b.is_ancestor_of(a):
+				continue
+			var both := _inked(a).intersection(_window(a)).intersection(_inked(b).intersection(_window(b)))
+			if both.size.x > 3.0 and both.size.y > 5.0:
+				out.append('"%s" lies over "%s"' % [a.text.left(30), b.text.left(30)])
+	return out
+
+
+## Where its letters are, which is less than the room it has.
+func _inked(c: Control) -> Rect2:
+	var box := c.get_global_rect()
+	var size := c.get_theme_font_size("font_size")
+	var font := c.get_theme_font("font")
+	var wide: float = minf(font.get_string_size(c.text, 0, -1, size).x, box.size.x)
+	var high := font.get_height(size) * 0.8
+	if c is Label:
+		high = c.get_line_count() * c.get_line_height() - font.get_height(size) * 0.2
+		if c.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT:
+			box.size.x = wide
+		elif c.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+			box = Rect2(box.end.x - wide, box.position.y, wide, box.size.y)
+		if c.vertical_alignment == VERTICAL_ALIGNMENT_TOP:
+			return Rect2(box.position, Vector2(box.size.x, minf(high, box.size.y)))
+		if c.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
+			return Rect2(box.position.x, box.end.y - high, box.size.x, high)
+	return Rect2(box.get_center() - Vector2(minf(wide, box.size.x), high) * 0.5, Vector2(minf(wide, box.size.x), high))
+
+
+func _clearness(c: CanvasItem) -> float:
+	var out := c.self_modulate.a
+	var at: Node = c
+	while at is CanvasItem:
+		out *= at.modulate.a
+		at = at.get_parent()
+	return out
+
+
+## The part of the screen it can be seen in: a list that slides shows only some of itself.
+func _window(c: Control) -> Rect2:
+	var out := Rect2(Vector2.ZERO, root.get_viewport().get_visible_rect().size)
+	var at := c.get_parent()
+	while at is Control:
+		if at is ScrollContainer or at.clip_contents:
+			out = out.intersection(at.get_global_rect())
+		at = at.get_parent()
+	return out
