@@ -8,7 +8,7 @@ extends Node
 const RING := 19.0  ## Points.
 const REACH := 34.0  ## Points from a place that a touch is still for it.
 const FAR_REACH := 30.0  ## The same in the garden, where things are small.
-const HOLD_REACH := 13.0  ## The same for a finger that rests: right on what lies there, or the whole thing comes up.
+const HOLD_REACH := 13.0  ## The same for a finger that rests on a table: right on what lies there, or the table comes up.
 const FRAMES := {  # How far down it looks, how much of the world is seen from top to bottom, and how large the thing is.
 	"keepsake_shelf": [0.26, 3.1, Vector3(1.0, 1.2, 0.4)], "cabinet": [0.24, 4.8, Vector3(1.9, 1.35, 0.4)], "table": [0.72, 2.6, Vector3(0.9, 0.6, 0.8)]}
 const LOW := 0.36  ## How far down the screen its middle is, to leave room for the tray.
