@@ -251,6 +251,30 @@ func passing_lines() -> void:
 	check("until it has taken him home", not said.call("bartle", "I might come and sit up"))
 	tell.call("norris:low")
 	check("and tells nobody about waving before the player knows of it", not said.call("bartle", "I had a word with that Norris"))
+	Favours.of(sim).told.r_dot = T0 - DAY
+	check("Mabel hasn't heard that Cyril liked it up here before he has been", not said.call("choir_high", "I can see why he liked it"))
+	check("nor has Dot a round before there is anybody to go to", not said.call("postie", "I've a round now. It goes"))
+	for id: String in ["r_low", "r_high", "r_maud"]:
+		Favours.of(sim).told[id] = T0 - DAY
+	check("and then they say so", said.call("choir_high", "I can see why he liked it") and said.call("postie", "I've a round now. It goes"))
+	check("Nell points at a window only where it is", Folk._data.lines.nell.any(func(l: Variant) -> bool: return l is Dictionary and str(l.say).begins_with("That's the baker's window") and l.get("where", "") == "cove"))
+	Tides.of(sim).letters = 5
+	check("Dot asks who P. is", Deeds.met(sim, Folk.moments().m_no_address.after))
+	sim.state.people.p = {"talks": 1}
+	check("until P. has been", not Deeds.met(sim, Folk.moments().m_no_address.after))
+	# Where Walter is when Button talks of him. He was sent to live in his bath again above.
+	var chapter := func(who: String, id: String) -> Dictionary: return Named.chapters(who).filter(func(c: Dictionary) -> bool: return c.id == id)[0]
+	for home: String in ["bath_house", "", "crab"]:
+		Named._kept(sim, "walter").choice.home = home
+		var words := " ".join(Named.lines(sim, chapter.call("button", "sits")) + Named.lines(sim, chapter.call("button", "up")))
+		check("Button knows whether Walter is in his bath: %s" % home, ("Walter let me have the warm end" in words) == (home == "bath_house") and ("Walter's teaching me" in words) == (home == "bath_house") \
+				and ("Walter left me the warm end" in words) == (home != "bath_house") and Named.lines(sim, chapter.call("button", "sits")).size() == 3 and Named.lines(sim, chapter.call("button", "up")).size() == 3)
+	Named._kept(sim, "monty").told.rope = T0 - DAY
+	for i in Ways.PULLS:
+		Named.do(sim, "monty", "rope", T0)
+	check("Monty hasn't seen anybody ride who only pulled", not Deeds.met(sim, chapter.call("monty", "rope_over").after))
+	sim.mark_seen("through_rope")
+	check("and has once they did", Deeds.met(sim, chapter.call("monty", "rope_over").after))
 
 
 ## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one
