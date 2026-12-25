@@ -113,6 +113,10 @@ func _scroll_to(down: int) -> void:
 		(_list.get_parent() as ScrollContainer).scroll_vertical = down
 
 
+func go_to_offers() -> void:
+	_scroll_to.call_deferred(1000000)
+
+
 # --- One under another --------------------------------------------------------------------------------------------
 
 

@@ -30,13 +30,14 @@ func guide() -> void:
 	await until(func() -> bool: return note().there >= 1.0 and main.hud._goal.modulate.a >= 1.0, "the guide shows", 60.0)
 
 
-func on_line() -> Vector2:
-	return main.hud._goal.position + Vector2(24, main.hud._goal.get_line_height() * 0.5)
+## The arrow at the end of it.
+func on_more() -> Vector2:
+	return note()._more_at()
 
 
 func cloth() -> void:
 	await guide()
-	await tap_at(on_line())
+	await tap_at(on_more())
 	await until(func() -> bool: return note().open and note().out >= 1.0, "the cloth of ideas unrolls", 5.0)
 	await wait(1.0)
 
@@ -101,11 +102,11 @@ func case_a_finger_drawn_over_the_cloth_turns_nothing() -> void:
 	check(note().open, "and so does the cloth")
 
 
-## Two quick touches on the line unrolled the cloth and took the first idea on it at once.
-func case_two_quick_touches_on_the_line_only_unroll_it() -> void:
+## Two quick touches on the arrow of the line unrolled the cloth and took the first idea on it at once.
+func case_two_quick_touches_on_the_arrow_only_unroll_it() -> void:
 	await calm()
 	await guide()
-	await twice(on_line())
+	await twice(on_more())
 	check(note().open, "the cloth is out")
 
 
@@ -336,7 +337,8 @@ func case_two_quick_touches_on_the_satchel_eat_nothing() -> void:
 	var before := str(sim.state.kitchen.dishes)
 	var at: Vector2 = main.hud.satchel.get_global_rect().get_center()
 	await twice(at)
-	check(main.hud.cloth.open and main.hud.cloth.things[main.hud.cloth.at_point(at)].kind == "dish", "it is open, with a dish under the finger")
+	# The second touch may have chosen that dish, and the row then slides to show all of it. Only the button eats it.
+	check(main.hud.cloth.open and (main.hud.cloth.act.get("says", "") == main.words.satchel.eat or main.hud.cloth.things[main.hud.cloth.at_point(at)].kind == "dish"), "it is open, with a dish under the finger")
 	await wait(8.0)
 	check(str(sim.state.kitchen.dishes) == before, "nothing is eaten")
 	sim.state.options = {"text": 1.0}

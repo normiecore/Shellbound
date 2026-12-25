@@ -80,7 +80,7 @@ func wanted() -> Dictionary:
 func _pull_up() -> Dictionary:
 	if game.satchel.mode == "sewing":
 		return _onto_somebody()
-	if game.satchel.mode not in ["", "making"]:
+	if game.satchel.mode not in ["", "making"] or not game.hud.cloth.act.is_empty():  # The button is quicker to find.
 		return {}
 	var cloth: Cloth = game.hud.cloth
 	var which := -1
