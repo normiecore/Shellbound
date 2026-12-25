@@ -81,6 +81,49 @@ func case_what_is_said_to_take_something_does() -> void:
 	check(left_out.size() < 5, "nearly everything was tried, not %s" % [left_out])
 
 
+## A workbench was built and touched, and it only went round: for some seconds after something had been set down a touch
+## turned it, and every turn started the seconds again. A touch does what a thing is for, always.
+func case_what_was_just_put_down_is_used_by_a_touch() -> void:
+	await quiet_home([])
+	main.nipper.body.visible = false
+	sim.mark_seen("made")
+	sim.state.bag.materials = {"driftwood": 40, "stone": 40, "fibre": 40}
+	main.hands.finger = on_screen(main.home.to_global(main.home.tile_middle(Vector2i(2, 2)))) + Vector2(0, Hands.ABOVE)
+	sim.state.patterns_utc.workbench = main.clock.now()
+	check(main.hands.take_out("made", "workbench"), "a workbench can be made")
+	await wait(0.5)
+	main.hands.let_go()
+	await until(func() -> bool: return not main.chores.busy() and main.hud._does != null and main.hud._does.visible, "it is put together, and says what a touch does")
+	check(main.hud._does.text == "Touch to make things" and named("workbench"), "in words, under its name: %s" % main.hud._does.text)
+	await until(func() -> bool: return main.arrange._out >= 1.0, "what else can be done lies beside it")
+	await wait(1.0)
+	await picture("just_built")
+	var turn := int(thing("workbench").turn)
+	await tap_at(on_it("workbench"))
+	await until(func() -> bool: return main.furniture.sets.craft.making != null, "one touch opens it")
+	check(int(thing("workbench").turn) == turn, "and it stands as it stood")
+
+
+## Whatever a touch uses says so when it is put down, and whatever it doesn't has its tokens laid out by a touch.
+func case_everything_says_what_a_touch_does() -> void:
+	for id: String in main.words.touches:
+		check(main.content.objects.has(id), "%s, which says what a touch does, is a thing" % id)
+	var idle := ["steps", "path", "fence", "picket_fence", "hedge", "sandcastle", "driftwood_arch", "small_sandcastle", "small_driftwood_arch", "small_feast_table",
+		"half_shell", "patchwork_cushion", "burrow_box", "parcel", "doorstep_shell", "deck", "checker_tile"]  # They have a word to say, and no more.
+	for id: String in main.content.objects:
+		if main.content.layer_of(id) in [Content.SOLID, Content.GROUND] and not Sites.is_site(id) and not Workshop.is_channel(id):
+			check(main.words.touches.has(id) != (id in idle), "%s says what a touch does, or is known to do nothing" % id)
+	await quiet_home([["fence", 2, 2]])
+	main.nipper.body.visible = false
+	sim.mark_seen("made")
+	var turn := int(thing("fence").turn)
+	for i in 2:
+		await tap_at(on_it("fence"))
+		await wait(0.6)
+	check(int(thing("fence").turn) == turn, "touches don't turn a fence")
+	check(main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind == "turn") and main.arrange._out > 0.9, "but what does lies beside it")
+
+
 func case_what_is_touched_says_its_name() -> void:
 	for id: String in ["lantern", "water_bowl", "bunting", "parasol", "pot", "fence"]:
 		await quiet_home([[id, 2, 2]])

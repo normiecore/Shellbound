@@ -87,21 +87,11 @@ func planters() -> void:
 		check_plants(id, kinds, "after moving")
 		for n in 4:
 			var turned := int(thing(id).turn)
-			main.hands._warm_for = 6.0
-			await tap_at(on_screen(main.home.things[int(thing(id).uid)].global_transform * (Models.TOUCH[id][0] if thing(id).turn == 0 else _nearest(id))))
+			await turn_by_token()
 			await wait(0.8)
-			check(int(thing(id).turn) != turned, "a tap turns the full %s" % id)
+			check(int(thing(id).turn) != turned, "the button beside it turns the full %s" % id)
 			check_plants(id, kinds, "turned %d times" % (n + 1))
 		await picture("turned_" + id)
-
-
-## The point of a thing that is nearest the camera, which nothing hides.
-func _nearest(id: String) -> Vector3:
-	var node: Node3D = main.home.things[int(thing(id).uid)]
-	var points: Array = Models.TOUCH[id].duplicate()
-	points = points.filter(func(p: Vector3) -> bool: return main.hands.thing_at(on_screen(node.global_transform * p)).get("id", "") == id and in_view(on_screen(node.global_transform * p)))
-	check(not points.is_empty(), "a turned %s can still be touched" % id)
-	return points[0] if not points.is_empty() else Vector3.ZERO
 
 
 func lid() -> void:
