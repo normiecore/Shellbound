@@ -16,7 +16,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 	n.stands(Vector3(-3.5, 0, -11.5))
 	await Cover.breath()
 	# The fence along the back, and what is left of the one across the way in.
-	Kit.fence(n.tall, [Vector2(-7.4, -19.0), Vector2(-5.2, -20.1), Vector2(-3.0, -20.5), Vector2(-1.2, -20.3)], shore.floor_at, 0.80)
+	Kit.fence(n.tall, [Vector2(-6.6, -19.4), Vector2(-5.2, -20.1), Vector2(-3.0, -20.5), Vector2(-1.2, -20.3)], shore.floor_at, 0.80)
 	n.stands(Vector3(-4.0, 0, -20.2))
 	for end: Array in [[Vector2(-5.6, -8.35), Vector2(-3.0, -8.55)], [Vector2(2.1, -8.5), Vector2(5.6, -8.3)]]:
 		Kit.fence(n.tall, end, shore.floor_at)

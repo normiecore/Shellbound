@@ -113,3 +113,7 @@ g_wind={
 "type": "float",
 "value": 1.0
 }
+g_feet={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

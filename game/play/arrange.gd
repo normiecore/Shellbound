@@ -724,7 +724,7 @@ func put_back() -> void:
 	for uid: int in was:
 		if game.home.things.has(uid) and was[uid].distance_to(game.home.things[uid].position) > 0.01:
 			_hop(uid, was[uid])
-	if not game.open_at_home(game.walker.tile):
+	if not game.can_stand_at_home(game.walker.tile):
 		game.chores.step_aside(game.free_tile_near(game.walker.tile))
 
 

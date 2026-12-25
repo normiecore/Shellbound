@@ -215,8 +215,8 @@ const SPOTS := {
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1],
 	},
 	"river_mouth": {
-		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
-		"patch_grass": [3, 6], "patch_flower": [3, 9], "patch_found": [6, 10], "tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
+		"entry": [2, 13], "pickups": [[1, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
+		"patch_grass": [3, 6], "patch_flower": [3, 9], "patch_found": [6, 10], "tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [3, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
@@ -261,6 +261,8 @@ const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoul
 const HOOK := Vector3(5.2, 11.75, 20.6)
 const PLANKS := Vector3(5.45, 9.72, 17.7)  ## The middle of what hangs from the same branch, further in.
 
+const BAGS := Vector2i(3, 11)  ## Everything Bartle has packed, on River Mouth.
+
 const GLIMMER_AFTER := 5.0  ## Seconds since the last thing was picked up.
 
 var sights: Array = []  ## What looks as if it had a use and has none: [a key of steps.look_at, its foot, its top, its reach]. See tells().
@@ -285,6 +287,7 @@ var _look: Look
 ## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
 const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)], "sounding_caves": [Vector2i(2, 13)]}
 var _blocked := {}
+var nudged := {}  ## Tiles where people walk a little to one side of the middle, past something that reaches in: the tile, and how far.
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
@@ -502,7 +505,7 @@ func first_row() -> int:
 func at(tile: Vector2i) -> Vector3:
 	if berg and Iceberg.has(tile):
 		return Iceberg.at(tile)
-	return Vector3(tile.x - 7.5, tile_height(place, tile), tile.y - 7.5)
+	return Vector3(tile.x - 7.5, tile_height(place, tile), tile.y - 7.5) + nudged.get(tile, Vector3.ZERO)
 
 
 ## `open` is how many of the places behind this one can be gone to. The others are only something to look at.
@@ -667,12 +670,12 @@ func _dress_river_mouth(m: MeshKit) -> void:
 	m.box(lamp + Vector3(0.75, 2.10, 0), Vector3(0.34, 0.06, 0.34), Color("56605f"))
 	var bags := [[Vector3(0, 0.22, 0), Vector3(0.7, 0.44, 0.45), Color("8a5a44")], [Vector3(0.02, 0.58, 0), Vector3(0.6, 0.28, 0.4), Color("4f7f86")],
 		[Vector3(0, 0.80, 0.02), Vector3(0.42, 0.16, 0.34), Color("e9b44c")], [Vector3(-0.55, 0.16, 0.15), Vector3(0.32, 0.32, 0.3), Color("c9b48a")]]
-	_blocked[Vector2i(3, 12)] = true
-	tells("bags", at(Vector2i(3, 12)), 1.2)
+	_blocked[BAGS] = true  # Not on the one tile that leads to the boards.
+	tells("bags", at(BAGS), 1.2)
 	for b: Array in bags:
-		m.box(at(Vector2i(3, 12)) + b[0], b[1], b[2], Vector3(0, m.rng.randf_range(-0.2, 0.2), 0))
-	m.tube([at(Vector2i(3, 12)) + Vector3(0.1, 0.86, 0), at(Vector2i(3, 12)) + Vector3(0.12, 1.25, 0)], [0.02, 0.02], Color("a98a66"), 5, 1)
-	m.ball(at(Vector2i(3, 12)) + Vector3(0.12, 1.27, 0), Vector3(0.3, 0.09, 0.3), Color("d9694a"), 10, 5)
+		m.box(at(BAGS) + b[0], b[1], b[2], Vector3(0, m.rng.randf_range(-0.2, 0.2), 0))
+	m.tube([at(BAGS) + Vector3(0.1, 0.86, 0), at(BAGS) + Vector3(0.12, 1.25, 0)], [0.02, 0.02], Color("a98a66"), 5, 1)
+	m.ball(at(BAGS) + Vector3(0.12, 1.27, 0), Vector3(0.3, 0.09, 0.3), Color("d9694a"), 10, 5)
 	for p: Array in [[5, 4], [5, 3], [4, 2], [5, 1], [5, 0]]:  # Flat stones, leading up beside the river.
 		_flag(m, at(Vector2i(p[0], p[1])))
 	_hook_tree(m)
