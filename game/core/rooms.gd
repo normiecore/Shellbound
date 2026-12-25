@@ -128,6 +128,34 @@ static func sweep(sim: Sim) -> void:
 		sim.dirty = true
 
 
+## Whether anything is in a house that could be taken out of it.
+static func holds_any(sim: Sim, house: Dictionary) -> bool:
+	return has_room(house) and not _contents(sim, all(sim).get(str(int(house.room)), {})).is_empty()
+
+
+static func _contents(sim: Sim, room: Dictionary) -> Array:
+	return (room.get("items", []) + room.get("plants", [])).filter(func(t: Dictionary) -> bool: return Groups.can_go(sim.content, t) or Sites.is_site(t.id))
+
+
+## Everything in a house that waits in the satchel goes into the satchel itself, plants as they are. The room stays, bare.
+static func empty(sim: Sim, house: Dictionary, now: float) -> void:
+	if house.has("uid") or not holds_any(sim, house):
+		return
+	var back := step_out(sim)
+	enter(sim, int(house.room))
+	for thing: Dictionary in _contents(sim, sim.state.home):
+		if sim.by_uid(int(thing.uid)).is_empty():  # A plant has gone with its pot.
+			continue
+		if Sites.is_site(thing.id):
+			sim.put_away(thing)
+		else:
+			Layouts._stow(sim, thing, now, Callable(), [])
+	leave(sim)
+	step_in(sim, back)
+	Layouts._forget()
+	sim.dirty = true
+
+
 # --- Which of them counts ------------------------------------------------------------------------------------------------
 
 

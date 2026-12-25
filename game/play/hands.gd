@@ -880,6 +880,11 @@ func _put_back(job: Dictionary) -> void:
 	elif job.how == "move" and job.stow and job.plant:
 		MakeSpace.lift_out(game.sim, job.thing, game.clock.now())
 		game.sim.mark_seen("dug")
+	elif job.how == "move" and job.stow and job.crew.all(func(t: Dictionary) -> bool: return game.arrange.can_stow(t) and not Sites.is_site(t.id) and not game.content.is_planter(t.id)):
+		node.scale = Vector3.ONE
+		node.rotation = Vector3.ZERO
+		game.arrange.put_away(job.crew)
+		return
 	elif job.how == "move" and job.stow:
 		for thing: Dictionary in job.crew:
 			game.furniture.put_away(thing)
@@ -1054,6 +1059,8 @@ func turn(thing: Dictionary) -> void:
 				game.hud.say(game.words.hints.no_room_turned, 3.5)
 			return
 	game.home.pop(uid, 0.05)
+	game.sound.effect("tap", 0.7, 0.7)
+	game.hud.say(game.words.hints.no_room_turn, 5.0)
 
 
 ## What grows in a planter goes round with it.

@@ -675,7 +675,7 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 		var there := item_at(cell, ground)
 		if not there.is_empty() and int(there.uid) != ignore_uid:
 			return false
-		if not plant_at(cell).is_empty() and not (ignore_uid >= 0 and there.get("uid", -2) == ignore_uid):
+		if not plant_at(cell).is_empty() and not (ignore_uid >= 0 and there.get("uid", -2) == ignore_uid) and not (ground and content.is_planter(item_at(cell).get("id", ""))):  # A rug goes under a pot, whatever grows in that.
 			return false
 	return Rims.under(self, cells(id, tile, turn)).is_empty()
 

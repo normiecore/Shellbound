@@ -23,6 +23,7 @@ const BALCONY := "wall_open"  ## To draw with, on the floor above.
 const FLOOR := {"driftwood": 1}  ## What a room on the floor above takes besides its walls and roof.
 const ABOVE := 100
 const REMOVE := "remove_house"
+const WHOLE := "whole_house"  ## Takes all of a house down with one touch.
 const MOST := 24  ## Squares, for what a phone can draw.
 const TALL := 2.31  ## Higher than this and it would come out of the roof.
 
@@ -462,6 +463,27 @@ static func take_down(sim: Sim, square: Dictionary) -> void:
 	Groundwork.hand_back(sim.state, square)
 	forget()
 	sim.dirty = true
+
+
+## Every square of the house this tile belongs to, the floor above first, because it stands on the other.
+static func whole(sim: Sim, tile: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var below := under_with(sim, down(tile))
+	for t: Vector2i in below:
+		if map(sim).has(up(t)):
+			out.append(up(t))
+	out.append_array(below)
+	return out
+
+
+## What stands, lies or grows on the floor above in these squares. A plant in a pot goes with the pot.
+static func upstairs(sim: Sim, tiles: Array) -> Array:
+	var out: Array = sim.state.home.items.filter(func(t: Dictionary) -> bool:
+		return not Groundwork.is_drawn(t) and Groups.cells(sim, t).any(func(c: Vector2i) -> bool: return is_up(c) and c in tiles))
+	for plant: Dictionary in sim.state.home.plants:
+		if is_up(Sim.tile_of(plant)) and Sim.tile_of(plant) in tiles and sim.item_at(Sim.tile_of(plant)).is_empty():
+			out.append(plant)
+	return out
 
 
 ## What stands on one line of a room: one of SIDES. It costs nothing.
