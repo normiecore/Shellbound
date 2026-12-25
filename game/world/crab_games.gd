@@ -333,8 +333,8 @@ func _tag(_dt: float) -> bool:
 		players.push_front(prey)
 		_go_on(2)
 		return true
-	if it.path.size() < 2:
-		group.go(it, group._way_beside(it, prey.tile), {"for": 9.0})
+	if it.path.size() < 2 and not group.go(it, group._way_beside(it, prey.tile), {"for": 9.0}):
+		return false  # Somebody stands between them, and asking again every moment would hold it where it is.
 	for p in players.slice(1):
 		if _there(p) and p.node.position.distance_to(it.node.position) < 2.4:
 			group.go(p, _away_from(p, it.tile), {"for": 9.0, "face": it.node.position})
