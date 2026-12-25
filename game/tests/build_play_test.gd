@@ -404,21 +404,36 @@ func case_only_the_stairs_go_up() -> void:
 ## "That is as much garden as the shell can carry" was the end of it for somebody who wanted more. It says what can still be done.
 func case_no_more_ground_says_what_else() -> void:
 	var state := begun()
-	state.home.terraces = ["terrace_1", "terrace_2"]
+	state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
 	await open_home(state)
 	var said: Dictionary = main.words.hints.ground_most
-	for tile: Vector2i in Content.land_tiles("terrace_2") + Content.land_tiles("terrace_1"):
-		if Land.map(sim).size() < Land.MOST:
-			sim.state.bag.materials.stone = 40
-			Groundwork.change(sim, "sand", tile, main.clock.now())
+	var all: Array = Content.land_tiles("terrace_2") + Content.land_tiles("terrace_3") + Content.land_tiles("terrace_1")
+	var lay := func() -> void:
+		for again in 3:
+			for tile: Vector2i in all:
+				sim.state.bag.materials.stone = 40
+				Groundwork.change(sim, "sand", tile, main.clock.now())
+	sim.state.bag.materials.erase("planks")
+	lay.call()
+	check(Land.map(sim).size() == Land.PLAIN, "plain boards are laid as far as they go")
+	main.home.refresh()
+	await open_tray()
+	await open_tab(0)
+	await choose("sand")
+	var last: Vector2i = all.filter(func(t: Vector2i) -> bool: return Land.fits(sim, Land.BOARDS, t))[-1]
+	await draw([last])
+	await lift_finger(last)
+	check(main.hud.toast_text().begins_with(main.words.hints.ground_planks) and "storehouse" in main.hud.toast_text(), "it says that it takes planks, and where those come from: %s" % main.hud.toast_text())
+	await picture("needs_planks")
+	main.build.close()
+	sim.state.bag.materials.planks = 80
+	lay.call()
 	check(Land.map(sim).size() == Land.MOST, "all the ground there can be is laid")
 	main.home.refresh()
 	await open_tray()
 	await open_tab(0)
 	await choose("sand")
-	var next: Vector2i = Content.land_tiles("terrace_1").filter(func(t: Vector2i) -> bool: return t.x > 5 and Land.at(sim, t).is_empty())[0]
-	await draw([next])
-	await lift_finger(next)
+	await tap_at(on_screen(main.home.to_global(main.home.tile_middle(Vector2i(8, 3)) + Vector3(0.4, 0, 0))))
 	check(main.hud.toast_text() == said.room, "it says that a room can be built: %s" % main.hud.toast_text())
 	await picture("no_more_ground")
 	check(Groundwork.change(sim, "wall_timber+shingle", Vector2i(3, 3), main.clock.now()) == "", "a room")
