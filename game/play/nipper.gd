@@ -332,7 +332,7 @@ func _row(of: Dictionary) -> Dictionary:
 ## animal was met. "" for any other.
 func _from(of: Dictionary) -> String:
 	var said: Dictionary = game.words.mind
-	if of.id == "hope_favour":
+	if of.id in ["hope_favour", "hope_tell"]:
 		var f := Hopes.favour(game.sim, Hopes.id_of(game.sim.state.hope))
 		if not f.is_empty() and f.place != "":
 			return said["for"].format({"who": Folk.name_of(f.who, game.sim).get_slice(",", 0), "place": game.content.place_in(f.place)})
@@ -411,7 +411,7 @@ func _fill(text: String, about: Dictionary) -> String:
 	var gaps := {"have": about.get("have", 0), "need": about.get("need", 0)}
 	gaps.merge(about.get("words", {}), true)
 	if about.get("at", "") == "pickup" and game.shore:
-		gaps.found = game.words.nipper.kinds[_nearest_kind()]
+		gaps.found = game.words.nipper.kinds[_nearest_spot(about).get_slice(":", 0)]
 	gaps.crab = game.crab_name()
 	gaps.Crab = game.sentence_name()
 	gaps.you = Friends.me(game.sim)
@@ -427,7 +427,7 @@ func _fill(text: String, about: Dictionary) -> String:
 func _names_in(about: Dictionary) -> Dictionary:
 	var out: Dictionary = about.get("names", {}).merged(game.words.guide.get(about.get("id", ""), {}).get("names", {}))
 	if about.get("at", "") == "pickup" and game.shore:
-		var kind := _nearest_spot()
+		var kind := _nearest_spot(about)
 		out[Names.LYING[kind.get_slice(":", 0)]] = kind.trim_prefix("seed:")
 	return out
 
@@ -854,7 +854,7 @@ func lead() -> bool:
 ## Touched. He says what he is thinking of, and touched again, something else. A touch on the line at the top that is
 ## about the satchel also opens it there, and one about where to go leads there.
 func ask(line := false, chosen := false) -> void:
-	if _wonders and not line and game.mode == game.Mode.HOME and game.shore == null:
+	if _wonders and Friends.me(game.sim) == "" and not line and game.mode == game.Mode.HOME and game.shore == null:
 		_wonders = false
 		game.hud.hush()
 		game.ask_you(game.words.nipper.you)
@@ -1037,26 +1037,22 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 	return _tile if _crablets().has(tile) else tile  # In a garden this full he stays where he is, and not on top of them.
 
 
-## Which thing lying on the beach is nearest to the player, or -1.
-func _nearest() -> int:
+## Which thing lying on the beach that this idea means is nearest to the player, or -1.
+func _nearest(of: Dictionary) -> int:
 	var area: Shore = game.ashore.part()
 	var spots: Array = game.sim.state.places[area.place].spots
 	var best := -1
 	var near := INF
 	for i in spots.size():
 		var gap := Vector2(area.pickup_tile(i) - game.walker.tile).length()
-		if not spots[i].taken and gap < near and spots[i].kind.begins_with(idea.get("kind", "")):
+		if not spots[i].taken and gap < near and spots[i].kind.begins_with(of.get("kind", "")):
 			near = gap
 			best = i
 	return best
 
 
-func _nearest_kind() -> String:
-	return _nearest_spot().get_slice(":", 0)
-
-
-func _nearest_spot() -> String:
-	var i := _nearest()
+func _nearest_spot(of: Dictionary) -> String:
+	var i := _nearest(of)
 	return game.sim.state.places[game.ashore.part().place].spots[i].kind if i >= 0 else "driftwood"
 
 
@@ -1115,7 +1111,7 @@ func _goal_tile() -> Vector2i:
 		"face":
 			return Vector2i(3, 5)
 		"pickup":
-			var i := _nearest()
+			var i := _nearest(idea)
 			return game.ashore.part().pickup_tile(i) if i >= 0 else here
 		"bartle", "path", "nell", "ines", "olive":
 			return game.shore.spot(at) if Shore.SPOTS[game.shore.place].has(at) else here

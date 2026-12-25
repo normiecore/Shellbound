@@ -25,6 +25,7 @@ func play() -> void:
 		main.nipper._hush = 99.0
 		await wait(1.0)
 		check(not main.hud.is_open(), "and he doesn't ask again")
+	main.nipper._wonders = true  # He has said it, and they go to Settings and not to him.
 	main._on_settings("you")
 	await wait(0.6)
 	var first := "Zoë"
@@ -35,7 +36,10 @@ func play() -> void:
 	check(Friends.me(sim) == first, "it is theirs: " + first)
 	await wait(1.0)
 	await picture("chosen")
-	check(first in main.hud.toast_text(), "and he says it: " + main.hud.toast_text())
+	var told: String = main.hud.toast_text()
+	main.nipper.ask()
+	check(not main.hud.is_open(), "a touch on him after that means what now, and he doesn't ask what he knows")
+	check(first in told, "and he says it: " + told)
 	main._on_settings("you")
 	await wait(0.6)
 	await picture("again")

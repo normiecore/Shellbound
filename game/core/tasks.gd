@@ -4,8 +4,8 @@ extends RefCounted
 ## "In mind" (ui/hope_page.gd). It is worked out from what the save already holds, so nothing has to be written down when it
 ## is said, and a home from before this page has all of it from the start.
 ##
-## Each is {id, place, kind, title, note, steps, done, when, pin}. `place` is where it belongs: a place, "home", or "far" for somewhere
-## nobody has been. `kind` is one of core/idea_kinds.gd. `pin` is what core/hopes.gd can keep at the top of the screen, or "".
+## Each is {id, place, kind, title, note, steps, done, when, pin}. `place` is where it belongs: a place, "home", "about" for whoever
+## keeps to no one place, or "far" for somewhere nobody has been. `kind` is one of core/idea_kinds.gd. `pin` is what core/hopes.gd can keep at the top of the screen, or "".
 ## Each step is {text, done, have, need, idea}, where `idea` is the one of Nipper's that shows the way.
 ## Only what a player has heard of is here. What comes after is not hinted at, and nothing is counted but what is being gathered.
 ##
@@ -13,6 +13,7 @@ extends RefCounted
 
 const HOME := "home"
 const FAR := "far"
+const ABOUT := "about"  ## With somebody who is on one beach today and another tomorrow.
 const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
 
 static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json")).tasks
@@ -287,8 +288,11 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 			var need := Deeds.need(want) if not want.is_empty() else 0
 			steps.append(_step(about.line, done or Favours.is_met(sim, id), "hope_favour", need if done else (Deeds.count(sim, want) if need > 0 else 0), need if need > 1 else 0))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
-		var place := Folk.look_for(sim, about.get("to", about.who))
-		_add(out, id, place if place != "" else HOME, "meet", about.line, steps, {"note": words.mind.favour.format({"who": from}), "done": done,
+		var whom: String = about.get("to", about.who)
+		var place := Folk.look_for(sim, whom)
+		if place == "":
+			place = HOME if Folk.is_aboard(sim, whom) or Folk.caller(sim) == whom or whom == "bartle" else ABOUT
+		_add(out, id, place, "meet", about.line, steps, {"note": words.mind.favour.format({"who": from}), "done": done,
 			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
 
 

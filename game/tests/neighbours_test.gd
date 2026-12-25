@@ -73,12 +73,15 @@ func case_a_story_from_start_to_small_talk() -> void:
 	await wait(1.0)
 	check(news("test_one") and not main.close.is_on(), "another day leaves it as it was")
 	check(main.neighbours.manner("test_one") == "talks", "and until then One only talks as usual")
+	var in_mind := {"id": "news_test_one", "pin": "", "note": "", "place": "long_sand", "steps": []}
+	check(main.hopes.way_to(in_mind).says == main.words.mind.named.later, "the page In mind remembers that as well")
 	main.neighbours.talk("test_one", who)
 	await wait(0.2)
 	check(not main.hud.toast_text().contains("look at the sea"), "without asking again")
 	await on()
 	await wait(1.0)
 	main.neighbours._another_day.test_one -= 86400.0
+	check(main.hopes.way_to(in_mind).says != main.words.mind.named.later, "for that day only")
 	main.neighbours.talk("test_one", who)
 	await on()
 	await press("Go on")

@@ -158,6 +158,11 @@ func favours() -> void:
 	check("Hetty is looked for at the cove", by_id(Tasks.open(sim, words)).f_oven.place == "washing_cove")
 	Folk.of(sim).caller = {"who": "baker", "visit": int(Folk.of(sim).visit)}
 	check("and at home while she has tea there", by_id(Tasks.open(sim, words)).f_oven.place == Tasks.HOME)
+	Favours.ask(sim, "f_river", t0)
+	var fitch := func() -> String: return by_id(Tasks.open(sim, words)).f_river.place
+	check("whoever walks about is looked for along the coast", fitch.call() == Tasks.ABOUT)
+	Folk.of(sim).caller = {"who": "mapmaker", "visit": int(Folk.of(sim).visit)}
+	check("and at home while they are there", fitch.call() == Tasks.HOME)
 	Favours.finish(sim, "f_line", t0 + 5)
 	check("finished, it is among what is done", by_id(Tasks.finished(sim, words)).f_line.when == t0 + 5)
 

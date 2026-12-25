@@ -99,6 +99,7 @@ func _title(place: String) -> String:
 	match place:
 		Tasks.HOME: return _said().home
 		Tasks.FAR: return _said().far
+		Tasks.ABOUT: return _said().somewhere
 	var called: String = play.game.content.name_of(place)
 	return _said().here.format({"place": called}) if place == _here() else called
 
