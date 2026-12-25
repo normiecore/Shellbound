@@ -11,7 +11,7 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c")}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "clear": Color("b0763c"), "grow": Color("4f9070")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -975,13 +975,37 @@ func _draw() -> void:
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
 		if _named():
-			var says := _says(token)
-			var points := Paper.pt(15)
-			var wide := _bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
-			_layer.draw_set_transform(token.at + Vector2(-wide * 0.5, r + points * 0.95))
-			_layer.draw_string_outline(_bold, Vector2.ZERO, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 6, Color(Hud.NIGHT, 0.75 * clear))
-			_layer.draw_string(_bold, Vector2.ZERO, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(Hud.CREAM, clear))
+			_word(token.at + Vector2(0, r), _says(token), 15, clear)
 	_layer.draw_set_transform(Vector2.ZERO)
+
+
+## Words with their middle at a point and the top of them just under it.
+func _word(at: Vector2, says: String, size: int, clear: float) -> void:
+	var points := Paper.pt(size)
+	var wide := _bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	_layer.draw_set_transform(at + Vector2(-wide * 0.5, points * 0.95))
+	_layer.draw_string_outline(_bold, Vector2.ZERO, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 6, Color(Hud.NIGHT, 0.75 * clear))
+	_layer.draw_string(_bold, Vector2.ZERO, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(Hud.CREAM, clear))
+
+
+## The same buttons on somebody else's layer, while that is being drawn (play/wild.gd): tokens as {kind, says, at, press},
+## and words as [middle of their top, what, size].
+func draw_for(layer: Control, buttons: Array, words: Array, clear: float) -> void:
+	var own := _layer
+	_layer = layer
+	for token: Dictionary in buttons:
+		_layer.draw_set_transform(token.at, 0.0, Vector2.ONE * (0.7 + 0.3 * clear) * (1.0 - 0.12 * token.press) * SIZE * _scale() / 25.0)
+		_disc(GLAZE[token.kind], clear)
+		match token.kind:
+			"dig": _spade(clear)
+			"back": _back(clear)
+			"clear": _sickle(clear)
+			"grow": _sprout(clear)
+		_word(token.at + Vector2(0, SIZE * _scale()), token.says, 15, clear)
+	for word: Array in words:
+		_word(word[0], word[1], word[2], clear)
+	_layer.draw_set_transform(Vector2.ZERO)
+	_layer = own
 
 
 ## A thumb-pressed disc of glazed clay, 25 points from middle to rim, not quite round.
@@ -1059,6 +1083,37 @@ func _spade(clear: float) -> void:
 		_layer.draw_colored_polygon(PackedVector2Array([tip, tip + way * 4.0 + side * 5.2, neck + side * 4.6, neck - side * 4.6, tip + way * 4.0 - side * 5.2]), pass_[1])
 		_layer.draw_line(neck, neck + way * 12.0, pass_[1], 3.4, true)
 		_layer.draw_line(neck + way * 12.0 - side * 4.4, neck + way * 12.0 + side * 4.4, pass_[1], 3.6, true)
+
+
+## A small sickle, its handle down to one side.
+func _sickle(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var blade := PackedVector2Array()
+		for i in 15:
+			var a := lerpf(PI * 0.62, -PI * 0.55, i / 14.0)
+			blade.append(Vector2(1.0 + cos(a) * 9.5, -2.0 + sin(a) * 9.5) + pass_[0])
+		for i in 15:
+			var a := lerpf(-PI * 0.55, PI * 0.62, i / 14.0)
+			blade.append(Vector2(-0.6 + cos(a) * 7.0, -1.0 + sin(a) * 7.0) + pass_[0])
+		_layer.draw_colored_polygon(blade, pass_[1])
+		_layer.draw_line(Vector2(-2.6, 6.0) + pass_[0], Vector2(-8.5, 12.0) + pass_[0], pass_[1], 4.2, true)
+
+
+## Two leaves on a stalk, out of the earth.
+func _sprout(clear: float) -> void:
+	_layer.draw_circle(Vector2(-3, 11), 4.4, Color(Color("5b3d2a"), clear), true, -1.0, true)
+	_layer.draw_circle(Vector2(3, 11), 4.4, Color(Color("6d4a33"), clear), true, -1.0, true)
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_line(Vector2(0, 9) + pass_[0], Vector2(0, -2) + pass_[0], pass_[1], 3.0, true)
+		for way: float in [-1.0, 1.0]:
+			var leaf := PackedVector2Array()
+			for i in 9:
+				var k := i / 8.0
+				leaf.append(Vector2(way * 11.0 * k, -1.0 - 8.0 * k - 5.0 * sin(k * PI)) + pass_[0])
+			for i in range(7, 0, -1):
+				var k := i / 8.0
+				leaf.append(Vector2(way * 11.0 * k, -1.0 - 8.0 * k + 3.4 * sin(k * PI)) + pass_[0])
+			_layer.draw_colored_polygon(leaf, pass_[1])
 
 
 ## Three drops of water.

@@ -949,6 +949,21 @@
     "dig_no": "Leave it",
     "steps": ["Look at that. There's grass coming up where we didn't plant any.", "It's stopped blowing about. I think things from the forest might like it in here now.", "I remember it being like this. I'd forgotten that I did."]
   },
+  "wild": {
+    "wild": "growing wild",
+    "young": "coming up again",
+    "grass": "Long grass",
+    "dig": "Dig up",
+    "clear": "Clear",
+    "grow": "Let it grow",
+    "back": "Put back",
+    "undo": "Undo",
+    "bare": "The {thing} grew here. It would come back, if you let it.",
+    "bare_grass": "There was long grass here. It would come back, if you let it.",
+    "coming": "It'll be a while. It takes as long here as it does at home.",
+    "coming_grass": "It'll be a little while. Grass doesn't hang about.",
+    "undo_not": "That can't be undone any more. What came of it has been used."
+  },
   "links": {
     "twice": ", twice over",
     "thrice": ", three times over",

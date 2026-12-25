@@ -73,6 +73,7 @@ var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
+var wild := WildPlay.new(self)
 var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var surroundings := Surroundings.new(self)
@@ -152,7 +153,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -591,6 +592,7 @@ func _process(dt: float) -> void:
 	dressing.step(dt)
 	links.step(dt)
 	beds.step(dt)
+	wild.step(dt)
 	nipper.step(dt)
 	arrivals.step(dt)
 	noticing.step(dt)
@@ -1062,7 +1064,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pastimes.takes(event) or satchel.takes(event):
 			_touches.clear()
 			return
-		if build.takes(event) or trying.takes(event) or arrange.takes(event):
+		if build.takes(event) or trying.takes(event) or arrange.takes(event) or wild.takes(event):
 			return
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
@@ -2389,6 +2391,7 @@ func _lose_fingers() -> void:
 	crabs.unpress()
 	hands.lay_down()
 	arrange.lose_finger()
+	wild.lose_finger()
 	build.lose_finger()
 	trying.lose_finger()
 	satchel.lose_finger()
