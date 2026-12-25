@@ -149,7 +149,7 @@ func _ready() -> void:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		part.visible = false
 		_root.add_child(part)
-	_dish.draw.connect(func() -> void: Tray.lay(_dish, Rect2(0, 0, _dish.size.x, _dish.size.y - _dish_top + 30.0)))
+	_dish.draw.connect(func() -> void: Tray.lay(_dish, Rect2(0, 0, _dish.size.x, _dish.size.y - _dish_top + 30.0), _pulls()))
 	_closer.draw.connect(func() -> void: Glyphs.closer(_closer, Vector2.ZERO, "down"))
 	_words(_fps, 13)
 	_fps.modulate.a = 0.8
@@ -339,8 +339,15 @@ func _step_tray(dt: float) -> void:
 
 
 ## A tray can be pulled down out of the way. One with a list that slides, or a question that needs an answer, stays.
+func _pulls() -> bool:
+	return _sheet != null and _outside.is_valid() and _sheet.find_children("*", "ScrollContainer", true, false).is_empty()
+
+
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if is_instance_valid(_reading):  # What is read lies over the tray, and its words are pulled down to go back up.
+		_pull_from = Vector2.INF
 		return
 	if event is InputEventScreenTouch and event.pressed and _pull_from != Vector2.INF:  # A second finger.
 		return
@@ -348,7 +355,7 @@ func _input(event: InputEvent) -> void:
 		_pull_from = Vector2.INF
 	elif event is InputEventScreenTouch:
 		_pull_finger = event.index
-		_pull_from = event.position if event.pressed and event.position.y > _dish_top and _sheet.find_children("*", "ScrollContainer", true, false).is_empty() else Vector2.INF
+		_pull_from = event.position if event.pressed and event.position.y > _dish_top and _pulls() else Vector2.INF
 	elif _pull_from != Vector2.INF and event.index == _pull_finger:
 		var by: Vector2 = event.position - _pull_from
 		if by.y > Tray.PULLED and by.y > absf(by.x) * 1.2:
@@ -824,8 +831,9 @@ func open_choice(question: String, options: Array, outside := Callable()) -> voi
 	_open(parts, outside)
 
 
-## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same.
-func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"], later := Callable()) -> void:
+## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same. `now` is the
+## name it has already.
+func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"], later := Callable(), now := "") -> void:
 	var field := LineEdit.new()
 	field.placeholder_text = "or type a name"
 	field.max_length = 16
@@ -852,8 +860,8 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 	var use := _answer("Use this name", func() -> void: chosen.call(field.text.strip_edges()))
 	use.visible = false
 	field.set_meta("use", use)
-	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3 if Paper.text < 1.3 else 2),
-		field, use, _answer("Not now", later, 18) if later.is_valid() else _answer("You choose", chosen.bind(names.pick_random()), 18)], later)
+	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.filter(func(n: String) -> bool: return n != now).map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3 if Paper.text < 1.3 else 2),
+		field, use, _answer("Keep " + now if now != "" else "Not now", later, 18) if later.is_valid() else _answer("You choose", chosen.bind(names.pick_random()), 18)], later)
 	_sheet.set_meta("naming", true)
 
 
@@ -864,9 +872,8 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 	fold.still = still
 	fold.out = _sheet.out if _sheet is SettingsFold else 0.0  # Something on it was changed. It is out already.
 	if more:
-		var up_close := _answer("Talking up close: " + ("zoom" if options.get("zoom", false) else "melt"), act.bind("zoom"), 17)  # Too long for a switch.
+		var up_close := _answer("Talking up close: " + ("move in" if options.get("zoom", false) else "fade in"), act.bind("zoom"), 17)  # Too long for a switch.
 		up_close.custom_minimum_size.y = 48
-		fold.add_child(up_close)
 		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("What you're called", act.bind("you"), 17), _answer("How you look", act.bind("looks"), 17),
 				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
 		if options.get("homes", false):
@@ -879,6 +886,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		for link: Button in links:
 			link.custom_minimum_size.y = 48
 		fold.add_child(_side_by_side(links, 2 if Paper.text < 1.3 else 1))
+		fold.add_child(up_close)
 		fold.add_child(_line(version, 13, Color(CREAM, 0.8)))
 	else:
 		fold.add_lights(func(light: String) -> void: act.call("light:" + light), _line("", 15, Cloth.SOFT))

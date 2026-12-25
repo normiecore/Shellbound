@@ -108,7 +108,7 @@ func _wanted() -> int:
 
 
 func _is_calm() -> bool:
-	return ready() and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open and not game.build.on \
+	return ready() and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.building \
 			and not game.hud.framing and not game.crabs.busy() and not game.travel.busy and not game.travel.seated
 
 

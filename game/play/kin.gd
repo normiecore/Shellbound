@@ -605,7 +605,9 @@ func ask_name(c: Dictionary, then: Callable) -> void:
 	game.hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		Kin.give_name(game.sim, c, chosen, game.clock.now())
 		game.hud.close()
-		then.call(), ["", "What will you call %s?" % ("them" if Kin.is_many(c) else "it")])
+		then.call(), ["", "What will you call %s?" % ("them" if Kin.is_many(c) else "it")], func() -> void:
+			game.hud.close()
+			then.call(), c.name)
 
 
 # --- Touches ------------------------------------------------------------------------------------------------------

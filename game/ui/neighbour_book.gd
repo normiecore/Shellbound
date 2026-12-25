@@ -147,5 +147,7 @@ func show_one(one: Dictionary) -> void:
 	if play.game.content.places.has(one.place):
 		var way: Dictionary = play.game.hopes.way_to({"pin": "", "place": one.place, "steps": []})
 		if way.answer != "" and not (play.game.sim.ashore and one.place == _here()):
-			_column.add_child(_answer(way.answer, way.go))
+			var go := _answer(way.answer, way.go)
+			Tray.dress(go, true)
+			_column.add_child(go)
 	_column.add_child(_answer("Back", show_kinds))

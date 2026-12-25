@@ -120,7 +120,6 @@ func words() -> void:
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the world rests behind the credits")
 	await press("Back")
 	check(not main.look.covered and await drawn_soon(), "and is drawn again after them")
-	await press("More")
 	await press("Privacy")
 	await fits("privacy")
 	var shown := "\n".join(main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text))

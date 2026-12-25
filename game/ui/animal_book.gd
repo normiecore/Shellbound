@@ -40,7 +40,7 @@ func _all_tabs() -> Array:
 
 func _heading(_here: String) -> void:
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 0)
+	tabs.add_theme_constant_override("separation", 4)
 	for t: Array in _all_tabs():
 		var b := _answer(t[1], func() -> void:
 			tab = t[0]
@@ -48,10 +48,7 @@ func _heading(_here: String) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.x = 0
 		if t[0] == tab:
-			b.add_theme_color_override("font_color", CREAM)
-			b.add_theme_color_override("font_hover_color", CREAM)
-		else:
-			b.modulate.a = 0.62
+			Tray.dress(b, true)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 

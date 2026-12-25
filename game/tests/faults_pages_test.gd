@@ -1,0 +1,126 @@
+extends "res://tests/build_play_test.gd"
+## Books, Settings, names and the Build tray for somebody who has never seen them: there is always a way out, a stray touch
+## neither ends nor starts anything, and every tray says what to do with it.
+
+
+func _init() -> void:
+	if OS.get_environment("ONLY") == "":
+		OS.set_environment("ONLY", ",".join(["every_page_has_its_way_out_on_the_screen", "a_name_can_be_kept", "reading_back_up_closes_nothing",
+			"one_book_after_another_keeps_the_world_at_rest", "build_says_what_to_do", "build_is_pulled_down_like_the_others"]))
+
+
+func with_a_crab() -> int:
+	sim.crabs.data.waiting["long_sand"] = {"kind": "pebble", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
+	sim.crabs.bring_home("long_sand", main.clock.now())
+	var c: Dictionary = sim.crabs.mine()[0]
+	c.name = "Button"
+	return int(c.uid)
+
+
+func on_the_screen(text: String) -> bool:
+	var b := button(text)
+	return b != null and b.is_visible_in_tree() and b.get_global_rect().position.y >= 0.0 and b.get_global_rect().end.y <= root.get_visible_rect().size.y
+
+
+func case_every_page_has_its_way_out_on_the_screen() -> void:
+	await open_home(begun())
+	var uid := with_a_crab()
+	main.crabs.open_book()
+	var book: CrabBook = main.crabs.book
+	book.show_crab(uid)
+	await wait(0.6)
+	check(on_the_screen("Back"), "a small crab's page can be left")
+	var b := button("Change its name")
+	check(b != null and b.get_theme_stylebox("normal") is StyleBoxFlat, "and what can be done there looks like something to touch")
+	await press("Back")
+	await wait(0.4)
+	check(on_the_screen("Close"), "back at the first page")
+
+
+func case_a_name_can_be_kept() -> void:
+	await open_home(begun())
+	var uid := with_a_crab()
+	main.crabs.open_book()
+	main.crabs.book.show_crab(uid)
+	main.crabs.book._name_it(uid)
+	await wait(0.8)
+	await press("Keep Button")
+	await wait(0.5)
+	check(sim.crabs.by_uid(uid).name == "Button" and is_instance_valid(main.crabs.book) and main.crabs.book.visible, "the name is kept, and the page is back")
+	main.crabs.close_book()
+	await wait(0.4)
+	var called: String = sim.state.crab.name
+	main.ask_name(func() -> void: pass)
+	await wait(0.8)
+	await press("Keep " + called)
+	await wait(0.5)
+	check(sim.state.crab.name == called and not main.hud.is_open(), "and so can the large crab's")
+
+
+func case_reading_back_up_closes_nothing() -> void:
+	await open_home(begun())
+	main.open_settings(true)
+	await wait(0.8)
+	await press("Credits")
+	await wait(0.6)
+	check(is_instance_valid(main.hud._reading), "the credits are open")
+	await drag(Vector2(195, 640), Vector2(195, 760))
+	await wait(0.4)
+	check(is_instance_valid(main.hud._reading) and main.hud.is_open(), "pulling the words down closes nothing")
+	await press("Back")
+	await wait(0.5)
+	check(button("Credits") != null, "Back goes to where they were opened from")
+
+
+func case_one_book_after_another_keeps_the_world_at_rest() -> void:
+	await open_home(begun())
+	with_a_crab()
+	main.crabs.open_book()
+	await wait(0.3)
+	main.crabs.close_book()
+	main.crabs.open_book()
+	await wait(0.3)
+	check(main.look.covered, "the world under the second book rests")
+	main.crabs.close_book()
+	await wait(0.3)
+	check(not main.look.covered, "and is drawn again once it is shut")
+
+
+func case_build_says_what_to_do() -> void:
+	await open_home(begun())
+	await open_tray()
+	var how: Dictionary = main.words.hints.build_how
+	check(main.hud.toast_text() == how.Ground, "it says how ground is drawn: " + main.hud.toast_text())
+	check(not main.tides._is_quiet(), "no sight takes the view meanwhile")
+	main.hud.hush()
+	await wait(0.6)
+	await tap_at(Vector2(200, 130))
+	await wait(0.2)
+	check(main.hud.toast_text() == how.Ground, "a touch beside the garden says it again: " + main.hud.toast_text())
+	main.build.show_tab(3)
+	await wait(0.2)
+	check(main.hud.toast_text() == main.words.hints.house_no_wall, "with no house, doors need walls first")
+	main.build.show_tab(0)
+	await choose("sand")
+	await draw([Vector2i(5, 3), Vector2i(6, 3)])
+	await lift_finger(Vector2i(6, 3))
+	main.hud.hush()
+	await wait(0.6)
+	main.build.show_tab(1)
+	main.build.show_tab(0)
+	await wait(0.4)
+	check(main.hud.toast_text() != how.Ground, "whoever has drawn some isn't told again")
+	await draw([Vector2i(5, 3)])
+	await lift_finger(Vector2i(5, 3))
+	check(main.hud.toast_text() == how.Ground, "a touch that changes nothing is answered: " + main.hud.toast_text())
+
+
+func case_build_is_pulled_down_like_the_others() -> void:
+	await open_home(begun())
+	await open_tray()
+	var top: Vector2 = main.build._box().position + Vector2(195, 8)
+	await drag(top, top + Vector2(0, 90))
+	await wait(0.8)
+	check(not main.build.on, "the tray goes with the finger")
+	await open_tray()
+	check(main.build.on, "and opens again")

@@ -12,6 +12,7 @@ const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "
 	"Lime and berry jelly": "Berry jelly", "Pandanus marmalade": "Marmalade", "Lime taro chips": "Taro chips", "Ginger berry crumble": "Crumble",
 	"Ginger taro soup": "Taro soup", "Sore throat tea": "Throat tea"}
 
+const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
 
 var game: Node
@@ -39,7 +40,9 @@ var _chosen_at := INF  ## Or never, if it was chosen for the player.
 var _had := {}  ## What lay in the satchel when it was last rolled up. Anything else has come in since.
 var _seen_once := false
 var _new_here := {}  ## What has a daisy for that.
+var many := 1  ## How many of it are made or cooked at once.
 var _on_act := false  ## The finger is on that button.
+var _on_more := ""  ## Or on one of the small ones beside it: "see" or "many".
 var _to_paint := []  ## Pictures of things nobody has looked at yet: [id, dye, key].
 
 
@@ -92,6 +95,7 @@ func open(what_for := "", show := "") -> void:
 		return
 	mode = what_for
 	only = ""
+	many = 1
 	_chosen = ""
 	_chosen_at = INF
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
@@ -201,7 +205,10 @@ func _lay_out() -> void:
 		if Sites.can_begin(game.sim, id):
 			_add_begun(id)
 	_mark_new(cloth)
+	var handy := _take_handy(cloth)
 	_gather(cloth)
+	for i in handy.size():
+		cloth.things.insert(i + cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "carry").size(), handy[i])
 	if only != "":
 		_back_page()
 	if game.sim.seen("made"):
@@ -238,6 +245,23 @@ func _gather(cloth: Cloth) -> void:
 		out.append({"kind": "pouch", "id": kind, "name": POUCHES[kind], "under": "%d more" % of_kind.size(), "picture": of_kind[-1].picture,
 			"behind": of_kind[-2].picture, "holds": of_kind.map(func(t: Dictionary) -> String: return t.id)})
 	cloth.things = out
+
+
+## What is used most is taken out from among the rest, and is not hidden in a pouch.
+func _take_handy(cloth: Cloth) -> Array:
+	var out := []
+	for key: String in Handy.first(game.sim):
+		var kind := key.get_slice(":", 0)
+		var id := key.trim_prefix(kind + ":")
+		if only not in ["", kind]:
+			continue
+		var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == id)
+		if at < 0 and kind == "made" and id in _known():
+			_add_one_made(id)
+			at = cloth.things.size() - 1
+		if at >= 0:
+			out.append(cloth.things.pop_at(at))
+	return out
 
 
 ## What can be made now, or what is only a little short of it: a handful, with the newest and what has never been made
@@ -359,15 +383,57 @@ static func _key(thing: Dictionary) -> String:
 func _offer() -> void:
 	var cloth: Cloth = game.hud.cloth
 	cloth.act = {}
+	cloth.more = {}
 	cloth.chosen = -1
 	if mode == "cooking":
 		cloth.act = game.cooking.offer()
+		_offer_many(game.cooking.most())
 		return
 	if _chosen == "" or mode not in ["", "making"]:
 		return
 	cloth.chosen = cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == _chosen)
 	if cloth.chosen >= 0:
-		cloth.act = _what_to_do(cloth.things[cloth.chosen])
+		var thing: Dictionary = cloth.things[cloth.chosen]
+		cloth.act = _what_to_do(thing)
+		if thing.kind == "made" and not cloth.act.is_empty():
+			if game.trying.can(thing.id):
+				cloth.more.see = game.words.satchel.see
+			_offer_many(0 if cloth.act.get("short", false) or Sites.is_site(thing.id) else _most(thing.id))
+			if many > 1:
+				cloth.act.says = "%s %d" % [game.words.satchel.make, many]
+
+
+## A small button that says how many, where there is enough for more than one.
+func _offer_many(most: int) -> void:
+	if many > most:
+		many = 1
+	if most > 1:
+		game.hud.cloth.more.many = "\u00d7 %d" % many
+
+
+## How many of a thing there is enough for.
+func _most(id: String) -> int:
+	var cost: Dictionary = game.content.objects[id].cost
+	if cost.is_empty():
+		return 1
+	return cost.keys().map(func(m: String) -> int: return int(game.sim.state.bag.materials.get(m, 0)) / int(cost[m])).min()
+
+
+## One of the small buttons beside the large one.
+func _do_more(what: String) -> void:
+	if what == "many":
+		var most: int = game.cooking.most() if mode == "cooking" else _most(game.hud.cloth.things[game.hud.cloth.chosen].id)
+		var next := MANY.filter(func(n: int) -> bool: return n > many and n <= most)
+		many = next[0] if not next.is_empty() else 1
+		game.sound.effect("tap", 1.0 + 0.06 * many, 0.6)
+		_offer()
+	elif what == "see":
+		_touching = false
+		var id: String = game.hud.cloth.things[game.hud.cloth.chosen].id
+		game.hud.cloth.open = false
+		if game.travel.seated:
+			game.travel.leave()
+		game.trying.open(id)
 
 
 func _what_to_do(thing: Dictionary) -> Dictionary:
@@ -392,7 +458,9 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 func _do() -> void:
 	var cloth: Cloth = game.hud.cloth
 	if mode == "cooking":
-		game.cooking.start()
+		var times := many
+		many = 1
+		game.cooking.start(true, times)
 		return
 	if cloth.chosen < 0 or cloth.act.is_empty():
 		return
@@ -401,6 +469,7 @@ func _do() -> void:
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
 		return
+	Handy.used(game.sim, thing.kind, thing.id)
 	if thing.kind == "dish":
 		_touching = false
 		game.cooking.eat(thing.id)
@@ -420,9 +489,16 @@ func _do() -> void:
 	if thing.kind == "gift":
 		cloth.open = false
 		game.hands.hold_out(thing.id)
-	elif game.hands.take_out(thing.kind, thing.id):
-		cloth.open = false
-		game.arrange.put_near()
+	else:
+		var others := many - 1 if thing.kind == "made" else 0
+		many = 1
+		for i in others:  # They wait in the satchel, where the button for another finds them.
+			game.sim.make(thing.id)
+		if game.hands.take_out(thing.kind, thing.id):
+			cloth.open = false
+			game.arrange.put_near()
+		if others > 0:
+			game.hud.say(game.words.satchel.others % others, 5.0)
 
 
 ## A find goes on the nearest shelf or table with room, and which place on it is chosen there.
@@ -589,6 +665,8 @@ func _touch(event: InputEvent) -> void:
 		_pull = cloth.at_point(event.position)
 		_on_act = cloth.act_has(event.position)
 		cloth.act_held = _on_act
+		_on_more = cloth.more_at(event.position) if not _on_act else ""
+		cloth.more_held = _on_more
 		cloth.held = _pull
 		cloth.page_held = _page_on
 		if _pull >= 0 or _page_on >= 0:
@@ -599,9 +677,10 @@ func _touch(event: InputEvent) -> void:
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
 			cloth.page_held = -1
-			if not _on_act or not cloth.act_has(event.position):  # A thumb rolls a little on a button.
+			if not (_on_act and cloth.act_has(event.position) or _on_more != "" and cloth.more_at(event.position) == _on_more):  # A thumb rolls a little on a button.
 				_moved = true
 				cloth.act_held = false
+				cloth.more_held = ""
 		if by.y > Tray.PULLED and by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y:  # Pulled down out of the way.
 			lose_finger()
 			_touching = true
@@ -625,9 +704,12 @@ func _touch(event: InputEvent) -> void:
 		cloth.held = -1
 		cloth.page_held = -1
 		cloth.act_held = false
+		cloth.more_held = ""
 		if not _moved and cloth.out > 0.6:
 			if _on_act:
 				_do()
+			elif _on_more != "":
+				_do_more(_on_more)
 			elif _page_on >= 0:
 				_tell(cloth.pages[_page_on])
 			elif _from.y < cloth.position.y:
@@ -647,6 +729,7 @@ func _touch(event: InputEvent) -> void:
 		_pull = -1
 		_page_on = -1
 		_on_act = false
+		_on_more = ""
 
 
 func _roll_up() -> void:
@@ -662,7 +745,9 @@ func lose_finger() -> void:
 	cloth.held = -1
 	cloth.page_held = -1
 	cloth.act_held = false
+	cloth.more_held = ""
 	_on_act = false
+	_on_more = ""
 	_touching = false
 	_pull = -1
 	_page_on = -1
@@ -679,6 +764,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		else:
 			_chosen = _key(thing)
 			_chosen_at = game.time()
+			many = 1
 			_offer()
 			_tell(thing)
 		return
@@ -732,6 +818,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if thing.has("key"):
 		game.sim.pick_stored(thing.key)
 	if game.hands.take_out(thing.kind, thing.id):
+		Handy.used(game.sim, thing.kind, thing.id)
 		_touching = false
 		game.hud.cloth.open = false
 

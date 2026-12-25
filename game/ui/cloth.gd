@@ -22,6 +22,8 @@ var held := -1
 var chosen := -1  ## What was touched last, which the button is about.
 var act := {}  ## The one button over the rim, in the middle: says, and short if it can't be done yet. Empty if there is nothing to do.
 var act_held := false
+var more := {}  ## Small buttons beside it: "see" and "many", with what each says.
+var more_held := ""
 var pages := []  ## The same, for the books and Settings. They keep their place along the top while everything else slides.
 var page_held := -1
 var page_slide := 0.0  ## How far the pages are slid along, when there are more of them than fit.
@@ -111,13 +113,43 @@ func middle_of_page(i: int) -> Vector2:
 	return position + Vector2(6.0 + page_room() * (i + 0.5) - page_slide, 4.0 + row() * 0.5)
 
 
-## The button that does something with what has been chosen. It stands in the row of the one that closes the tray, away from it.
+## The button that does something with what has been chosen. It stands in the row of the one that closes the tray, away from
+## it, and in the middle if the small ones leave it there.
 func act_box() -> Rect2:
 	if act.is_empty():
 		return Rect2()
-	var most := size.x - 2.0 * (Tray.PAD + Tray.CLOSER * 2.0 + 10.0)
-	var wide := clampf(_bold.get_string_size(act.says, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(19)).x + 48.0, 118.0, most)
-	return Rect2((size.x - wide) * 0.5, -10.0 - Tray.CLOSER * 2.0, wide, Tray.CLOSER * 2.0)
+	var edge := Tray.PAD + Tray.CLOSER * 2.0 + 10.0
+	var from := more_box("see").end.x + 8.0 if more.has("see") and not Tray.left else edge
+	var to := size.x - edge
+	if Tray.left and more.has("see"):
+		to = more_box("see").position.x - 8.0
+	if more.has("many"):
+		if Tray.left:
+			from = more_box("many").end.x + 8.0
+		else:
+			to = more_box("many").position.x - 8.0
+	var wide := clampf(_bold.get_string_size(act.says, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(19)).x + 48.0, minf(118.0, to - from), to - from)
+	return Rect2(clampf((size.x - wide) * 0.5, from, to - wide), -10.0 - Tray.CLOSER * 2.0, wide, Tray.CLOSER * 2.0)
+
+
+## The small ones beside it: how many, next to the one that closes, and to see a thing at home first, on the other side.
+func more_box(what: String) -> Rect2:
+	if not more.has(what):
+		return Rect2()
+	var wide := maxf(Tray.CLOSER * 2.0, _bold.get_string_size(more[what], HORIZONTAL_ALIGNMENT_LEFT, -1, more_points()).x + 18.0)
+	var in_by := Tray.PAD if what == "see" else Tray.PAD + Tray.CLOSER * 2.0 + 10.0
+	return Rect2(in_by if (what == "see") != Tray.left else size.x - in_by - wide, -10.0 - Tray.CLOSER * 2.0, wide, Tray.CLOSER * 2.0)
+
+
+func more_points() -> int:
+	return mini(Paper.pt(16), 21)
+
+
+func more_at(p: Vector2) -> String:
+	for what: String in more:
+		if more_box(what).grow(4.0).has_point(p - position):
+			return what
+	return ""
 
 
 func act_has(p: Vector2) -> bool:
@@ -161,6 +193,10 @@ func _draw() -> void:
 		Tray.well(self, box, ready, act_held)
 		var points := _fit(_bold, act.says, 19, box.size.x - 20.0)
 		draw_string(_bold, Vector2(box.position.x, box.get_center().y + points * 0.33), act.says, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, CREAM if ready else Tray.LACKS)
+	for what: String in more:
+		var box := more_box(what)
+		Tray.well(self, box, false, more_held == what)
+		draw_string(_bold, Vector2(box.position.x, box.get_center().y + more_points() * 0.33), more[what], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, more_points(), CREAM)
 	var px := Tray.PAD - 3.0
 	var side := minf(34.0, pile_room() * 0.55)
 	var y := row() + purse() * 0.5 + 3.0

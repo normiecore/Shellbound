@@ -100,6 +100,25 @@ func _set_up(main: Node, shot: String) -> void:
 			main.home.refresh()
 		"choice": main.hud.open_choice("Would you like to look round the boathouse?", [["Go in", main.hud.close], ["Not now", main.hud.close]])
 		"name": main.ask_name(func() -> void: pass)
+		"crab":  # One of the small crabs' own pages.
+			sim.crabs.data.waiting["long_sand"] = {"kind": "pebble", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
+			sim.crabs.bring_home("long_sand", main.clock.now())
+			main.crabs.open_book()
+			main.crabs.book.show_crab(int(sim.crabs.mine()[0].uid))
+		"taken":  # A postcard with its picture on it.
+			main.hud.close()
+			main.postcards.open()
+			await create_timer(1.0).timeout
+			main.postcards._do("take")
+			await create_timer(2.0).timeout
+		"many", "see":  # Several at once, and a thing looked at before it is made.
+			if "large" in parts:
+				main._keep_option("text", 1.6)
+				main.apply_wishes()
+			sim.state.bag.materials = {"driftwood": 40 if parts[1] == "many" else 1, "stone": 20, "fibre": 20}
+			main.satchel.open("making", "bench")
+			await create_timer(0.6).timeout
+			main.satchel._do_more(parts[1])
 		"card": main.cards.open("grass_tree")
 		"mind": main.hopes.open_page()
 		"book": main.crabs.open_book("kinds")
