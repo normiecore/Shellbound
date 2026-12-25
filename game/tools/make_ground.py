@@ -280,8 +280,9 @@ def pressed(b, P2, much=.07):
     return n/np.linalg.norm(n, axis=1)[:, None]
 
 
-def skirt(b, v, f, y, colour, down=-.35):
-    """Walls straight down wherever the sheet stops at the edge of the board."""
+def skirt(b, v, f, y, colour, down=-.35, turf=None):
+    """Walls straight down wherever the sheet stops at the edge of the board. Given the outline of the turf, the first bit is
+    lit and coloured like the top beside it: the land outside carries that on, a few centimetres lower."""
     e = np.sort(np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=1); e, n = np.unique(e, axis=0, return_counts=True); e = e[n == 1]
     for axis, value in ((0, -8.), (0, 8.), (1, float(b.z0))):
         for i, j in e[(np.abs(v[e][:, :, axis]-value) < 1e-3).all(1)]:
@@ -294,11 +295,13 @@ def skirt(b, v, f, y, colour, down=-.35):
                 for c in (p, q):
                     d = c.copy(); d[1] = max(low, c[1]-marks[k+1]-.02*b.at(b.noise[.5], c[0], c[2])); to.append(d)
                 c = colour*.82 if k == 0 else earth[(k-1) % len(earth)]
+                level = k == 0 and turf is not None
+                if level: c = b.look(p[2])['turf'][0] if turf.contains(LineString([v[i], v[j]]).centroid) else colour
                 quad = np.array([from_[0], from_[1], to[1], to[0]])
                 m = quad.mean(0); out = np.zeros(3); out[2 if axis else 0] = np.sign(value) if axis == 0 else -1
                 t = [[0, 1, 2], [0, 2, 3]]
                 if np.dot(np.cross(quad[2]-quad[0], quad[1]-quad[0]), out) < 0: t = [[0, 2, 1], [0, 3, 2]]
-                b.add(quad, t, c, normals=np.tile(out, (4, 1)))
+                b.add(quad, t, c, normals=np.tile([0., 1., 0.] if level else out, (4, 1)))
                 from_ = to
                 if from_[0][1] <= low+1e-6 and from_[1][1] <= low+1e-6: break
 
@@ -396,7 +399,7 @@ def make_sand(b, soft, hard_shape):
         if k != 3: c = mix(c, paler, np.clip(hump[used]*9, 0, .8)); c = c*(1-np.clip(-hump[used]*5.0, 0, .30))[:, None]
         if k < 2: c = mix(c*(1-.13*(rip[used]*(1-crest[used])))[:, None], paler, .35*rip[used]*crest[used])
         b.add(np.c_[p[:, 0], y[used], p[:, 1]], t, c, GLAZED if k == 3 else MATT, N[used])
-    skirt(b, v, f, y, look['sand'])
+    skirt(b, v, f, y, look['sand'], turf=turfy.buffer(.03) if b.places[0] in BESIDE else None)
     if not turfy.is_empty:                      # blades along the edge of the dune turf
         for l in lines_of(turfy.boundary.intersection(box(-7.9, b.z0+.1, 7.9, 8))):
             l = LineString(l)

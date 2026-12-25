@@ -774,6 +774,14 @@ def paint_from_above():
         k = smooth(4.2, 0.6, landing + 1.2 * stroke * smooth(0.5, 3, landing)) * (weights[p] > 0.6) * (1 - bare)
         k = k * (1 - smooth(wide + 0.08, wide - 0.08, path_gap)) * smooth(0.02, 0.08, tide)
         col = lay(c, k)
+    # The turf on the banks of a long beach runs on up the hill, thinner and in patches, and doesn't stop where the tiles do.
+    for p in ASIDE:
+        lx, lz = frame(p, x, z)
+        out = np.hypot(np.maximum(np.abs(lx - 16.0) - 8.0, 0), np.maximum(np.abs(lz) - 8.0, 0))
+        k = smooth(-0.05, 0.05, (np.minimum(h, 1.7) - 1.14) * 1.5 + 0.10 * stroke + 0.5 * patch - 0.13 * np.clip(out - 1.0, 0, None) + 0.35 * smooth(1.2, 0.0, out))
+        turf = hexes("b7b76c", "a9ad60")
+        k = k * (weights[p] > 0.6) * (1 - smooth(wide + 0.08, wide - 0.08, path_gap)) * (h > 0.9)
+        col = lay(mix(turf[0], turf[1], smooth(-0.2, 0.3, patch)[..., None]) * (1.0 + 0.03 * np.clip(stroke, -2, 2))[..., None], k)
     # Whatever grows on top of the rocks in the sea.
     per = SIZE / (2 * SPAN)
     for p in ("grass_shoulder", "sounding_caves"):
