@@ -1150,7 +1150,7 @@ func _take(area: Shore, index: int) -> void:
 		game.person.action = ""
 	if game.shore == null:
 		return
-	var kind: String = game.sim.take(area.place, index)
+	var kind: String = game.sim.take(area.place, index, game.clock.now())
 	var many := Sim.heap(game.sim.state.places[area.place].spots[index])
 	if kind == "":
 		return
