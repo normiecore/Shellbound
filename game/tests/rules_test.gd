@@ -48,7 +48,7 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 
 func _initialize() -> void:
-	for test: String in ["one_time_zone", "first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
+	for test: String in ["one_time_zone", "first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "first_time_from_behind", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
 			"clock_backwards", "saving", "unknown_ids", "tales", "everything_said", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
@@ -436,6 +436,19 @@ func test_where_things_are() -> void:
 	check(Guide.short_for(sim, "water_dragon") == ("" if int(sim.state.bag.materials.stone) >= 2 else "stone"), "what is missing for an animal is known")
 	sim.state.bag.materials.stone = 0
 	check(Guide.short_for(sim, "water_dragon") == "stone" and Guide.short_for(sim, "rest") == "", "and is only told where it is wanted")
+
+
+## Somebody may get to a place from behind, through a door further in. It is as new to them as from the beach.
+func test_first_time_from_behind() -> void:
+	var sim := fresh()
+	sim.state.crab.place = "long_sand"
+	sim.go_ashore(START)
+	check(sim.walk_in(START, "middle"), "the Middle is new")
+	check(not sim.been_to("dunes") and sim.walk_in(START, "dunes") and sim.been_to("dunes"), "and so are the dunes, coming down into them")
+	check(sim.state.events.any(func(e: Dictionary) -> bool: return e.type == "place" and e.id == "dunes"), "which is remembered")
+	var visits := int(sim.state.places.dunes.visits)
+	sim.walk_in(START, "middle")
+	check(not sim.walk_in(START, "dunes") and int(sim.state.places.dunes.visits) == visits, "after that the way back is only the way back")
 
 
 func test_crab_away() -> void:

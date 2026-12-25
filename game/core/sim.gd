@@ -1286,9 +1286,9 @@ func walk_in(now: float, to := "") -> bool:
 		return false
 	var back := walked_in != "" and ways.find(place) < ways.find(walked_in)
 	walked_in = place
-	if back:
+	var first := not been_to(place)  # Also on the way out, for whoever came in by a door further in.
+	if back and not first:
 		return false
-	var first := not been_to(place)
 	state.places[place].visits = int(state.places[place].visits) + 1
 	if first:
 		_event("place", place, now)
