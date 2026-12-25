@@ -48,6 +48,13 @@ func _set_up(main: Node, shot: String) -> void:
 				main._keep_option("text", 1.6)
 				main.apply_wishes()
 			main.open_settings()
+		"volume":
+			if "large" in parts:
+				main._keep_option("text", 1.6)
+				main.apply_wishes()
+			main._on_volume("Nature", 0.6)
+			main._on_volume("Music", 0.0 if "quiet" in parts else 0.85)
+			main.open_volume()
 		"more":
 			main.open_settings()
 			for b: Button in main.hud._sheet.find_children("*", "Button", true, false):

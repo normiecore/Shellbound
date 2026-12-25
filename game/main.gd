@@ -244,6 +244,8 @@ func _start(begin_again := false) -> void:
 	hud.labels_on = option("labels", false)
 	sound.on = option("sound", true)
 	sound.music_on = option("music", true)
+	for part: String in Sound.PARTS:
+		sound.set_loudness(part, float(option("loud_" + part.to_lower(), 1.0)))
 	feel.on = option("touch", true)
 	ideas_on = option("ideas", true)
 	hud.note.tucked = option("tucked", false)
@@ -315,7 +317,7 @@ func apply_wishes() -> void:
 
 ## Something that can only be heard, put into words for whoever plays without sound.
 func caption(what: String, about := {}) -> void:
-	if sound.on or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get(what, -99.0) < 90.0:
+	if sound.is_heard("Nature") and sound.is_heard("Small") or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get(what, -99.0) < 90.0:
 		return
 	_captioned[what] = _time
 	hud.say((words.captions[what] as String).format(about), 4.0)
@@ -323,7 +325,7 @@ func caption(what: String, about := {}) -> void:
 
 ## An animal calls, far off. Told far less often than it is heard, so that reading stays as restful as listening.
 func _caption_call(_what: String, said: String) -> void:
-	if sound.on or said == "" or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get("call", -999.0) < 240.0:
+	if sound.is_heard("Nature") or said == "" or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get("call", -999.0) < 240.0:
 		return
 	_captioned["call"] = _time
 	hud.say(said, 4.0)
@@ -1396,7 +1398,6 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			if kin.touch_settled(id):
 				return
 			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
-			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		islanders.talk("bartle", "home")
@@ -1808,7 +1809,7 @@ func _touch_thing(thing: Dictionary) -> void:
 		return
 	var uid := int(thing.uid)
 	home.pop(uid, 0.10, false)
-	hands.thud(thing.id, 0.45)
+	hands.touched(thing.id)
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
 		return
 	hands.keep_warm(uid)  # It has nothing to do for them, so what can be done with it is laid out: turn it, dig it up.
@@ -1874,6 +1875,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), here_home().rest_of(now).origin + here_home().way_out(item) * seat[0]), seat[2])
 		together.sat_on(item)
 		here_home().pop(int(item.uid), 0.06, false)
+		TouchSounds.sat(sound, item.id)
 		if then.is_valid():
 			then.call()
 	walker.go(from if not from.is_empty() else cells, from.is_empty(), on)
@@ -1987,7 +1989,7 @@ func _on_happened(kind: String, id: String) -> void:
 				if _catching_up:
 					return
 				hud.say(words.creatures_home[id][sim.creature_step(id)], 6.0)
-				sound.play("chirp")
+				sound.answer(Regulars.IDS.get(id, id))
 		"standing":
 			if not travel.busy:
 				shake(0.8)
@@ -2132,7 +2134,7 @@ func _label_things(dt: float) -> void:
 
 func open_settings(more := false) -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	var options := {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand, "halved": look.is_halved(),
+	var options := {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand, "halved": look.is_halved(),
 		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}
 	if feel.can():
 		options.touch = feel.on
@@ -2140,6 +2142,22 @@ func open_settings(more := false) -> void:
 		options.saving = backup.in_short()
 	options.play_with = (Friends.on() or Visits.on()) and mode in [Mode.HOME, Mode.SHORE, Mode.VISITING]  # As in the satchel.
 	hud.open_settings(version_text(), options, _on_settings, more)
+
+
+## Music, nature and everything touched, each as loud as the player likes. Music that was switched off is at the very left.
+func open_volume() -> void:
+	var now := sound.loudness.duplicate()
+	if not sound.music_on:
+		now.Music = 0.0
+	hud.open_volume(now, sound.on, _on_volume, _on_settings)
+
+
+func _on_volume(part: String, value: float) -> void:
+	if part == "Music":  # Builds from before this page know only on and off.
+		sound.music_on = value > 0.0
+		_keep_option("music", sound.music_on)
+	sound.set_loudness(part, value)
+	_keep_option("loud_" + part.to_lower(), snappedf(value, 0.01))
 
 
 func open_testing() -> void:
@@ -2151,11 +2169,10 @@ func _on_settings(what: String) -> void:
 		set_light(what.get_slice(":", 1))
 		return
 	match what:
-		"sound", "music", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "rate":
+		"sound", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "rate":
 			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
-				"music": sound.music_on = not sound.music_on
 				"touch":
 					feel.on = not feel.on
 					buzz(0.5)  # So that whoever switches it on knows what it is.
@@ -2163,7 +2180,6 @@ func _on_settings(what: String) -> void:
 				"ideas": ideas_on = not ideas_on
 			match what:
 				"sound": value = sound.on
-				"music": value = sound.music_on
 				"touch": value = feel.on
 				"labels": value = hud.labels_on
 				"ideas": value = ideas_on
@@ -2175,6 +2191,16 @@ func _on_settings(what: String) -> void:
 			_keep_option(what, value)
 			apply_wishes()
 			open_settings(what in ["hand", "zoom", "rate"])
+		"volume":
+			open_volume()
+		"volume_heard":
+			sound.play("done")
+		"volume_sound":
+			sound.on = not sound.on
+			_keep_option("sound", sound.on)
+			open_volume()
+		"settings":
+			open_settings()
 		"name":
 			ask_name(func() -> void: pass)
 		"you":

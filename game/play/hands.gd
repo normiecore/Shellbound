@@ -1047,6 +1047,12 @@ func thud(id: String, loud: float) -> void:
 		_: game.sound.effect("plant", randf_range(0.95, 1.05), loud)
 
 
+## A touch on something that stands there.
+func touched(id: String) -> void:
+	if not TouchSounds.touched(game.sound, id):
+		thud(id, 0.45)
+
+
 func puff(at: Vector3, size: float) -> void:
 	if game.rooms.on():  # There is no earth on these floors.
 		return

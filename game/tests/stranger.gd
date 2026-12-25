@@ -365,7 +365,7 @@ func _all_about() -> Array:
 				add.call(one.id, one.middle, by.call(main.wildlife))
 	if main.beds._is_here():
 		for spot: String in Dunes.PLOTS:
-			add.call(spot, main.beds._middle.bind(spot), by.call(main.beds))
+			add.call(spot, func() -> Vector3: return main.beds._middle(spot) if main.beds._is_here() else Vector3.ONE * 9999.0, by.call(main.beds))
 	for p: Pastime in main.pastimes.all:  # Those only say how near a touch is, so their middles are looked for.
 		var middles: Array[Vector2] = []
 		for y in range(110, 710, 10):
@@ -424,6 +424,7 @@ func _hear_about(area: Shore) -> void:
 			done[each[0]] = true
 			await _listen("%s: %s" % [area.place, each[0]], at)
 			_nothing_on()
+			await wait(1.0)  # A touch while a talk is still closing belongs to the talk.
 			if main.mode != main.Mode.SHORE or main.sim.here() != area.place:
 				await wait(1.0)
 				if main.mode != main.Mode.SHORE:

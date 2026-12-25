@@ -388,7 +388,7 @@ func _use(thing: Dictionary) -> void:
 	if game.together.use(thing):
 		return
 	home.pop(int(thing.uid), 0.10, false)
-	game.hands.thud(thing.id, 0.45)
+	game.hands.touched(thing.id)
 	var host: String = game.together.host_name()
 	match thing.id:
 		_ when ObjectModels.is_seat(thing.id):

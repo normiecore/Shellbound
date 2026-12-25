@@ -10,6 +10,9 @@ var out: FileAccess
 var log_: Array = []
 var now := 0.0
 var _piece := ""
+var _walks := 0.0
+var _step_at := 0.0
+var _left := false
 var kept := {}  ## Lasting sounds: name to [loudness, until when].
 
 
@@ -57,6 +60,10 @@ func record() -> void:
 				sound.keep(what, kept[what][0])
 		if plan.get("place", "") != "":
 			sound.set_scene(plan.place, plan.get("light", "day"), plan.get("walking", false))
+		if now < _walks and now >= _step_at:
+			_step_at = now + 0.34
+			_left = not _left
+			sound.small.foot(Surroundings.FEET[int(_left)])
 		piece()
 		await process_frame
 		frame += 1
@@ -86,6 +93,11 @@ func act(a: Array) -> void:
 		"keep": kept[a[2]] = [a[3] if a.size() > 3 else 1.0, now + (a[4] if a.size() > 4 else 3.0)]
 		"shimmer": sound.shimmer(a[2])
 		"place", "light", "walking": plan[a[1]] = a[2]
+		"alive": sound.nature.alive = {"leaves": 1.0, "birds_far": 1.0, "bees": 1.0, "frogs_far": 1.0, "insects_dusk": 1.0} if a[2] is String else a[2]  # A home full of everything, or as told.
+		"beyond": sound.nature.beyond = a[2]
+		"feet":  # Somebody walks: on what, and for how long.
+			sound.small.ground = a[2]
+			_walks = now + (a[3] if a.size() > 3 else 5.0)
 		"file": play_file(a[2], a[3], a[4])
 		_: sound.set(a[1], a[2])
 

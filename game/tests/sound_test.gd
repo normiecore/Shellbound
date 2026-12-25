@@ -25,7 +25,7 @@ func _initialize() -> void:
 		part.connect("started", func(what: String, file: String, pitch: float, db: float) -> void: played.append([now, what, file, pitch, db]))
 	sound.heard.connect(func(what: String, words: String) -> void: said.append([now, what, words]))
 	var began := Time.get_ticks_msec()
-	for part: Callable in [names, asked_once, tables, silence_for_strangers, takes, ground, feet, busy, fast_tapping, voices, lasting, places, own_sounds, living, melting, weather, off_and_on, others, animals, cost]:
+	for part: Callable in [names, asked_once, tables, silence_for_strangers, takes, ground, feet, busy, fast_tapping, voices, lasting, places, own_sounds, living, melting, weather, off_and_on, volumes, crowd, others, animals, cost]:
 		await part.call()
 		print("%s: %d ms" % [part.get_method(), Time.get_ticks_msec() - began])
 		began = Time.get_ticks_msec()
@@ -119,6 +119,9 @@ func tables() -> void:
 		check(line.get("at", {}).values().all(func(other: String) -> bool: return sound.has(other)), "%s changes into sounds that are there" % what)
 		if line.get("as", "") != "":
 			check(sound.has(line.as), "%s is another name for %s, which is there" % [what, line.as])
+		elif line.has("path"):
+			for i in int(line.files):
+				check(ResourceLoader.exists("%s_%d.ogg" % [line.path, i + 1]), "%s has its take %d" % [what, i + 1])
 		elif line.get("loop", false):
 			check(ResourceLoader.exists(SmallSounds.FOLDER + what + ".ogg"), "%s.ogg is there" % what)
 		else:
@@ -465,6 +468,39 @@ func off_and_on() -> void:
 	check(not sound.music.on, "which stays as it was")
 	sound.music_on = true
 	check(sound.music.on, "and brings it back")
+
+
+## Each part has a loudness of its own, and one that is all the way down is as good as off.
+func volumes() -> void:
+	var bus := func(part: String) -> float: return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(part))
+	sound.set_loudness("Nature", 0.5)
+	check(bus.call("Nature") < -7.0 and bus.call("Nature") > -13.0, "half way is about half as loud (%.1f dB)" % bus.call("Nature"))
+	check(is_zero_approx(bus.call("Music")) and is_zero_approx(bus.call("Small")), "and nothing else changes")
+	sound.indoors = true
+	check(bus.call("Nature") < -14.0, "the wall comes on top of it")
+	sound.indoors = false
+	check(bus.call("Nature") > -13.0, "and goes again")
+	sound.set_loudness("Nature", 0.0)
+	check(not sound.nature.on and sound.small.on and sound.music.on and not sound.is_heard("Nature"), "at nothing that part is off, and only that")
+	sound.on = false
+	sound.set_loudness("Nature", 1.0)
+	check(not sound.nature.on and AudioServer.is_bus_mute(0), "moving one leaves all sound off")
+	sound.on = true
+	check(sound.nature.on and is_zero_approx(bus.call("Nature")), "and it is heard again")
+
+
+## A whole shelf at once isn't as loud as each thing on it added up.
+func crowd() -> void:
+	pass_time(4.0)
+	played.clear()
+	for what: String in ["knock", "cup", "bowl", "jar", "lid", "cloth", "basket", "place"]:
+		sound.effect(what)
+	var db: Array = played.map(func(p: Array) -> float: return p[4])
+	check(db.size() == 8 and db.slice(0, 3).all(func(d: float) -> bool: return d > -0.1), "the first few are as loud as ever")
+	check(db[4] < -3.9 and db[7] > -6.1 and db[7] < -5.9, "and those on top of them softer, but never lost (%.1f dB)" % db[-1])
+	pass_time(1.0)
+	sound.effect("clink")
+	check(played[-1][4] > -0.1, "a moment later all is as before")
 
 
 func others() -> void:
