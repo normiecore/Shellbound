@@ -51,7 +51,7 @@ var _next_second := 0.0
 var _stood := ""  ## The last stance told, as text.
 var _was_down := false
 var _giving := {}  ## Presents on their way: n to {gift, mine, to, why, sent}.
-var _seat := {}  ## What the player sits on, and where it stood: {uid, tile, turn, errand}.
+var _seat := {}  ## What the player sits on, and where it stood: {uid, tile, turn, errand, beside}.
 var _helped := false  ## The player has lent a hand with what is being built.
 var _offers := {}  ## Who holds out a hand, and until when.
 var _visitors := {}  ## Host: whose crab is whose. ID to crab.
@@ -553,12 +553,21 @@ func _stance() -> Dictionary:
 ## Two people who end up on one tile: the guest steps aside. Everybody steps off a building site, and out from under
 ## what has been set down where they stand.
 func _make_room() -> void:
-	if _was_down or game.mode not in [game.Mode.HOME, game.Mode.VISITING] or game.walker.is_walking() or not game.walker._hop.is_empty() or game.person.action != "":
+	if _was_down or game.mode not in [game.Mode.HOME, game.Mode.VISITING] or game.walker.is_walking() or not game.walker._hop.is_empty() or game.person.action != "" and not _sits_under_something():
 		return
 	if not game.open_at_home(game.walker.tile) or not hosting() and not company.hands.has("me") and company.tiles().has(game.walker.tile):
 		var to := company.free_near(game.walker.tile)
 		if to != game.walker.tile:
 			game.walker.go([to] as Array[Vector2i], false)
+
+
+## A guest on the ground, where the host has just set something down.
+func _sits_under_something() -> bool:
+	var walker: Walker = game.walker
+	if hosting() or game.person.action != "floor" or game.open_at_home(walker.tile) or game.here_sim().item_at(walker.tile).get("id") == "flat_stone":
+		return false
+	var off: Vector3 = game.person.position - game.here_home().tile_middle(walker.tile)
+	return Vector2(off.x, off.z).length() < 0.5  # And not on a seat they got up on from there.
 
 
 ## When two people want the same thing at the same moment, the host has it, or else whoever this puts first. Every phone
@@ -1504,7 +1513,7 @@ func free_seat(item: Dictionary, quiet := false) -> Array:
 	var near := INF
 	for seat: Array in all:
 		var at: Vector3 = node.position + home.way_out(item) * (seat[0] as Vector3)
-		var taken := company.people.values().any(func(g: Company.Guest) -> bool: return g.stance.get("a", "") in Company.SITS and (g.stance.at as Vector3).distance_to(at) < 0.6)
+		var taken := company.people.values().any(func(g: Company.Guest) -> bool: return not g.down and g.stance.get("a", "") in Company.SITS and (g.stance.at as Vector3).distance_to(at) < 0.6)
 		var gap: float = at.distance_to(game.person.position)
 		if not taken and gap < near:
 			near = gap
@@ -1514,9 +1523,9 @@ func free_seat(item: Dictionary, quiet := false) -> Array:
 	return best
 
 
-## The player has just sat down on this.
-func sat_on(item: Dictionary) -> void:
-	_seat = {"uid": int(item.uid), "tile": Sim.tile_of(item), "turn": int(item.turn), "errand": game.walker.errand}
+## The player has just sat down on this. `beside` somebody, it is settle.gd that finds another place if two want this one.
+func sat_on(item: Dictionary, beside := false) -> void:
+	_seat = {"uid": int(item.uid), "tile": Sim.tile_of(item), "turn": int(item.turn), "errand": game.walker.errand, "beside": beside}
 
 
 ## Gets up if the seat has been carried off, or if somebody who goes first sat down in it at the same moment. Whoever
@@ -1531,7 +1540,7 @@ func _keep_seat() -> void:
 	var here: Vector3 = game.person.position
 	for id: String in company.people:
 		var stance: Dictionary = company.people[id].stance
-		if stance.get("a", "") in Company.SITS and (stance.at as Vector3).distance_to(here) < 0.6 and _goes_before_me(id):
+		if not _seat.beside and not company.people[id].down and stance.get("a", "") in Company.SITS and (stance.at as Vector3).distance_to(here) < 0.6 and _goes_before_me(id):
 			game.walker.stop()
 			game.uses.sit(item)
 			return
