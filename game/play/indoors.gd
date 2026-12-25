@@ -189,7 +189,7 @@ func step(dt: float) -> void:
 	var view: View = game.view
 	game.shelf.step(dt)
 	game.close.step(dt)
-	view.v_offset = lerpf(view.v_offset, -1.5 * view.zoom if game.hud.cloth.open and not game.close.has_view() else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -1.5 * view.zoom if (game.hud.cloth.open or game.build.on) and not game.close.has_view() else 0.0, 1.0 - exp(-dt * 6.0))
 	view.keep_out = Vector4.ZERO
 	view.ground = Callable()  # A room has a floor of its own, at 0.
 	view.sight = Callable()
@@ -202,6 +202,7 @@ func step(dt: float) -> void:
 	game.hands.step(dt)
 	game.chores.step(dt)
 	game.arrange.step(dt)
+	game.build.step(dt)
 	game.cooking.step(dt)
 	game.furniture.step(dt)
 	game.postcards.step(dt)

@@ -646,7 +646,7 @@ func put_back() -> void:
 		was[uid] = game.home.things[uid].position
 	var done := false
 	if things.all(func(t: Dictionary) -> bool: return not t.is_empty()):
-		if things[0].has("stage") or game.content.layer_of(things[0].id) in [Content.LAND, Content.RIM]:
+		if things.size() == 1 and (things[0].has("stage") or game.content.layer_of(things[0].id) in [Content.LAND, Content.RIM]):
 			done = sim.move_thing(things[0], moves[0].tile, moves[0].turn)
 		elif Groups.fits(sim, Groups.in_the_way(sim, things), moves):
 			Groups.move(sim, moves)
