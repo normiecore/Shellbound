@@ -763,7 +763,7 @@ func _touch_crab(at: Vector2) -> void:
 func _standing_at(at: Vector2) -> Variant:
 	var best := 30.0
 	var found: Variant = null
-	for part: Shore in game.shore.parts():
+	for part: Shore in game.shore.grounds():
 		for tile: Vector2i in part.kinds:
 			var foot: Vector3 = game.shore.global_transform * game.shore.at(tile) + Vector3(0, 0.3, 0)
 			var top: Vector3 = foot + Vector3(0, 0.3 if part.kinds[tile] in ["rock", "log"] else 2.6, 0)
@@ -788,7 +788,7 @@ func go_and_talk(who: String) -> void:
 func _look_at(tile: Vector2i) -> void:
 	if game.shore == null or game.hud.toast_text() != "":
 		return
-	for part: Shore in game.shore.parts():
+	for part: Shore in game.shore.grounds():
 		var lines: Array = game.words.steps.look_at.get(part.kinds.get(tile, ""), [])
 		if not lines.is_empty():
 			game.hud.say(lines[_looked % lines.size()])
@@ -801,7 +801,7 @@ func _look_at(tile: Vector2i) -> void:
 func _bit_under(at: Vector2, ground: float, origin: Vector3) -> Array:
 	var best := BIT
 	var found := []
-	for area: Shore in game.shore.parts():
+	for area: Shore in game.shore.grounds():
 		for bit: Array in area.bits:
 			var there: Vector3 = area.global_transform * (bit[1] as Vector3)
 			var gap: float = game.screen_gap(there, at)
@@ -837,7 +837,7 @@ func _walk_towards(at: Vector2) -> void:
 	var best := Vector2i.ZERO
 	var near := INF
 	for y in range(shore.first_row(), Shore.SIZE):
-		for x in Shore.SIZE:
+		for x in Shore.wide(shore.place):
 			var t := Vector2i(x, y)
 			if shore.can_walk(t):
 				var gap: float = game.screen_gap(shore.global_transform * shore.at(t), at)
@@ -944,7 +944,7 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	if d.y >= 0.0:
 		return [null, INF]
 	for y in range(shore.first_row(), Shore.SIZE):
-		for x in Shore.SIZE:
+		for x in Shore.wide(shore.place):
 			var h := Shore.tile_height(shore.place, Vector2i(x, y))
 			if h < 0.0:
 				continue
