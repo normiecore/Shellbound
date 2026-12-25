@@ -83,5 +83,4 @@ void fragment() {
 	if (!OUTPUT_IS_SRGB) c = lin(c);
 	ALBEDO = c;
 	ALPHA = clamp(a * fade, 0.0, 1.0);
-	PREMUL_ALPHA_FACTOR = 1.0;
 }

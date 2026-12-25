@@ -5,6 +5,7 @@ extends Node
 
 var game: Node
 var page: HopePage
+var _meant := {}  ## What they chose to go to a beach for, until they are on one.
 
 
 func _init(main: Node) -> void:
@@ -39,6 +40,7 @@ func open_page(offers := false) -> void:
 	game.sim.mark_seen("hopes")
 	game.arrivals.know_all()
 	game.hud.close()
+	game.hud.note.open = false  # Or the tray it was opened from lies over whatever is shown from it.
 	game.sound.effect("page", 1.0, 0.8)
 	page = HopePage.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
@@ -68,7 +70,7 @@ func way_to(task: Dictionary) -> Dictionary:
 		return _way("", Callable(), game.words.mind.at.format({"place": named}))
 	if game.crab_is_moving():
 		return _way("", Callable(), game.words.mind.going.format({"crab": game.crab_name()}))
-	return _way(game.words.mind.go.format({"place": named}), _go.bind(stop))
+	return _way(game.words.mind.go.format({"place": named}), _go.bind(stop, task))
 
 
 func _way(answer := "", go := Callable(), says := "") -> Dictionary:
@@ -107,7 +109,15 @@ func _show(task: Dictionary) -> void:
 		game.nipper.say(game.words.mind.look)
 
 
-func _go(stop: String) -> void:
+## What they came down here for, as the key of the idea that shows the way to it, or "". It is only asked once.
+func came_for() -> String:
+	var key := "" if _meant.is_empty() else _idea_for(_meant)
+	_meant = {}
+	return key
+
+
+func _go(stop: String, task: Dictionary) -> void:
+	_meant = task
 	game.crabs.close_book()
 	if stop == game.sim.state.crab.place:
 		game.ashore.go_down()

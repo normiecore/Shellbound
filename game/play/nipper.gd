@@ -420,6 +420,10 @@ func _stay_with_it() -> void:
 			_picked_id = here
 		if found > 0:
 			_all.push_front(_all.pop_at(found))
+	if not same and game.sim.ashore:
+		var meant: int = _all.map(_key).find(game.hopes.came_for())
+		if meant > 0:
+			_all.push_front(_all.pop_at(meant))
 	if _all[0].id == "line_new" or not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
 		return
 	var at: int = _all.map(_key).find(_key(idea))
@@ -1019,7 +1023,7 @@ func _walk_there() -> bool:
 	game.sound.play("step")
 	var key := _key(idea)
 	var ground: Object = game.shore
-	game.walker.go([to] as Array[Vector2i], at != "path", func() -> void:
+	game.walker.go([to] as Array[Vector2i], at != "path" and not at.begins_with("spot:prints"), func() -> void:
 		if game.shore == ground and _key(idea) == key and not game.hud.is_open():
 			show_it())
 	return true
@@ -1040,6 +1044,8 @@ func _walk_goal() -> Vector2i:
 					if Shore.part_at(game.shore.place, y + 1) != game.shore.place and game.shore.can_walk(t):
 						return t
 			return from
+	if idea.at.begins_with("spot:prints"):  # Beside them, or whoever came to see them would stand on them.
+		return game.pastimes.named("prints").stands_at()
 	return _goal_tile()
 
 
@@ -1181,6 +1187,7 @@ func _stand(dt: float) -> void:
 ## A free tile near one, not the player's own. Ashore, not on the player's side of it either, or he would hide it from them.
 func _beside(tile: Vector2i, within := 3) -> Vector2i:
 	var to_player := Vector2(game.walker.tile - tile).normalized() if game.shore else Vector2.ZERO
+	var prints: Pastime = game.pastimes.named("prints")
 	for r in range(1, within + 3 if tile != game.walker.tile else 14):  # Never in the player's own place, however far off the next free one is.
 		var best := Vector2i(999, 0)
 		var near := INF
@@ -1188,7 +1195,7 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 			for y in range(-r, r + 1):
 				var t := tile + Vector2i(x, y)
 				if maxi(absi(x), absi(y)) == r and _open(t):
-					var gap := Vector2(t - _tile).length() + 12.0 * maxf(0.0, Vector2(x, y).normalized().dot(to_player) - 0.3)
+					var gap := Vector2(t - _tile).length() + 12.0 * maxf(0.0, Vector2(x, y).normalized().dot(to_player) - 0.3) + 12.0 * float(prints.is_on_them(t))
 					if gap < near:
 						near = gap
 						best = t

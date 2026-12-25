@@ -66,6 +66,7 @@ var _busy := false
 var _run := 0
 var _smoke := 0.0
 var _shows := false
+var _legs := {}
 var _shows_hut := false  ## The view is still to go there, once it is theirs again.
 
 
@@ -395,6 +396,23 @@ func _walk_to(p: Vector2) -> void:
 	game.walker.go([_beside(p)] as Array[Vector2i], false, func() -> void:
 		var way := p - Vector2(game.person.position.x, game.person.position.z)
 		game.person.rotation.y = atan2(way.x, way.y))
+
+
+## Where to stand to look at the next of them.
+func stands_at() -> Vector2i:
+	return _beside(_spring())
+
+
+## Whether anybody on this tile would cover those that can be seen now.
+func is_on_them(tile: Vector2i) -> bool:
+	if beach == null or game.shore != beach or not _shows or is_open():
+		return false
+	if not _legs.has(tile):  # The first of the four ways each of them went that comes over this tile, once worked out.
+		var there := Vector2(beach.at(tile).x, beach.at(tile).z)
+		var over := range(4).filter(func(i: int) -> bool:
+			return minf(curve(BOOTS[i]).get_closest_point(there).distance_to(there), curve(CLAWS[i]).get_closest_point(there).distance_to(there)) < 0.75)
+		_legs[tile] = 4 if over.is_empty() else over[0]
+	return _legs[tile] <= mini(_at(), 3)
 
 
 ## The nearest place to stand that is next to them and not on them.
