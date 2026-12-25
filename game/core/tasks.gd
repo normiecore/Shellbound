@@ -38,6 +38,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_links(sim, words, out)
 	_crosses(sim, words, out)
 	_beds(sim, words, out)
+	_fields(sim, words, out)
 	_unseen(sim, words, out)
 	Rooms.step_in(sim, room)
 	return out
@@ -377,6 +378,16 @@ static func _crosses(sim: Sim, words: Dictionary, out: Array) -> void:
 	var heard := could.filter(func(id: String) -> bool: return sim.seen(HEARD + "cross_" + id))
 	var next: String = could[0] if heard.is_empty() else heard[0]
 	_add(out, "cross_" + next, HOME, "grow", words.mind.crosses.title, [_step(words.cards.hints[next], false)])
+
+
+## The first field, until a whole row of it is planted, and the creek in the circle.
+static func _fields(sim: Sim, words: Dictionary, out: Array) -> void:
+	var said: Dictionary = words.mind.fields
+	if Unfold.knows(sim, "field") or Fields.has_plough(sim):
+		var sown := sim.seen("sown_row")
+		_add(out, "field", "long_sand", "grow", said.title, [_step(said.mend, Fields.has_plough(sim), "field"), _step(said.plough, Fields.rows(sim, "long_sand") > 0, "field"), _step(said.sow, sown, "field")])
+	if Unfold.knows(sim, "creek") or Fields.has_creek(sim):
+		_add(out, "creek", "dunes", "try", said.creek, [_step(said.gate, Fields.has_creek(sim), "creek")])
 
 
 ## The dunes, one step at a time.

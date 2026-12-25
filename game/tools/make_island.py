@@ -96,7 +96,7 @@ def outwards(place, lx, lz):
 
 
 TILES = {p: tiles(p) for p in ORDER}
-ASIDE = {"long_sand": "far_sand"}  # The rest of a long beach: 16 more columns after its last, beside its own rows only.
+ASIDE = {"long_sand": "far_sand", "grass_shoulder": "far_shoulder"}  # The rest of a long beach: 16 more columns after its last, beside its own rows only.
 
 
 def far_side(place):
@@ -779,7 +779,7 @@ def paint_from_above():
         lx, lz = frame(p, x, z)
         out = np.hypot(np.maximum(np.abs(lx - 16.0) - 8.0, 0), np.maximum(np.abs(lz) - 8.0, 0))
         k = smooth(-0.05, 0.05, (np.minimum(h, 1.7) - 1.14) * 1.5 + 0.10 * stroke + 0.5 * patch - 0.13 * np.clip(out - 1.0, 0, None) + 0.35 * smooth(1.2, 0.0, out))
-        turf = hexes("b7b76c", "a9ad60")
+        turf = {"long_sand": hexes("b7b76c", "a9ad60"), "grass_shoulder": hexes("d6ba7c", "c6ad74")}[p]
         k = k * (weights[p] > 0.6) * (1 - smooth(wide + 0.08, wide - 0.08, path_gap)) * (h > 0.9)
         col = lay(mix(turf[0], turf[1], smooth(-0.2, 0.3, patch)[..., None]) * (1.0 + 0.03 * np.clip(stroke, -2, 2))[..., None], k)
     # Whatever grows on top of the rocks in the sea.

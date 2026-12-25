@@ -21,7 +21,7 @@ const SUGGESTED := 6  ## At most this many things to make lie in the satchel its
 const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
 const POUCHES := {"dish": "Food", "seed": "Seeds", "potted": "Plants", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "field", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind that is laid out, once a pouch has been opened. Goes with mode "".
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
@@ -164,6 +164,7 @@ func _lay_out() -> void:
 			"shelf": game.shelf.fill(cloth)
 			"pot": game.together.fill(cloth)
 			"bed": game.beds.fill(cloth)
+			"field": game.field.fill(cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
@@ -817,6 +818,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"shelf": game.shelf.act(thing)
 		"pot": game.together.act(thing)
 		"bed": game.beds.act(thing)
+		"field": game.field.act(thing)
 		_: game.furniture.act(mode, thing)
 
 
