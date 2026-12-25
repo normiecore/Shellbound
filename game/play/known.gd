@@ -37,7 +37,8 @@ func reminder() -> String:
 	var out: String = said.moving if sim.is_walking() else (said.at as String).format({"place": sim.content.place_in(sim.state.crab.place)})
 	var task := Known.unfinished(sim, game.words)
 	if not task.is_empty():
-		out += " " + (said.middle as String).format({"what": task.title})
+		var line: String = said.middle if not Known.is_news(task) else said.news_home if task.place == Tasks.HOME else said.news
+		out += " " + line.format({"what": task.title, "place": sim.content.place_in(task.place) if sim.content.places.has(task.place) else ""})
 	return out
 
 

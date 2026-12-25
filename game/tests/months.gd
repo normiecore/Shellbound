@@ -531,7 +531,7 @@ func where_to() -> String:
 	if can.is_empty():
 		return sim.state.crab.place
 	if likes("follow") and likes("people") and r.randf() < 0.6:  # Whoever stands In mind.
-		var to: Array = Tasks.open(sim, words).filter(func(task: Dictionary) -> bool: return task.id.begins_with("news_") or task.id.begins_with("do_")).map(func(task: Dictionary) -> String: return content.landing_of(task.place))
+		var to: Array = Tasks.open(sim, words).filter(func(task: Dictionary) -> bool: return task.id.begins_with("news_") or task.id.begins_with("do_") or task.id.begins_with("find_")).map(func(task: Dictionary) -> String: return content.landing_of(task.place))
 		to = to.filter(func(p: String) -> bool: return p in can)
 		if not to.is_empty():
 			return pick(to)
@@ -919,7 +919,7 @@ func look_for(tasks: Array, light: String) -> void:
 	var stop: String = sim.state.crab.place
 	var out := sim.ashore
 	for task: Dictionary in tasks:
-		if not task.id.begins_with("news_") or Named.ready(sim, task.id.trim_prefix("news_"), t).is_empty():
+		if not task.id.begins_with("news_") or task.steps.size() > 1 or Named.ready(sim, task.id.trim_prefix("news_"), t).is_empty():
 			continue
 		var id: String = task.id.trim_prefix("news_")
 		var found := []
@@ -927,8 +927,8 @@ func look_for(tasks: Array, light: String) -> void:
 			if place != "home":
 				sim.state.crab.place = content.landing_of(place)
 			sim.ashore = place != "home"
-			if id in about(place, light) or place == Berg.STOP and task.place == "iceberg":
-				found.append("iceberg" if task.place == "iceberg" else place)
+			if id in about(place, light) :
+				found.append(place)
 			sim.state.crab.place = stop
 		if task.place not in found:
 			var how := "%s, %s: %s, but is at %s" % [id, Named.ready(sim, id, t).id, task.place, found]

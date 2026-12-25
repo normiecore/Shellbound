@@ -20,6 +20,7 @@ func _initialize() -> void:
 	after_days_away()
 	island()
 	in_mind()
+	passing_lines()
 	whole_story()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
@@ -184,6 +185,72 @@ func in_mind() -> void:
 	sim.state.neighbours.agnes.told.met = T0
 	var agnes := Tasks.open(sim, words).filter(func(t: Dictionary) -> bool: return t.id == "news_agnes")
 	check("somebody who only comes at night says so by day", agnes.size() == 1 and agnes[0].note != "" and not sim.by_night)
+	# Somebody spoken of, who hasn't been met. Not before, and not in a place nobody has been to.
+	sim.state.places.sounding_caves = {"spots": [], "visits": 1, "refills_utc": 0.0, "last_utc": T0}
+	check("whoever Walter hears singing can be looked for", Named.is_told(sim, "walter", "bath") and "find_pearl" in ids.call())
+	sim.state.places.erase("sounding_caves")
+	check("but not somewhere nobody has been", "find_pearl" not in ids.call())
+	sim.state.places.sounding_caves = {"spots": [], "visits": 1, "refills_utc": 0.0, "last_utc": T0}
+	Named.tell(sim, "pearl", T0 + DAY)
+	check("and not once she has been met", "find_pearl" not in ids.call())
+	on_ice(sim, words)
+
+
+## What waits out on the iceberg is on the page too, with how to have it come in, for as long as it takes.
+func on_ice(sim: Sim, words: Dictionary) -> void:
+	var task := func(id: String) -> Dictionary:
+		return Tasks.open(sim, words).filter(func(t: Dictionary) -> bool: return t.id == id).reduce(func(_a: Variant, t: Dictionary) -> Dictionary: return t, {})
+	var told := func(id: String, until: String) -> void:
+		sim.state.neighbours[id] = Named.NEW.duplicate(true)
+		for c: Dictionary in Named.chapters(id):
+			sim.state.neighbours[id].told[c.id] = T0 - 9.0 * DAY
+			if c.id == until:
+				return
+	Berg.ensure(sim)
+	sim.state.berg.place = null
+	told.call("norris", "presents")
+	var goes: Dictionary = task.call("do_norris_ice")
+	check("taking him over is on the page, with the flag first", goes.get("place") == Berg.STOP and goes.steps.size() == 2 and not goes.steps[0].done)
+	Berg.ask(sim)
+	check("the flag is ticked once it is up", task.call("do_norris_ice").steps[0].done)
+	Berg.arrive(sim, T0, "long_sand")
+	check("and with the ice in there is only going there", task.call("do_norris_ice").steps.size() == 1 and task.call("do_norris_ice").place == "long_sand")
+	check("nobody is said to be on it before anybody knows", task.call("news_ingrid").is_empty())
+	sim.state.berg.place = null
+	told.call("norris", "told")
+	check("whoever spoke on the ice is known from then on", Named.is_known(sim, "ingrid") and not Named.is_met(sim, "ingrid"))
+	check("so nobody waits for her without knowing it", task.call("do_norris_ice").is_empty() and task.call("news_ingrid").get("place") == Berg.STOP)
+	told.call("ingrid", "thursday")
+	check("until she has told it all", task.call("news_ingrid").is_empty())
+
+
+## Lines that are only true for a while: who says what, how far things have come when it is true, and when it no longer is.
+func passing_lines() -> void:
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0)
+	sim.state.last_seen_utc = T0
+	var said := func(who: String, start: String) -> bool:
+		var found: Array = (Named.about(who).lines if Named.all().has(who) else Folk._data.lines[who]).filter(func(l: Variant) -> bool: return str(l.say if l is Dictionary else l).begins_with(start))
+		return found.size() == 1 and (not found[0] is Dictionary or Deeds.met(sim, found[0].after))
+	var tell := func(which: String) -> void:
+		Named._kept(sim, which.get_slice(":", 0)).told[which.get_slice(":", 1)] = T0 - DAY
+	check("Walter says he is in while he is", said.call("walter", "Button's bothering me"))
+	tell.call("walter:voice")
+	check("not while he is at the caves", not said.call("walter", "Button's bothering me") and not said.call("walter", "I don't prune"))
+	Named._kept(sim, "walter").choice.home = "crab"
+	check("nor from up here", not said.call("walter", "Button's bothering me"))
+	Named._kept(sim, "walter").choice.home = "bath_house"
+	check("and again once he lives there", said.call("walter", "Button's bothering me"))
+	tell.call("button:splint")
+	check("Norris looks in on Button", said.call("norris", "I walked past that Button's"))
+	tell.call("button:up")
+	check("until Button is up", not said.call("norris", "I walked past that Button's"))
+	sim.state.choices.c_lamp = "dark"
+	check("Bartle waits for the ferry", said.call("bartle", "I might come and sit up"))
+	Favours.of(sim).told.r_bartle = T0 - DAY
+	check("until it has taken him home", not said.call("bartle", "I might come and sit up"))
+	tell.call("norris:low")
+	check("and tells nobody about waving before the player knows of it", not said.call("bartle", "I had a word with that Norris"))
 
 
 ## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one

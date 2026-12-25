@@ -829,7 +829,7 @@
     "crossed": ", and the seed of a %s"
   },
   "known": {"title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
-    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
+    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
   "mind": {
     "about": "None of this runs out. Touch one to see more.",
     "open": "In mind",
@@ -861,7 +861,8 @@
     "terrace": "Once it's full, there will be more room at the back.",
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
-    "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "with": "{who} could use a hand"},
+    "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "with": "{who} could use a hand",
+      "flag": "Put the flag up on the post by the water, then come back another time"},
     "beds": {
       "title": "Hold the dunes together",
       "grown": "Plants grown up in the hollows",

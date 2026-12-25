@@ -26,6 +26,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_young(sim, out)
 	_animals(sim, words, out)
 	_named(sim, words, out)
+	_on_ice(sim, words, out)
 	_places(sim, out)
 	_sock(sim, words, out)
 	_favours(sim, words, out)
@@ -195,6 +196,23 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 		if not next.is_empty():
 			var there: Variant = next.get("at")  # They have gone ahead to where they will tell it.
 			_add(out, "news_" + id, there if there is String else place, "meet", said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
+	for id: String in Named.to_find(sim):  # Somebody one of the others has spoken of. No name yet, because nobody has said it.
+		_add(out, "find_" + id, Named.place_of(sim, id), "meet", Named.about(id).find.do, [_step(Named.about(id).find.do, false)])
+
+
+## What can only be told out on the iceberg, which comes and goes: with the way to have it come in, unless it is there.
+static func _on_ice(sim: Sim, words: Dictionary, out: Array) -> void:
+	var now := float(sim.state.last_seen_utc)
+	var said: Dictionary = words.mind.named
+	var at: Variant = sim.state.get("berg", {}).get("place")
+	var steps := [] if at != null else [_step(said.flag, Berg.calls(sim))]
+	var place: String = at if at != null else Berg.STOP
+	for id: String in Named.all():
+		var called := {"who": Named.about(id).name}
+		if Named.is_met(sim, id) and Berg.has_word(sim, id, now):
+			_add(out, "do_%s_ice" % id, place, "meet", said.with.format(called), steps + [_step(Named.to_do(sim, id).get("do", said.see.format(called)), false)])
+		elif Named.place_of(sim, id) == Berg.ICE and Named.is_known(sim, id) and not Named.ready(sim, id, now).is_empty():
+			_add(out, "news_" + id, place, "meet", said.news.format(called), steps + [_step(said.see.format(called), false)])
 
 
 # --- What goes on at each place ---------------------------------------------------------------------------------------
