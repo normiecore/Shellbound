@@ -143,6 +143,8 @@ static func _new(sim: Sim, id: String, from: String, now: float, more := {}) -> 
 	c.merge({"uid": int(k.next_uid), "id": id, "from": from, "came_utc": now, "day": Crabs.day_of(now)}, true)
 	c.merge(more, true)
 	k.next_uid = int(k.next_uid) + 1
+	if from == "settled":  # As it is drawn in the garden (world/home.gd).
+		c.kind = Wildlife.all()[id].kinds[0].id
 	# Worked out from the home, so that the same animal comes however often this is asked.
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%s %s %d" % [sim.state.save_id, id, int(c.uid)])
@@ -331,6 +333,9 @@ static func step(sim: Sim, now: float) -> void:
 	Young.step(sim, now)
 	var today := Crabs.day_of(now)
 	for c: Dictionary in mine(sim):
+		if c.from == "settled" and colouring(c) != 0:  # Older builds gave it another on its page than in the garden.
+			c.kind = Wildlife.all()[c.id].kinds[0].id
+			sim.dirty = true
 		if c.day != today:
 			_new_day(sim, c, today, now)
 		if not is_somebody(c):
