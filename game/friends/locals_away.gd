@@ -351,7 +351,7 @@ func _touch(one: Critters.One) -> void:
 	one.node.play("gentle", true)
 	one.gentle_left = 3.0
 	one.wait = 4.0
-	game.wildlife._call(one.id, 0.6)
+	game.sound.answer(one.id)
 	if one.own.get("who", "") != "":
 		talk(one.own.who, one.node)
 		return
@@ -361,7 +361,6 @@ func _touch(one: Critters.One) -> void:
 		game.hud.say(says[n % says.size()], 4.5)
 	else:
 		game.hud.say(Locals.about_animal(n, game.together.host_name()), 4.5)
-	game.sound.play("chirp")
 
 
 ## How often this one was spoken to before, on this visit.

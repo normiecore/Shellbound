@@ -5,7 +5,7 @@ extends Node
 
 signal started(what: String, file: String, pitch: float, db: float)  ## What was asked to play, for tests and listening.
 
-const TABLES := ["res://audio/small_hands.json", "res://audio/small_touch.json", "res://audio/small_home.json", "res://audio/creatures.json", "res://audio/voices.json"]
+const TABLES := ["res://audio/small_hands.json", "res://audio/small_touch.json", "res://audio/small_home.json", "res://audio/creatures.json", "res://audio/creatures_more.json", "res://audio/voices.json"]
 const FOLDER := "res://audio/small/"
 const PLAYERS := 16
 const TIRE := 1.2  ## Decibels softer for each time the same thing comes again soon,
@@ -13,6 +13,9 @@ const TIRED := 5.0  ## never more than this,
 const RESTED := 3.0  ## and in this many seconds all of it is forgotten.
 const STEPS_TIRED := 2.0  ## Steps come steadily and are soft already.
 const TUNE := 1.08  ## Two pitches further apart than this are a melody, and a melody does not tire.
+const CROWD := 0.25  ## Seconds that count as at once. So many sounds may begin in it as loud as ever,
+const CROWD_FROM := 3
+const CROWDED := [2.0, 6.0]  ## and each one more is this much softer, never more than that. Voices are left as they are.
 const VOICE_FRESH := 12.0  ## Seconds without a voice, and the next is as loud as ever.
 const VOICE_TIRED := 4.0  ## Decibels softer that voices get in a long talk.
 const LET_GO := 0.5  ## A lasting sound that nobody has asked for this long is on its way out.
@@ -27,6 +30,7 @@ var on := true:
 var others := false
 var resting := 0.0
 var place := "sea"
+var ground := ""  ## What the player walks on, a step_ sound. Without it a step sounds as it usually does in this place.
 var luck := RandomNumberGenerator.new()  ## Our own, so that a sound never changes what else chance brings.
 var _table := {}
 var _streams := {}  ## Name to its takes, once they are loaded.
@@ -35,6 +39,7 @@ var _last := {}  ## Name to when it was last played, at what pitch, and how tire
 var _players: Array[AudioStreamPlayer] = []
 var _ends := PackedFloat64Array()  ## When each player will have finished.
 var _lasting := {}  ## Name to {player, loud, asked, level}.
+var _begun := PackedFloat64Array()  ## When the latest few began.
 var _voice_at := -99.0
 var _spoke := 0.0  ## How many decibels softer voices are by now.
 var _to_load: Array = []
@@ -71,6 +76,12 @@ func effect(what: String, pitch := 1.0, loud := 1.0) -> void:
 	var last: Array = _last.get(what, [])
 	if last.is_empty() or _time - last[0] > 0.02 or absf(last[1] - pitch) > 0.001:  # Two of the same at once are only louder.
 		_start(what, pitch, loud)
+
+
+## A foot comes down. The step that answered the touch may only just have been heard.
+func foot(loud: float) -> void:
+	if _time - _last.get("step", [-99.0])[0] > 0.18:
+		_start("step", 1.0, loud)
 
 
 ## One voice at a time, whoever's it is, and each a little softer while the talk goes on.
@@ -134,7 +145,7 @@ func _start(what: String, pitch: float, loud: float) -> void:
 		return
 	var which := next_take(_bags, real.name, takes.size(), luck)
 	var spread: float = real.line.get("spread", 0.0)
-	var db: float = real.db - _tire(what, pitch) + linear_to_db(loud)
+	var db: float = real.db - _tire(what, pitch) - _crowd(what) + linear_to_db(loud)
 	pitch *= real.pitch * luck.randf_range(1.0 - spread, 1.0 + spread)
 	var i := _free_player()
 	var player := _players[i]
@@ -158,6 +169,14 @@ func _tire(what: String, pitch: float) -> float:
 	var melody := maxf(pitch, last[1]) / minf(pitch, last[1]) > TUNE
 	_last[what] = [_time, pitch, tired if melody else minf(STEPS_TIRED if what == "step" else TIRED, tired + TIRE)]
 	return tired
+
+
+## How much softer this one is because much else has only just begun: a row of plants, a whole shelf, a box of shells.
+func _crowd(what: String) -> float:
+	while not _begun.is_empty() and _time - _begun[0] > CROWD:
+		_begun.remove_at(0)
+	_begun.append(_time)
+	return 0.0 if what.begins_with("voice_") else clampf((_begun.size() - CROWD_FROM) * CROWDED[0], 0.0, CROWDED[1])
 
 
 ## An empty one, or when all are busy the one that has least left to say.
@@ -192,7 +211,7 @@ func _really(what: String) -> Dictionary:
 	for i in 4:
 		out.db += out.line.get("db", 0.0)
 		out.pitch *= out.line.get("pitch", 1.0)
-		var next: String = out.line.get("at", {}).get(place, out.line.get("as", ""))
+		var next: String = ground if out.name == "step" and ground != "" else out.line.get("at", {}).get(place, out.line.get("as", ""))
 		if next == "" or next == out.name or not _table.has(next) or _takes(next).is_empty() and _table[next].get("as", "") == "":
 			break
 		out.name = next
@@ -214,7 +233,7 @@ func _takes(real: String) -> Array:
 		out = _loaded(FOLDER + real + ".ogg")
 	else:
 		for i in int(line.get("files", 0)):
-			out += _loaded("%s%s_%d.wav" % [FOLDER, real, i + 1])
+			out += _loaded("%s_%d.ogg" % [line.path, i + 1] if line.has("path") else "%s%s_%d.wav" % [FOLDER, real, i + 1])  # Some are shared with nature.gd.
 	if not out.is_empty() and line.get("loop", false):
 		_go_round(out[0])
 	_streams[real] = out
