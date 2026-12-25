@@ -225,7 +225,6 @@ const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
 const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the flying fox hangs.
-const FURTHER := {"long_sand": 5}  ## How many of a place's pickups, the last ones, lie further off. See goes_far.
 ## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
 const SPOTS := {
 	"long_sand": {
@@ -282,7 +281,6 @@ const PLANKS := Vector3(5.45, 9.72, 17.7)  ## The middle of what hangs from the 
 
 const BAGS := Vector2i(3, 11)  ## Everything Bartle has packed, on River Mouth.
 
-const GLIMMER_AFTER := 5.0  ## Seconds since the last thing was picked up.
 
 var sights: Array = []  ## What looks as if it had a use and has none: [a key of steps.look_at, its foot, its top, its reach]. See tells().
 var bits: Array = []  ## Small things that lie about and stay there, for a word about them when touched: [what, where].
@@ -308,7 +306,6 @@ const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3)
 var _blocked := {}
 var nudged := {}  ## Tiles where people walk a little to one side of the middle, past something that reaches in: the tile, and how far.
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
-var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
 var _more_trees: MeshInstance3D  ## Those from world/dress.
@@ -324,7 +321,6 @@ var goes_far := false  ## Every third thing lies further off, once the player kn
 var aside: Shore  ## The rest of this beach, if it is a long one. See ASIDE.
 var _origin := Vector2i.ZERO
 var _fern: Node3D
-var _hung: Node3D  ## The lamp on the hook, once somebody has hung one there again.
 var _pool: ShaderMaterial
 var _rain: MultiMeshInstance3D
 var _flies: MultiMeshInstance3D
@@ -334,6 +330,7 @@ const REACH := {"log": 0.85, "rock": 0.9, "palm": 3.0, "pandanus": 2.0, "broadle
 var kinds := {}  ## What stands on a tile, for whoever touches it: a key of steps.look_at in words.json.
 var growing := {}  ## Tiles with something planted in a field (world/field.gd). People pass between those plants.
 var extras := {}  ## Named parts that Headland and Cove put here and change: nodes, and small numbers.
+var life := ShoreLife.new(self)  ## What changes on it.
 
 
 static func tile_height(at_place: String, tile: Vector2i) -> float:
@@ -1039,95 +1036,6 @@ func _dress_washing_cove(m: MeshKit) -> void:
 # --- Things that change ---------------------------------------------------------------------------------------
 
 
-## `growing` is what can be picked again and again here: {id: [what it gives, whether it is ready]}.
-func show_pickups(spots: Array, growing := {}) -> void:
-	for node in pickup_nodes:
-		node.queue_free()
-	pickup_nodes.clear()
-	if _lying:
-		_lying.queue_free()
-	_lying = Node3D.new()
-	add_child(_lying)
-	for i in spots.size():
-		var node := Node3D.new()
-		_lying.add_child(node)
-		node.position = at(pickup_tile(i))
-		node.rotation.y = i * 1.7
-		_look.put(Scenery.pickup(spots[i].kind.get_slice(":", 0)), node)
-		node.visible = not spots[i].taken
-		node.add_child(_star())
-		node.set_meta("kind", spots[i].kind)
-		pickup_nodes.append(node)
-	_show_patches(growing)
-	var all := Gather.under(_lying, _look)
-	if all:
-		all.outline(_look)
-
-
-## The heaps, grass and wild plants that grow back. What can be taken from them is drawn with what lies about.
-func _show_patches(growing: Dictionary) -> void:
-	patches.clear()
-	patch_tiles.clear()
-	if _stands_there:
-		_stands_there.queue_free()
-	_stands_there = Node3D.new()
-	add_child(_stands_there)
-	for id: String in growing:
-		var kind: String = growing[id][0]
-		var turn := 0.25 if kind in Materials.FOUND else hash(place + id) % 7 * 0.9  # Those have a front.
-		var stem := _look.put_mesh(PatchModels.stem(kind), _stands_there, at(spot(id)), false) if id != "patch_boat" else FarSand.hold(_look, _stands_there)
-		stem.rotation.y = turn
-		if kind not in PatchModels.OURS and not Favours.is_lost(kind):
-			_look.put_mesh(PatchModels.rough(), stem, Vector3.ZERO, false)
-		var gift := Node3D.new()
-		_lying.add_child(gift)
-		gift.position = stem.position if id != "patch_boat" else FarSand.LIES
-		gift.rotation.y = turn
-		_look.put_mesh(PatchModels.gift(kind), gift)
-		var star := _star()
-		star.position.y = PatchModels.high(kind)
-		gift.add_child(star)
-		gift.visible = growing[id][1]
-		gift.set_meta("kind", kind if kind in Materials.ALL or Favours.is_lost(kind) else "seed:" + kind)
-		patches[id] = {"stem": stem, "gift": gift, "kind": kind}
-		patch_tiles[spot(id)] = true
-	Gather.under(_stands_there, _look)
-
-
-## One of them has grown back, or been picked.
-func set_patch(id: String, ready: bool) -> void:
-	var gift: Node3D = patches[id].gift
-	if gift.visible == ready:
-		return
-	gift.visible = ready
-	if ready:
-		gift.scale = Vector3.ONE * 0.05
-		gift.create_tween().tween_property(gift, "scale", Vector3.ONE, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-## The middle of one, for telling whether it was touched.
-func patch_middle(id: String) -> Vector3:
-	return (patches[id].stem as Node3D).global_position + Vector3(0, PatchModels.high(patches[id].kind) * 0.45, 0)
-
-
-## Things left lying catch the light one after another, so the last few are easy to spot. `idle` is how long it is
-## since anything was picked up. Seen through whatever is in front of them, because those are the ones people miss.
-## Those of the kinds in `wanted` do from the start. With `still` the light stays on instead of coming and going.
-func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
-	var nodes: Array[Node3D] = pickup_nodes.duplicate()
-	for id: String in patches:
-		nodes.append(patches[id].gift)
-	for i in nodes.size():
-		var node := nodes[i]
-		var star: MeshInstance3D = node.get_node_or_null("star")
-		if star == null:
-			continue
-		var t := fposmod(time - i * 0.8, 3.6) / 0.85
-		star.visible = (still or t < 1.0) and (idle > GLIMMER_AFTER or idle > 0.0 and node.get_meta("kind", "") in wanted)
-		if star.visible:
-			star.scale = Vector3.ONE * (0.7 if still else maxf(0.01, sin(t * PI)))
-
-
 ## A four-pointed star that always faces the player.
 static func _star() -> MeshInstance3D:
 	var m := MeshInstance3D.new()
@@ -1158,136 +1066,6 @@ static func _star() -> MeshInstance3D:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.visible = false
 	return m
-
-
-func pickup_tile(i: int) -> Vector2i:
-	var tiles: Array = SPOTS[place].pickups
-	var far: int = FURTHER.get(place, 0)
-	var t: Array = tiles[tiles.size() - far + i / 3 % far] if goes_far and far > 0 and i % 3 == 2 else tiles[i % tiles.size()]
-	return Vector2i(t[0], t[1]) + _origin
-
-
-## The people, animals and marks that depend on what the player has done.
-func show_life(sim: Sim) -> void:
-	for who: String in people.keys():
-		if not Folk.is_aboard(sim, who):  # Whoever is coming along waits by the crab until the player goes up.
-			people[who].queue_free()
-			people.erase(who)
-	for node: Node3D in animals.values():
-		node.queue_free()
-	animals.clear()
-	Headland.life(self, sim)
-	Cove.life(self, sim)
-	Passers.life(self, sim)
-	Strand.life(self, sim)
-	if place == "long_sand":
-		if not Residents.are_here(sim):  # They live on the crab from then on.
-			var line := Crablets.new(_look)
-			line.stand()
-			_add_animal("crablets", line)
-		if _ring:
-			_ring.queue_free()
-		_ring = Node3D.new()
-		add_child(_ring)
-		_ring.position = at(spot("secret"))
-		var m := MeshKit.new(6)
-		for i in 11:
-			var a := i * TAU / 11.0
-			m.ball(Vector3(cos(a) * 0.62, 0.05, sin(a) * 0.62), Vector3(0.10, 0.08, 0.08), Color("fbf3e6") if i % 2 else Color("f0a890"), 7, 5)
-		if "s_teapot" in sim.state.secrets:
-			m.ball(Vector3(0, 0.0, 0), Vector3(0.34, 0.03, 0.30), Color("caa873"), 10, 4)
-		_look.put(m, _ring)
-	if place == "green_pool":
-		_add_animal("water_dragon", Regulars.make(_look, "water_dragon"))
-		animals.water_dragon.position = _over("water_dragon") + Vector3(0, 0.33 if ResourceLoader.exists("res://world/dress/green_pool.gd") else 0.20, 0)
-		animals.water_dragon.rotation.y = 2.3
-		_add_animal("flying_fox", Regulars.make(_look, "flying_fox"))
-		animals.flying_fox.position = BOUGH
-		animals.flying_fox.rotation.y = 0.4
-		var frogs := Node3D.new()
-		for p: Vector3 in [Vector3(0, 0.03, 0), Vector3(1.0, 0.03, -0.9)]:
-			var frog := Regulars.make(_look, "tree_frog")
-			frog.position = p
-			frogs.add_child(frog)
-		_add_animal("pool_frogs", frogs)
-		frogs.position = _over("pool_frogs") - Vector3(0, pool_down, 0)
-		_show_steps("s_steps" in sim.state.secrets)
-	if place == "river_mouth":
-		if _hung:
-			_hung.queue_free()
-			_hung = null
-		if "s_hook" in sim.state.secrets:
-			var h := MeshKit.new(3)
-			var iron := Color("4b3f3a")
-			h.stick(Vector3(0, 0, 0), Vector3(0, -0.12, 0), 0.015, iron, 5)
-			h.tube([Vector3(0, -0.10, 0), Vector3(0, -0.20, 0)], [0.05, 0.19], iron, 8, 1)
-			h.box(Vector3(0, -0.62, 0), Vector3(0.32, 0.05, 0.32), iron)
-			h.glow = 1.0
-			h.ball(Vector3(0, -0.41, 0), Vector3(0.14, 0.20, 0.14), Color("fff0c0"), 10, 7)
-			_hung = _look.put(h, self, HOOK + Vector3(0, 0.10, 0.12))
-		_add_animal("tree_frog", Regulars.make(_look, "tree_frog"))
-		var moths := Node3D.new()
-		for i in 3:
-			moths.add_child(Regulars.make(_look, "hawk_moth", i))
-		_add_animal("hawk_moths", moths)
-		var lit: String = sim.state.choices.get("c_lamp", "")
-		if not bartle_is_visiting(sim) and Folk.usual_place(sim, "bartle") == place:
-			var bartle := FolkModels.make(_look, "bartle")
-			add_child(bartle)
-			bartle.position = at(spot("bartle"))
-			bartle.rotation.y = 0.5
-			people.bartle = bartle
-		if Folk.usual_place(sim, "olive") == INLAND[place]:  # She stands by the pool, on this beach's grid.
-			var olive := FolkModels.make(_look, "olive")
-			add_child(olive)
-			olive.position = at(spot("olive"))
-			olive.rotation.y = -0.7
-			people.olive = olive
-		if _lamp_glow:
-			_lamp_glow.queue_free()
-		var glass := MeshKit.new(2)
-		glass.glow = 1.0 if lit == "lit" else 0.0
-		glass.ball(Vector3.ZERO, Vector3(0.14, 0.22, 0.14), Color("fff0c0") if lit == "lit" else Color("7d8a88"), 9, 7)
-		_lamp_glow = _look.put(glass, self, lamp_position())
-	if place == "sounding_caves":
-		PearlPlace.dress(self, sim)
-	if place == "river_mouth" and inland:
-		PoolHome.dress(self, sim)
-		PoolStage.dress(self, sim)
-	landing()._find_cut_off()
-
-
-## The fern on the bank stirs by itself until it is moved aside. Then there are steps, and they go on under the water.
-func _show_steps(found: bool) -> void:
-	if _fern:
-		_fern.queue_free()
-	_fern = Node3D.new()
-	add_child(_fern)
-	_fern.position = at(spot("secret")) + Vector3(0.18, 0, 0)
-	_blocked[spot("secret")] = true
-	var m := MeshKit.new(12)
-	for i in 14:
-		var a := i * TAU / 14.0
-		m.blade(Vector3.ZERO, Vector3(cos(a), 1.0 if i % 2 else 0.6, sin(a)) * 0.82, 0.17, Color("2f7a48"), m.vary(Color("b8dd6e")), 0.3, 0.03)
-	_look.put(m, _fern).name = "leaves"
-	_pool.set_shader_parameter("steps", Vector4(-3.45, _over("secret").z, 1.0, 0.0) if found else Vector4.ZERO)
-	if found:
-		var s := MeshKit.new(13)
-		PoolModels.steps(s, _fern.position)
-		_look.put(s, _fern)
-		_fern.get_node("leaves").position = Vector3(-0.42, 0, -0.18)
-		_fern.get_node("leaves").rotation = Vector3(-0.25, 0, 0.55)
-
-
-## Its own middle, for telling whether it was touched.
-func animal_middle(id: String) -> Vector3:
-	return animals[id].global_position + Vector3(0, {"hawk_moths": 1.2, "flying_fox": -0.45}.get(id, 0.3), 0)
-
-
-func _add_animal(id: String, node: Node3D) -> void:
-	add_child(node)
-	node.position = at(spot(id))
-	animals[id] = node
 
 
 ## If the lamp was left dark, Bartle comes to sit on the shell some days instead.
@@ -1347,3 +1125,42 @@ static func fly_moth(moth: Node3D, time: float, i: int, radius: float, about: Ve
 	var a := time * (1.3 + 0.2 * i) + i * 2.1
 	moth.position = about + Vector3(cos(a) * radius, 0.22 * sin(time * 2.3 + i), sin(a) * radius * 0.8)
 	moth.rotation.y = -a
+
+
+# --- In world/shore_life.gd -----------------------------------------------------------------------------------
+
+
+func show_pickups(spots: Array, growing := {}) -> void:
+	life.show_pickups(spots, growing)
+
+
+func set_patch(id: String, ready: bool) -> void:
+	life.set_patch(id, ready)
+
+
+func patch_middle(id: String) -> Vector3:
+	return life.patch_middle(id)
+
+
+func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
+	life.glimmer(time, idle, wanted, still)
+
+
+func pickup_tile(i: int) -> Vector2i:
+	return life.pickup_tile(i)
+
+
+func show_life(sim: Sim) -> void:
+	life.show_life(sim)
+
+
+func _show_steps(found: bool) -> void:
+	life._show_steps(found)
+
+
+func animal_middle(id: String) -> Vector3:
+	return life.animal_middle(id)
+
+
+func _add_animal(id: String, node: Node3D) -> void:
+	life._add_animal(id, node)
