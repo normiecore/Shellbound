@@ -23,8 +23,10 @@ const BALCONY := "wall_open"  ## To draw with, on the floor above.
 const FLOOR := {"driftwood": 1}  ## What a room on the floor above takes besides its walls and roof.
 const ABOVE := 100
 const REMOVE := "remove_house"
+const WHOLE := "whole_house"  ## Takes all of a house down with one touch.
 const MOST := 24  ## Squares, for what a phone can draw.
-const TALL := 2.31  ## Higher than this and it would come out of the roof.
+const LATELY := {"flag": Vector2i(1, 1), "photo_line": Vector2i(3, 1), "lighthouse": Vector2i(2, 2), "site_bread_oven": Vector2i(2, 1), "site_cabinet": Vector2i(2, 1)}  ## What could stand under no roof up to build 20261224.1915, and how large it is.
+const TALL := 2.31  ## Higher than this and it would come out of the roof, so it is drawn smaller there.
 
 static var _plan := {}
 static var _stood := 0  ## Where everything was when things were last looked at, as one number.
@@ -34,6 +36,7 @@ static var _solid := {}  ## Tile to what stands there, while a plan is worked ou
 static var _flat := {}  ## And to what lies flat there.
 static var _stairs := {}  ## Those of the plan that is being worked out.
 static var _plan_of: Array = []
+static var _heights := {}  ## Of each kind of thing.
 
 
 static func is_house(item: Dictionary) -> bool:
@@ -308,6 +311,15 @@ static func can_cross(sim: Sim, from: Vector2i, d: Vector2i) -> bool:
 			or stops.has(Rims.line(from + x, Rims.SIDES.find(y))) or stops.has(Rims.line(from + y, Rims.SIDES.find(x))))
 
 
+## Whether something on these tiles would stand half in a room and half out, where the wall would have to make way.
+static func is_across(sim: Sim, cells: Array[Vector2i]) -> bool:
+	var lines: Dictionary = plan(sim).sides
+	if lines.is_empty() or cells.size() < 2:
+		return false
+	return cells.any(func(t: Vector2i) -> bool:
+		return [1, 2].any(func(side: int) -> bool: return t + Rims.SIDES[side] in cells and lines.has(Rims.line(t, side))))
+
+
 ## The tiles under the same roof as this one.
 static func under_with(sim: Sim, tile: Vector2i) -> Array:
 	for group: Array in plan(sim).roofs:
@@ -338,15 +350,33 @@ static func fits(sim: Sim, tile: Vector2i, ignore_uid := -1) -> bool:
 		return not at(sim, down(tile)).is_empty() and (here.is_empty() or int(here.uid) == ignore_uid)
 	var level := sim.terrace_of(tile)
 	var there := at(sim, tile)
-	return level != "" and not Content.ROOM_RECTS.has(level) and (there.is_empty() or int(there.uid) == ignore_uid) and not is_too_tall(sim.item_at(tile).get("id", "")) and not Groundwork.is_wet(sim, tile)
+	return level != "" and not Content.ROOM_RECTS.has(level) and (there.is_empty() or int(there.uid) == ignore_uid) and not is_too_big(sim.item_at(tile).get("id", "")) and not Groundwork.is_wet(sim, tile)
 
 
-static func is_too_tall(id: String) -> bool:
-	return id != "" and (Sites.is_site(id) or id in Rooms.TOO_BIG or ObjectModels.height(id) > TALL)
+static func is_too_big(id: String) -> bool:
+	return Sites.of(id) in Rooms.TOO_BIG
 
 
-## Makes one square of this, as Groundwork.change() does, and with the same answers. "tall" is for what would come out of
-## the roof, "many" when there is as much house as there can be,
+## How large a thing is drawn: 1, or less for what would come out through the roof over it.
+static func scale_under(sim: Sim, item: Dictionary) -> float:
+	if not _heights.has(item.id):
+		_heights[item.id] = ObjectModels.height(item.id)
+	if _heights[item.id] <= TALL:
+		return 1.0
+	for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+		if has_roof(sim, cell):
+			return TALL / _heights[item.id]
+	return 1.0
+
+
+## A balcony is the one square of a house with the sky over it.
+static func has_roof(sim: Sim, tile: Vector2i) -> bool:
+	var square := at(sim, tile)
+	return not square.is_empty() and not (is_up(tile) and square.wall == "")
+
+
+## Makes one square of this, as Groundwork.change() does, and with the same answers. "tall" is for a hut or a cottage in
+## the way, "many" when there is as much house as there can be,
 ## "under" for a floor with no room below it, "above" for a room with a floor on top, "stairs" when they have no room, and
 ## "full" for a floor that something stands on.
 static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String:
@@ -354,7 +384,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	if what == REMOVE:
 		if there.is_empty():
 			return "same"
-		if is_up(tile) and not (sim.is_bare(tile) and sim.item_at(tile, true).is_empty()):
+		if is_up(tile) and not (sim.is_bare(tile) and sim.item_at(tile, true).is_empty() and Rims.of(sim, tile).is_empty()):
 			return "full"
 		if not is_up(tile) and not at(sim, up(tile)).is_empty():
 			return "above"
@@ -464,6 +494,27 @@ static func take_down(sim: Sim, square: Dictionary) -> void:
 	sim.dirty = true
 
 
+## Every square of the house this tile belongs to, the floor above first, because it stands on the other.
+static func whole(sim: Sim, tile: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var below := under_with(sim, down(tile))
+	for t: Vector2i in below:
+		if map(sim).has(up(t)):
+			out.append(up(t))
+	out.append_array(below)
+	return out
+
+
+## What stands, lies or grows on the floor above in these squares. A plant in a pot goes with the pot.
+static func upstairs(sim: Sim, tiles: Array) -> Array:
+	var out: Array = sim.state.home.items.filter(func(t: Dictionary) -> bool:
+		return not Groundwork.is_drawn(t) and Groups.cells(sim, t).any(func(c: Vector2i) -> bool: return is_up(c) and c in tiles))
+	for plant: Dictionary in sim.state.home.plants:
+		if is_up(Sim.tile_of(plant)) and Sim.tile_of(plant) in tiles and sim.item_at(Sim.tile_of(plant)).is_empty():
+			out.append(plant)
+	return out
+
+
 ## What stands on one line of a room: one of SIDES. It costs nothing.
 static func set_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> bool:
 	var line: Array = plan(sim).sides.get(Rims.line(tile, side), [])
@@ -491,6 +542,35 @@ static func version_of(item: Dictionary) -> int:
 	for made: Variant in [item.get("wall"), item.get("roof")] + (item.sides.values() if item.get("sides") is Dictionary else []):
 		out = maxi(out, int(SINCE.get(made, 1)))
 	return out
+
+
+## 3 for a home with something in a house that builds up to 20261224.1915 would put in the satchel, or else 1. Read from a file
+## as it is, so nothing in it can be counted on.
+static func stands_since(state: Dictionary) -> int:
+	var squares := {}
+	var things := []
+	for item: Variant in state.home.get("items", []):
+		if not item is Dictionary or not item.get("id") is String or not item.get("tile") is Array or item.tile.size() != 2 or not item.tile.all(Mend.is_number):
+			continue
+		var tile := Sim.tile_of(item)
+		if is_house(item):
+			squares[tile] = true
+		elif item.id in Rims.IDS and is_up(tile):
+			return 3
+		elif LATELY.has(item.id):
+			things.append(item)
+	for item: Dictionary in things:
+		var size: Vector2i = LATELY[item.id]
+		if Mend.is_number(item.get("turn")) and int(item.turn) % 2:
+			size = Vector2i(size.y, size.x)
+		for x in size.x:
+			for y in size.y:
+				if squares.has(Sim.tile_of(item) + Vector2i(x, y)):
+					return 3
+	for room: Variant in state.rooms.values() if state.get("rooms") is Dictionary else []:
+		if room is Dictionary and room.get("items") is Array and room.items.any(func(i: Variant) -> bool: return i is Dictionary and i.get("id") in Rims.IDS):
+			return 3
+	return 1
 
 
 ## A square as it was read from a file, made whole.

@@ -384,11 +384,13 @@ func look_again() -> void:
 
 
 ## Everywhere it could go. Worked out once for each way it is turned, because hardly anything else moves while it is
-## carried. See look_again. Afterwards job.whole has the tiles where there is room for what stands on it, too.
+## carried. See look_again. Afterwards job.whole has the tiles where there is room for what stands on it, too, and job.across
+## those where it would stand half in a room and half out.
 func _places_for(job: Dictionary) -> Array:
 	var out := []
 	var crew: Array = job.get("crew", [])
 	job.whole = {}
+	job.across = {}
 	if not job.plant and crew.size() < 2 and game.content.layer_of(job.id) == Content.RIM:
 		job.rims = _lines_for(job)
 		for one: Array in job.rims:
@@ -407,6 +409,8 @@ func _places_for(job: Dictionary) -> Array:
 			elif not (game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
 				continue
 			out.append(t)
+			if not job.plant and House.is_across(game.sim, game.sim.cells(job.id, t, job.turn)):
+				job.across[t] = true
 			if not job.get("on", []).is_empty() and Groups.fits(game.sim, job.way_all, _moves_to(job, crew + job.on, t)):
 				job.whole[t] = true
 	return out
@@ -416,10 +420,15 @@ func _places_for(job: Dictionary) -> Array:
 func _lines_for(job: Dictionary) -> Array:
 	var out := []
 	var known := [Rims.all(game.sim), game.sim.standing()]
-	for level: String in game.sim.state.home.terraces:
+	var walls: Dictionary = House.plan(game.sim).sides
+	for level: String in game.sim.levels():
 		for t: Vector2i in game.sim.tiles_of(level):
+			if House.is_up(t) != is_high() and (House.is_up(t) or not House.at(game.sim, t).is_empty()):  # The other floor is out of sight.
+				continue
 			for side in 4:
 				# A line between two tiles is only counted from one of them.
+				if walls.get(Rims.line(t, side), [t, side, "open"])[2] != "open":  # It would take the place of the wall.
+					continue
 				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and Rims.fits(game.sim, t, side, job.uid, known):
 					out.append([t, side])
 	return out
@@ -483,7 +492,7 @@ func _carry(dt: float) -> void:
 		best = best[0]
 	for t: Vector2i in job.fits if not job.has("rims") else []:
 		var p: Vector3 = game.home.tile_middle(t) + Vector3(half.x, 0, half.y)
-		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 + game.space.cost(job, t)
+		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 + game.space.cost(job, t) + (game.space.LAST if job.across.has(t) else 0.0)
 		if s < score:
 			score = s
 			best = t
@@ -880,6 +889,11 @@ func _put_back(job: Dictionary) -> void:
 	elif job.how == "move" and job.stow and job.plant:
 		MakeSpace.lift_out(game.sim, job.thing, game.clock.now())
 		game.sim.mark_seen("dug")
+	elif job.how == "move" and job.stow and job.crew.all(func(t: Dictionary) -> bool: return game.arrange.can_stow(t) and not Sites.is_site(t.id) and not game.content.is_planter(t.id)):
+		node.scale = Vector3.ONE
+		node.rotation = Vector3.ZERO
+		game.arrange.put_away(job.crew)
+		return
 	elif job.how == "move" and job.stow:
 		for thing: Dictionary in job.crew:
 			game.furniture.put_away(thing)
@@ -904,6 +918,13 @@ func _put_back(job: Dictionary) -> void:
 ## Why nothing in the hand fits anywhere, and what would help.
 func _why_not(job: Dictionary) -> String:
 	var hints: Dictionary = game.words.hints
+	if game.rooms.on() or is_high():  # What belongs in the garden, and how it can come in all the same.
+		if job.plant:
+			return hints.indoors_pot
+		if House.is_too_big(job.id):
+			return hints.indoors_house
+		if game.content.layer_of(job.id) in [Content.LAND, Content.SURFACE] or job.id == Land.SEED:
+			return hints.indoors_ground
 	if job.id == Land.SEED:
 		return hints.no_boards if Land.map(game.sim).is_empty() else hints.all_sown
 	if job.id == Land.BOARDS:
@@ -1054,6 +1075,8 @@ func turn(thing: Dictionary) -> void:
 				game.hud.say(game.words.hints.no_room_turned, 3.5)
 			return
 	game.home.pop(uid, 0.05)
+	game.sound.effect("tap", 0.7, 0.7)
+	game.hud.say(game.words.hints.no_room_turn, 5.0)
 
 
 ## What grows in a planter goes round with it.
