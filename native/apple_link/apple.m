@@ -11,7 +11,8 @@
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
 //          crafted {id, ok, open, shut, text}, the answer to the three about locks
 //          shared {done, to} | share_failed | file {text, found, chosen}
-//          phone {heat 0 to 3, saving, battery 0 to 1 or -1, charging, model, system, other_sound, less_motion, text}
+//          phone {heat 0 to 3, saving, battery 0 to 1 or -1, charging, model, system, other_sound, less_motion, text,
+//          used and room, in MB: the memory in use, and how much more iOS would give before it closes the game}
 @import Foundation;
 @import UIKit;
 @import GameKit;
@@ -23,6 +24,8 @@
 #include "link.h"
 #include "lock.h"
 #include <sys/utsname.h>
+#include <mach/mach.h>
+#include <os/proc.h>
 
 static NSMutableArray<NSDictionary *> *happened;
 
@@ -281,7 +284,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 }
 
 // --- What the phone says about itself ----------------------------------------------------------------------------
-// Heat and battery are for the page testers can send. The rest is what its owner has asked of every app.
+// Heat, battery and memory are for the page testers can send. The rest is what its owner has asked of every app.
 
 - (void)phone {
 	UIDevice *device = UIDevice.currentDevice;
@@ -293,10 +296,14 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	if (UIContentSizeCategoryCompareToCategory(size, UIContentSizeCategoryExtraExtraExtraLarge) != NSOrderedAscending) text = 1.45;
 	else if (UIContentSizeCategoryCompareToCategory(size, UIContentSizeCategoryExtraLarge) != NSOrderedAscending) text = 1.22;
 	AVAudioSession *sound = AVAudioSession.sharedInstance;
+	task_vm_info_data_t memory;
+	mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+	double used = task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&memory, &count) == KERN_SUCCESS ? memory.phys_footprint / 1048576.0 : 0;
 	tell(@"phone", @{@"heat": @(NSProcessInfo.processInfo.thermalState), @"saving": @(NSProcessInfo.processInfo.lowPowerModeEnabled),
 		@"battery": @(device.batteryLevel), @"charging": @(device.batteryState == UIDeviceBatteryStateCharging || device.batteryState == UIDeviceBatteryStateFull),
 		@"model": @(name.machine), @"system": device.systemVersion,
-		@"other_sound": @(sound.otherAudioPlaying), @"less_motion": @(UIAccessibilityIsReduceMotionEnabled()), @"text": @(text)});
+		@"other_sound": @(sound.otherAudioPlaying), @"less_motion": @(UIAccessibilityIsReduceMotionEnabled()), @"text": @(text),
+		@"used": @(used), @"room": @(os_proc_available_memory() / 1048576.0)});
 }
 
 // --- A tap in the hand ---------------------------------------------------------------------------------------------

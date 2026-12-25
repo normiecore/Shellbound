@@ -8,13 +8,14 @@ const FILE := "user://how_it_runs.json"
 const HEAT := ["normal", "a little warm", "hot", "very hot"]
 const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second. At 30 it is twice as long.
 const ASK_AFTER := 720.0  ## Seconds of play before a tester is asked, once for each version.
+const CLOSED_KEPT := 5  ## How many times of closing by itself are remembered.
 const JUST := 0.6  ## Seconds for which something that has happened may be the cause of a pause.
 const MOVES := {"HOME": "coming home", "PROW": "sitting down between the eyes", "LOOKING": "looking at the whole crab", "SHORE": "stepping ashore", "MOVING": "leaving", "PASTIME": "beginning a pastime"}
 const PLACES := {"home": "At home", "seat": "Between the eyes", "crab": "The whole crab", "book": "Crab book", "long_sand": "Long Sand", "river_mouth": "River Mouth",
 	"green_pool": "Green Pool", "dunes": "Dunes", "middle": "The Middle", "burrows": "The Burrows", "washing_cove": "Washing Cove", "iceberg": "Near an iceberg", "grass_shoulder": "Grass Shoulder", "sounding_caves": "Sounding Caves"}
 
 var game: Node
-var phone := {}  ## What the phone last said about itself: heat, saving, battery, charging, model, system, other_sound, less_motion, text.
+var phone := {}  ## What the phone last said about itself: heat, saving, battery, charging, model, system, other_sound, less_motion, text, used, room.
 var data := {}
 var ticks: Callable = Time.get_ticks_usec  ## A test counts frames instead.
 var _apple: Node
@@ -23,6 +24,7 @@ var _look_in := 0.0
 var _save_in := 30.0
 var _skip := 30  ## Frames left out, after starting or coming back.
 var _asking := 0.0
+var _away := false  ## Put away, or under the phone's own pages. A game closed from there was closed by its player.
 var _was := {}  ## How things stood in the last frame. See _notice.
 var _lately := ""
 var _lately_at := -99.0  ## In seconds of play.
@@ -42,6 +44,15 @@ func _ready() -> void:
 		data = kept
 	else:
 		data = {"version": game.version_text(), "places": {}, "heat": [0.0, 0.0, 0.0, 0.0], "played": 0.0, "asked": false, "less_sharp": 0.0}
+	if data.get("open") is Dictionary:  # It was in front of the player and never put away, so it went by itself.
+		data["closed"] = (data.get("closed", []) + [data.open]).slice(-CLOSED_KEPT)
+	_mark("opening")
+	save()
+
+
+## Writes down that the game is in front of the player, and where. Whatever puts it away wipes this out again (_notification).
+func _mark(place: String) -> void:
+	data["open"] = {"place": place, "after": _lately if data.played - _lately_at < 10.0 else "", "played": data.played, "used": float(phone.get("used", 0.0))}
 
 
 func _on_apple(event: Dictionary) -> void:
@@ -51,11 +62,19 @@ func _on_apple(event: Dictionary) -> void:
 	phone = event
 	game.look.set_heat(clampi(int(event.get("heat", 0)), 0, 3))
 	game.look.set_saving(event.get("saving", false))
+	_weigh()
 	game.sound.others = event.get("other_sound", false)
 	if first:
 		data["battery_from"] = [event.get("battery", -1.0), data.played]
 	if first or game.wishes_changed():
 		game.apply_wishes()
+
+
+## The most memory in use so far, in MB, with how much the phone would still have given then, and where that was.
+func _weigh() -> void:
+	var used := float(phone.get("used", 0.0))
+	if used > float(data.get("memory", [0.0])[0]):
+		data["memory"] = [used, float(phone.get("room", 0.0)), _here()]
 
 
 ## Where the time is being counted, or "" while moving between places.
@@ -103,6 +122,8 @@ func _process(_dt: float) -> void:
 	_save_in -= took
 	if _save_in <= 0.0:
 		_save_in = 30.0
+		if not _away:
+			_mark(place)
 		save()
 	_perhaps_ask(took)
 
@@ -135,6 +156,8 @@ func _notice() -> void:
 		if words != "":
 			_lately = words
 			_lately_at = data.played
+			if what == "mode":
+				_save_in = 0.0  # If the game goes by itself now, this is what it was doing.
 			break  # The first in the list is what the others came from.
 	_was = now
 
@@ -146,10 +169,19 @@ func save() -> void:
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+	if data.is_empty():
+		return
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
 		_skip = 30
-		if not data.is_empty():
-			save()
+		_away = true
+		data.erase("open")
+		save()
+	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		_away = false
+		_save_in = 0.0
+	elif what == NOTIFICATION_OS_MEMORY_WARNING:
+		data["low"] = int(data.get("low", 0)) + 1
+		save()
 
 
 ## Once for each test version, at a quiet moment at home.
@@ -216,8 +248,19 @@ func report() -> String:
 		var from: Array = data.get("battery_from", [-1.0, 0.0])
 		if float(phone.get("battery", -1.0)) >= 0.0 and float(from[0]) >= 0.0:
 			lines.append("Battery: %d%% to %d%% over %s%s" % [roundi(float(from[0]) * 100.0), roundi(float(phone.battery) * 100.0), _minutes(data.played - float(from[1])), ", charging" if phone.get("charging", false) else ""])
+	var most: Array = data.get("memory", [])
+	if most.size() == 3 and float(most[0]) > 0.0:
+		lines.append("Memory: %d MB now, %d MB at most%s, with %d MB to spare" % [roundi(float(phone.get("used", 0.0))), roundi(float(most[0])), _where(most[2]), roundi(float(most[1]))])
+	if data.get("low", 0) > 0:
+		lines.append("The phone asked for memory back: %d times" % data.low)
+	for one: Dictionary in data.get("closed", []):
+		lines.append("Closed by itself%s%s, %s in%s" % [_where(one.place), " after " + one.after if one.after else "", _minutes(one.played), ", with %d MB in use" % roundi(one.used) if one.used > 0.0 else ""])
 	lines.append("Drawn at %s of full sharpness%s" % [_share(game.look.sharpness() / Look.SHARPNESS[0]), ", less for %s" % _minutes(data.less_sharp) if data.less_sharp >= 1.0 else ""])
 	return "\n".join(lines)
+
+
+static func _where(place: String) -> String:
+	return " while opening" if place == "opening" else " (%s)" % PLACES.get(place, "between places")
 
 
 static func _share(of: float) -> String:

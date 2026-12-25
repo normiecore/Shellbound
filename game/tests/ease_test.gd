@@ -6,7 +6,7 @@ extends "res://tests/play_test.gd"
 
 class Pretend extends Node:
 	signal happened(event: Dictionary)
-	var says := {"e": "phone", "heat": 0, "saving": false, "battery": 0.8, "charging": false, "model": "iPhone16,1", "system": "20.1",
+	var says := {"e": "phone", "heat": 0, "saving": false, "battery": 0.8, "charging": false, "model": "iPhone16,1", "system": "20.1", "used": 812.0, "room": 1240.0,
 		"other_sound": false, "less_motion": false, "text": 1.0}
 	var shared := []
 	var touched := []
@@ -47,6 +47,7 @@ func _initialize() -> void:
 		await hot()
 		await steady_light()
 		await numbers()
+		went_by_itself()
 		await again()
 	for f in failures:
 		printerr("FAILED: " + f)
@@ -459,11 +460,44 @@ func numbers() -> void:
 	var report: String = main.gauge.report()
 	for part: String in ["At home: 60", "longest 50 ms after opening the satchel", "Long Sand: 60", "0.1% of frames slow", "a little warm for 3 minutes", "iPhone16,1", "Battery: 80%"]:
 		check(part in report, "the numbers say \"%s\": %s" % [part, report])
+	main.gauge.data.memory = [905.0, 1147.0, "long_sand"]
+	report = main.gauge.report()
+	check("Memory: 812 MB now, 905 MB at most (Long Sand), with 1147 MB to spare" in report, "and the memory: %s" % report)
+	check(not "Closed by itself" in report, "a game that was put away has not closed by itself")
 	check(not "Biscuit" in report and not main.crab_name() in report, "and nothing about the home")
 	await press("Send it")
 	check(phone.shared.size() == 1 and phone.shared[0].text.begins_with("How Teacup Tide runs"), "they go to the share sheet")
 	main.hud.close()
 	check(main.gauge.data.asked, "and it isn't asked again")
+
+
+## The phone closes a game that goes wrong without a word to it. The next start finds that it was never put away.
+func went_by_itself() -> void:
+	var was: Dictionary = main.gauge.data.duplicate(true)
+	main.gauge.save()
+	var made: Array[Gauge] = []
+	var next := func() -> Gauge:
+		var g := Gauge.new(main)
+		made.append(g)
+		g._ready()
+		return g
+	main.gauge._mark("long_sand")
+	main.gauge._lately = "leaving"
+	main.gauge._lately_at = main.gauge.data.played
+	main.gauge._mark("long_sand")
+	main.gauge.save()
+	var after: Gauge = next.call()
+	check("Closed by itself (Long Sand) after leaving, 13 minutes in, with 812 MB in use" in after.report(), "the report says where: %s" % after.report())
+	after.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var again: Gauge = next.call()
+	check(again.data.closed.size() == 1, "put away and started again, it has not closed by itself once more")
+	for i in 9:
+		again = next.call()
+	check(again.data.closed.size() == Gauge.CLOSED_KEPT and " while opening" in again.report(), "it remembers the last few, also those while opening")
+	for g in made:
+		g.free()
+	main.gauge.data = was
+	main.gauge.save()
 
 
 ## What was chosen is kept, and until something is chosen the phone's own settings count.
