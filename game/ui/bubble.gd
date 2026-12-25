@@ -8,13 +8,14 @@ const NIGHT_PAPER := Color("eadcc0")
 const RIM := Color("d9b98a")
 const INK := Color("1d3a52")
 const NAME := Color("a4511b")
-const PAD := Vector2(18, 12)
-const WIDE := 330.0  ## Before larger words widen it.
+const PAD := Vector2(15, 9)
+const WIDE := 345.0  ## Smaller words make it narrower, and larger ones wider.
 const TAIL := 24.0
 const GAP := 10.0  ## Between the tip of the tail and the head.
 
 var at := Callable()  ## Where the head is on the screen, or Vector2.INF when it can't be seen.
 var waits := Callable()  ## True while the view it belongs in isn't there yet. It isn't to be seen before that, and never slides.
+var keeps_off := Callable()  ## Where the player's head is on the screen, as a Rect2 that words about something shouldn't cover.
 var still := false
 var dark := 0.0
 var told := false
@@ -22,12 +23,16 @@ var said := NamedLabel.new()
 var _who := Label.new()
 var _more := Label.new()
 var _head := Vector2.INF
+var _lift := 0.0
+var _wide := 0.0  ## Of the words, and what that was worked out for.
+var _wide_for := []
 var _shown := 0.0  ## It opens from the tip of its tail.
 
 
 func _init(who: String) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 0)
+	said.add_theme_constant_override("line_spacing", -2)
 	for each: Array in [[_who, 16, NAME, 800], [said, 21, INK, 700], [_more, 14, NAME, 700]]:
 		var l: Label = each[0]
 		l.add_theme_font_override("font", Paper.font("Alegreya", each[3]))
@@ -71,8 +76,11 @@ func lay(room: Rect2, dt: float) -> void:
 	var widest := minf(room.size.x - PAD.x * 2.0, WIDE * minf(Paper.text, 1.3) - PAD.x * 2.0)
 	var font := said.get_theme_font("font")
 	var points := said.get_theme_font_size("font_size")
-	var needs := font.get_string_size(said.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x * 1.03 + 4.0
-	custom_minimum_size.x = clampf(needs, minf(widest, 90.0), widest)
+	var now := [said.text, _who.text, _more.visible, points, widest]
+	if now != _wide_for:
+		_wide_for = now
+		_wide = _width(font, points, widest)
+	custom_minimum_size.x = _wide
 	reset_size()
 	var fits := minf(1.0, (room.size.y - PAD.y * 2.0) / size.y)
 	var head: Vector2 = at.call() if at.is_valid() else Vector2.INF
@@ -84,11 +92,31 @@ func lay(room: Rect2, dt: float) -> void:
 	var whole := (size + PAD * 2.0) * fits
 	var left := clampf(tip.x - whole.x * 0.5, room.position.x, maxf(room.position.x, room.end.x - whole.x))
 	var top := clampf(tip.y - GAP - TAIL - whole.y, room.position.y, maxf(room.position.y, room.end.y - whole.y))
+	var lift := 0.0
+	if told and keeps_off.is_valid():
+		var off: Rect2 = keeps_off.call()
+		if off.has_area() and off.intersects(Rect2(left, top, whole.x, whole.y)) and off.position.y - whole.y - GAP >= room.position.y:
+			lift = top - (off.position.y - whole.y - GAP)
+	_lift = lift if still or _shown < 1.0 else lerpf(_lift, lift, 1.0 - exp(-dt * 10.0))
+	top -= _lift
 	var ease_ := 1.0 - pow(1.0 - _shown, 3.0)
 	scale = Vector2.ONE * fits * ease_
 	var from := Vector2(clampf(tip.x, left + 30.0, left + whole.x - 30.0), top + whole.y)  # Where the tail begins.
 	position = from + (Vector2(left, top) + PAD * fits - from) * ease_
 	queue_redraw()
+
+
+## No wider than the words need.
+func _width(font: Font, points: int, widest: float) -> float:
+	var least := minf(widest, 90.0)
+	for l: Label in [_who, _more]:
+		if l.visible:
+			least = maxf(least, l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x + 4.0)
+	least = minf(least, widest)
+	var needs := font.get_string_size(said.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x * 1.03 + 4.0  # A little more, for names in heavier letters.
+	if needs <= widest:
+		return maxf(needs, least)
+	return Paper.evenly(font, said.text, points, widest, least)
 
 
 func _draw() -> void:

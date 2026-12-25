@@ -191,7 +191,7 @@ func _is_made(id: String) -> bool:
 
 
 func _scale() -> float:
-	return 1.0 + 0.35 * (Paper.text - 1.0)
+	return 1.0 + 0.35 * maxf(0.0, Paper.text - 1.0)  # Smaller words never make them harder to touch.
 
 
 func radius() -> float:

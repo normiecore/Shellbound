@@ -1,6 +1,6 @@
 extends "res://tests/look_over.gd"
 ## Every page fits: no words cut off or over each other, and nothing to touch under the notch or the home bar, on both
-## shapes of iPhone, with normal and largest words. See tests/look_over.gd, and scripts/look_over.py for the pictures.
+## shapes of iPhone, with small, normal and largest words. See tests/look_over.gd, and scripts/look_over.py for the pictures.
 ## Also run with: PHONE=se
 
 var failures := PackedStringArray()
@@ -16,7 +16,7 @@ func _initialize() -> void:
 	var small := OS.get_environment("PHONE") == "se"
 	root.size = Vector2i(474 if small else 390, 844)
 	OS.set_environment("NOTCH", "25,0" if small else "62,34")
-	for words: String in ["1.0", "1.45"]:
+	for words: String in ["0.74", "0.85", "1.45"]:
 		OS.set_environment("TEXT", words)
 		for page: String in PAGES:
 			await _turn_to(page)

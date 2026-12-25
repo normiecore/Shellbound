@@ -310,7 +310,7 @@ func case_starting_again_keeps_what_was_chosen_in_settings() -> void:
 	main.start_again()
 	await until(func() -> bool: return main.mode == main.Mode.WAKING, "the new home opens")
 	check(not main.sound.on, "the sound is still off")
-	check(main.text_size() > 1.1 and Paper.text == main.text_size(), "the words are still larger")
+	check(main.text_size() > Paper.NORMAL and Paper.text == main.text_size(), "the words are still larger")
 	check(main.view.still, "and the view still doesn't swing")
 	main._on_settings("sound")
 	main.hud.close()

@@ -87,7 +87,7 @@ func add_switch(what: String, says: String, action: Callable) -> void:
 ## A wider one under the switches, for what people look for by name. `says` is as for a switch. Two lie side by side, or
 ## under each other when the words are large.
 func add_wide(what: String, says: String, action: Callable) -> void:
-	var b := _bare(says, 50.0 + 34.0 * (Paper.text - 1.0), action)
+	var b := _bare(says, maxf(46.0, 50.0 + 34.0 * (Paper.text - 1.0)), action)
 	b.set_meta("sign", what)
 	_wide.append(b)
 	if _pair.get_parent() == null:

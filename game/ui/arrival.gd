@@ -51,7 +51,7 @@ func bring(row: Dictionary, over: String, from: Vector2, to: Vector2, top: float
 	_at = Vector2(screen.x * 0.5, top + size.y * 0.5)
 	_from = from if from != Vector2.INF else _at
 	_to = to
-	_stays = STAYS * Paper.text + 0.02 * row.text.length()
+	_stays = STAYS * maxf(1.0, Paper.text) + 0.02 * row.text.length()
 	_t = 0.0
 	_left = false
 	visible = true

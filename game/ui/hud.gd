@@ -58,6 +58,9 @@ var _pull_from := Vector2.INF  ## Where a finger went down on that tray.
 var _pull_finger := -1
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
+var player_head := func() -> Rect2: return Rect2()  ## Where that is on the screen, or nothing.
+var _goal_laid := []  ## What _goal_wide was worked out for.
+var _goal_wide := 0.0
 var _aside: Bubble  ## The same words as _said, over the head of whoever was touched, while that can be seen.
 var touched_at := Vector2.ZERO  ## Where the last touch outside a sheet was.
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
@@ -97,6 +100,7 @@ func _ready() -> void:
 	_foot.modulate.a = 0.0
 	_root.add_child(_foot)
 	_words(_said, 21)
+	_said.add_theme_constant_override("line_spacing", -1)
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_said.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -301,7 +305,11 @@ func _process(dt: float) -> void:
 		note.shown = _goal_about if _goal_want != "" else {}
 		_goal_shift = 1.0
 	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
-	_goal.size = Vector2(note.room(size.x), 0)
+	var laid := [_goal.text, note.room(size.x), _goal.get_theme_font_size("font_size")]
+	if laid != _goal_laid:
+		_goal_laid = laid
+		_goal_wide = Paper.evenly(_goal.get_theme_font("font"), laid[0], laid[2], laid[1])
+	_goal.size = Vector2(_goal_wide, 0)
 	_goal.position = Vector2(note.words_from() - 16.0 * _goal_shift, maxf(_safe.x + 2.0, note.middle().y - _goal.get_line_count() * _goal.get_line_height() * 0.5))
 	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and _sheet == null and not cloth.open and not building and not framing), dt * 4.0)
 	note.step(dt, size.x, still)
@@ -491,13 +499,14 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := [], h
 	_said.names = names
 	_who.text = who
 	_unread = _hides_words()
-	_said_left = seconds if seconds > 0.0 else (2.6 + text.length() * 0.05) * Paper.text  # Whoever wants larger words may want longer to read them.
+	_said_left = seconds if seconds > 0.0 else (2.6 + text.length() * 0.05) * maxf(1.0, Paper.text)  # Whoever wants larger words may want longer to read them.
 	if _aside:
 		_aside.queue_free()
 		_aside = null
 	if head.is_valid():
 		_aside = Bubble.new(who)
 		_aside.at = head
+		_aside.keeps_off = player_head
 		_aside.still = still
 		_root.add_child(_aside)
 		_root.move_child(_aside, _said.get_index())
@@ -806,6 +815,7 @@ func _hint_later(hint: Control) -> void:
 func open_bubble(who: String, at: Callable) -> Bubble:
 	var bubble := Bubble.new(who)
 	bubble.at = at
+	bubble.keeps_off = player_head
 	bubble.still = still
 	bubble.modulate.a = 0.0
 	_open([], Callable(), bubble)
@@ -911,7 +921,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		fold.show_light(options.get("light", ""), options.get("light_says", ""), options.get("light_wants", 0.0))
 		for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["volume", "Volume"],
 				["touch", "Vibration: " + on.call(options.get("touch", true))], ["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
-				["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
+				["text", "Text: " + Paper.CALLED[Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
 			if row[0] != "touch" or options.has("touch"):  # Only where there is something to feel.
 				fold.add_switch(row[0], row[1], act.bind(row[0]))
 	var turn := func() -> void: open_settings(version, options, act, not more)
