@@ -85,3 +85,10 @@ func by_touch(ids: Array) -> void:
 	var tiles := range(9).map(main.shore.pickup_tile)
 	check(tiles.filter(func(tile: Vector2i) -> bool: return tile.x >= Shore.SIZE).size() == 3, "later some of it does")
 	check(tiles.all(func(tile: Vector2i) -> bool: return tiles.count(tile) == 1), "and no two lie in one spot")
+	# The rock pools out there answer as the others do.
+	main.walker.enter(Vector2i(26, 10), main.shore.at, main.shore.can_walk)
+	main.view.recentre()
+	await wait(1.6)
+	main.hud.hush()
+	await tap_at(on_screen(main.shore.global_transform * Vector3(20.2, 0.24, 5.3)))
+	await until(func() -> bool: return main.person.action == "pick", "a touch on a far pool puts a hand in it", 10.0)

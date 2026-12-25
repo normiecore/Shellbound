@@ -776,7 +776,7 @@ func _look_in(area: Shore, pool: Vector3) -> bool:
 	var best := Vector2i.ZERO
 	var near := INF
 	for y in range(area.first_row(), Shore.SIZE):
-		for x in Shore.SIZE:
+		for x in Shore.wide(area.place):
 			var gap := area.at(Vector2i(x, y)).distance_to(pool)
 			if gap < near and area.can_walk(Vector2i(x, y)):
 				near = gap
