@@ -167,6 +167,11 @@ func _way_home(from: Vector2i, ends: Dictionary, avoid: Dictionary) -> Array[Vec
 	return game.walker.find_path(from, ends, avoid)
 
 
+## Round the shells that wait on the beach, or whoever comes along would stop in front of one for good.
+func _way_ashore(from: Vector2i, ends: Dictionary, avoid: Dictionary) -> Array[Vector2i]:
+	return game.walker.find_path(from, ends, avoid.merged({_shell_tile: true, _spare_tile: true}))
+
+
 func _show_home() -> void:
 	at_home.flower = _flower()
 	var away := _walking_with()
@@ -303,7 +308,7 @@ func _dress_beach(beach: Shore) -> void:
 	_on_beach = beach
 	ashore = SmallCrabs.new()
 	beach.add_child(ashore)
-	ashore.build(game.look, rules, beach.at, _open_ashore, _way_home)
+	ashore.build(game.look, rules, beach.at, _open_ashore, _way_ashore)
 	ashore.rung = _rung
 	ashore.clothes = worn_by
 	for part in beach.parts():

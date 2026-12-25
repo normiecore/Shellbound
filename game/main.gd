@@ -63,6 +63,7 @@ var wildlife := AnimalPlay.new(self)
 var kin := KinPlay.new(self)
 var together := Together.new(self)
 var crab_button := CrabButton.new(self)
+var turn_button := CrabButton.new(self, true)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
@@ -216,6 +217,7 @@ func _build() -> void:
 	dressing.cast.append(residents.node_of)
 	beckon.asks.append(residents.about)
 	hud.add_over(crab_button)
+	hud.add_over(turn_button)
 	await get_tree().process_frame
 
 
@@ -582,6 +584,7 @@ func _process(dt: float) -> void:
 	hints.step(dt)
 	postcards.step(dt)
 	crab_button.step(dt)
+	turn_button.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
@@ -1064,7 +1067,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_for = 0.0
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or arrivals.has(event.position) \
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or arrivals.has(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
@@ -1220,6 +1223,9 @@ func _tap(at: Vector2) -> void:
 		return
 	if crab_button.has(at):
 		crab_button.tap()
+		return
+	if turn_button.has(at):
+		turn_button.tap()
 		return
 	if not hud.note.open and beckon.tap(at):
 		return
