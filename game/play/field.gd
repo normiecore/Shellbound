@@ -289,8 +289,6 @@ func act(thing: Dictionary) -> void:
 		return
 	if thing.kind == "seed":
 		Fields.sow_row(game.sim, _place, Fields.row_of(_bed), thing.id, now)
-		if _place == "long_sand":
-			game.sim.mark_seen("sown_row")
 	_do("dig", "scoop")
 	_after(_place)
 

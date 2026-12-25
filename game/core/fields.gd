@@ -197,6 +197,8 @@ static func sow_row(sim: Sim, place: String, row: int, id: String, now: float) -
 	for b: String in empty_beds(sim, place):
 		if row_of(b) == row and put_in(sim, place, b, "seed", id, now):
 			out.append(b)
+	if not out.is_empty() and place == "long_sand":
+		sim.mark_seen("sown_row")  # The last step of the field's task. See core/tasks.gd.
 	return out
 
 

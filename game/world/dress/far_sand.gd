@@ -117,9 +117,9 @@ static func _grass(shore: Shore, nature: Nature) -> void:
 	while x > 8.6:
 		_tuft(shore, nature, Vector2(x, -8.0 + rng.randf_range(-0.3, 0.25)))
 		x -= rng.randf_range(0.25, 0.85)
-	for r: Array in [[13.6, -6.2, 1.0], [19.4, -6.4, 1.2], [9.6, -5.8, 0.9]]:
+	for r: Array in [[13.6, -6.6, 1.0], [19.4, -6.7, 1.2], [9.6, -5.8, 0.9]]:
 		for i in 3:
-			BeachModels.runner(nature.small, Vector2(r[0], r[1]), r[2] + (i - 1) * 0.55, rng.randf_range(1.5, 2.4), shore.floor_at, 3)
+			BeachModels.runner(nature.small, Vector2(r[0], r[1]), r[2] + (i - 1) * 0.55, rng.randf_range(1.3, 1.9), shore.floor_at, 3)
 
 
 static func _tuft(shore: Shore, nature: Nature, at: Vector2) -> void:
