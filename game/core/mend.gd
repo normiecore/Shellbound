@@ -76,6 +76,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	for pair: Array in [["tides", "seen_utc"], ["tides", "last_utc"], ["tides", "times"], ["kitchen", "dishes"], ["kitchen", "recipes_utc"]]:
 		if state.has(pair[0]):
 			_keep(state[pair[0]][pair[1]], ".".join(pair), said, is_number)
+	if state.has("handy"):
+		_keep(state.handy, "handy", said, is_number)
 	if state.has("options"):
 		_keep(state.options, "options", said, func(v: Variant) -> bool: return v is bool or is_number(v))
 	if state.has("berg") and state.berg.place != null \

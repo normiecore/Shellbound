@@ -124,7 +124,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 		if steps.all(func(s: Dictionary) -> bool: return s.done):
 			steps.append(_step(words.mind.comes, at == "settled", "rest"))
 		var place: String = Guide.MET_AT[id]
-		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": words.mind.animal,
+		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": words.mind.animal if sim.been_to(place) else "%s %s" % [words.mind.heard_of.get(id, ""), words.mind.animal],
 			"when": float(sim.state.creatures.get(id, {}).get("since_utc", 0.0)), "pin": "animal:" + id if at == "" and not sim.needs_met(id) else ""})
 
 

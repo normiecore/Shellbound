@@ -94,7 +94,7 @@ func garden() -> void:
 	await press("Take the picture")
 	await wait(0.6)
 	await tap_at(middle_of(cards.page._swatches.rope[0]))
-	await press("Send it")
+	await press("Send or save")
 	check(cards.sent.is_absolute_path(), "sending hands over a file (%s)" % cards.sent)
 	await press("Done")
 	await wait(1.0)
@@ -154,7 +154,7 @@ func small_crab() -> void:
 	var was: float = model.rotation.y
 	await drag(WHERE, WHERE + Vector2(80, 0))
 	check(model.rotation.y > was + 0.3, "a finger turns the crab")
-	await press("Send it")
+	await press("Send or save")
 	await press("Back")
 	await wait(0.3)
 	check(not cards.is_open() and book.visible and main.hud.is_open(), "Back goes to the book")

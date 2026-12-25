@@ -122,11 +122,11 @@ func test_guide() -> void:
 				"berg": sim.go_ashore(now)
 				"ice": Berg.take(sim, Berg.lying(sim, false)[0], false)
 				"ashore", "beach", "new_beach", "more", "pool_home", "burrows_home", "story_here": sim.go_ashore(now)
-				"gather":
+				"gather", "gather_in":
 					var spots: Array = sim.state.places[sim.here()].spots
 					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
 					sim.take(sim.here(), range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
-				"one_more", "one_seed", "wanted" when not idea.at.begins_with("spot:"):
+				"one_more", "one_seed", "kin_find", "wanted" when not idea.at.begins_with("spot:"):
 					var spots: Array = sim.state.places[sim.here()].spots
 					var wanted := range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken and spots[n].kind.begins_with(idea.kind))
 					check(not wanted.is_empty(), "what is still wanted (%s) lies here" % idea.kind)
