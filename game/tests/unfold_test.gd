@@ -21,7 +21,6 @@ func _initialize() -> void:
 	content.objects.bench.merge({"after": [{"been": "long_sand"}]})
 	sim.state.places.get_or_add("long_sand", {}).merge({"visits": 1}, true)
 	var now := T0 + 10.0
-	print(content.objects.table.get("day"), Patterns.waits(content.objects.table), Patterns.all(sim).keys().size(), sim.been_to("long_sand"), sim.state.patterns_utc.keys())
 	var first: Array = Patterns.step(sim, now)
 	check("table" in first and "rug" not in first, "the lower turn comes first, alone")
 	check("bench" in first, "what has no turn doesn't wait")
@@ -39,5 +38,4 @@ func _initialize() -> void:
 	check(not Unfold.knows(sim, "creek"), "what nothing has led to doesn't come")
 	Unfold.met_alone(sim, "creek", now)
 	check(Unfold.knows(sim, "creek"), "somebody who found it needn't be told")
-	print("unfold_test: ", "all good" if failed == 0 else "%d failed" % failed)
 	quit(mini(failed, 1))

@@ -99,6 +99,11 @@ static func tile_of(place: String, id: String) -> Vector2i:
 	return Vector2i(t[0], t[1])
 
 
+## Whether a point, in tiles from the corner of the place, is nearer than this to a bed. Nothing wild is put there.
+static func is_near(place: String, at: Vector2, off := 0.7) -> bool:
+	return TILES[place].any(func(t: Array) -> bool: return at.distance_to(Vector2(t[0], t[1])) < off)
+
+
 static func row_of(id: String) -> int:
 	return int(id.get_slice("_", 0))
 

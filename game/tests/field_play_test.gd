@@ -1,0 +1,109 @@
+extends "res://tests/pastime_kit.gd"
+## Working the fields by touch in the real game: the old plough, a whole row sown, watered and picked, seaweed raked in,
+## and the creek let into the circle in the dunes. The rules alone are in tests/fields_test.gd.
+
+const H := 3600.0
+
+
+func play() -> void:
+	light("day")
+	sim.mark_seen("made")
+	await long_sand()
+	await dunes()
+
+
+func field() -> Field:
+	return main.field.view(sim.here())
+
+
+func work(what: String, b := "") -> void:
+	var where := func() -> Vector3:
+		var f := field()
+		match what:
+			"plough": return f.part.to_global(f.plough.position + Vector3(0, 0.35, 0))
+			"weed": return f.part.to_global(f.weed.position + Vector3(0, 0.2, 0))
+			"gate": return f.part.to_global(f.gate.position + Vector3(0, 0.4, 0))
+		return f.part.to_global(f.bed_at(b) + Vector3(0, main.field._half_high(sim.here(), b), 0))
+	var at := func() -> Vector2: return main.view.unproject_position(where.call())
+	await bring(at)
+	await tap_at(at.call())
+
+
+func older(place: String, hours: float) -> void:
+	for p: Dictionary in Fields.beds(sim, place).values():
+		p.t -= hours * H
+
+
+func long_sand() -> void:
+	var place := "long_sand"
+	await stand_on(place)
+	main.walker.enter(Vector2i(19, 7), main.shore.at, main.shore.can_walk)
+	sim.state.bag.materials = {"driftwood": 1, "stone": 2, "fibre": 0}
+	Unfold.met_alone(sim, "field", main.clock.now())
+	await wait(1.0)
+	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "field"), "Nipper has an idea about the plough")
+	check(field().plough.visible, "the old plough lies there")
+	await picture("plough_broken")
+	await work("plough")
+	await until(func() -> bool: return "3 pieces of wood" in main.hud.toast_text(), "short of wood, it says how much", 20.0)
+	check(not Fields.has_plough(sim) and int(sim.state.bag.materials.driftwood) == 1, "and takes nothing")
+	sim.state.bag.materials.driftwood = 4
+	await work("plough")
+	await until(func() -> bool: return Fields.has_plough(sim), "with enough, a touch mends it", 20.0)
+	await wait(1.5)
+	await work("plough")
+	await until(func() -> bool: return Fields.rows(sim, place) == 1 and not main.field._ploughing, "another ploughs a row", 25.0)
+	await picture("ploughed")
+	sim.state.bag.seeds = {"pigface": 5, "taro": 2}
+	await work("bed", "0_2")
+	await until(func() -> bool: return main.hud.cloth.open, "a touch on the row opens the satchel", 20.0)
+	check(main.hud.cloth.things.size() == 2 and main.hud.cloth.things[0].id == "pigface", "with what likes it there first")
+	await picture("field_choose")
+	main.satchel._choose(main.hud.cloth.things[0], 0)
+	await wait(2.5)
+	check(Fields.beds(sim, place).size() == 5 and Fields.beds(sim, place).has("0_2") and sim.seen("sown_row"), "five seeds go in along the row")
+	await work("bed", "0_2")
+	await until(func() -> bool: return Fields.beds(sim, place).values().all(func(p: Dictionary) -> bool: return p.has("cared")), "one touch waters all of them", 20.0)
+	await work("weed")
+	await until(func() -> bool: return not Fields.has_weed(sim, main.clock.now()), "the seaweed is raked in", 20.0)
+	check(Fields.beds(sim, place).values().all(func(p: Dictionary) -> bool: return p.get("rich", false)), "all along the row")
+	older(place, 5.0)
+	await wait(4.0)
+	await picture("field_grown")
+	await work("bed", "0_2")
+	await until(func() -> bool: return int(sim.state.bag.gifts.get("pigface", 0)) == 10, "one touch picks the row, and it bears twice", 20.0)
+	await wait(1.5)
+	await work("bed", "0_2")
+	await until(func() -> bool: return main.field._asked == place + "0_2", "with nothing to give it says so", 20.0)
+	await work("bed", "0_2")
+	await until(func() -> bool: return main.hud.is_open(), "and a second touch asks about digging", 20.0)
+	main.field._dig(place, "0_2")
+	check(not Fields.beds(sim, place).has("0_2") and MakeSpace.potted(sim, "pigface") == 1 and not main.hud.is_open(), "it comes out again")
+	var on_page: Array = Tasks.all(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "field")
+	check(on_page.size() == 1 and on_page[0].done, "it is on the page as done")
+
+
+func dunes() -> void:
+	var place := "dunes"
+	sim.state.places.dunes.visits = 1
+	Revive.ensure(sim, place)
+	main.walker.enter(Vector2i(6, -10), main.shore.at, main.shore.can_walk)
+	sim.walk_in(main.clock.now())
+	await wait(1.0)
+	check(sim.here() == place, "standing in the dunes")
+	sim.state.bag.seeds = {"sea_daisy": 1, "taro": 3}
+	await work("bed", "0_0")
+	await until(func() -> bool: return main.hud.cloth.open, "the first beds of the circle are ready", 20.0)
+	check(main.hud.cloth.things.size() == 2 and main.hud.cloth.things.all(func(t: Dictionary) -> bool: return t.id != "taro"), "and only what stands the wind is offered")
+	main.satchel._choose(main.hud.cloth.things[0], 0)
+	await wait(2.0)
+	check(Fields.beds(sim, place).size() == 1, "it is planted")
+	Revive.set_step(sim, place, Revive.SHELTER, main.clock.now())
+	Unfold.met_alone(sim, "creek", main.clock.now())
+	await wait(9.0)
+	check(field().gate != null, "with shelter the gate can be seen")
+	await work("gate")
+	await until(func() -> bool: return Fields.has_creek(sim), "a touch lets the creek in", 25.0)
+	await wait(6.0)
+	check(field().creek != null, "and it runs down the steps")
+	await picture("creek")
