@@ -22,7 +22,8 @@ func lay(one: Critters.One, id: String) -> void:
 
 
 func ready_to_draw() -> void:
-	await until(func() -> bool: return main.mode == main.Mode.WAKING and main.crabs.at_home != null, "all of it is there", 60.0)
+	await until(func() -> bool: return main.mode == main.Mode.WAKING, "the game opens", 60.0)
+	await wait(5.0)
 	root.size = Vector2i(780, 1688)
 
 
@@ -61,6 +62,6 @@ func case_picture_of_a_drawn_room() -> void:
 		sim.place_stored(each[0], Vector2i(each[1], each[2]), 0, main.clock.now())
 	main.home.refresh()
 	stand(Vector2i(4, 3))
-	await until(func() -> bool: return main.kin.out.ones.size() > 0 and main.kin.out.ones[0].seat.get("cosy", false), "somebody lies down", 60.0)
+	await until(func() -> bool: return is_instance_valid(main.kin.out) and main.kin.out.ones.size() > 0 and main.kin.out.ones[0].seat.get("cosy", false), "somebody lies down", 60.0)
 	await wait(5.0)
 	await shoot("drawn_room")
