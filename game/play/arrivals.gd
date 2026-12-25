@@ -1,0 +1,221 @@
+class_name Arrivals
+extends Node
+## How something new to do arrives, so that nobody finds a line at the top of the screen and wonders where it came from. A
+## small sign (ui/arrival.gd) comes up out of whoever brought it up and goes to where it is kept. What Nipper has noticed
+## goes to the line at the top, which waits for it. What somebody asks for in a talk goes to the satchel, where In mind is,
+## once the talk is over.
+##
+## Only what is on the page In mind is news. Watering, picking and the like are not, and neither is what Nipper merely
+## suggests. Each arrives once, a step at a time, saved as "got:..." among the steps that have been seen. Whatever a home
+## from before this already had doesn't arrive again.
+
+const GOT := "got:"
+const NO_NEWS := ["terrace", "see", "rest", "kin_water", "kin_food", "kin_stroke", "young_warm"]  ## On the page, but looking after somebody or a suggestion.
+const ASKED := ["do_", "find_"]  ## How the ids of tasks begin that come out of a talk with somebody who has a name.
+const CALM := 0.35  ## Seconds of quiet before one comes.
+const PATIENCE := 12.0  ## Seconds it lets Nipper finish what else he has to say.
+const MOST := 2  ## From one talk.
+
+var game: Node
+var sign := Arrival.new()
+var _next := {}  ## The one for the line at the top that is waiting for a calm moment: {got, key, row, over, who}.
+var _asked: Array[Dictionary] = []  ## The same for the satchel.
+var _now := {}  ## The one that shows.
+var _waited := 0.0
+var _talked := false
+var _speaker: Node3D
+var _called := ""
+var _key := ""  ## The idea it was last asked about, and what it said.
+var _got := ""
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func _ready() -> void:
+	game.hud.lay_over_cloth(sign)
+	sign.leaving.connect(_on_leaving)
+	sign.gone.connect(func() -> void: _now = {})
+
+
+## A home has been opened. One that was lived in before there were any of these has heard of all it knows.
+func begin() -> void:
+	_next = {}
+	_asked.clear()
+	_now = {}
+	_key = ""
+	_talked = false
+	sign.drop()
+	if not game.sim.seen("got") and (game.sim.seen("made") or int(game.sim.state.visit.number) > 1):
+		game.sim.mark_seen("got")
+		know_all()
+
+
+## Everything there is to do has been seen, on the page or before.
+func know_all() -> void:
+	for task: Dictionary in Tasks.open(game.sim, game.words):
+		game.sim.mark_seen(_name_of(task))
+		for step: Dictionary in task.steps:
+			if step.idea != "" and not step.done:
+				game.sim.mark_seen(GOT + task.id + ":" + step.idea)
+	_key = ""
+
+
+static func _name_of(task: Dictionary) -> String:
+	return GOT + task.id
+
+
+## What it is saved as if this idea of Nipper's is a step of something on the page that has not arrived yet, or "".
+func _news(idea: Dictionary) -> String:
+	if idea.id in NO_NEWS or idea.id.begins_with("hope_"):  # Those they chose themselves.
+		return ""
+	var id: String = Nipper.LEADS_TO.get(idea.id, idea.id)  # On the beach it goes by another name.
+	for task: Dictionary in Tasks.open(game.sim, game.words):
+		if task.steps.any(func(s: Dictionary) -> bool: return not s.done and s.idea == id):
+			var got: String = GOT + task.id + ":" + id
+			return "" if game.sim.seen(got) else got
+	return ""
+
+
+## Whether this idea is news that has still to arrive. Until then it isn't at the top of the screen.
+func holds(idea: Dictionary, key: String) -> bool:
+	if not game.ideas_on or game.mode not in [game.Mode.HOME, game.Mode.SHORE, game.Mode.PROW, game.Mode.MOVING]:
+		return false
+	if key != _key:
+		_key = key
+		_got = _news(idea)
+		_next = {}
+		_waited = 0.0
+	if _got == "" or game.sim.seen(_got):
+		return false
+	if _next.is_empty() and _now.get("got", "") != _got:
+		_next = {"got": _got, "key": key, "row": game.nipper.row_of(idea)}
+		_next.merge(_from_whom(idea))
+	return true
+
+
+## Somebody has just been told about this in words, or has picked it themselves.
+func know(idea: Dictionary) -> void:
+	var got := _news(idea)
+	if got != "":
+		game.sim.mark_seen(got)
+	_next = {}
+
+
+## Whether one is on the screen, so that nobody talks over it.
+func is_showing() -> bool:
+	return sign.is_on()
+
+
+func step(dt: float) -> void:
+	sign.still = game.less_motion()
+	if game.mode == game.Mode.HOME and not game.sim.seen("got"):  # A new home, once somebody is up and about in it. Until then it holds nothing.
+		game.sim.mark_seen("got")
+	_listen()
+	var quiet: bool = game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.note.open \
+			and not game.hud.framing and not game.build.on and not game.rooms.on()
+	if sign.is_on():
+		if not quiet:
+			sign.drop()
+		sign.step(dt)
+		return
+	if not quiet or game.quiet.hushes() or _next.is_empty() and _asked.is_empty():
+		return
+	_waited += dt
+	if game.hud.toast_text() != "" or game.nipper.calm_for() < CALM or game.nipper.has_something_to_say() and _waited < PATIENCE:
+		return
+	if not _asked.is_empty():
+		_show(_asked.pop_front())
+	elif _next.key == game.nipper.key_now():
+		var next := _next
+		_next = {}
+		_show(next)
+
+
+func _show(what: Dictionary) -> void:
+	_now = what
+	_waited = 0.0
+	var from := _on_screen(what.get("who"))
+	if what.get("who") == null:
+		from = _on_screen(game.nipper.body)
+		game.nipper.points_out()
+	var to: Vector2 = game.hud.note.middle() if what.has("key") else game.hud.satchel.position + game.hud.satchel.size * 0.5
+	sign.bring(what.row, what.over, from, to, game.hud.note.middle().y + 62.0)
+	game.sound.effect("note", 1.0, 0.45)
+	create_tween().tween_callback(func() -> void: game.sound.effect("note", 1.335, 0.45)).set_delay(0.16)
+	game.buzz(0.2)
+
+
+func _on_leaving() -> void:
+	if _now.is_empty():
+		return
+	game.sim.mark_seen(_now.got)
+	if _now.has("key"):
+		game.hud.note.land()
+		game.nipper.show_line()
+	else:
+		game.hud.bump()
+
+
+func has(at: Vector2) -> bool:
+	return sign.has(at)
+
+
+## A touch on it does what a touch on the line would, or opens the page it is on.
+func tap() -> void:
+	var what := _now
+	sign.hurry()
+	sign.step(0.0)
+	if what.has("key"):
+		game.nipper.choose(what.key)
+	elif game.hopes.is_ready():
+		game.hopes.open_page()
+
+
+# --- Who brought it up ------------------------------------------------------------------------------------------------
+
+
+func _on_screen(who: Variant) -> Vector2:
+	if not who is Node3D or not is_instance_valid(who) or not who.is_visible_in_tree():
+		return Vector2.INF
+	var at: Vector3 = who.global_position + Vector3(0, 0.6, 0)
+	if game.view.is_position_behind(at):
+		return Vector2.INF
+	var on: Vector2 = game.view.unproject_position(at)
+	return on if game.get_viewport().get_visible_rect().has_point(on) else Vector2.INF
+
+
+## {over, who}: the small words over it, and somebody who can be seen, or null for Nipper.
+func _from_whom(idea: Dictionary) -> Dictionary:
+	var said: Dictionary = game.words.mind.got
+	var by: String = said.by.get(idea.id, "")
+	if by != "":
+		return {"over": said.told.format({"who": Named.about(by).name if by in Named.all() else Folk.name_of(by, game.sim).get_slice(",", 0)}), "who": game.shore.people.get(by) if game.shore else null}
+	if Guide.MET_AT.has(idea.id) and game.sim.been_to(Guide.MET_AT[idea.id]):
+		return {"over": game.words.mind.from.format({"place": game.content.place_in(Guide.MET_AT[idea.id])}), "who": null}
+	return {"over": said.nipper, "who": null}
+
+
+## Hears who is talking. When it is over, whatever they have asked for arrives.
+func _listen() -> void:
+	if game.close.is_on():
+		_talked = true
+		_speaker = game.close.node
+		_called = game.close.talks_to
+	elif _talked and not game.hud.is_open():  # A question may still be open after the last words.
+		_talked = false
+		var over: String = game.words.mind.got.asked.format({"who": _called}) if _called != "" else game.words.mind.got.new
+		for task: Dictionary in Tasks.open(game.sim, game.words):
+			if not _is_asked(task) or game.sim.seen(_name_of(task)):
+				continue
+			if _asked.size() >= MOST:
+				game.sim.mark_seen(_name_of(task))
+				continue
+			var text: String = Tasks.next_step(task).text
+			_asked.append({"got": _name_of(task), "over": over, "who": _speaker if is_instance_valid(_speaker) else null,
+				"row": {"text": text, "names": [], "kind": task.kind}})
+
+
+func _is_asked(task: Dictionary) -> bool:
+	return task.pin.begins_with("favour:") or ASKED.any(func(p: String) -> bool: return task.id.begins_with(p))
