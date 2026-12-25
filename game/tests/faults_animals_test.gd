@@ -134,6 +134,46 @@ func case_whoever_is_sent_to_a_beach_finds_a_place_there() -> void:
 				check(beaches().any(func(b: Shore) -> bool: return b.place == where.place and Haunts.of(b).any(func(s: Dictionary) -> bool: return s.kind == "flowers")), "there are flowers for the %s at %s" % [id, where.place])
 
 
+## The book sent people to look for bats by day where there was nothing for one to hang from, and for others to places
+## without a seat for them. And whoever has a seat must not hang beside it in the air.
+func case_whoever_the_book_sends_people_to_has_a_seat_there() -> void:
+	await home_at("long_sand")
+	Revive.set_step(main.sim, Dunes.PLACE, Revive.LAST, main.clock.now())
+	var of := {}
+	for beach: Shore in beaches():
+		beach.show_revive(main.sim, main.clock.now())
+		of[beach.place] = [beach, Haunts.of(beach)]
+	var no_seat: Array = Wildlife.ROOM.keys() + ["resident", "flit"]
+	var asked := 0
+	for id: String in Wildlife.all():
+		for where: Dictionary in Wildlife.all()[id].where:
+			if of.has(where.place) and where.spot not in no_seat:
+				asked += 1
+				check(of[where.place][1].any(func(s: Dictionary) -> bool: return s.kind == where.spot), "there is a %s for the %s at %s" % [where.spot, id, where.place])
+	check(asked > 20, "%d places were looked at" % asked)
+	for each: Array in [["sounding_caves", "hollow"], ["green_pool", "reeds"], ["river_mouth", "reeds"]]:
+		for s: Dictionary in of[each[0]][1]:
+			if s.kind == each[1]:
+				check(is_held(of[each[0]][0], s.at, 1.0 if s.kind == "hollow" else -1.0), "what holds the one at %s in %s is really there" % [s.at, each[0]])
+
+
+## Whether something is drawn within a hand's breadth over this point (`up` 1) or under it (-1).
+func is_held(beach: Shore, at: Vector3, up: float) -> bool:
+	var root_: Shore = beach if Shore.OUTER.get(beach.place, "") == "" else beach.get_parent()
+	for n: MeshInstance3D in root_.find_children("*", "MeshInstance3D", true, false):
+		if n.mesh == null or n.has_meta("only_shadow"):
+			continue
+		var to: Transform3D = beach.global_transform.affine_inverse() * n.global_transform
+		if not (to * n.get_aabb()).grow(0.05).has_point(at):
+			continue
+		var faces := n.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var hit: Variant = Geometry3D.segment_intersects_triangle(at - Vector3(0, 0.03 * up, 0), at + Vector3(0, 0.05 * up, 0), to * faces[i], to * faces[i + 1], to * faces[i + 2])
+			if hit != null:
+				return true
+	return false
+
+
 ## With something standing in front of the place they are thought to come from, nobody came to the garden on foot.
 func case_a_garden_with_a_full_front_has_visitors() -> void:
 	await garden([["stool", 2, 5], ["stool", 1, 5], ["stool", 3, 5], ["stool", 2, 4]])
