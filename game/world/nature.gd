@@ -14,6 +14,10 @@ const FOOT := {"rock_small": 0.26, "rock_mid": 0.72, "boulder": 1.35, "palm": 0.
 ## What a small thing is called in the words, by the first part of its name.
 const BITS := {"shell": "shell", "seaweed": "weed", "starfish": "starfish", "coral": "coral"}
 
+## The same for what stands, with how high it is at size 1. Anything new that stands about belongs here too.
+const STANDING := {"rock_mid": ["rock", 0.5], "boulder": ["rock", 1.1], "lichen_stone": ["rock", 0.6], "wind_tree": ["wind_tree", 2.2], "banksia": ["banksia", 2.2],
+	"driftwood": ["driftwood", 0.2]}
+
 static var _models := {}  ## Finished arrays by name, shared by every place.
 
 var rng := RandomNumberGenerator.new()
@@ -46,6 +50,9 @@ func put(id: String, at: Vector3, turn := 0.0, size: Variant = 1.0, how := STAND
 	_groups[how].append([_model(id, off), Transform3D(Basis(Vector3.UP, turn).scaled_local(by), at), tint])
 	if how == SMALL and BITS.has(id.get_slice("_", 0)):
 		lies(BITS[id.get_slice("_", 0)], at)
+	for each: String in STANDING:
+		if id.begins_with(each):
+			_shore.tells(STANDING[each][0], at, STANDING[each][1] * by.y)
 	var foot := _foot(id) * maxf(by.x, by.z)
 	if feet and how != SMALL and foot > 0.0 and _shore.inside(at.x, at.z):
 		_shore.shade(Transform3D(Basis(Vector3.UP, turn), at), Vector2(foot, foot), 0.6)

@@ -162,6 +162,8 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 				s._blocked[Vector2i(x, y)] = true
 	s._keep_off([[0, 8], [1, 8], [2, 8], [3, 8], [6, 7], [6, 8], [1, 9], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [13, 4], [13, 8], [0, 9], [14, 8], [15, 8], [15, 9], [2, 7], [13, 7], [2, 1], [3, 1], [2, 2], [13, 1], [12, 1], [13, 2]])
 	_pool_water(s)
+	for c: Array in CaveModels.CRYSTALS:
+		s.tells("crystals", c[0], 0.6 * c[2])
 	# Three stones on a flat place. Each has a pale worn patch where it has been knocked.
 	for id: String in STONES:
 		var t := s.spot(id)
