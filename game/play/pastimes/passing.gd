@@ -52,7 +52,9 @@ func begin() -> void:
 	clear()
 	_wait = 9.0
 	_blow = randf_range(35.0, 70.0)
-	_roam = randf_range(ROAM[0], ROAM[1])
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash(int(game.clock.now()))
+	_roam = luck.randf_range(ROAM[0], ROAM[1])
 
 
 ## Takes everything away at once.
