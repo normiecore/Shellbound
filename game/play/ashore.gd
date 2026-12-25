@@ -95,7 +95,7 @@ func _dress_next() -> void:
 
 ## Whether the beach is as it should be, or some of it is still to come.
 func is_dressed() -> bool:
-	return _to_dress.is_empty()
+	return _to_dress.is_empty() and _dressed == game.sim.state.crab.place
 
 
 func _bring_life(shore: Shore) -> void:
