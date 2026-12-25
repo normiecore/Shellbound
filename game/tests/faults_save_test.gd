@@ -378,7 +378,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "guests"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -425,6 +425,10 @@ func _lived_in() -> Dictionary:
 	h.folk.aboard = [{"id": ride, "who": Folk.rides()[ride].who, "walks": 1, "visit": 80}]
 	h.neighbours = {"norris": {"told": {"met": now - 9000.0, "wants": now - 100.0}, "days": 3, "last_day": "2026-12-20", "choice": {"later": "a"}, "at": "", "said": {"a": 2}, "did": {"later": [now - 50.0]}}}
 	h.friends.seen = ["norris", "little_one"]
+	var page := GuestBook.begin(rules, "n_fern", "moss", now - 90000.0)
+	GuestBook.did(rules, page, "water")
+	GuestBook.write(rules, page, {"n": 77, "s": "shell", "l": GuestBook.lines()[0][0]})
+	GuestBook.leave(rules, 78, "n_pip", "crab", "", now - 80000.0)
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]

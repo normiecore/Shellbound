@@ -26,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "guest_book"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -974,3 +974,28 @@ func test_borrowed_code() -> void:
 	check(PretendLock.unlock(cat, g) == "" and PretendLock.unlock(ben, g) == Visits.of(ann).key, "the key is for Ben alone")
 	check(not Visits.is_theirs(ben, pal, Visits.of(cat).lock.shut), "another gate under Ann's code isn't hers")
 	check(Visits.code_for(Visits.of(ben).lock.shut) == Visits.of(ben).code and Visits.read_code(Visits.of(ben).code) != "", "a code goes with its lock")
+
+
+## The guest book: what somebody wrote while the player was out, on the page that tells of the rest of that visit.
+func test_guest_book() -> void:
+	var pal: Dictionary = meet()[0]
+	var before := GuestBook.pages(ann).size()
+	Visits.leave_page(ben, pal, 41, "moon", "", NOW)
+	Visits.leave_page(ben, pal, 41, "boat", GuestBook.lines()[0][0], NOW)
+	check(pal.acts.filter(func(a: Dictionary) -> bool: return a.do == "page").size() == 1, "writing again changes the page")
+	var news := deliver(pal)
+	check(news.get("wrote", false) and GuestBook.pages(ann).size() == before + 1, "a page has come: %s" % [news])
+	var page: Dictionary = GuestBook.pages(ann)[-1]
+	check(page.stamp == "boat" and page.line == GuestBook.lines()[0][0] and page.who == ben.state.friends.name and page.crab == "moss", "with what he chose: %s" % [page])
+	deliver(pal)
+	check(GuestBook.pages(ann).size() == before + 1, "once")
+	Visits.leave_page(ben, pal, 41, "fish", "", NOW)
+	deliver(pal)
+	check(GuestBook.pages(ann).size() == before + 1 and page.stamp == "fish", "and can still be changed")
+	var note: Dictionary = JSON.parse_string(Visits.note(ben, pal, {"kind": "moss"}))
+	var n := 1000000000000
+	note.acts = [{"n": n, "do": "page", "k": 1e300, "s": [], "l": {}}, {"n": n + 1, "do": "page", "k": "x", "s": "rude words", "l": "more"}, {"n": n + 2, "do": "page"}, {"n": n + 3, "do": "later"}]
+	Visits.read_note(ann, int(pal.slot), JSON.stringify(note), NOW)
+	check(not str(GuestBook.pages(ann)).contains("rude") and page.stamp == "fish", "what isn't on the lists is not kept")
+	check(GuestBook.pages(ann).size() <= before + 2, "and a note is about one page")
+	check(not Visits.copy_of(ann).contains("guests"), "the copy for friends has no book of names in it")

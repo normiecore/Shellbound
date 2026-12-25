@@ -801,7 +801,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 					page = _page(sim, page, name, crab, now, "water")
 			"page":
 				var known := GuestBook.numbered(sim, GuestBook.number(act.get("k")))
-				page = known if not known.is_empty() else _page(sim, page, name, crab, now)
+				page = known if known.get("who") == name else _page(sim, page, name, crab, now)
 				out.wrote = GuestBook.write(sim, page, {"n": act.get("k"), "s": act.get("s"), "l": act.get("l")}) or out.wrote
 			"print":
 				d.prints = d.prints.filter(func(p: Dictionary) -> bool: return p.from != int(pal.uid))
@@ -818,6 +818,8 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 
 ## The page of whoever this note is from, begun if there is none yet, with what else they did.
 static func _page(sim: Sim, page: Dictionary, name: String, crab: String, now: float, what := "") -> Dictionary:
+	if page.is_empty():
+		page = GuestBook.lately(sim, name, now)
 	if page.is_empty():
 		page = GuestBook.begin(sim, name, crab, now)
 	GuestBook.did(sim, page, what)

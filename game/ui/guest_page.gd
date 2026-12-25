@@ -133,7 +133,8 @@ func _card(page: Dictionary, crab: Texture2D, action: Callable) -> Control:
 		both.add_child(_words(GuestBook.line_text(page.line), 21, Bubble.INK, false))
 	var date := _date(float(page.t))
 	if is_mine:
-		both.add_child(_words("%s's guest book, %s" % [name, date], 16, Bubble.NAME, false))
+		both.add_child(_words(name + "'s guest book", 16, Bubble.NAME, false))
+		both.add_child(_words(date, 15, Paper.SOFT_INK, false))
 	elif wrote:
 		both.add_child(_words("%s, %s" % [name, date], 16, Bubble.NAME, false))
 	else:

@@ -191,7 +191,14 @@ func _ask_line(stamp: String) -> void:
 		b.custom_minimum_size.y = 46
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		return b)
-	hud.open_parts([Stamps.one(stamp, 64.0, -0.12), hud._line(words("ask_line"), 19), hud.many(all, 1, 196.0), hud._answer("Back", ask, 18)], hud.close)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 14)
+	var question: Label = hud._line(words("ask_line"), 19)
+	question.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(Stamps.one(stamp, 58.0, -0.12))
+	top.add_child(question)
+	hud.open_parts([top, hud.many(all, 1, 196.0), hud._answer("Back", ask, 18)], hud.close)
 
 
 func write(stamp: String, line: String) -> void:

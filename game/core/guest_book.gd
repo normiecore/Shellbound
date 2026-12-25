@@ -14,6 +14,7 @@ const BOOK := "guest_book"
 const MOST_PAGES := 100  ## The oldest go first, those nobody wrote on before the others.
 const MOST_LEFT := 40
 const MOST_ASKED := 12  ## Pages of the player's that a friend's phone is asked about.
+const SAME_VISIT := 6.0 * 3600.0
 const DID := ["water", "parcel", "pot", "build", "sew"]
 const LARGEST := 2147483646
 
@@ -113,6 +114,15 @@ static func by_uid(sim: Sim, uid: int) -> Dictionary:
 static func numbered(sim: Sim, n: int) -> Dictionary:
 	for p: Dictionary in pages(sim):
 		if n > 0 and int(p.n) == n:
+			return p
+	return {}
+
+
+## The last page of somebody who was here in the last few hours and has not written on it. One visit while the player is out
+## may be told in several notes.
+static func lately(sim: Sim, who: String, now: float) -> Dictionary:
+	for p: Dictionary in pages(sim).slice(-8):
+		if p.who == who and p.stamp == "" and absf(now - float(p.t)) < SAME_VISIT:
 			return p
 	return {}
 

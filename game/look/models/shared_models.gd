@@ -354,5 +354,6 @@ static func _book_stand(m: MeshKit) -> void:
 ## The guest book without its stand, for the picture of its tab.
 static func book_alone() -> ArrayMesh:
 	var m := MeshKit.new(3)
+	m.xf = Transform3D(Basis(Vector3.RIGHT, 0.75).rotated(Vector3.UP, -0.35), Vector3(0, 0.14, 0))
 	_shut_book(m)
 	return m.mesh()
