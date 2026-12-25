@@ -1466,6 +1466,8 @@ func _climb(tile: Vector2i) -> bool:
 func _go_in(tile: Vector2i) -> bool:
 	var free: Array[Vector2i] = []
 	free.assign(here_home().houses.shut_round(tile).filter(open_at_home))
+	if House.is_up(tile) and walker.find_path(walker.tile, free.reduce(func(all: Dictionary, t: Vector2i) -> Dictionary: return all.merged({t: true}), {}), {}, {}, true).is_empty():
+		return _go_in(House.down(tile))  # No stairs lead up there, so into the room below it.
 	if free.is_empty():
 		return false
 	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
