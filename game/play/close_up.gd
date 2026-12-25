@@ -81,6 +81,10 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 		node = whom
 		_all = all
 		_measure()
+		if game.walker.is_walking() and not game.chores.busy():  # Whatever they were on their way to would end the talk.
+			game.walker.stop()
+		if game._close_for > 0.0 and about.get("view", true) and not game.crabs.busy():  # The game had just opened on something.
+			game._open_out(3.0)
 		if about.get("view", true) and _may_move():
 			_come_in()
 	_on = true

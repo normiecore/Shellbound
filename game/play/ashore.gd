@@ -168,6 +168,8 @@ func _keep_place() -> void:
 		if part != shore:
 			part.show_trees(y <= Shore.ORIGIN[part.place].y + Shore.SIZE + 4 or out < 0.72)
 	shore.show_details(y <= 6)
+	if game.close.has_view():  # The view is theirs until the talk is over.
+		return
 	var here: String = game.sim.here()
 	var in_at := Shore.part_at(shore.place, y + 1)  # Two rows in.
 	var out_at := Shore.part_at(shore.place, y)

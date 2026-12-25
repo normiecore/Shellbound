@@ -361,7 +361,7 @@ func _meet_nipper() -> void:
 			nipper.later(words.nipper.packed)
 			hud.bump()
 		if sim.state.crab.name == "":
-			ask_name(func() -> void: pass, words.nipper.met_unnamed))
+			ask_name(func() -> void: pass, words.nipper.met_unnamed), {"who": "nipper"})
 
 
 ## The first thing anyone sees: someone asleep on a rug in a small garden, and a crab in a teacup waiting for them.
@@ -2141,7 +2141,7 @@ func _on_settings(what: String) -> void:
 				"ideas": value = ideas_on
 				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
 				"still": value = not less_motion()
-				"zoom": value = not option("zoom", false) and not less_motion()
+				"zoom": value = not option("zoom", false)
 				"hand": value = not hud.left_hand
 				"rate": value = 60 if look.is_halved() else 30
 			_keep_option(what, value)

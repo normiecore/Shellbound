@@ -258,6 +258,23 @@ func case_everybody_has_a_voice() -> void:
 	check(heard == ["voice_olive", "voice_bartle_ask"], "who is heard: %s" % [heard])
 
 
+## Also when he turns up in a home that was begun without him.
+func case_nipper_has_his_voice_from_the_first() -> void:
+	await calm_home()
+	var heard := []
+	var note := func(what: String, _file: String, _pitch: float, _db: float) -> void: heard.append(what)
+	main.sound.small.started.connect(note)
+	sim.state.steps_seen.erase("nipper")
+	main._meet_nipper()
+	await until(func() -> bool: return main.hud.has_bubble(), "he says hello", 20.0)
+	await wait(0.5)
+	main.sound.small.started.disconnect(note)
+	check(heard.any(func(what: String) -> bool: return what.begins_with("voice_nipper")), "in his own voice: %s" % [heard])
+	while main.hud.is_open():
+		main.hud.close()
+		await wait(0.3)
+
+
 ## Talks from start to finish and returns {travelled, longest, jumps, close, turned, dim, off}: metres the view moved in front of the
 ## player's eyes, the most in one frame, how often it leapt behind the old picture, whether it was close and how far it had
 ## turned, how dark it got, and how far from where it began it ended.
@@ -398,6 +415,93 @@ func case_the_name_the_player_gave_is_said() -> void:
 			await wait(0.1)
 			names += 1
 	check(names >= 5, "%d lines have a name in them" % names)
+
+
+## Whatever the player was on the way to is given up for a talk, or it would end in the middle of it.
+func case_an_errand_doesnt_end_a_talk() -> void:
+	await calm_home()
+	main.walker.enter(main.free_tile_near(Vector2i(5, 5)), main.home.tile_middle, main.open_at_home)
+	main._touch_thing(thing("hammock"))
+	await wait(0.3)
+	check(main.walker.is_walking(), "off to the hammock")
+	main.close.talk(main.nipper.body, "Nipper", ["Hello.", "Well."])
+	await wait(6.0)
+	check(main.hud.has_bubble() and main.hud.toast_text() == "Hello." and main.person.action == "", "still talking, and on their feet: %s" % main.person.action)
+	main.hud.close()
+	await wait(1.0)
+
+
+## The view is theirs until they have finished, also when the player walks over an edge meanwhile.
+func case_the_view_stays_over_an_edge() -> void:
+	await calm_home()
+	await go_out("river_mouth")
+	var who := ""
+	for id: String in ["button", "walter", "monty"]:
+		who = id if who == "" and main.whereabouts.node_of(id) else who
+	check(who != "", "somebody is at the pool")
+	if who == "":
+		return
+	for y in range(8, -20, -1):  # At the back of the beach.
+		var t := Vector2i(int(main.walker.tile.x), y)
+		if main.shore.can_walk(t) and Shore.part_at("river_mouth", y) == "river_mouth":
+			main.walker.enter(t, main.shore.at, main.shore.can_walk)
+	await wait(1.5)
+	check(sim.here() == "river_mouth", "the player is on the beach")
+	main.whereabouts.talk(who)
+	await wait(10.0)
+	check(main.hud.has_bubble() and main.close.has_view() and main.view.shot == "framed", "over there, and still up close: %s" % main.view.shot)
+	main.hud.close()
+	await wait(1.5)
+	check(main.view.shot == "pool" and sim.here() == "green_pool", "then the pool is looked at: %s, %s" % [main.view.shot, sim.here()])
+
+
+## The game opens on somebody who has moved in, and they are touched at once.
+func case_a_touch_as_the_game_opens() -> void:
+	await calm_home()
+	var node: Node3D = main.home.animals.penguin
+	main._close_on = main.home.to_local(main.home.animal_middle("penguin"))
+	main._close_for = 4.0
+	main.set_mode(main.Mode.HOME)
+	main.view.cut()
+	await wait(0.5)
+	check(main.view.shot == "close", "it opens on the penguin")
+	main.close.talk(node, "Somebody", ["Hello."])
+	main._open_out.call_deferred(3.0)  # As the same touch does.
+	await wait(2.0)
+	check(main.close.has_view() and main.view.shot == "framed", "the view comes in to them: %s" % main.view.shot)
+	main.hud.close()
+	await wait(2.0)
+	check(main.view.shot == "home" and not main.view.moved(), "and goes back to the whole garden: %s" % main.view.shot)
+
+
+## What is said meanwhile can be read once the talk is over.
+func case_words_wait_for_a_talk() -> void:
+	await calm_home()
+	main.close.talk(main.nipper.body, "Nipper", ["Hello."])
+	await wait(0.5)
+	main._on_happened("terrace", sim.state.home.terraces[-1])
+	await wait(9.0)
+	check(main.hud._said.modulate.a == 0.0, "not under the talk")
+	main.hud.close()
+	await wait(1.0)
+	check("crust" in main.hud.toast_text() and main.hud._said.modulate.a == 1.0, "afterwards: %s" % main.hud.toast_text())
+	await wait(9.0)
+	check("crust" not in main.hud.toast_text(), "and not for ever")
+
+
+## With less movement it always melts, so there is nothing to choose, and what was chosen before is kept.
+func case_less_movement_keeps_the_choice() -> void:
+	await calm_home()
+	for still: bool in [true, false]:
+		sim.state.options = {"still": still, "zoom": true}
+		main.apply_wishes()
+		main.open_settings(true)
+		var there: bool = main.hud._sheet.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text.begins_with("Talking"))
+		check(there != still, "asked only where it does something")
+		main.hud.close()
+		await wait(0.3)
+	sim.state.options = {}
+	main.apply_wishes()
 
 
 func _lines(of: Variant, into: Array) -> void:
