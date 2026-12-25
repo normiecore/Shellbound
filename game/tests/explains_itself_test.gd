@@ -123,3 +123,35 @@ func case_an_empty_bed_says_it_can_be_planted_in() -> void:
 		await tap_at(on_it(id))
 		await wait(0.8)
 		check(main.hud.cloth.open, "with one, the seeds are laid out for %s" % id)
+
+
+## Whatever comes with time says roughly when, or it looks broken to whoever is waiting for it.
+func case_what_takes_time_says_when() -> void:
+	const WHEN := ["day", "days", "hours", "tomorrow", "dark"]
+	var says_when := func(what: String, said: String) -> void:
+		check(WHEN.any(func(word: String) -> bool: return RegEx.create_from_string("\\b%s\\b" % word).search(said) != null), "%s says when: \"%s\"" % [what, said])
+	var touched := func(id: String) -> String:
+		main.nipper.body.visible = false
+		main.ideas_on = false
+		main.hud.hush()
+		await tap_at(on_it(id))
+		await until(func() -> bool: return main.hud.toast_text() != "", "%s says something" % id, 8.0)
+		return main.hud.toast_text()
+	for id: String in ["reed_nest", "bark_hollow", "sandstone_bank"]:
+		says_when.call("an empty " + id, main.furniture.sets.workshop.line("to_let_" + id))
+	await quiet_home([["bark_hollow", 2, 2]])  # By day, when nobody who lives in one is up.
+	says_when.call("a touched one", await touched.call("bark_hollow"))
+	await quiet_home([["beehive", 2, 2]], [["pigface", 1, 2, 2], ["pigface", 3, 2, 2]])
+	says_when.call("a hive the bees have just found", await touched.call("beehive"))
+	says_when.call("and one whose jar is taken", await touched.call("beehive"))
+	await quiet_home([["feeder", 2, 2]])
+	fill_satchel(Kitchen.dishes().keys()[0])
+	sim.state.bag.gifts.taro = 9
+	main.furniture.given(thing("feeder"), "gift", "taro")
+	says_when.call("a feeder that was just filled", main.hud.toast_text())
+	while Workshop.fill(sim, thing("feeder"), "taro") > 0:
+		pass
+	says_when.call("a full feeder", await touched.call("feeder"))
+	says_when.call("a flower that isn't dry yet", main.furniture.sets.kitchen.line("rack_wet"))
+	says_when.call("the page about painted cups", main.words.cups.about)
+	says_when.call("the page about animals that would come", main.words.mind.animal)
