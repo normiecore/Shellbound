@@ -361,20 +361,20 @@ static func _arch(m: MeshKit, lit: bool) -> void:
 	var glaze := Color("3f8f98")
 	for x: float in [-1.05, 1.05]:
 		m.part(1, "set")
-		_bricks(m, Vector3(x, 0.62, 0), Vector3(0.50, 1.24, 0.42), 11, 2)
+		_bricks(m, Vector3(x, 0.62, 0), Vector3(0.50, 1.24, 0.42), 9, 2)
 		m.stuff = "stone"
 		m.box(Vector3(x, 0.045, 0), Vector3(0.60, 0.09, 0.52), HomeKit.STONE, Vector3.ZERO, 0.008)
 		m.part(2, "lay")
 		m.box(Vector3(x, 1.265, 0), Vector3(0.58, 0.07, 0.50), HomeKit.STONE.lightened(0.08), Vector3.ZERO, 0.006)
 	m.part(3, "set")
-	const STONES := 19
+	const STONES := 15
 	for i in STONES:
 		var a := PI * (i + 0.5) / STONES
 		var out := Vector3(cos(a), sin(a), 0)
 		m.stuff = "clay"
-		m.box(Vector3(0, 1.28, 0) + out * 0.965 * Vector3(1.0, 0.90, 1.0), Vector3(0.27, 0.135, 0.40), m.vary(BRICK, 0.08), Vector3(0, 0, a), 0.005)
+		m.box(Vector3(0, 1.28, 0) + out * 0.965 * Vector3(1.0, 0.90, 1.0), Vector3(0.27, 0.172, 0.40), m.vary(BRICK, 0.08), Vector3(0, 0, a), 0.005)
 		m.stuff = "smooth"
-		m.box(Vector3(0, 1.28, 0) + out * 1.13 * Vector3(1.0, 0.885, 1.0), Vector3(0.055, 0.178, 0.44), glaze if i % 2 == 0 else Color("f3e9d4"), Vector3(0, 0, a), 0.004)
+		m.box(Vector3(0, 1.28, 0) + out * 1.13 * Vector3(1.0, 0.885, 1.0), Vector3(0.055, 0.226, 0.44), glaze if i % 2 == 0 else Color("f3e9d4"), Vector3(0, 0, a), 0.004)
 	m.part(4, "hang")
 	m.stuff = "iron"
 	m.stick(Vector3(0, 2.04, 0), Vector3(0, 1.68, 0), 0.010, HomeKit.IRON, 6)
@@ -393,14 +393,12 @@ static func _tiled_pool(m: MeshKit) -> void:
 	for side in 4:
 		m.xf = Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3.ZERO)
 		m.part(1, "set")
-		_bricks(m, Vector3(0.0, 0.19, 0.84), Vector3(1.88, 0.38, 0.20), 4, 6)
+		_bricks(m, Vector3(-0.10, 0.19, 0.84), Vector3(1.68, 0.38, 0.20), 3, 4)  # Each side ends where the next begins.
 		m.part(2, "lay")
 		m.stuff = "smooth"
-		for i in 8:
-			m.box(Vector3(-0.8225 + i * 0.235, 0.405, 0.83), Vector3(0.222, 0.050, 0.275), m.vary(glaze if i % 2 == 0 else Color("f3e9d4"), 0.03), Vector3.ZERO, 0.006)
-		for i in 7:  # The tiles inside go on down under the water.
-			for row in 2:
-				m.box(Vector3(-0.63 + i * 0.21, 0.32 - row * 0.105, 0.728), Vector3(0.198, 0.095, 0.02), m.vary(Color("f3e9d4") if (i + row) % 2 == 0 else glaze, 0.03), Vector3.ZERO, 0.0)
+		for i in 4:
+			m.box(Vector3(-0.76 + i * 0.415, 0.405, 0.83), Vector3(0.402, 0.050, 0.262), m.vary(glaze if i % 2 == 0 else Color("f3e9d4"), 0.03), Vector3.ZERO, 0.006)
+		m.box(Vector3(0, 0.355, 0.728), Vector3(1.47, 0.05, 0.02), glaze.darkened(0.12), Vector3.ZERO, 0.0)  # And down to the water.
 	m.xf = Transform3D.IDENTITY
 	m.part(3, "shape")
 	m.stuff = "smooth"
