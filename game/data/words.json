@@ -719,6 +719,7 @@
   "other": "It has one window lit. It doesn't stop."
  },
  "choices": {
+  "c_lamp": {"ask": "Light the river lamp for Bartle? It stays that way.", "options": ["Light it", "Leave it dark"], "results": ["The lamp catches on the second try. The landing turns gold.", "You leave it. Out in the channel, something blue comes and goes."], "by_day": "The lamp catches on the second try. You can hardly see it in the sun, but Bartle can."},
   "c_boat": {"ask": "A penguin has nested in Nell's boat. Leave it there, or move the nest somewhere safe?", "options": ["Leave the nest", "Move it under the jetty"], "results": ["Nell gives the boat up to the penguins, and says a walk will do her good.", "The nest goes under the jetty, eggs and all. Nell has her boat back. The penguin watched the whole time."]},
   "c_garden": {"ask": "The old garden has gone wild. Clear a path through it, or let it carry on?", "options": ["Clear a path", "Leave it wild"], "results": ["A path, some steps, and a bench that was there all along. You can see the whole island.", "You leave it be. By the time you look back it is already fuller, and the flowers are starting down the hill."]},
   "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it?", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}

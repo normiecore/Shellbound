@@ -258,7 +258,8 @@ func test_people_and_choices() -> void:
 	for id: String in content.choices:
 		var choice: Dictionary = content.choices[id]
 		check(content.places.has(choice.place) and choice.a.id != choice.b.id, "%s is asked somewhere, with two ways to go" % id)
-		check(id in Stories.CHOICES and words.choices.has(id) or id == "c_lamp", "%s is asked" % id)
+		check(id in Stories.CHOICES or id == "c_lamp", "%s is asked" % id)
+		check(words.choices.has(id), "%s has its words where Who's who can read them again" % id)
 		if words.choices.has(id):
 			check(words.choices[id].options.size() == 2 and words.choices[id].results.size() == 2, "%s has two answers, and what comes of each" % id)
 
