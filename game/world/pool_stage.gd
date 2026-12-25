@@ -26,7 +26,7 @@ static func state(sim: Sim) -> String:
 static func seat(sim: Sim) -> String:
 	if Named.is_told(sim, "button", "leaf"):
 		return "wrong_leaf"
-	return "empty" if Named.is_told(sim, "sid", "leaf") else "leaf"
+	return "empty" if Hoard.has_leaf(sim) else "leaf"
 
 
 static func did(sim: Sim, thing: String) -> bool:

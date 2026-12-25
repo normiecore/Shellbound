@@ -230,6 +230,37 @@ func case_the_map_in_a_room_leads_out_to_the_front_seat() -> void:
 	await wait(1.0)
 
 
+## "Go to" the beach the crab is at, on the page In mind, went down from inside a hut: the room stayed on the screen, and the
+## beach could not be reached any more.
+func case_in_mind_leads_out_of_a_room_and_down() -> void:
+	await calm([], [["bench", 3, 5]])
+	await go_in()
+	main.hopes.open_page()
+	await wait(0.5)
+	main.hopes._go(sim.state.crab.place)
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "down on the beach", 60.0)
+	check(not main.rooms.on() and not Rooms.is_inside(sim) and main.shore != null and main.person.get_parent() == main.shore, "out of the hut, and on the sand")
+	main.ashore.go_up()
+	await until(func() -> bool: return main.mode == main.Mode.HOME and main.shore == null, "home again", 60.0)
+	check(main.person.get_parent() == main.home, "in the garden")
+
+
+## "Show me" from in there left Nipper pointing at something in a garden nobody could see.
+func case_in_mind_shows_things_in_the_garden() -> void:
+	await calm([], [["potters_wheel", 3, 5]])
+	Kin.arrive(sim, main.clock.now())
+	await wait(1.0)
+	var was := Tasks.all(sim, main.words)
+	var thought := Guide.ideas(sim, main.clock.now()).map(main.nipper._key)
+	await go_in()
+	check(Tasks.all(sim, main.words) == was and was.any(func(t: Dictionary) -> bool: return t.id == "terrace"), "the page is the same in here")
+	check(Guide.ideas(sim, main.clock.now()).map(main.nipper._key) == thought and Rooms.is_inside(sim), "and so is what there is to do")
+	main.hopes.open_page()
+	await wait(0.5)
+	main.hopes._show({"steps": [{"text": "", "done": false, "idea": "kin_meet"}]})
+	await until(func() -> bool: return not main.rooms.on() and main.mode == main.Mode.HOME and main.nipper.idea.get("id", "") == "kin_meet", "outside, where it is", 20.0)
+
+
 ## Rain watered the plants in the room, and those in the garden stayed dry for as long as the player was indoors.
 func case_rain_stays_outside() -> void:
 	await calm([["pot", 21, 1]])

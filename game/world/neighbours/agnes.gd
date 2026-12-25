@@ -1,12 +1,13 @@
 extends RefCounted
 ## Agnes, the old turtle. On some nights (core/turtle_nights.gd), from dusk on, she comes up on Long Sand, at the seaward end, lies there for
 ## as long as it is dark and thinks. She is slow, and never surprised. By morning only her tracks are left.
+## She goes by the clock too, as her stories do, or somebody who has set the light to day by hand would never find her.
 
 const ACTS := [["", 11.0], ["raise", 5.0], ["", 9.0], ["nest", 9.0], ["", 7.0], ["nod", 3.0], ["", 8.0], ["sleep", 16.0]]
 
 
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
-	if place != "long_sand" or light not in ["dusk", "night"] or not TurtleNights.is_here(sim, float(sim.state.last_seen_utc)):
+	if place != "long_sand" or light not in ["dusk", "night"] and not (sim.by_dusk or sim.by_night) or not TurtleNights.is_here(sim, float(sim.state.last_seen_utc)):
 		return {}
 	return {TurtleNights.WHO: {"at": Strand.NEST_TILE, "yaw": 2.5, "live": _come_up}}
 

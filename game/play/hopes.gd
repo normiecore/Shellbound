@@ -54,6 +54,8 @@ func way_to(task: Dictionary) -> Dictionary:
 	var sim: Sim = game.sim
 	if task.pin != "":
 		return _way(game.words.hopes.let_go, let_go) if sim.state.hope == task.pin else _way(game.words.mind.keep, keep.bind(task.pin))
+	if task.get("id", "").begins_with("news_") and task.note == "" and game.neighbours.manner(task.id.trim_prefix("news_")) == "talks":
+		return _way("", Callable(), game.words.mind.named.later)  # They were asked to keep it for another day.
 	var place: String = task.get("to", task.place)
 	var named: String = game.content.place_in(place) if game.content.places.has(place) else ""
 	var stop := Tasks.landing(game.content, task)
@@ -85,13 +87,19 @@ func let_go() -> void:
 
 ## The key of the idea of Nipper's that shows the way to the next step just now, or "".
 func _idea_for(task: Dictionary) -> String:
+	if task.has("to"):  # He has one idea for all the places nobody has seen, and it may be about another.
+		return ""
 	var ids: Array = task.steps.filter(func(s: Dictionary) -> bool: return not s.done and s.idea != "").map(func(s: Dictionary) -> String: return s.idea)
 	return game.nipper.key_of(ids)
 
 
 func _show(task: Dictionary) -> void:
-	var key := _idea_for(task)
 	game.crabs.close_book()
+	if game.rooms.on():  # Nipper and all he can point at are in the garden.
+		await game.rooms.leave()
+		if game.rooms.on() or game.mode != game.Mode.HOME:
+			return
+	var key := _idea_for(task)
 	if key != "":
 		game.nipper.choose(key)
 	else:
