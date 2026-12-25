@@ -995,6 +995,8 @@ var _last_tap := ""  ## For the message when something was waited for in vain.
 
 
 func tap_at(at: Vector2) -> void:
+	if not Rect2(0, 0, 390, 844).has_point(at):
+		print("Asked for by ", Engine.capture_script_backtraces()[0].format() if not Engine.capture_script_backtraces().is_empty() else "somebody unknown")
 	check(Rect2(0, 0, 390, 844).has_point(at), "a tap at %s is on the screen (mode %s, view %s, slide %s, person %s)" % [at.round(), main.mode, main.view.shot, main.view.slide, main.walker.tile])
 	var from := Time.get_ticks_msec()
 	touch(at, true)

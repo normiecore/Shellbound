@@ -1121,6 +1121,8 @@ func same(had: Dictionary, has: Dictionary, how: String) -> void:
 func turn_out(when: String) -> void:
 	var kept := sim.state
 	sim.state = SaveFile.decode(SaveFile.encode(kept))
+	for item: Dictionary in Rooms.items(sim):
+		Refine.clear(sim, item)  # What lies in a saw or a kiln, made or not.
 	var had := ledger()
 	for n: String in Rooms.all(sim).keys():
 		Rooms.enter(sim, int(n))
@@ -1156,6 +1158,10 @@ func _pack_up() -> void:
 
 ## A sound home is one that Mend would leave exactly as it is.
 func look_over(when: String) -> void:
+	House.forget()
+	for thing: Dictionary in Inner.astray(sim) + Hanging.astray(sim):  # As play/on_walls.gd does as soon as a wall is gone.
+		sim.put_away(thing)
+	House.forget()
 	var text := SaveFile.encode(sim.state)
 	var again := SaveFile.decode(text)
 	if again.is_empty():

@@ -55,6 +55,11 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 		room.erase("curtains")
 	var rules := Sim.new(sim.content, 1)  # To ask what may stand where, one thing after another.
 	rules.state = {"home": {"terraces": room.terraces, "items": [], "plants": []}}
+	var into_satchel := func(thing: Dictionary) -> void:
+		for key: String in ["uid", "tile", "turn", "on"]:
+			thing.erase(key)
+		sim.state.bag.stored_items.append(thing)
+	var hung := []
 	for part: String in ["items", "plants"]:
 		var things := part == "items"
 		for thing: Variant in walls_last(room[part], sim.content):
@@ -65,20 +70,22 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 				if not Mend.is_number(thing.get("turn")):
 					thing.turn = 0
 			var tile: Variant = Sim.tile_of(thing) if thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(Mend.is_number) else null
-			if tile != null and (rules.can_place(thing.id, tile, int(thing.turn)) if things else rules.can_plant(tile)):
+			var hangs: bool = things and sim.content.layer_of(thing.id) == Content.WALL
+			if tile != null and (hangs or (rules.can_place(thing.id, tile, int(thing.turn)) if things else rules.can_plant(tile))):
 				if not things:
 					Mend._plant(thing, int(sim.content.rules.growth_stages), float(sim.state.last_seen_utc), PackedStringArray())
 				if not Mend.is_number(thing.get("uid")) or taken.has(int(thing.uid)):
 					thing.uid = maxi(int(sim.state.home.next_uid), int(taken.keys().max()) + 1 if not taken.is_empty() else 1)
 				taken[int(thing.uid)] = true
 				sim.state.home.next_uid = maxi(int(sim.state.home.next_uid), int(thing.uid) + 1)
-				rules.state.home[part].append(thing)
+				(hung if hangs else rules.state.home[part]).append(thing)
 			elif things:
-				for key: String in ["uid", "tile", "turn", "on"]:
-					thing.erase(key)
-				sim.state.bag.stored_items.append(thing)
+				into_satchel.call(thing)
 			else:
 				sim.state.bag.seeds[thing.id] = int(sim.state.bag.seeds.get(thing.id, 0)) + 1
+	for thing: Dictionary in Hanging.hang_all(rules, hung):
+		into_satchel.call(thing)
+	for part: String in ["items", "plants"]:
 		room[part] = rules.state.home[part]
 
 
