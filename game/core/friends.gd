@@ -87,6 +87,19 @@ static func hide(sim: Sim, name: String) -> void:
 	sim.dirty = true
 
 
+static func reported(sim: Sim) -> Array:
+	return _list(sim.state.get("friends", {}).get("hidden")).duplicate()
+
+
+## In another home on this phone the reported names stay out of sight too.
+static func hide_too(sim: Sim, more: Array) -> void:
+	var had := _list(sim.state.friends.get("hidden"))
+	more = more.filter(func(name: Variant) -> bool: return name not in had)
+	if not more.is_empty():
+		sim.state.friends.hidden = (had + more).slice(-MOST_HIDDEN)
+		sim.dirty = true
+
+
 static func call_me(sim: Sim, typed: String) -> void:
 	sim.state.friends.called = tidy_call(typed)
 	sim.dirty = true
@@ -183,7 +196,7 @@ static func listed(of: Array) -> String:
 ## business: the satchel, the diary, the settings.
 static func for_friends(state: Dictionary) -> Dictionary:
 	var out := state.duplicate()
-	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs", "rooms", "neighbours", "wildlife", "sayings", "tales", "paintings", "crosses"]:  # Before copying, because years of them take a while.
+	for own: String in ["events", "home_snapshots", "layouts", "options", "friends", "bag", "crabs", "rooms", "neighbours", "wildlife", "sayings", "tales", "paintings", "crosses"]:  # Before copying, because years of them take a while.
 		out.erase(own)
 	out = out.duplicate(true)
 	out.crab.name = ""

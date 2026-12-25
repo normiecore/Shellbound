@@ -8,6 +8,7 @@ const HIGH := Vector3(0, 0.55, 0)  ## Where on a door a touch is meant for it.
 const Rope := preload("res://look/models/rope_models.gd")
 
 var _time := 0.0
+var _digging := 0  ## Which dig this is. A second touch begins another, and the first must not count as well.
 var _open := {}  ## Whether each inner door stood open when it was last looked at.
 
 
@@ -112,6 +113,8 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 
 ## Three strokes with a spade, and the wall gives way.
 func _dig() -> void:
+	_digging += 1
+	var mine := _digging
 	if game.mode != game.Mode.SHORE or not _digs() or game.sim.here() != Burrows.PLACE:
 		return
 	game.person.rotation.y = PI
@@ -119,6 +122,8 @@ func _dig() -> void:
 	for i in 3:
 		game.sound.play("dig")
 		await game.get_tree().create_timer(0.55).timeout
+		if mine != _digging:  # Touched again, and begun again.
+			return
 		if game.mode != game.Mode.SHORE or game.person.action != "dig":  # Off to something else, and the earth can wait.
 			return
 	game.person.action = ""

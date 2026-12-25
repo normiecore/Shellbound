@@ -26,6 +26,7 @@ var rings := []
 var glaze := ""
 var bands := []
 var colours := []
+var flowers := {}  ## The pictures of what is picked, as in the satchel.
 var chosen := 0  ## 0 is the whole pot, 1 and 2 are the stripes.
 var help := ""
 var makes := "pot"  ## What the clay is for, one of Pottery.MAKES.
@@ -295,6 +296,9 @@ func _draw() -> void:
 		draw_circle(at, 19.0, c.darkened(0.22), true, -1.0, true)
 		draw_circle(at - Vector2(0, 1.2), 17.5, c, true, -1.0, true)
 		draw_circle(at + Vector2(-5.5, -7.0), 3.6, Color(1, 1, 1, 0.55), true, -1.0, true)
+		if flowers.get("gift:" + colours[i]):  # The flower it comes from: two colours can look the same to somebody.
+			draw_circle(at - Vector2(0, 0.8), 12.0, Pottery.behind_flower(colours[i]), true, -1.0, true)
+			draw_texture_rect(flowers["gift:" + colours[i]], Rect2(at - Vector2(13.0, 14.0), Vector2(26, 26)), false)
 	var keep := keep_box()
 	Tray.well(self, keep, true, _press > 0.0)
 	var letters := Paper.pt(22)

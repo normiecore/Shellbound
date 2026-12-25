@@ -242,10 +242,17 @@ static func small_talk(sim: Sim, id: String) -> String:
 	return best
 
 
+## A line that is new after months of others takes its place among them, or it would be said again and again until it had
+## caught up with them.
 static func heard(sim: Sim, id: String, words: String) -> void:
 	if is_met(sim, id):
 		var said: Dictionary = of(sim)[id].said
-		said[_key(words)] = int(said.get(_key(words), 0)) + 1
+		var others := []
+		for l: Variant in about(id).get("lines", []):
+			var other: String = l if l is String else l.say
+			if other != words and (l is String or Deeds.met(sim, l.get("after", []))):
+				others.append(int(said.get(_key(other), 0)))
+		said[_key(words)] = maxi(int(said.get(_key(words), 0)), 0 if others.is_empty() else others.min()) + 1
 		sim.dirty = true
 
 

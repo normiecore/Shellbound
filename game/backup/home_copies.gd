@@ -18,7 +18,7 @@ var writer := ""
 var came_from := []
 var known := {}  ## Writer to the time of its newest copy that has been dealt with.
 var left := []  ## Writers whose home the player chose not to open. Not asked about again; still in Settings.
-var waiting := {}  ## Writer to time: newer than the home here, and the player has not answered yet.
+var waiting := {}  ## Writer to time: newer than the home here, and the player has not answered yet. It may still need the update, or be on its way.
 var fresh := false  ## This home was begun with none on the phone, so an older one elsewhere may be the real one.
 var all := {}  ## Key to copy, for everything found in iCloud.
 
@@ -106,11 +106,34 @@ func to_ask(since: int) -> Dictionary:
 	return best
 
 
+## A home that only a newer build can open is remembered until this phone has that build.
+func wait_for_update(since: int) -> bool:
+	var more := false
+	var last := newest()
+	for w: String in last:
+		var copy: Dictionary = last[w]
+		if w == writer or w in left or can_open(copy) or copy.at <= int(known.get(w, 0)) or not (fresh or copy.at > since):
+			continue
+		if waiting.get(w) != copy.at:
+			waiting[w] = copy.at
+			more = true
+	return more
+
+
+## What the player couldn't have been asked about yet stays in `waiting`.
 func _all_known() -> void:
 	var last := newest()
 	for w: String in last:
-		known[w] = last[w].at
-	waiting.clear()
+		if can_open(last[w]):
+			known[w] = last[w].at
+			waiting.erase(w)
+
+
+## This copy can't be opened by anyone, so there is nothing to ask.
+func is_broken(copy: Dictionary) -> void:
+	if copy.writer != writer and can_open(copy):
+		known[copy.writer] = maxi(copy.at, int(known.get(copy.writer, 0)))
+		waiting.erase(copy.writer)
 
 
 ## The player opens this copy. What is written from now on goes under a new name.
@@ -133,7 +156,10 @@ func stayed(copy: Dictionary) -> void:
 
 ## A new home was begun on purpose.
 func began_again() -> void:
-	_all_known()
+	var last := newest()
+	for w: String in last:
+		known[w] = last[w].at
+	waiting.clear()
 	came_from = []
 	writer = new_name()
 	fresh = false
@@ -156,6 +182,21 @@ func is_behind(last_kept: int) -> bool:
 ## and they are asked about like any other.
 func fell_behind() -> void:
 	known.erase(writer)
+	moved_phone()
+
+
+## Whether iCloud doesn't show the copy this phone remembers putting there. It may still be on its way.
+func is_missing() -> bool:
+	return known.has(writer) and not newest().has(writer)
+
+
+## The home goes on under a new name, so that nothing is replaced unseen. If what arrives under the old one turns out to be
+## newer than this phone remembers, the player is asked about it, however late it is.
+func went_missing() -> void:
+	if came_from.size() >= TOP:
+		known.erase(came_from[0])
+		waiting.erase(came_from[0])
+	waiting[writer] = known[writer]
 	moved_phone()
 
 

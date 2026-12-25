@@ -21,6 +21,7 @@ func _initialize() -> void:
 	island()
 	in_mind()
 	passing_lines()
+	in_turn()
 	what_is_there_stays()
 	the_night_lasts_till_morning()
 	told_as_it_is()
@@ -228,6 +229,48 @@ func on_ice(sim: Sim, words: Dictionary) -> void:
 
 
 ## Lines that are only true for a while: who says what, how far things have come when it is true, and when it no longer is.
+## A line that was new after months of the others was the least heard, so Tuck said it nineteen days running, and the people did
+## the same.
+func in_turn() -> void:
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0)
+	sim.state.last_seen_utc = T0
+	var tell := func(which: String) -> void:
+		Named._kept(sim, which.get_slice(":", 0)).told[which.get_slice(":", 1)] = T0 - DAY
+	tell.call("tuck:met")
+	var most_in_a_row := func(times: int, next: Callable) -> int:
+		var last := ""
+		var row := 0
+		var most := 0
+		for i in times:
+			var line: String = next.call()
+			row = row + 1 if line == last else 1
+			most = maxi(most, row)
+			last = line
+		return most
+	var tuck := func() -> String:
+		var line := Named.small_talk(sim, "tuck")
+		Named.heard(sim, "tuck", line)
+		return line
+	check("Tuck's lines take turns", most_in_a_row.call(60, tuck) == 1)
+	var before: Array = Named.of(sim).tuck.said.keys()
+	tell.call("pim:place")
+	tell.call("agnes:after")
+	var next: String = tuck.call()
+	check("what is new comes first", Named._key(next) not in before)
+	check("and then takes its turn too", most_in_a_row.call(60, tuck) == 1)
+	sim.state.people.baker = {"talks": 1}
+	var hetty := func() -> String:
+		Folk.of(sim).today = {}
+		var line := Folk._line_for(sim, "baker", ["cove"])
+		Folk.heard(sim, "baker", {"kind": "line", "id": Folk._name("baker", line), "level": Folk._level(sim, "baker", ["cove"], line)}, T0)
+		return str(line.say)
+	most_in_a_row.call(80, hetty)
+	Favours.of(sim).told.m_dominoes = T0 - DAY
+	Favours.of(sim).told.m_chairs_two = T0 - DAY
+	check("nor does Hetty say one thing over and over", most_in_a_row.call(60, hetty) == 1)
+
+
 func passing_lines() -> void:
 	var sim := Sim.new(content, 7)
 	sim.start_new(T0)
@@ -238,6 +281,13 @@ func passing_lines() -> void:
 	var tell := func(which: String) -> void:
 		Named._kept(sim, which.get_slice(":", 0)).told[which.get_slice(":", 1)] = T0 - DAY
 	check("Walter says he is in while he is", said.call("walter", "Button's bothering me"))
+	tell.call("sid:rude")
+	check("Pim, Bo and Walter have a view of the gull", said.call("bo", "The gull says the big one's") and said.call("walter", "Sid? He's only shy"))
+	tell.call("sid:leaf")
+	check("and of the leaf", said.call("pim", "Somebody said you took"))
+	tell.call("sid:stops")
+	check("until he makes it good", not said.call("bo", "The gull says the big one's") and not said.call("walter", "Sid? He's only shy") and not said.call("pim", "Somebody said you took"))
+	Named.of(sim).erase("sid")
 	tell.call("walter:voice")
 	check("not while he is at the caves", not said.call("walter", "Button's bothering me") and not said.call("walter", "I don't prune"))
 	Named._kept(sim, "walter").choice.home = "crab"
@@ -358,6 +408,9 @@ func told_as_it_is() -> void:
 	for each: Array in [["len", "about", true], ["gone", "", true]]:
 		sim = _heard({"walter": each[0], "pearl": "len"})
 		sim.state.neighbours.walter.at = PoolDays.POOL
+		if each[0] == "gone":
+			check("the young stay until Pearl has had her say about Len", PoolDays.next(sim, "walter") == "" and PoolDays.young(sim, PoolDays.POOL) == "about")
+			sim.state.neighbours.pearl.told.len = T0
 		check("with '%s' to tell: %s" % [each[0], each], PoolDays.next(sim, "walter") == each[0] and PoolDays.young(sim, PoolDays.POOL) == each[1] and PoolDays.has_shelf(sim, PoolDays.POOL) == each[2])
 
 

@@ -1503,6 +1503,8 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 func _touch_sea(where: Vector3) -> void:
 	sound.play("tap")
 	crab.look_at_point(where, 2.5)
+	if ashore.about_the_sea():
+		return
 	if ideas_on and not sim.is_walking() and not is_coming_in() and _sea_asked < 2:
 		_sea_asked += 1
 		nipper.say(words.steps.water)
@@ -1607,7 +1609,8 @@ func ask_you(asks: String, then := Callable()) -> void:
 		names.erase(Friends.me(sim))
 		names.push_front(Friends.me(sim))
 	hud.open_naming(names.slice(0, 6), then if then.is_valid() else func(chosen: String) -> void:
-		if Friends.tidy_call(chosen) == "":
+		if FitName.is_blank(Friends.tidy_call(chosen)):
+			ask_you(words.nipper.you_unread)
 			return
 		Friends.call_me(sim, chosen)
 		together.tell_name()
@@ -2265,16 +2268,21 @@ func start_again() -> void:
 		hud.say(words.backup.no_room)
 		return
 	backup.began_again()
+	var reported := Friends.reported(sim)
 	swap_home(0.0, true)
+	Friends.hide_too(sim, reported)
 
 
 ## Opens whatever is in the save file now, or a new home, in place of the home on the screen. Nothing of the one being left
 ## is saved on the way out, or it would be written over the one about to be opened.
 func swap_home(skipped: float, begin_again := false) -> void:
 	_leaving = true
-	homes += 1
 	var kept := together.neighbours.left()
 	together.stop()
+	if together.away.on():  # Its walk home waits for the page to turn, and by then this home is gone.
+		together.company.clear()
+		together.away.close()
+	homes += 1
 	hud.close()
 	rooms.out_now()
 	_called = {}

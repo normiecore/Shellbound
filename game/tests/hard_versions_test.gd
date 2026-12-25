@@ -33,7 +33,7 @@ func _initialize() -> void:
 	await set_up(["ann", "ben"])
 	for who: String in phones:
 		phones[who].sim.state.friends.name = "n_fern" if who == "ann" else "n_wren"
-	await play([newer_host, newer_things, newer_words, newer_place, newer_presents, newer_guest, bowl, own_parcel, left_alone, full_home])
+	await play([newer_host, newer_things, newer_words, newer_place, newer_presents, newer_guest, bowl, own_parcel, left_alone, full_home, another_home_while_out])
 	finish("Hard versions test")
 
 
@@ -340,3 +340,25 @@ func full_home() -> void:
 	check(nodes.max() - nodes.min() < 40 and nodes[-1] - nodes[1] < 20, "nothing is left behind: %s" % [nodes])
 	check(objects[-1] - objects[1] < 60, "nor anything unseen: %s" % [objects])
 	check(wire.log.all(func(text: String) -> bool: return text.length() < 20000), "no message is too long for Apple")
+
+
+## Ben opens another of his homes, and then begins one again, while he is at Ann's. Both open at once, and Ann is alone again.
+func another_home_while_out() -> void:
+	for p: Phone in phones.values():
+		p.main.set_process(true)  # The pacer ran them by itself.
+	var ben: Node = phones.ben.main
+	for how: String in ["another", "again"]:
+		await ben_goes_over()
+		ben.backup.apple.happened.emit({"e": "file", "chosen": false, "found": false, "text": ""})
+		check(not ben.hud.is_open(), "no page about files opens at Ann's")
+		var copy: Dictionary = ben.backup.copies.wrap(ben.sim.state.duplicate(true), "iPhone")
+		if how == "another":
+			ben.backup.take(copy)
+		else:
+			ben.start_again()
+		check(not away("ben").on() and ben.home.visible, "%s: his own home stands there" % how)
+		await wait(4.0)
+		check(ben.mode == (ben.Mode.HOME if how == "another" else ben.Mode.WAKING), "%s: and goes on as it began" % how)
+		await until(func() -> bool: return not company("ann").people.has("ben"), "%s: he has left Ann's" % how)
+		phones.ben.sim = ben.sim
+		ben.hud.close()

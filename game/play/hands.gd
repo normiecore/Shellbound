@@ -299,7 +299,9 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	_other = {}
 	if job.how == "move":
 		game.home.hold(job.uid, true)
-		if not job.plant:
+		if job.has("crew"):  # Several that were chosen: just those, whatever else stands on them.
+			_bring(job, job.crew, false)
+		elif not job.plant:
 			_bring(job, [job.thing])
 	if job.how not in SMALL:
 		job.fits = _places_for(job)
@@ -328,13 +330,13 @@ func lift(job: Dictionary, node: Node3D) -> void:
 ## What stands on a rug or a path goes too if there is room for all of it, and otherwise stays. Pots keep their plants.
 ## Each rider is {uid, node, at, loose, k}: `at` is its place seen from the thing in the hand, `loose` whether it may
 ## stay behind, and `k` how far it has been lifted.
-func _bring(job: Dictionary, crew: Array) -> void:
+func _bring(job: Dictionary, crew: Array, rest_too := true) -> void:
 	var sim: Sim = game.sim
 	var before := {}
 	for rider: Dictionary in job.riders:
 		before[rider.uid] = rider.k
 	job.crew = crew
-	job.on = Groups.standing_on(sim, crew)
+	job.on = Groups.standing_on(sim, crew) if rest_too else []
 	job.riders = []
 	var rest: Transform3D = game.home.rest_of(job.thing).affine_inverse()
 	for thing: Dictionary in crew + job.on:
@@ -387,7 +389,7 @@ func _places_for(job: Dictionary) -> Array:
 	var out := []
 	var crew: Array = job.get("crew", [])
 	job.whole = {}
-	if not job.plant and game.content.layer_of(job.id) == Content.RIM:
+	if not job.plant and crew.size() < 2 and game.content.layer_of(job.id) == Content.RIM:
 		job.rims = _lines_for(job)
 		for one: Array in job.rims:
 			if one[0] not in out:
@@ -430,9 +432,9 @@ func rim_at(tile: Vector2i, side: int) -> Vector3:
 
 ## The tiles it would stand on there, with the rest of its run.
 func _would_cover(job: Dictionary, crew: Array, tile: Vector2i) -> Array:
-	if job.plant:
-		return [tile]
 	if crew.size() < 2:
+		if job.plant:
+			return [tile]
 		return game.sim.cells(job.id, tile, job.turn)
 	var out := []
 	for m: Dictionary in _moves_to(job, crew, tile):
@@ -737,7 +739,7 @@ func _spread(square: Dictionary, fresh: bool) -> void:
 ## With everything that goes along. Where it all was is kept for a while, so that it can be put back.
 func _move(job: Dictionary) -> bool:
 	var sim: Sim = game.sim
-	var things: Array = [job.thing] if job.plant else job.crew + (job.on if job.whole.has(job.tile) else [])
+	var things: Array = job.crew + (job.on if job.whole.has(job.tile) else []) if job.has("crew") else [job.thing]
 	var before := things.map(func(t: Dictionary) -> Dictionary: return {"uid": int(t.uid), "tile": Sim.tile_of(t), "turn": int(t.get("turn", 0))})
 	if things.size() == 1:
 		if not sim.move_thing(job.thing, job.tile, job.turn):

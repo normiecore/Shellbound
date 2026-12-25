@@ -523,6 +523,8 @@ func _read(p: Dictionary, dt: float) -> void:
 	var t: float = p.open_t
 	var sheet: MeshInstance3D = p.sheet
 	var view: View = game.view
+	if game.pastimes.is_on() and p.closing <= 0.0:  # Something else has begun, and it must not hang in front of that.
+		p.close_in = minf(p.close_in, 0.001)
 	if p.close_in > 0.0:
 		p.close_in -= dt
 		if p.close_in <= 0.0:
@@ -554,7 +556,7 @@ func _read(p: Dictionary, dt: float) -> void:
 
 func _open_bottle(p: Dictionary) -> void:
 	if p.has("sheet"):
-		if p.open_t > 1.4:
+		if p.open_t > 1.4 and p.closing <= 0.0:  # One that is rolling itself up already goes on doing so.
 			p.close_in = 0.001
 		return
 	if _paper == null:

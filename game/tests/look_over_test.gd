@@ -29,6 +29,9 @@ func _initialize() -> void:
 				failures.append("%s, words %s: %s" % [page, words, wrong])
 	if not small:
 		await _keeps_clear()
+	for dye: String in Wardrobe.dyes():  # A colour without its flower could only be told by the colour.
+		if not main.content.plants.has(dye):
+			failures.append("%s is a colour without a plant to show for it" % dye)
 	main.save_file.erase()
 	for f in failures:
 		printerr("FAILED: " + f)

@@ -12,6 +12,9 @@ const LOOK_ON := 3.0  ## Seconds after somebody has come before an open home loo
 const MEND := 5.0  ## Seconds Apple gets to mend a broken line by itself, which it only does for two people.
 const EMPTY_MATCH := 20.0  ## Seconds before a match that nobody turned up in is given up.
 const LOOK_LATER := 60.0  ## The longest wait after a search that failed.
+const UNHEARD := 3  ## Searches that fail in a row before the host is told that nobody can find the home.
+const INVITE_COMES := 40.0  ## Seconds an invite that was accepted may take to bring us to somebody.
+const INVITE_GONE := 10.0  ## And how long we wait once whoever was there has gone. Without a code we can't look for them.
 const SAY_BYE := 0.8  ## Seconds the last words get before the line is cut.
 const SETTLE := 4.0  ## And when a present has not been answered yet.
 const CALLED_OFF := 2  ## Apple's number for a search that was cancelled.
@@ -36,6 +39,9 @@ var _open := false  ## My home is, and whoever has the code should find it.
 var _searching := false  ## Apple is looking for us, as far as we know.
 var _search_in := -1.0  ## Host: seconds until the next look.
 var _failed := 0  ## Searches in a row that came to nothing.
+var _looked := 0.0  ## Seconds this search has lasted.
+var _said_unheard := false
+var _wait_left := INVITE_COMES
 var _me := ""
 var _called_back := false  ## Guests who are still together have asked Apple to bring the host back to them.
 var _inviting := false  ## Apple's own page is up.
@@ -97,6 +103,7 @@ func _go_on() -> void:
 			ready_to_host.emit()
 			_open = true
 			_failed = 0
+			_said_unheard = false
 			_look()
 		"visit": _look()
 
@@ -104,6 +111,7 @@ func _go_on() -> void:
 func _look() -> void:
 	_searching = true
 	_search_in = -1.0
+	_looked = 0.0
 	apple.ask("code", {"group": Gate.group_of(code), "max": Party.MOST})
 
 
@@ -119,10 +127,22 @@ func invite() -> void:
 
 ## Opens the share sheet with the code. Whoever types it can knock.
 func share() -> void:
-	_inviting = false
-	if not _searching:
-		_look()
+	page_gone()
+	if _open and not _searching and (_search_in < 0.0 or _failed > 0):  # Otherwise somebody may just be coming, and we look soon.
+		_look_on()
 	apple.ask("share", {"text": Friends.say("share", {"code": code_text()})})
+
+
+## The player has touched the game, so Apple's page isn't up, though it may have gone without a word.
+func page_gone() -> void:
+	if _inviting:
+		_inviting = false
+		_search_in = 1.0
+
+
+## Host only. Whether Apple keeps failing us, so that nobody can find the home.
+func is_unheard() -> bool:
+	return _open and _failed >= UNHEARD
 
 
 func code_text() -> String:
@@ -219,12 +239,18 @@ func step(dt: float, lost: bool) -> void:
 		if _leave_in < 0.0:
 			apple.ask("leave")
 			gate.left()
-	if _open and _search_in >= 0.0:
+	_looked += dt
+	if _open and _search_in >= 0.0 and not _inviting:
 		_search_in -= dt
 		if _search_in < 0.0:
 			_look_on()
 	if lost and code == "":  # Asked over, and told the code on being let in.
 		code = gate.code
+	if lost and code == "" and _want == "" and gate.is_alone():
+		_wait_left -= dt
+		if _wait_left < 0.0:
+			_wait_left = INVITE_COMES
+			trouble.emit("not_found")
 	var idle := _want == "" and _look_in < 0.0 and not (gate.is_alone() and _searching)
 	_apart = _apart + dt if lost and code != "" and idle and not gate.is_expected() else 0.0
 	if _apart > LOOK_AGAIN:
@@ -238,9 +264,9 @@ func step(dt: float, lost: bool) -> void:
 func _on_apple(e: Dictionary) -> void:
 	match e.get("e"):
 		"signed_in":
-			_signed_in = true
+			_signed_in = bool(e.get("allowed", true))  # Where the phone's owner forbids it, we ask again next time.
 			_me = str(e.get("id", ""))
-			if e.get("allowed", true) or _want == "":
+			if _signed_in or _want == "":
 				_go_on()
 			else:
 				_want = ""
@@ -251,6 +277,7 @@ func _on_apple(e: Dictionary) -> void:
 				trouble.emit("no_apple")
 		"accepted":
 			code = ""
+			_wait_left = INVITE_COMES
 			_stop_searching()
 			gate.begin(false, "")
 			asked_over.emit()
@@ -259,11 +286,11 @@ func _on_apple(e: Dictionary) -> void:
 		"match":  # Somebody should be there in a moment.
 			_searching = false
 			_inviting = false
+			_failed = 0
 			if _open:
 				_search_in = EMPTY_MATCH
 		"joined":
 			_searching = false
-			_inviting = false
 			_failed = 0
 			if gate.people.has(str(e.id)) and gate.people[str(e.id)].host:
 				_called_back = false
@@ -277,8 +304,9 @@ func _on_apple(e: Dictionary) -> void:
 			gate.gone(id)
 			if _open and (not _searching or gate.is_alone()):  # Looking on behalf of an empty match finds nobody.
 				_search_in = MEND
-			elif was_host:
+			elif not _open and (was_host or gate.is_alone()):
 				_apart = LOOK_AGAIN - MEND
+				_wait_left = INVITE_GONE
 			if known:
 				went.emit(id, false)
 		"closed" when _inviting:
@@ -290,14 +318,20 @@ func _on_apple(e: Dictionary) -> void:
 			else:
 				heard.emit(str(e.from), str(e.text))
 		"looking_failed" when e.get("domain", "") == "GKErrorDomain" and int(e.get("code", 0)) == CALLED_OFF:
-			pass  # We stopped looking ourselves, perhaps to look for somebody else.
+			_searching = false  # Not by us, or we wouldn't hear of it. A guest looks again in step().
+			if _open and _search_in < 0.0:
+				_search_in = MEND
 		"looking_failed":
 			_searching = false
 			_inviting = false
 			if _open:
-				_failed += 1
+				_failed = _failed + 1 if _looked < LOOK_LATER else 1  # One that lasted has only found nobody.
 				_search_in = minf(MEND * _failed, LOOK_LATER)
-			trouble.emit("not_found")
+				if is_unheard() and not _said_unheard and _friends_here().is_empty():
+					_said_unheard = true
+					trouble.emit("unheard")
+			else:
+				trouble.emit("not_found")
 		"failed":  # Something couldn't be sent, or the match broke. Whoever matters is asked again, and `left` says who has gone.
 			if _open and gate.is_alone() and not _searching and _search_in < 0.0:
 				_search_in = MEND
