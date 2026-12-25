@@ -13,11 +13,12 @@ page is not about it.
 ## Next build
 
 New
-- It's easier to see what to do, and how to do it.
+- More to make, and more of what you make can be used.
+- Your house can be more of a home, and anything can be put away again.
+- New places to tend, away from home.
 - More to find along the coast, and small changes as the year goes on.
-- Rearranging your home is quicker, and easier to undo.
 - Leave something behind when you visit a friend.
-- More to hear, wherever you are.
+- Smaller words, a quieter Nipper, and it's easier to see what to do.
 
 Fixed
 - The game no longer closes by itself while it saves your home.
