@@ -311,6 +311,10 @@ func go_down() -> void:
 	if not can_go():
 		game.hud.say("%s is still walking. You can go ashore when it stops." % game.sentence_name())
 		return
+	if game.rooms.on():  # Asked for on a page in there.
+		await game.rooms.leave()
+		if game.rooms.on() or game.mode != game.Mode.HOME:
+			return
 	if not game.sim.go_ashore(game.clock.now()):
 		return
 	_run += 1

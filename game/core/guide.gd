@@ -16,6 +16,7 @@ const ENOUGH := 5  ## Things to pick up on one beach.
 
 static func ideas(sim: Sim, now: float) -> Array:
 	var out := []
+	var room := Rooms.step_out(sim)  # They are about the garden, also while the player is in a room.
 	if sim.ashore:
 		_ashore(sim, now, out)
 	else:
@@ -36,6 +37,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 		if settled:
 			_newcomers(sim, out)
 		_something_now(sim, out)
+	Rooms.step_in(sim, room)
 	return out
 
 
@@ -635,7 +637,7 @@ static func next_to_make(sim: Sim) -> String:
 		if sim.can_make(id):
 			return id
 	var had := {}
-	for thing: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
+	for thing: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
 		had[thing.id] = true
 	var can: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return not had.has(id) and sim.can_make(id))
 	for use: String in ["water", "fire", "rest", "table"]:  # Things that do something come before fences and paths.

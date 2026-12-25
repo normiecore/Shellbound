@@ -80,8 +80,12 @@ func _idea_for(task: Dictionary) -> String:
 
 
 func _show(task: Dictionary) -> void:
-	var key := _idea_for(task)
 	game.crabs.close_book()
+	if game.rooms.on():  # Nipper and all he can point at are in the garden.
+		await game.rooms.leave()
+		if game.rooms.on() or game.mode != game.Mode.HOME:
+			return
+	var key := _idea_for(task)
 	if key != "":
 		game.nipper.choose(key)
 	else:

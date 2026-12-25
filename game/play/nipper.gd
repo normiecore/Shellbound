@@ -70,6 +70,7 @@ var _looked_in := 0  ## How often he has looked in since then.
 var _pointed := 0  ## How often he has pointed out something to find in this visit.
 var _calling := 0.0  ## Seconds left of waving the player over.
 var _wanted := false  ## Something is going on that is more important than a habit of his. News in passing is not.
+var _chosen := false  ## Picked from the cloth or a page just now.
 var _wonders := false  ## He has just said that he doesn't know what to call the player.
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
@@ -296,7 +297,11 @@ func _rethink() -> void:
 	_notice_progress()
 	_greet()
 	# Something new to do takes over from whatever he was asked about.
-	if _all.map(_key).find(_key(idea)) != _pick or _pick >= _all.size():
+	var at: int = _all.map(_key).find(_key(idea))
+	if _chosen:  # It may stand elsewhere among them than when it was picked.
+		_pick = maxi(at, 0)
+		_chosen = false
+	elif at != _pick or _pick >= _all.size():
 		_pick = 0
 	var now: Dictionary = _all[_pick] if _pick > 0 else top
 	if game.travel.seated and now.id in ["travel", "see", "see_again"]:
@@ -361,6 +366,7 @@ func choose(key: String) -> void:
 		if at < 0:
 			return
 		_pick = at
+		_chosen = true
 		idea = _all[at]
 		_since = 0.0
 	if idea.id == "sky":  # That is where the four of them are.

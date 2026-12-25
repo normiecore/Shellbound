@@ -230,11 +230,13 @@ func _add_made(ready: bool) -> void:
 			some.append(id)
 	if game.sim.seen("made"):
 		var had := {}
-		for thing: Dictionary in game.sim.state.home.items + game.sim.state.bag.stored_items:
+		for thing: Dictionary in Rooms.items(game.sim) + game.sim.state.bag.stored_items:
 			had[thing.id] = 1
+		var room := Rooms.step_out(game.sim)  # What the animals want is wanted in the garden.
 		var wanted := Guide.wanted_things(game.sim)
 		var fresh := Patterns.fresh(game.sim)
 		var said := [Guide.next_to_make(game.sim), Hopes.now(game.sim).get("show", "")]  # What Nipper says is in here always is.
+		Rooms.step_in(game.sim, room)
 		var place := {}
 		for id: String in some:
 			place[id] = (-100 if id in said else 0 if id in fresh else (100 if id in wanted else (200 if not had.has(id) else 300))) + place.size()
