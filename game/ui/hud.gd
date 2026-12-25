@@ -248,9 +248,9 @@ func _process(dt: float) -> void:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
 	_unread = _unread and _sheet != null
-	if not framing and not _unread:
+	if not framing and not _unread and not note.open:  # Words wait while the list of ideas lies over them.
 		_said_left -= dt
-	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
+	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
 	_lay_aside(dt)
 	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
 	var spare := maxf((cloth.height() - 56) * cloth.out, under - 56.0)  # Over the button that closes it, too.

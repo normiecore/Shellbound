@@ -247,7 +247,7 @@ func step(dt: float) -> void:
 		_rethink()
 	_since += dt
 	_since_bit += dt
-	var doing: bool = game.hud.cloth.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
+	var doing: bool = game.hud.cloth.open or game.hud.note.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_wanted = doing or not _queue.is_empty()
 	var busy: bool = doing or _worth_watching() or game.hud.toast_text() != "" or game.hud.is_open() or game.arrivals.is_showing()
@@ -597,7 +597,7 @@ func _coach(dt: float) -> void:
 		game.build.bump()
 	var step := ""
 	if first and game.ideas_on and not game.shore:
-		if game.hud.cloth.open and idea.get("id", "") in ["make", "plant", "unpack"]:
+		if game.hud.cloth.open and game.satchel.mode in ["", "making"] and idea.get("id", "") in ["make", "plant", "unpack"]:
 			step = "plant_open" if idea.id == "plant" else "make_open"
 		elif game.hands.busy() and game.hands.carrying.how in ["made", "seed", "potted", "stored"]:
 			step = "carry"

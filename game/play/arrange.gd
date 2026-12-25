@@ -167,6 +167,11 @@ func _fill() -> void:
 		_side = ""
 
 
+## What has just come out of the satchel is put back there. What was only moved hops to where it stood, which is Undo, as in Build.
+func _says(token: Dictionary) -> String:
+	return "Undo" if token.kind == "back" and not _is_new(_uid) else SAYS.get(token.kind, "")
+
+
 static func can_colour(thing: Dictionary) -> bool:
 	return not thing.is_empty() and not thing.has("stage") and ObjectModels.paint(thing.id) != null
 
@@ -294,7 +299,7 @@ func _spots(rect: Rect2, side: String, off: float) -> Array[Vector2]:
 	if _named():
 		under = Paper.pt(17)
 		for token in tokens:
-			gap = maxf(gap, _bold.get_string_size(SAYS.get(token.kind, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
+			gap = maxf(gap, _bold.get_string_size(_says(token), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
 		side_room = maxf(r, gap * 0.5 - 4.0)  # The words are wider than the tokens, and stay on the screen too.
 		gap = minf(gap, (room.size.x - side_room * 2.0) / maxf(1.0, tokens.size() - 1.0))
 	if side in ["right", "left"]:
@@ -895,7 +900,7 @@ func _draw() -> void:
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
 		if _named():
-			var says: String = SAYS[token.kind]
+			var says := _says(token)
 			var points := Paper.pt(15)
 			var wide := _bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 			_layer.draw_set_transform(token.at + Vector2(-wide * 0.5, r + points * 0.95))

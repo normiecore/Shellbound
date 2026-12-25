@@ -57,6 +57,11 @@ func _set_up(main: Node, shot: String) -> void:
 			main.furniture.sets.craft._begin(int(there.uid)) if parts[1] == "wheel" else main.furniture.sets.craft._to_bench(int(there.uid))
 			await create_timer(2.0).timeout
 		"sew": main.satchel.open("sewing")
+		"sewing":  # With something to be sewn chosen.
+			sim.state.bag.materials.fibre = 4
+			main.satchel.open("sewing")
+			await create_timer(0.6).timeout
+			main.satchel._choose(main.hud.cloth.things[0], 0)
 		"dress":
 			sim.crabs.data.waiting["long_sand"] = {"kind": "pebble", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
 			sim.crabs.bring_home("long_sand", main.clock.now())

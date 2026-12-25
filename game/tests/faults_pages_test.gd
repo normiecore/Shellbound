@@ -124,3 +124,43 @@ func case_build_is_pulled_down_like_the_others() -> void:
 	check(not main.build.on, "the tray goes with the finger")
 	await open_tray()
 	check(main.build.on, "and opens again")
+
+
+## A walk's button lay on the open list, Nipper talked underneath it, and a touch there went to both.
+func case_nothing_lies_over_the_open_list() -> void:
+	await open_home(begun())
+	await wait(1.0)
+	main.hud.say("Something worth hearing.", 3.0, "Nipper")
+	await wait(0.6)
+	main.hud.note.unroll(main.nipper.rows())
+	await until(func() -> bool: return main.hud._said.modulate.a <= 0.0, "his words step aside for the list", 2.0)
+	check(not main.crab_button._clear(), "and so does the button of the walk")
+	await wait(3.0)
+	main.hud.note.open = false
+	await until(func() -> bool: return main.hud._said.modulate.a > 0.9, "the words come back to be read", 2.0)
+
+
+## In the sewing basket a touch used up the grass at once, where the satchel only told about a thing.
+func case_sewing_asks_first() -> void:
+	await open_home(begun())
+	sim.state.bag.materials.fibre = 2
+	main.satchel.open("sewing")
+	await until(func() -> bool: return main.hud.cloth.out > 0.95, "the basket is laid out", 4.0)
+	var cloth: Cloth = main.hud.cloth
+	var of := func(id: String) -> int: return cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "sew" and t.id == id)
+	main.satchel._choose(cloth.things[of.call("woolly_hat")], of.call("woolly_hat"))
+	check(cloth.act.get("short", false), "one that wants more says so on its button")
+	main.satchel._choose(cloth.things[of.call("straw_hat")], of.call("straw_hat"))
+	check(int(sim.state.bag.materials.fibre) == 2 and cloth.act.get("says") == main.words.satchel.sew, "a touch uses nothing up")
+	main.satchel._do()
+	await until(func() -> bool: return int(sim.state.bag.materials.fibre) == 0, "the button sews it", 4.0)
+
+
+## Put back meant the satchel to some and the old spot to others.
+func case_putting_back_and_undoing_have_their_own_words() -> void:
+	await open_home(begun())
+	var uid: int = sim.state.home.items[0].uid
+	main.arrange._uid = uid
+	check(main.arrange._says({"kind": "back"}) == "Undo", "what was moved is undone")
+	main.arrange._new = {"uid": uid, "how": "stored", "fresh": false, "skin": null}
+	check(main.arrange._says({"kind": "back"}) == "Put back", "what is new goes back in the satchel")

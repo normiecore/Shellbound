@@ -936,7 +936,7 @@
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "line": "Put the washing line back in the garden", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
-  "satchel": {"eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "begin": "Mark it out", "make": "Make", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "others": "%d more are in your satchel, to put out.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+  "satchel": {"eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "others": "%d more are in your satchel, to put out.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
@@ -978,6 +978,8 @@
     "plant_where": "{thing} seedlings turn up at {places}.",
     "plant_wild": "One grows wild at {places}. Pick from it whenever it's in flower. It soon flowers again.",
     "sunny": "The {what}, warm from the sun.",
+    "worn": "That's on. Touch it again to take it off.",
+    "worn_new": "To take it off, touch it in the sewing basket.",
     "dye": "Pull it up, and let go over something you're wearing or something on the line.",
     "dye_missed": "Let go over the thing you want to colour.",
     "no_food": "Nothing to cook yet. Greens, roots and berries from the garden all go in.",

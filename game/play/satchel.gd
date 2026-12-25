@@ -391,7 +391,7 @@ func _offer() -> void:
 		cloth.act = game.cooking.offer()
 		_offer_many(game.cooking.most())
 		return
-	if _chosen == "" or mode not in ["", "making"]:
+	if _chosen == "" or not (mode in ["", "making"] or _chosen.begins_with("sew")):
 		return
 	cloth.chosen = cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == _chosen)
 	if cloth.chosen >= 0:
@@ -449,6 +449,7 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 	if thing.get("short", "") != "":
 		return {"says": says.needs % thing.short.trim_suffix(" more"), "short": true}
 	match thing.kind:
+		"sew": return {"says": says.sew}
 		"made": return {"says": says.begin if Sites.is_site(thing.id) else says.make}
 		"seed", "potted": return {"says": says.plant}
 		"stored", "keepsake": return {"says": says.place}
@@ -470,6 +471,13 @@ func _do() -> void:
 	var thing: Dictionary = cloth.things[index]
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
+		return
+	if thing.kind == "sew":
+		_chosen = ""
+		if mode == "dress":
+			game.dressing.act_for(thing)
+		else:
+			game.dressing.act(thing)
 		return
 	Handy.used(game.sim, thing.kind, thing.id)
 	if thing.kind == "dish":
@@ -758,7 +766,7 @@ func lose_finger() -> void:
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel and where things are made it is chosen:
 ## it says what it is, and the button over the tray does something with it. So does touching it again.
 func _choose(thing: Dictionary, index: int) -> void:
-	if mode in ["", "making"]:
+	if mode in ["", "making"] or thing.kind == "sew":  # Sewing uses things up, so it asks first too.
 		if thing.kind == "pouch":
 			_tell(thing)
 		elif _chosen == _key(thing) and game.time() - _chosen_at > 0.35 and not game.hud.cloth.act.is_empty():
@@ -773,6 +781,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
 		return
+	_chosen = ""
 	match mode:
 		"sewing": game.dressing.act(thing)
 		"dress": game.dressing.act_for(thing)
@@ -879,6 +888,11 @@ func _tell(thing: Dictionary) -> void:
 			game.hud.say(game.words.space.potted % game.content.name_of(thing.id).to_lower(), 5.0)
 		"seed":
 			game.hud.say(game.words.plants.get(thing.id, ""), 5.0)
+		"sew":
+			if thing.get("short", "") != "":
+				_say_short(thing)
+			else:
+				game.hud.say(Wardrobe.about(thing.id).name + ".", 3.0)
 		_:
 			Patterns.shown(game.sim, thing.id)
 			if thing.get("short", "") != "":
