@@ -33,7 +33,7 @@ enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE }
 ##   joins    whether it is laid in rows, if its name says otherwise (core/groups.gd)
 ##   big      takes more than a visit to gather for
 ##   pocket   the pocket it is kept in, if that is not the one named after its file
-const HOME_SETS := ["rest", "light", "kitchen", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop"]
+const HOME_SETS := ["rest", "light", "kitchen", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop", "yard"]
 
 var rules: Dictionary
 var places := {}

@@ -26,6 +26,8 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	for kind: String in Materials.FOUND:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
+	for kind: String in Materials.MADE:
+		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_cog_mesh()], 0.92, 0.72]
 	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:
