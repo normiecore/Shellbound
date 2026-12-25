@@ -98,7 +98,7 @@ func _fill(times: int) -> void:
 	used(machine)
 	_close()
 	gesture("pick", 0.6)
-	game.sound.effect("saw" if machine.id == "saw_bench" else "fire", 1.0, 0.9)
+	game.sound.effect("saw" if machine.id == "saw_bench" else "match", 1.0, 0.9)
 	game.home.pop(int(machine.uid), 0.06, false)
 	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
 	game.buzz(0.3)
@@ -138,7 +138,8 @@ func _collect(machine: Dictionary) -> void:
 ## Some of it goes into the satchel, one piece after another. Never more than five, however much it is.
 func _fly(machine: Dictionary, material: String, n: int) -> void:
 	gesture("pick", 0.7)
-	game.sound.effect("place" if material in ["planks", "driftwood"] else "place_clay", 1.1, 0.7)
+	var wooden := material in ["planks", "driftwood"]
+	game.sound.effect("place" if wooden else "place_clay", 1.1, 0.7)
 	var from := node_of(machine).global_position + Vector3(0, 0.75, 0)
 	var mesh: Mesh = Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
 	for i in clampi(n, 1, 5):
