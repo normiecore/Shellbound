@@ -23,6 +23,7 @@ static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res:/
 ## All of them, for `words` as in words.json.
 static func all(sim: Sim, words: Dictionary) -> Array:
 	var out := []
+	var room := Rooms.step_out(sim)  # From inside a house, too, it is the garden that is meant.
 	_newcomers(sim, words, out)
 	_kin(sim, out)
 	_young(sim, out)
@@ -37,6 +38,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_crosses(sim, words, out)
 	_beds(sim, words, out)
 	_unseen(sim, words, out)
+	Rooms.step_in(sim, room)
 	return out
 
 

@@ -378,6 +378,7 @@ func _size_of(job: Dictionary) -> Vector2i:
 func look_again() -> void:
 	if busy() and carrying.how not in SMALL and carrying.how != "crab":
 		carrying.fits = _places_for(carrying)
+		game.space.begin(carrying)
 
 
 ## Everywhere it could go. Worked out once for each way it is turned, because hardly anything else moves while it is
@@ -962,7 +963,7 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		var under := thing_at(where)
 		if job.how == "keepsake" and under.get("id") != "table" and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
 			return true
-		var table: Dictionary = game.uses.table_at(where, job.how)
+		var table: Dictionary = under if under.get("id") == "table" and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
 		if not under.is_empty() and not under.has("stage") and (game.uses.given(under, job.how, job.id) or game.furniture.given(under, job.how, job.id)):
