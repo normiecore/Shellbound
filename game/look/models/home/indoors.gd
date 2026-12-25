@@ -17,6 +17,7 @@ const TOUCH := {"bed": [Vector3(-0.6, 0.55, 0), Vector3(0, 0.5, 0), Vector3(0.6,
 const PAINT := {"bed": HomeKit.CORAL, "bed_roll": HomeKit.SEA, "armchair": HomeKit.CORAL, "floor_lamp": HomeKit.GOLD, "floor_lamp_off": HomeKit.GOLD}
 const MATTER := {"bed": "wood", "bed_roll": "cloth", "armchair": "cloth", "bookcase": "wood", "stove": "stone", "floor_lamp": "wood", "dresser": "wood", "mirror": "wood"}
 const STARTS_OFF := {"stove": true}
+const KETTLE := Vector3(0.07, 1.02, 0.09)  ## The top of the one on the stove, where food goes in and steam comes out.
 const HONEY := Color("c98f55")
 
 

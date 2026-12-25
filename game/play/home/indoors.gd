@@ -2,7 +2,6 @@ extends HomeSet
 ## Beds, chairs and lamps, and whatever has clothes or letters in it.
 
 var _tale := -1
-var _warm_in := 0.0
 
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
@@ -18,7 +17,8 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 			game.home.refresh()
 			used(thing)
 		"stove":
-			go_to(thing, _stoke.bind(thing))
+			used(thing)
+			game.cooking.touch_fire(thing)
 		"dresser":
 			go_to(thing, _clothes.bind(thing))
 		"mirror":
@@ -28,31 +28,6 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		_:
 			return false
 	return true
-
-
-## Lit, or put out. Its warmth is felt by whoever is near.
-func _stoke(thing: Dictionary) -> void:
-	var on: bool = game.sim.switch(still(thing))
-	game.sound.effect("knock", 0.8, 0.7)
-	game.home.refresh()
-	game.home.pop(int(thing.uid), 0.05, false)
-	gesture("pat", 0.6)
-	if on and not game.sim.seen("told:stove"):
-		game.sim.mark_seen("told:stove")
-		say("stove")
-
-
-func step(dt: float) -> void:
-	_warm_in -= dt
-	if _warm_in > 0.0:
-		return
-	_warm_in = 2.0
-	if game.shore or game.travel.seated:
-		return
-	for item: Dictionary in game.sim.state.home.items:
-		if item.id == "stove" and game.sim.is_on(item) and node_of(item) and node_of(item).position.distance_to(game.person.position) < 2.4:
-			Kitchen.warm_up(game.sim, game.clock.now())
-			return
 
 
 ## The same clothes as in the sewing basket.
