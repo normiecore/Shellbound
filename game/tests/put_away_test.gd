@@ -231,6 +231,62 @@ func case_a_whole_drawn_house_comes_down_at_once() -> void:
 	check(sim.state.bag.materials == stuff and Goes.gone(all, Goes.owned(sim.state)).is_empty(), "and nothing is lost or doubled: %s" % [Goes.gone(all, Goes.owned(sim.state))])
 
 
+## A layout is kept while a house stands, the house is put away, and then the layout is gone back to.
+func case_a_layout_kept_with_a_house_in_it() -> void:
+	await open_home(with_cottage([["bench", 5, 5]]))
+	Rooms.enter(sim, 1)
+	Layouts.keep(sim, 1.0)
+	Rooms.leave(sim)
+	Layouts.keep(sim, 1.0)
+	var room: Dictionary = sim.state.rooms["1"].duplicate(true)
+	var layouts: Dictionary = sim.state.layouts.duplicate(true)
+	var tile: Array = find("cottage").tile.duplicate()
+	var all := Goes.owned(sim.state)
+	main.arrange.put_away([find("cottage")])
+	await wait(0.4)
+	Rooms.sweep(sim)
+	check(find("cottage").is_empty() and sim.state.layouts == layouts, "the cottage goes, and what was kept of it and its room doesn't")
+	var plan := Layouts.plan(sim, Layouts.all(sim)[0])
+	check(not plan.is_empty() and plan.missing.is_empty(), "the garden's layout still works: %s" % plan)
+	Layouts.carry_out(sim, plan, main.clock.now())
+	main.home.refresh()
+	check(find("cottage").get("tile") == tile and same(sim.state.rooms["1"], room), "and brings the cottage out with its room")
+	check(Goes.gone(all, Goes.owned(sim.state)).is_empty(), "with nothing lost")
+	main.arrange.put_away([find("cottage")])
+	await wait(0.4)
+	Rooms.empty(sim, sim.next_stored("cottage"), main.clock.now())
+	plan = Layouts.plan(sim, Layouts.all(sim)[0])
+	check(not plan.is_empty(), "nor does it mind a cottage that was emptied")
+	Layouts.carry_out(sim, plan, main.clock.now())
+	main.home.refresh()
+	check(Goes.gone(all, Goes.owned(sim.state)).is_empty(), "with nothing lost then either")
+
+
+## The same with a house of two floors: what stood upstairs in the layout has no floor to go back to.
+func case_a_layout_kept_with_an_upper_floor() -> void:
+	await furnished([["table", 3, 3]])
+	Kin.of(sim).came = true
+	for tile: Vector2i in HALL.slice(0, 4):
+		Groundwork.change(sim, "wall_lime+tile", House.up(tile), main.clock.now())
+	House.settle(sim)
+	var free: Array = HALL.slice(0, 4).filter(func(t: Vector2i) -> bool: return not House.is_stair(sim, House.up(t)))
+	put("pot", House.up(free[0]))
+	Layouts.keep(sim, 1.0)
+	main.build.take_down(HALL[4])
+	await wait(0.6)
+	check(House.map(sim).is_empty() and sim.stored_count("pot") == 1, "the house is down and the pot in the satchel")
+	var stuff: Dictionary = sim.state.bag.materials.duplicate()
+	var now_all := Goes.owned(sim.state)
+	var plan := Layouts.plan(sim, Layouts.all(sim)[0])
+	if not plan.is_empty():
+		Layouts.carry_out(sim, plan, main.clock.now())
+		main.home.refresh()
+	main.home.refresh()
+	check(sim.state.home.items.all(func(t: Dictionary) -> bool: return not House.is_up(Sim.tile_of(t))), "nothing is put where no floor is")
+	check(Goes.gone(now_all, Goes.owned(sim.state)).is_empty() and sim.state.bag.materials == stuff, "and nothing is lost: %s" % plan)
+	check(sim.stored_count("pot") == 1 and find("pot").is_empty(), "the pot waits in the satchel")
+
+
 ## Undo is not offered once it could no longer be true to its word, or says that it can't.
 func case_undo_after_the_satchel_was_used() -> void:
 	await open_home(garden([["bench", 2, 2]]))
