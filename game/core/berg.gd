@@ -127,7 +127,7 @@ static func guests(sim: Sim) -> int:
 
 ## Thursday where the player is, once that has come to mean something.
 static func is_card_day(sim: Sim, now: float) -> bool:
-	var zone: float = Time.get_time_zone_from_system().bias * 60.0
+	var zone: float = GameClock.zone()
 	return guests(sim) == 2 and Time.get_datetime_dict_from_unix_time(int(now + zone)).weekday == Time.WEEKDAY_THURSDAY
 
 

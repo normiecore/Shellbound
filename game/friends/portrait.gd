@@ -238,13 +238,11 @@ func _turn(person: PersonModel, walker: Walker, eye: Vector3, dt: float) -> bool
 
 func told(id: String, what: String, with: Dictionary) -> bool:
 	match what:
-		"hi":  # Somebody new hears of a picture that is being framed. The rest is said by together.gd.
+		"hi":  # Somebody new, or back after a moment out of reach, hears whether I frame a picture or am in one. The rest is said by together.gd.
 			if visit.hosting() and not _leans.is_empty():
 				visit.party.tell("leans", {"by": _leans[0], "up": _leans[1]}, id)
-			if _told_eye != null:
-				visit.party.tell("picture", {"on": true, "eye": _short(_told_eye)}, id)
-			if _in != "":
-				visit.party.tell("pose", {"on": true, "eye": _short(_eyes[_in])}, id)
+			visit.party.tell("picture", {"on": true, "eye": _short(_told_eye)} if _told_eye != null else {"on": false}, id)
+			visit.party.tell("pose", {"on": true, "eye": _short(_eyes[_in])} if _in != "" else {"on": false}, id)
 			return false
 		"picture":
 			_picture(id, with)

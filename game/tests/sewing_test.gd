@@ -9,7 +9,7 @@ const PEOPLE := ["ann", "ben", "cat", "dee"]
 func _initialize() -> void:
 	await set_up(PEOPLE)
 	Engine.time_scale = 8.0
-	await play([strange, set_out, four_corners, colours, ashore, leaving, kept, finished, cushion, alone, parcel, builders, many_names])
+	await play([strange, set_out, four_corners, colours, line_slips, ashore, leaving, kept, finished, cushion, alone, parcel, builders, another_site, gone_at_the_end, many_names])
 	finish("Sewing test")
 
 
@@ -167,6 +167,16 @@ func colours() -> void:
 	check(b.sewing._cheered.is_empty() and b.sewing._color == 6, "nor cheers for a blanket that isn't done")
 
 
+## A colour picked while the line is down is sewn once it is back.
+func line_slips() -> void:
+	var s := sewing("ben")
+	await out_of_reach("ben", func() -> void: await tap_at("ben", s._dyes.position + Vector2(s._dyes.size.x * 5.5 / 8.0, s._dyes.size.y * 0.5)))
+	check(s._color == 5 and sewing("ann")._dye.ben == 5, "Ben's new colour is what Ann sews: %d and %d" % [s._color, sewing("ann")._dye.ben])
+	sewing("cat")._color = -1  # As if the first word of it had been lost.
+	await out_of_reach("cat", func() -> void: pass)
+	check(sewing("cat")._color == sewing("ann")._dye.cat, "and Cat hears again which is hers")
+
+
 func ashore() -> void:
 	phones.ann.main.ashore.go_down()
 	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.SHORE, "Ann goes to the beach", 40.0)
@@ -302,7 +312,47 @@ func builders() -> void:
 	await tap_site("ben")
 	await until(func() -> bool: return "ben" in t.site.get("by", []), "Ben counts as soon as he sets out", 2.0)
 	check(int(t.site.done) == 0, "before he has done anything")
+	phones.ben.main.walker.stop()
 	t._set_site({})
+	t.party.tell("site", {})
+	await until(func() -> bool: return phones.ben.main.together.site.is_empty(), "it is gone again")
+
+
+## One castle is finished and another begun while Ben is out of reach.
+func another_site() -> void:
+	var t: Together = phones.ann.main.together
+	var b: Together = phones.ben.main.together
+	t.start_building("sandcastle")
+	await until(func() -> bool: return not b.site.is_empty(), "Ben sees the first")
+	var first := Friends.tile(t.site.tile)
+	await out_of_reach("ben", func() -> void:
+		t._set_site({})
+		t.party.tell("site", {})
+		Friends.finish(phones.ann.sim, Friends.new_site("sandcastle", first), ["n_fern"], phones.ann.main.clock.now())
+		phones.ann.main.home.refresh()
+		t.start_building("sandcastle"))
+	check(not t.site.is_empty() and Friends.tile(t.site.tile) != first, "the second is somewhere else")
+	var at: Vector3 = away("ben").home.thing_middle("sandcastle", Friends.tile(t.site.tile), 0, false)
+	check(b._site_node.position.distance_to(at) < 0.05, "and Ben sees it where it is")
+
+
+## Cat has helped, and her place is given up just before the last piece goes on. When she comes back her little one is there.
+func gone_at_the_end() -> void:
+	var t: Together = phones.ann.main.together
+	t._count_in("cat")
+	wire.cut["cat"] = true
+	wire.drop("cat")
+	await until(func() -> bool: return not t.party.people.has("cat") and phones.cat.main.mode == phones.cat.main.Mode.HOME, "Cat is gone", Party.HOLD + 10.0)
+	var had: int = phones.cat.sim.stored_count("small_sandcastle")
+	t.site.done = int(t.site.need) - 1
+	t._help("me")
+	check(t.site.is_empty(), "it is finished without her")
+	wire.cut.clear()
+	phones.cat.main.together.visit(t.door.code)
+	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.VISITING and company("ann").people.has("cat"), "she comes back", 40.0)
+	await until(func() -> bool: return phones.cat.sim.stored_count("small_sandcastle") == had + 1, "and has a little one")
+	await wait(8.0)
+	check(phones.cat.sim.stored_count("small_sandcastle") == had + 1 and t._owed.is_empty() and t._giving.is_empty(), "only one")
 
 
 ## More people than names fit, and two with the same one.

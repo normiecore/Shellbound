@@ -22,6 +22,7 @@ var _font: Font
 var _lines := PackedStringArray()
 var _letters := 19
 var _laid_at := 0.0  ## How large words were when it was last laid out.
+var _laid_left := false  ## And whether the satchel was at the left.
 var _shown := 0.0
 var _pressed := {}  ## The pill a finger went down on. The one that is there when it lifts may be another.
 var _did := {}  ## What people have done lately: "who what" to when.
@@ -355,7 +356,7 @@ func _show(dt: float) -> void:
 	_shown = move_toward(_shown, float(not _pill.is_empty()), dt * (3.5 if not _pill.is_empty() else 2.0))
 	_cloth.visible = _shown > 0.0 and visit._button.visible
 	if _cloth.visible:
-		if _laid_at != Paper.text:
+		if _laid_at != Paper.text or _laid_left != game.hud.left_hand:
 			_lay()
 		_cloth.modulate.a = minf(_shown, visit._button.modulate.a)
 		_cloth.position.y = _middle() - _cloth.size.y * 0.5 + (0.0 if game.less_motion() or _pill.is_empty() else 7.0 * (1.0 - smoothstep(0.0, 1.0, _shown)))
@@ -400,8 +401,11 @@ func _middle() -> float:
 func _lay() -> void:
 	if _pill.is_empty():
 		return
-	var left := 18.0 + Together.BUTTON + 14.0
-	var room: float = game.hud.satchel.position.x - 12.0 - left
+	var bag := Rect2(game.hud.satchel.position, game.hud.satchel.size)
+	var beside := 18.0 + Together.BUTTON + 14.0  # The speech button.
+	_laid_left = game.hud.left_hand
+	var left := bag.end.x + 12.0 if _laid_left else beside
+	var room: float = (_cloth.get_viewport_rect().size.x - beside if _laid_left else bag.position.x - 12.0) - left
 	_laid_at = Paper.text
 	_letters = Paper.pt(19)
 	while true:

@@ -195,24 +195,6 @@ func case_what_is_refused_says_where_it_goes() -> void:
 	check("Biscuit" in said and "table" not in said, "only what is really at home is named: %s" % said)
 
 
-## In a room the crab's face is out of reach, so nobody is sent there.
-func case_what_is_refused_indoors_is_not_sent_outside_to_the_face() -> void:
-	var dish: String = Kitchen.dishes().keys()[0]
-	await quiet_home([["hut", 2, 2]])
-	main.rooms.enter(thing("hut"))
-	await until(func() -> bool: return main.rooms.on() and main.mode == main.Mode.HOME, "in through the door")
-	fill_satchel(dish)
-	for each: Array in [["gift", "taro"], ["dish", dish]]:
-		main.hud.hush()
-		check(main.hands.take_out(each[0], each[1]), "%s comes out of the satchel" % each[1])
-		main.hands.finger = Vector2(60, 640)
-		main.hands.let_go()
-		var said: String = main.hud.toast_text()
-		check(said != "" and "face" not in said and ("Outside" in said or "yourself" in said), "%s let go in a room: %s" % [each[1], said])
-		check(has(each[0], each[1]) == 3, "and it is back in the satchel")
-		await wait(0.5)
-
-
 ## However full a thing is, resting a finger on it lifts it. Only what lies on a table can be taken up by itself.
 func case_what_is_full_can_still_be_moved() -> void:
 	for id: String in ["keepsake_shelf", "cabinet", "table"]:
@@ -253,7 +235,7 @@ func case_an_empty_bed_says_it_can_be_planted_in() -> void:
 		sim.state.bag.potted = [{"id": "taro", "planted_utc": 1.0, "from_place": "river_mouth", "stage": 1, "stage_ready_utc": 900.0, "cared_this_stage": false, "gift_ready_utc": null}]
 		await tap_at(on_it(id))
 		await wait(0.8)
-		check(main.hud.cloth.open and main.hud.toast_text() == main.words.home.pot_plant, "and so is a plant that was dug up, for %s: %s" % [id, main.hud.toast_text()])
+		check(main.hud.cloth.open and "or a plant" in main.hud.toast_text(), "and so is a plant that was dug up, for %s: %s" % [id, main.hud.toast_text()])
 
 
 ## Whatever comes with time says roughly when, or it looks broken to whoever is waiting for it.

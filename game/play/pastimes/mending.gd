@@ -415,9 +415,9 @@ func _set_to_work() -> void:
 func ended() -> void:
 	if _held >= 0 and is_instance_valid(_pieces[_held]):
 		_let_go()
-	_notes.clear()
 	if not is_instance_valid(_base) or _base.is_queued_for_deletion():
 		_held = -1
+		_notes.clear()
 		return
 	for run: Dictionary in _runs:
 		run.node.queue_free()
@@ -433,6 +433,7 @@ func ended() -> void:
 		_going.queue_free()
 	_going = null
 	_rest()
+	_notes.clear()  # Last, because a plate finished just now has added its own.
 
 
 func _work(dt: float) -> void:

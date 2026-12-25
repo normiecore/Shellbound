@@ -135,6 +135,7 @@
   "you_hint": "I've never asked what to call you. Touch me, if you'd like to say.",
   "you": "What shall I call you? A nickname will do.",
   "you_again": "You're {you}. Did you want to be somebody else?",
+  "you_unread": "I can't make that one out. Is there another?",
   "you_are": "{you}. Good. I'll let everybody know.",
   "by_name": {"There you are!": "There you are, {you}!", "There you are.": "There you are, {you}.", "Hello again!": "Hello again, {you}!", "Hello, you.": "Hello, {you}."},
   "met_unnamed": "It still hasn't got a name, you know. What shall we call it?",
@@ -194,6 +195,8 @@
   "stand": "Touch yourself, or the grass behind you, to stand up again.",
   "go_down": "Go down to the beach",
   "stay": "Ask {crab} to stay here a while",
+  "pools": ["A starfish, and a very small fish that thinks you can't see it. You put a hand in, and take it out again.", "The water is warm at the top and cold underneath. Everybody in here lives here, so you only look.", "Something shut its shell when your shadow went over. It opens again once you keep still."],
+  "about_the_sea": ["Seeing who's in the sea? There's a rod at home for that, with a cup on it. I'll have it out at the edge of the garden the next time you come back.", "Seeing who's in the sea? There's a cup on a rod for that, up at the edge of the garden. Touch it and let it down."],
   "bits": {
    "shell": ["An empty shell. You put it back, in case somebody small is looking for one.", "This one has a chip in it. It stays with the others."],
    "weed": ["Weed from the last tide. The next one will be back for it."],
@@ -902,6 +905,7 @@
   },
   "links": {
     "twice": ", twice over",
+    "thrice": ", three times over",
     "fuller": "There are more of them about here than there were. Word must have got round about the garden.",
     "cloud": "That makes three. They've all gone off the same way, towards the crab.",
     "rain": "Those are our clouds, from the kettle. They've come to do the watering.",
@@ -1041,7 +1045,7 @@
     "ate": "That's better. Plants you water now will grow a bit faster.",
     "not_there": "Not there. Try {where}.",
     "not_there_dish": "Not there. Let go over yourself to eat it, or try {where}.",
-    "not_in_here": "There's no use for that in here. Outside, {crab} would have it.",
+    "not_in_here": "Nothing in here has a use for it. It's back in your satchel.",
     "not_in_here_dish": "Not there. Let go over yourself to eat it.",
     "the_face": "{crab}'s big face, at the front",
     "planter": "You can plant in it, once you have a seed. Beaches have them.",
@@ -1055,8 +1059,7 @@
     "nothing_to_put": "There is nothing in your satchel to put here yet.",
     "no_shelf": "It wants a table or a shelf with room on it. You can make one of those.",
     "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
-    "pot": "Pull up a seed and let go over it.",
-    "pot_plant": "Pull up a plant and let go over it.",
+    "pot": "Pull up a seed or a plant and let go over it.",
     "dish": "For you. Or pull it up, for the table or for %s.",
     "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]
   },
