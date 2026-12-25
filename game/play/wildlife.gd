@@ -130,6 +130,8 @@ func _look_after_shore(dt: float) -> void:
 			ashore[beach].queue_free()
 			_shown.erase(ashore[beach])
 			ashore.erase(beach)
+	if game.mode == game.Mode.MOVING and not game.ashore.is_dressed():  # The beach first, and then whoever is on it.
+		return
 	for beach: Shore in out.parts():
 		if not ashore.has(beach):
 			ashore[beach] = _settle_in(beach)

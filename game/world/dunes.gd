@@ -20,6 +20,7 @@ const SOLID := [[3, 11, "log"], [3, 12, "log"], [4, 12, "log"], [5, 12, "log"], 
 const TREES := [[3, 6, "banksia", 1.35], [8, 5, "banksia", 1.75], [13, 8, "pandanus", 1.65], [2, 11, "banksia", 1.15]]
 const BUSHES := [[1, 7, "coast_rosemary"], [5, 5, "grass_tree"], [11, 5, "coast_rosemary"], [14, 10, "grass_tree"], [2, 14, "silver_grass"], [14, 13, "coast_rosemary"], [8, 3, "silver_grass"]]
 const BED := 0.88  ## How big a plant in a bed is beside one at home, so that nobody next to it has a branch in the face.
+const SHEETS := 7  ## How many grow_next() makes.
 const SLOW := 7.0  ## Seconds in which a new step comes up while somebody looks on.
 const FINE := 0.014  ## How far what grows may be from its full shape, in metres.
 
@@ -27,8 +28,8 @@ const FINE := 0.014  ## How far what grows may be from its full shape, in metres
 ## Draws step and beds as they are in the save. What was drawn before stays if nothing has changed.
 static func show(s: Shore, sim: Sim, now: float, quietly := false) -> void:
 	var step := Revive.step(sim, s.place)
-	if not s.extras.has("sheets"):
-		_grow_all(s)
+	while s.still_to_grow() > 0:
+		grow_next(s)
 	var was: int = s.extras.get("step", -1)
 	if was != step:
 		s.extras.step = step
@@ -80,78 +81,84 @@ static func _stand(sheet: Array, up: float) -> void:
 # --- What grows ---------------------------------------------------------------------------------------------------------
 
 
-## Every sheet once: [first step, last step, node, whether it is trees].
-static func _grow_all(s: Shore) -> void:
-	s.extras.sheets = []
-	s._look.turf.set_shader_parameter("turf_at", Vector3(s.global_position.x + PAN.x - 0.5, s.global_position.z + PAN.z, 7.6))
-	var ground: MeshInstance3D = s.get_node("ground")
-	ground.material_override = s._look.turf
+## Makes the next sheet: [first step, last step, node, whether it is trees]. Each is made once, and all of them together
+## would hold up the picture, so Ashore does one a frame. show() makes whatever is left.
+static func grow_next(s: Shore) -> void:
+	var number: int = s.extras.get("sheets_made", 0)
+	if number == 0:
+		s.extras.sheets = []
+		s._look.turf.set_shader_parameter("turf_at", Vector3(s.global_position.x + PAN.x - 0.5, s.global_position.z + PAN.z, 7.6))
+	if number == SHEETS - 1:
+		var ground: MeshInstance3D = s.get_node("ground")
+		ground.material_override = s._look.turf
+	s.extras.sheets_made = number + 1
 	var pan := Vector3(PAN.x, s.floor_at(PAN.x, PAN.z), PAN.z)
-
-	var dry := _sheet(s, 21)
-	DuneModels.pan(dry.tall, pan, PAN_HALF, 0.0)
-	dry.stands(pan)
-	_tufts(s, dry, 46, 7.4, func(p: Vector3) -> void: DuneModels.straw(dry.tall, p, dry.rng.randf_range(0.20, 0.42)))
-	_close(s, dry, 0, 0, false)
-
-	var twigs := _sheet(s, 22)
-	for t: Array in TREES + BUSHES:
-		var p := s.at(Vector2i(t[0], t[1]) + s._origin)
-		DuneModels.bare_bush(twigs.tall, p, 1.35 if t.size() > 3 else 0.85)
-		twigs.stands(p)
-	_close(s, twigs, 0, 0, false)
-
-	var first := _sheet(s, 23)
-	DuneModels.pan(first.tall, pan, PAN_HALF, 1.0)
-	first.stands(pan)
-	for t: Array in TREES + BUSHES:
-		_plant(first, t[2], 1 if t.size() > 3 else 0, s.at(Vector2i(t[0], t[1]) + s._origin), 0.8 if t.size() > 3 else 1.3)
-	_tufts(s, first, 60, 5.6, func(p: Vector3) -> void: BeachModels.dune_grass(first.tall, p, first.rng.randf_range(0.18, 0.30), 0.7))
-	_close(s, first, 1, 1, false)
-
-	var creeping := _sheet(s, 24)
-	if not Shore.bare:
-		for r: Array in [[-6.6, -17.0, 0.6], [5.9, -18.2, 2.4], [-5.6, -13.6, 0.4], [6.6, -13.9, 2.9], [0.5, -19.6, 1.4], [-2.6, -18.8, 1.2]]:
-			for i in 3:
-				var from := creeping.tall.points.size()
-				BeachModels.runner(creeping.tall, Vector2(r[0], r[1]), r[2] + (i - 1) * 0.6, creeping.rng.randf_range(1.3, 2.1), s.floor_at, 2)
-				if creeping.tall.points.size() > from:
-					creeping.stands(Vector3(r[0], 0, r[1]))
-	_close(s, creeping, 1, 3, false)
-
-	var young := _sheet(s, 25)
-	for t: Array in TREES:
-		_tree(young, t, s.at(Vector2i(t[0], t[1]) + s._origin), 0.62)
-	for t: Array in BUSHES:
-		_plant(young, t[2], 1, s.at(Vector2i(t[0], t[1]) + s._origin), 1.25)
-	DuneModels.pan(young.tall, pan, PAN_HALF, 1.0)
-	DuneModels.water(young.tall, pan, PAN_HALF, 0.62)
-	young.stands(pan)
-	_tufts(s, young, 34, 6.2, func(p: Vector3) -> void: BeachModels.dune_grass(young.tall, p, young.rng.randf_range(0.26, 0.42), 0.7))
-	_close(s, young, 2, 2, true)
-
-	var grown := _sheet(s, 26)
-	for t: Array in TREES:
-		var p := s.at(Vector2i(t[0], t[1]) + s._origin)
-		_tree(grown, t, p, 1.0)
-	for t: Array in BUSHES:
-		_plant(grown, t[2], 2, s.at(Vector2i(t[0], t[1]) + s._origin), 1.1 if t[2] == "grass_tree" else 1.45, true)
-	_close(s, grown, 3, 3, true)
-
-	var full := _sheet(s, 27)
-	DuneModels.pan(full.tall, pan, PAN_HALF, 1.0)
-	DuneModels.water(full.tall, pan, PAN_HALF, 0.92)
-	full.stands(pan)
-	for a: float in [2.4, 3.0, 3.9, 4.6]:
-		var p := pan + Vector3(cos(a) * 1.0, 0.0, sin(a) * 0.66)
-		full.put("reeds", p, a, 0.62, Nature.SINKS, Color.WHITE, FINE)
-	_tufts(s, full, 40, 7.0, func(p: Vector3) -> void: BeachModels.dune_grass(full.tall, p, full.rng.randf_range(0.30, 0.55), 0.7))
-	var kinds := ["pigface", "sea_daisy", "paper_daisy", "sea_daisy", "beach_glory"]
-	var n := [0]
-	_tufts(s, full, 15, 6.6, func(p: Vector3) -> void:
-		_plant(full, kinds[n[0] % kinds.size()], 2, p, full.rng.randf_range(0.62, 0.9), true)
-		n[0] += 1)
-	_close(s, full, 3, 3, false)
+	match number:
+		0:
+			var dry := _sheet(s, 21)
+			DuneModels.pan(dry.tall, pan, PAN_HALF, 0.0)
+			dry.stands(pan)
+			_tufts(s, dry, 46, 7.4, func(p: Vector3) -> void: DuneModels.straw(dry.tall, p, dry.rng.randf_range(0.20, 0.42)))
+			_close(s, dry, 0, 0, false)
+		1:
+			var twigs := _sheet(s, 22)
+			for t: Array in TREES + BUSHES:
+				var p := s.at(Vector2i(t[0], t[1]) + s._origin)
+				DuneModels.bare_bush(twigs.tall, p, 1.35 if t.size() > 3 else 0.85)
+				twigs.stands(p)
+			_close(s, twigs, 0, 0, false)
+		2:
+			var first := _sheet(s, 23)
+			DuneModels.pan(first.tall, pan, PAN_HALF, 1.0)
+			first.stands(pan)
+			for t: Array in TREES + BUSHES:
+				_plant(first, t[2], 1 if t.size() > 3 else 0, s.at(Vector2i(t[0], t[1]) + s._origin), 0.8 if t.size() > 3 else 1.3)
+			_tufts(s, first, 60, 5.6, func(p: Vector3) -> void: BeachModels.dune_grass(first.tall, p, first.rng.randf_range(0.18, 0.30), 0.7))
+			_close(s, first, 1, 1, false)
+		3:
+			var creeping := _sheet(s, 24)
+			if not Shore.bare:
+				for r: Array in [[-6.6, -17.0, 0.6], [5.9, -18.2, 2.4], [-5.6, -13.6, 0.4], [6.6, -13.9, 2.9], [0.5, -19.6, 1.4], [-2.6, -18.8, 1.2]]:
+					for i in 3:
+						var from := creeping.tall.points.size()
+						BeachModels.runner(creeping.tall, Vector2(r[0], r[1]), r[2] + (i - 1) * 0.6, creeping.rng.randf_range(1.3, 2.1), s.floor_at, 2)
+						if creeping.tall.points.size() > from:
+							creeping.stands(Vector3(r[0], 0, r[1]))
+			_close(s, creeping, 1, 3, false)
+		4:
+			var young := _sheet(s, 25)
+			for t: Array in TREES:
+				_tree(young, t, s.at(Vector2i(t[0], t[1]) + s._origin), 0.62)
+			for t: Array in BUSHES:
+				_plant(young, t[2], 1, s.at(Vector2i(t[0], t[1]) + s._origin), 1.25)
+			DuneModels.pan(young.tall, pan, PAN_HALF, 1.0)
+			DuneModels.water(young.tall, pan, PAN_HALF, 0.62)
+			young.stands(pan)
+			_tufts(s, young, 34, 6.2, func(p: Vector3) -> void: BeachModels.dune_grass(young.tall, p, young.rng.randf_range(0.26, 0.42), 0.7))
+			_close(s, young, 2, 2, true)
+		5:
+			var grown := _sheet(s, 26)
+			for t: Array in TREES:
+				var p := s.at(Vector2i(t[0], t[1]) + s._origin)
+				_tree(grown, t, p, 1.0)
+			for t: Array in BUSHES:
+				_plant(grown, t[2], 2, s.at(Vector2i(t[0], t[1]) + s._origin), 1.1 if t[2] == "grass_tree" else 1.45, true)
+			_close(s, grown, 3, 3, true)
+		6:
+			var full := _sheet(s, 27)
+			DuneModels.pan(full.tall, pan, PAN_HALF, 1.0)
+			DuneModels.water(full.tall, pan, PAN_HALF, 0.92)
+			full.stands(pan)
+			for a: float in [2.4, 3.0, 3.9, 4.6]:
+				var p := pan + Vector3(cos(a) * 1.0, 0.0, sin(a) * 0.66)
+				full.put("reeds", p, a, 0.62, Nature.SINKS, Color.WHITE, FINE)
+			_tufts(s, full, 40, 7.0, func(p: Vector3) -> void: BeachModels.dune_grass(full.tall, p, full.rng.randf_range(0.30, 0.55), 0.7))
+			var kinds := ["pigface", "sea_daisy", "paper_daisy", "sea_daisy", "beach_glory"]
+			var n := [0]
+			_tufts(s, full, 15, 6.6, func(p: Vector3) -> void:
+				_plant(full, kinds[n[0] % kinds.size()], 2, p, full.rng.randf_range(0.62, 0.9), true)
+				n[0] += 1)
+			_close(s, full, 3, 3, false)
 
 
 static func _sheet(s: Shore, from_seed: int) -> Nature:
