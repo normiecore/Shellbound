@@ -1353,16 +1353,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if residents.is_hailed(at, ready):  # They may stand right beside a plant that is ready, and be what the player came to touch.
 		return
-	var pot: Dictionary = sim.item_at(Sim.tile_of(thing)) if thing.has("stage") else thing
-	if hands.is_warm(pot) and content.is_planter(pot.id):  # Even when what grows in it is ready to pick.
-		hands.turn(pot)
-		return
 	# Something ready to tend comes first, whatever happens to be sitting beside it.
 	if not ready.is_empty():
 		_tend(ready)
-		return
-	if hands.is_warm(thing) and not uses.is_on_it(thing, at):  # What lies on it can be taken all the same.
-		hands.turn(thing)
 		return
 	if residents.tap_home(at) or crabs.tap_home(at, thing):
 		return
@@ -1688,6 +1681,13 @@ func _call(thing: Dictionary) -> void:
 		_called = {"uid": int(thing.uid), "left": Hands.WARM if thing.has("stage") else NAMED}
 
 
+## What has just been put down says what a touch does, until one of its kind has been touched once. In no other way does a
+## touch depend on when it comes: it always does what the thing is for, and turning is a token beside it.
+func introduce(thing: Dictionary) -> void:
+	if words.touches.has(thing.id) and not sim.seen("touched:" + thing.id):
+		_called = {"uid": int(thing.uid), "left": Hands.WARM, "does": words.hints.touch_to % words.touches[thing.id]}
+
+
 ## What a tap walks to before it is about the thing itself: a path, and edging along a bed.
 func thing_to_walk_on(thing: Dictionary) -> bool:
 	return content.is_ground(thing.id) or content.layer_of(thing.id) == Content.RIM
@@ -1698,6 +1698,10 @@ func _call_once(thing: Dictionary) -> void:
 	if not sim.seen("named:" + thing.id):
 		sim.mark_seen("named:" + thing.id)
 		_call(thing)
+
+
+func called_uid() -> int:
+	return int(_called.uid) if _called.get("left", 0.0) > 0.0 else -1
 
 
 ## Where that name goes, as Hud.show_labels wants it: {name: a point on the screen}. Nothing while something is in the hand.
@@ -1795,15 +1799,16 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.
 func _touch_thing(thing: Dictionary) -> void:
 	_call(thing)
+	if words.touches.has(thing.id):
+		sim.mark_seen("touched:" + thing.id)
 	if crabs.touch_thing(thing):
 		return
 	var uid := int(thing.uid)
 	home.pop(uid, 0.10, false)
 	hands.thud(thing.id, 0.45)
-	if thing.has("stage"):  # It wants nothing, so it may be wanted somewhere else.
-		hands.keep_warm(uid)
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
 		return
+	hands.keep_warm(uid)  # It has nothing to do for them, so what can be done with it is laid out: turn it, dig it up.
 	var lines := []
 	var day := Time.get_date_dict_from_unix_time(int(thing.get("placed_utc", thing.get("planted_utc", 0)) + GameClock.zone()))
 	var date := "%d %s" % [day.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][day.month]]
@@ -2087,6 +2092,11 @@ func label_called(dt: float) -> Dictionary:
 	return _called_at()
 
 
+## What a touch on it does, while its name is there to say so: {name: words}.
+func _does() -> Dictionary:
+	return {content.name_of(sim.by_uid(_called.uid).id): _called.does} if _called.has("does") and not _called_at().is_empty() else {}
+
+
 func _label_things(dt: float) -> void:
 	var at := label_called(dt)
 	if hands.carrying.get("how") in ["gift", "dish"] and not view.is_position_behind(crab.face()):
@@ -2107,7 +2117,7 @@ func _label_things(dt: float) -> void:
 		var p := view.unproject_position(to)
 		at["Back to the crab"] = Vector2(9999.0 if (p.x > 195.0) != behind else -9999.0, 420.0) if behind else p
 		at["Satchel"] = hud.satchel.position + Vector2(46, 4)
-	hud.show_labels(at)
+	hud.show_labels(at, _does())
 
 
 # --- Settings, saving and the web page ------------------------------------------------------------------------

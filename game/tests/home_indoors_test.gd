@@ -87,9 +87,8 @@ func furnish_it() -> void:
 	await set_down(on_screen(main.home.to_global(main.home.tile_middle(to))) + Vector2(0, 60.0))
 	check(Sim.tile_of(thing("armchair")) != was, "it is put somewhere else")
 	var turn := int(thing("armchair").turn)
-	await tap_at(on_screen(main.home.things[uid].global_position + Vector3(0, 0.4, 0)))
-	await until(func() -> bool: return int(thing("armchair").turn) != turn, "a tap turns it")
-	await until(func() -> bool: return main.arrange._out >= 1.0 and not main.arrange.tokens.is_empty(), "its tokens are beside it, as outside")
+	await turn_by_token()
+	await until(func() -> bool: return int(thing("armchair").turn) != turn, "its tokens are beside it, as outside, and one turns it")
 	await wait(6.5)
 	await picture("furnished")
 

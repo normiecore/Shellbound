@@ -682,13 +682,13 @@ func try_with(item: Dictionary) -> void:
 	var turned := int(item.turn)
 	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
 	if not _done.has("turn"):
-		await tap_at(at.call())
+		await turn_by_token()
 		await wait(0.6)
 		if int(item.turn) != turned:
 			_done.turn = true
 	if _done.size() > 1 and _done.has("move") and _done.has("stow"):
 		return
-	await wait(8.0)  # Until a tap no longer turns it.
+	await wait(8.0)  # Until its buttons have gone.
 	var start: Vector2 = at.call()
 	if not in_view(start) or main.hands.thing_at(start).get("uid", -1) != item.uid:
 		return
@@ -1081,6 +1081,14 @@ func summary() -> String:
 	var s: Dictionary = sim.state
 	return "%s, %d plants, %d things, terraces %d, creatures %s, bag %s" % [s.crab.place, s.home.plants.size(), s.home.items.size(), s.home.terraces.size(),
 		s.creatures.keys().map(func(k: String) -> String: return k + " " + s.creatures[k].step), s.bag.materials]
+
+
+## The small button beside what was just put down that turns it.
+func turn_by_token() -> void:
+	var is_there := func() -> Array: return main.arrange.tokens.filter(func(t: Dictionary) -> bool: return main.arrange._out > 0.95 and t.kind == "turn" and t.at != Vector2.INF and t.age > 0.5)
+	await until(func() -> bool: return not is_there.call().is_empty(), "there is a button that turns it", 6.0)
+	if not is_there.call().is_empty():
+		await tap_at(is_there.call()[0].at)
 
 
 func picture(what: String) -> void:

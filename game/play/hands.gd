@@ -4,7 +4,7 @@ extends Node
 
 const HOLD := 0.26  ## Seconds a finger rests on a thing before it comes loose.
 const ABOVE := 74.0  ## How far above the finger a carried thing hangs, so the thumb never hides it.
-const WARM := 8.0  ## Seconds after a drop in which a tap turns the thing, and its tokens stay (play/arrange.gd).
+const WARM := 8.0  ## Seconds after a drop in which its tokens stay (play/arrange.gd).
 const NUDGE := 2.6  ## Tiles. How far something long may move over to have room side on.
 const RUN := 1.0  ## Seconds more, without moving, after which a piece of fence brings the whole run.
 const STILL := 12.0  ## Points a finger may move in that time.
@@ -692,8 +692,6 @@ func let_go() -> void:
 	else:
 		_drop(thing, from, job.riders, fresh, job.how == "seed")
 	_make_room()
-	if not job.plant and not fresh and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
-		_say_turn()
 	if job.how in ["made", "stored", "seed"]:
 		game.arrange.set_down(thing, job.how, fresh)
 
@@ -728,14 +726,6 @@ func _move(job: Dictionary) -> bool:
 	if job.plant:
 		sim.mark_seen("dug")
 	return true
-
-
-## The first time, unless the tokens are about to say it.
-func _say_turn() -> void:
-	if not game.sim.seen("turned_one"):
-		game.sim.mark_seen("turned_one")
-		if not game.arrange.ready():
-			game.hud.say(game.words.hints.turn_it, 3.5)
 
 
 ## Whoever stands where a thing has just come to be steps off it. If it lies on the way to what they are doing, they find
@@ -816,13 +806,11 @@ func _hand_over(uid: int, build_it: bool) -> void:
 		game.chores.sow(thing)
 
 
-## A tap turns it for a while from now, and its tokens lie beside it.
+## Its tokens lie beside it for a while from now.
 func keep_warm(uid: int) -> void:
 	_warm = uid
 	_warm_for = WARM
 	warmed += 1
-	if not game.sim.by_uid(uid).has("stage"):
-		_say_turn()
 
 
 ## A plant that stands where it is comes loose, as if it had been held, and is in the hand.
@@ -993,11 +981,6 @@ func lay_down() -> void:
 
 
 # --- Turning ------------------------------------------------------------------------------------------------------
-
-
-## The thing just put down turns when tapped, while it is still in mind.
-func is_warm(thing: Dictionary) -> bool:
-	return _warm_for > 0.0 and not thing.is_empty() and int(thing.uid) == _warm and not thing.has("stage") and game.content.layer_of(thing.id) != Content.LAND
 
 
 ## It is still being thought about.
