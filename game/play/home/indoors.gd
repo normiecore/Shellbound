@@ -66,7 +66,7 @@ func _clothes(thing: Dictionary) -> void:
 func _before(thing: Dictionary, then: Callable) -> void:
 	var out := (Basis(Vector3.UP, -int(thing.turn) * PI * 0.5) * Vector3.BACK).round()
 	var tile := Sim.tile_of(thing) + Vector2i(int(out.x), int(out.z))
-	if not game.open_at_home(tile) or game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(thing)):
+	if not game.open_at_home(tile) or not game.home.can_cross(Sim.tile_of(thing), tile - Sim.tile_of(thing)) or game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(thing)):
 		go_to(thing, then)
 		return
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:

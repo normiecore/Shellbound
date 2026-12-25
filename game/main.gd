@@ -1861,7 +1861,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 	for side: int in [1, -1] if item.id in ["hammock", "feast_table"] else [1]:
 		for cell in cells:
 			var t: Vector2i = cell + front * side
-			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell):
+			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell) and here_home().can_cross(cell, front * side):
 				from.append(t)
 	var stood := [Sim.tile_of(item), int(item.turn)]
 	var on := func() -> void:
@@ -1870,7 +1870,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			_use(now, then)
 			return
 		seat = together.free_seat(item)
-		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty():
+		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty() or House.is_up(walker.tile) != House.is_up(Sim.tile_of(now)):
 			return
 		# Where it stands by now, which with friends can be a moment before it is seen to have been moved there.
 		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), here_home().rest_of(now).origin + here_home().way_out(item) * seat[0]), seat[2])

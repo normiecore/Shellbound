@@ -160,7 +160,7 @@ func _best_side(tile: Vector2i) -> Vector2i:
 		if game.sim.terrace_of(seat) != level:
 			continue
 		var score := 0.35 * Vector2(d).dot(middle) + (0.8 if d == Vector2i(0, -1) else 0.0)
-		if not game.open_at_home(seat):
+		if not game.open_at_home(seat) or not game.home.can_cross(tile, d):
 			score -= 50.0
 		if not game.open_at_home(tile - d) and r.has_point(tile - d):
 			score -= 1.5
