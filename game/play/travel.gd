@@ -348,8 +348,12 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		leave(func() -> void: game.walker.go([tile] as Array[Vector2i], false))
 		return
 	var land: Variant = game.ashore.land_under(origin, ray)
-	if land != null and going() == "" and land.y < 5.0 and game.ashore.coast_under(origin, ray):
-		_here()
+	if land != null and game.ashore.coast_under(origin, ray):  # Also the hills over the beach, which is where most people touch.
+		if going() == "":
+			_here()
+		else:
+			game.sound.play("tap")
+			game.hud.say((game.words.steps.walking as String).format({"crab": game.crab_name()}), 3.0)
 		return
 	# Sea, sky or a hill. It looks that way, too, and hills get a word about why nobody goes there.
 	game.sound.play("tap")

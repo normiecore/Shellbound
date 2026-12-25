@@ -30,6 +30,8 @@ var _looked := 0
 var _looked_in := 0  ## How often a hand has been in a rock pool.
 var _pools_of := {}  ## The middles of the rock pools of each place.
 var _patted_at := Vector2.ZERO
+const PAST := 60.0  ## Points between a touch and where they can walk to, from which it was meant to go on.
+const RIVER_ENDS := 6.0  ## How far down the beach at River Mouth the water is still the river.
 var _told := {}  ## How often a kind of small thing has been spoken of on this visit.
 var _hook_star: MeshInstance3D
 var _wants := []  ## Kinds of things that an animal is waiting for.
@@ -679,6 +681,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		var bit := _bit_under(at, hit[1], origin)
 		game.sound.play("step")
 		game.walker.go([hit[0]] as Array[Vector2i], true, _put_back.bind(bit[0], bit[1]))
+	elif hit[0] != null and _is_round_door(hit[0]):
+		game.sound.play("step")
+		game.walker.go([through_from(hit[0])] as Array[Vector2i], false)
 	elif hit[0] != null:
 		game.sound.play("step")
 		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]), _look_at.bind(hit[0]))
@@ -686,14 +691,15 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_walk_towards(at)
 	elif sim.walked_in != "" and ray.y < 0.0:
 		game.sound.effect("water", 1.3, 0.5)
+		_in_the_river(origin, ray)
 	else:
 		# The sea or the sky. The crab looks that way, too, and comes back into view if it was behind you.
 		game.sound.effect("water" if ray.y < 0.0 else "tap", 1.3, 0.5)
 		game.crab.look_at_point(origin + ray * (origin.y / -ray.y if ray.y < -0.02 else 160.0), 1.6)
 		if not game.view.is_position_in_frustum(game.crab.position + Vector3(0, 6.0, 0)):
 			look_for_crab()
-		if ray.y < 0.0:
-			about_the_sea()
+		if ray.y < 0.0 and not about_the_sea():
+			_in_the_river(origin, ray)
 
 
 ## Everything a touch could be meant for, the nearest first: [how far, what to do]. What to do returns whether it did.
@@ -971,10 +977,14 @@ func _walk_towards(at: Vector2) -> void:
 	var shore: Shore = game.shore
 	var best := Vector2i.ZERO
 	var near := INF
+	var unseen := {}  # The rooms under a hill are no way to get up it.
+	for area: Shore in shore.parts():
+		if is_hidden(area):
+			unseen[area.place] = true
 	for y in range(shore.first_row(), Shore.SIZE):
 		for x in Shore.wide(shore.place):
 			var t := Vector2i(x, y)
-			if shore.can_walk(t):
+			if shore.can_walk(t) and not unseen.has(Shore.part_under(shore.place, t)):
 				var gap: float = game.screen_gap(shore.global_transform * shore.at(t), at)
 				if gap < near:
 					near = gap
@@ -983,9 +993,51 @@ func _walk_towards(at: Vector2) -> void:
 		game.sound.play("tap")
 		var way: Vector3 = game.view.global_basis * Vector3(at.x - game.view.get_viewport().get_visible_rect().size.x * 0.5, 0, 0).normalized() - game.view.global_basis.z
 		game.person.rotation.y = atan2(way.x, way.z) - shore.rotation.y
+		_no_further(true)
 	elif near < INF:
 		game.sound.play("step")
-		game.walker.go([best] as Array[Vector2i], false)
+		game.walker.go([best] as Array[Vector2i], false, _no_further.bind(false) if near > PAST else Callable())
+
+
+## Why nobody walks on from here, though it looks as if they could, and how else to get about. It is said once on a visit
+## for each place, and again to whoever stands at the edge and still wants to go on.
+func _no_further(asked: bool) -> void:
+	if game.shore == null or game.hud.toast_text() != "":
+		return
+	var here: String = game.sim.here()
+	if not asked and _told.has("edge:" + here):
+		return
+	_told["edge:" + here] = 1
+	var lines: Dictionary = game.words.steps.no_further
+	game.hud.say((lines.get(here, lines.any) as String).format({"crab": game.crab_name()}), 5.0)
+
+
+## The river and the pool, where a touch only splashes. It says that there is nothing to catch, and where there is.
+func _in_the_river(origin: Vector3, ray: Vector3) -> void:
+	if game.hud.toast_text() != "" or game.shore.place != "river_mouth" or ray.y > -0.02:
+		return
+	var on: Vector3 = game.shore.global_transform.affine_inverse() * (origin + ray * (origin.y / -ray.y))
+	if on.z > RIVER_ENDS:
+		return
+	var lines: Array = game.words.steps.river
+	var often := int(_told.get("river", 0))
+	_told["river"] = often + 1
+	game.hud.say(lines[often % lines.size()], 5.0)
+
+
+## Further on from a doorway on foot, to where the next place begins, or the tile itself. Stopping in the doorway looked
+## as if the door didn't work.
+func through_from(from: Vector2i) -> Vector2i:
+	for y in range(from.y, from.y - 14, -1):
+		for x: int in [0, -1, 1, -2, 2, -3, 3]:
+			var t := Vector2i(from.x + x, y)
+			if Shore.part_at(game.shore.place, y + 1) != game.sim.here() and game.shore.can_walk(t):
+				return t
+	return from
+
+
+func _is_round_door(tile: Vector2i) -> bool:
+	return game.sim.here() == "grass_shoulder" and Vector2(tile - (game.shore as Shore).spot("burrow_door")).length() < 1.1
 
 
 ## The old shell is as big as a house, so a touch anywhere on its side is a touch on it.

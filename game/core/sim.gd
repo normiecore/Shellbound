@@ -365,6 +365,20 @@ func skip_walk(now: float) -> bool:
 	return true
 
 
+## Back to the last place it was at, for whoever didn't mean to set off. That goes by at once as well, but for the end of it.
+func turn_back(now: float) -> bool:
+	if not is_walking() or walk_progress(now) >= NEARLY:
+		return false
+	var crab: Dictionary = state.crab
+	var ahead: String = crab.next_place
+	crab.next_place = crab.place
+	crab.place = ahead
+	crab.erase("bound_for")
+	crab.walk_started_utc = now - walk_seconds() * NEARLY
+	dirty = true
+	return true
+
+
 ## Where it was asked to go, which can be further than the next place, or else just the next place.
 func bound_for() -> String:
 	var to: Variant = state.crab.get("bound_for")
@@ -457,7 +471,8 @@ func _depart(at: float) -> void:
 
 func _arrive(at: float) -> void:
 	var crab: Dictionary = state.crab
-	crab.last_visit_utc[crab.place] = crab.walk_started_utc
+	if crab.last_visit_utc.has(crab.place):  # It hasn't, if it turned back on the way there.
+		crab.last_visit_utc[crab.place] = crab.walk_started_utc
 	crab.place = crab.next_place
 	crab.nudges.erase(crab.place)
 	crab.merge({

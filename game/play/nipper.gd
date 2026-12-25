@@ -1047,13 +1047,7 @@ func _walk_goal() -> Vector2i:
 		"hook", "doorstep":
 			return game.ashore.hook_tile() if idea.at == "hook" else _nearest_open(game.home.tile_middle(_goal_tile()))
 		"path", "spot:way_in", "spot:way_on", "spot:burrow_door":  # On past the end of this place, to where the next one begins.
-			var from := _goal_tile()
-			for y in range(from.y, from.y - 14, -1):
-				for x: int in [0, -1, 1, -2, 2, -3, 3]:
-					var t := Vector2i(from.x + x, y)
-					if Shore.part_at(game.shore.place, y + 1) != game.sim.here() and game.shore.can_walk(t):
-						return t
-			return from
+			return game.ashore.through_from(_goal_tile())
 	if idea.at.begins_with("spot:prints"):  # Beside them, or whoever came to see them would stand on them.
 		return game.pastimes.named("prints").stands_at()
 	return _goal_tile()
