@@ -444,7 +444,10 @@ func host_flood() -> void:
 	var bens := belongings("ben")
 	for i in 1000:
 		eve_says("ben", {"k": "present", "n": 9000 + i, "gift": {"kind": "stored", "id": ["cottage", "half_shell", "parcel"][i % 3]}, "with": {}})
-	check(belongings("ben") == bens, "only what the game gives can be got")
+	check(belongings("ben") == bens, "only what the game gives goes into his satchel")
+	check(phones.ben.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "parcel").size() <= Friends.MOST_PARCELS, "and his garden isn't buried in parcels")
+	phones.ben.main.together.giving._unopened.clear()
+	phones.ben.main.hud.close()
 	await wait(1.0)
 	for i in 3000:
 		eve_says("ben", {"k": "present", "n": 20000 + i, "gift": {"kind": "stored", "id": "small_sandcastle", "by": [RUDE, "n_fern"], "built_utc": 1e18}, "with": {"why": "copy"}})

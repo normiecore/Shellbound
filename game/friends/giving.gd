@@ -3,12 +3,15 @@ extends RefCounted
 ## Presents in a visit: handing one over, what happens when the line drops on the way, and unwrapping. friends/together.gd holds it.
 
 var together: Together
+var page: GiftPage  ## What is in a parcel, and what goes into one.
+var _unopened := []  ## Parcels a host has given the player in this visit, whose page hasn't been open yet.
 var game: Node:
 	get: return together.game
 
 
 func _init(of: Together) -> void:
 	together = of
+	page = GiftPage.new(self)
 
 
 ## `mine` is out of the player's own satchel. Returns whether there was one to give.
@@ -16,7 +19,8 @@ func _give(to: String, gift: Dictionary, with: Dictionary, mine: bool) -> bool:
 	var sent := Friends.send_off(game.sim, gift) if mine else {}
 	if mine and sent.is_empty():
 		return false
-	gift.merge(Friends.story_of(sent.get("item", {})))  # Something made together keeps its names.
+	if mine:
+		gift = sent.gift  # With what belongs to each thing: something made together keeps its names.
 	var n := together.party._gift_n + 1  # Known beforehand, because the answer can come before present() returns.
 	together._giving[n] = {"gift": gift, "mine": mine, "to": to, "why": with.get("why", ""), "sent": sent}
 	together.party.present(to, gift, with)
@@ -26,16 +30,44 @@ func _give(to: String, gift: Dictionary, with: Dictionary, mine: bool) -> bool:
 ## A guest pulls something up out of the satchel. It is wrapped and left where they stand.
 func leave_gift(thing: Dictionary, index: int) -> void:
 	var gift := {"kind": thing.kind, "id": thing.id}
+	if thing.has("key"):
+		gift.key = thing.key
+	var why := why_not(thing)
+	if why != "":
+		game.hud.cloth.refuse(index)
+		together.say(why, {}, 5.0)
+		return
 	if not together.away.pal.is_empty() and Friends.can_be_given(game.content, gift) and Friends.held(game.sim, gift) > 0:
 		together.neighbours.leave_gift(gift, index)
 		return
 	if together.party == null or not Friends.can_be_given(game.content, gift) or Friends.held(game.sim, gift) < 1:
 		game.hud.cloth.refuse(index)
 		return
+	give_to(together.party.host, gift)
+
+
+## Why something in the satchel can't be given, as an id of what is said about it, or "".
+func why_not(thing: Dictionary) -> String:
+	var item := {}
+	if thing.kind == "stored" and thing.has("key"):
+		for each: Dictionary in game.sim.state.bag.stored_items:
+			if Sim.look_key(each) == thing.key:
+				item = each
+				if Presents.stays(game.sim, "stored", thing.id, each) == "":
+					break
+	return Presents.stays(game.sim, thing.kind, thing.id, item)
+
+
+## One thing or many, out of the player's satchel and to somebody in this visit. Returns whether it is on its way.
+func give_to(id: String, gift: Dictionary) -> bool:
+	var hosting := together.hosting()
+	if not _give(id, gift, {"why": "gift"} if hosting else {"tile": [game.walker.tile.x, game.walker.tile.y], "why": "parcel"}, true):
+		return false
 	game.hud.cloth.open = false
 	game.sound.effect("page", 1.2, 0.7)
-	game.person.action = ""
-	_give(together.party.host, gift, {"tile": [game.walker.tile.x, game.walker.tile.y], "why": "parcel"}, true)
+	if not hosting:
+		game.person.action = ""
+	return true
 
 
 ## Something held out to somebody and let go over them. Returns whether it was taken for them.
@@ -77,7 +109,7 @@ func _answered(n: int, ok: bool) -> void:
 			if ok:
 				together.say("gave", {"name": _name_now(given.to), "thing": thing})
 			else:
-				together.say("gift_back", {"host": _name_now(given.to)}, 5.0)
+				together.say("no_room_there" if together.party and not together.party.is_over() else "gift_back", {"host": _name_now(given.to)}, 5.0)
 		"pot":
 			if ok:
 				game.hud.say("In goes the %s." % thing, 2.5)
@@ -121,8 +153,14 @@ func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
 		return false
 	var thing := Friends.thing_name(game.content, gift)
 	if not together.hosting():
-		if from != together.party.host or not Friends.is_given_by_hosts(gift):
+		if from != together.party.host:
 			return false
+		var from_game := _is_from_the_game(gift)
+		if why == "gift" or not from_game:
+			if _wrap_up(from, gift):
+				return true
+			if not from_game:
+				return false
 		Friends.receive(game.sim, gift)
 		game.hud.bump()
 		match why:
@@ -160,34 +198,84 @@ func open_parcel(item: Dictionary) -> void:
 	game.walker.go([Sim.tile_of(item)] as Array[Vector2i], true, func() -> void: unwrap(item))
 
 
-func unwrap(item: Dictionary) -> void:
-	var node: Node3D = game.home.things.get(int(item.uid))
-	var at: Vector3 = node.global_position + Vector3(0, 0.4, 0) if node else game.person.global_position
-	var gift := Friends.open_parcel(game.sim, item)
-	if gift.is_empty():
-		if item in game.sim.state.home.items:
-			together.say("parcel_later")
-		return
+## What a host's game hands out by itself: a bowl from the pot, or a little one of what was built. Only that, and what can be
+## picked, goes straight into the satchel. Anything else is a parcel, and there can't be many of those.
+func _is_from_the_game(gift: Dictionary) -> bool:
+	return gift.kind in ["gift", "dish"] or gift.kind == "stored" and (gift.id == Friends.CUSHION or Friends.builds().any(func(b: Dictionary) -> bool: return b.copy == gift.id))
+
+
+## What a host gives stands in the player's own garden from the start, as a parcel. So it is safe whatever happens to the visit,
+## and what isn't taken now is there later. Its page opens as soon as nothing else is. Without room there it goes into the satchel.
+func _wrap_up(from: String, gift: Dictionary) -> bool:
+	var parcel := Friends.leave_parcel(game.sim, gift, Vector2i(4, 4), together._card(from).name, game.clock.now())
+	if parcel.is_empty():
+		return false
 	game.home.refresh()
+	game.save()
+	_unopened.append(parcel)
+	return true
+
+
+## Every frame of a visit, and after it.
+func step() -> void:
+	if _unopened.is_empty() or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.postcards.is_open() or together._turning:
+		return
+	var parcel: Dictionary = _unopened.pop_front()
+	if together.away.on() and game.sim.state.home.items.has(parcel):
+		page.open(parcel, true)
+
+
+## A touch on a parcel shows what is in it, and the player takes what they like.
+func unwrap(item: Dictionary) -> void:
+	if not game.sim.state.home.items.has(item) or page.is_up():
+		return
+	if Friends.is_too_new(game.content, item.get("gift")):
+		together.say("parcel_later")
+		return
+	page.open(item)
+
+
+## Takes what was chosen, by its place among what is in the parcel. `elsewhere` when the parcel stands in the player's garden
+## and they are at a friend's.
+func take_out(item: Dictionary, wanted: Array, elsewhere := false) -> void:
+	var name := Friends.name_of(str(item.get("from", "")))
+	var here := "_home" if elsewhere else ""
+	var node: Node3D = game.home.things.get(int(item.uid)) if not elsewhere else null
+	var at: Vector3 = node.global_position + Vector3(0, 0.4, 0) if node else game.person.global_position + Vector3(0, 0.6, 0)
+	var whole := wanted.size() == Presents.lines(item.get("gift")).size()
+	if wanted.is_empty() and not whole:
+		together.say("parcel_none" + here)
+		return
+	var taken := Presents.take_out(game.sim, item, wanted)
+	game.home.refresh()
+	game.save()
+	if taken.is_empty():  # It couldn't be read.
+		return
 	game.crabs.sparkle(at)
 	game.crabs.tune([0, 4, 7, 12], 0.09, 0.4)
 	game.sound.effect("gift", 1.0, 0.8)
 	game.buzz(0.4)
-	var mesh := _mesh_of(gift)
-	if mesh:
-		var flying := Node3D.new()
-		game.add_child(flying)
-		game.look.put_mesh(mesh, flying)
-		flying.global_position = at
-		flying.scale = Vector3.ONE * (0.6 if gift.kind == "stored" else 1.0)
-		game.into_satchel(flying, flying.queue_free)
-	together.say("parcel_open", {"thing": together._start_name(Friends.thing_name(game.content, gift)), "name": Friends.name_of(str(item.get("from", "")))}, 5.0)
+	for i in mini(taken.size(), 4):
+		var mesh := _mesh_of(taken[i])
+		if mesh:
+			var flying := Node3D.new()
+			game.add_child(flying)
+			game.look.put_mesh(mesh, flying)
+			flying.global_position = at + Vector3(0.25 * (i % 2), 0.2 * i, 0)
+			flying.scale = Vector3.ONE * (0.6 if taken[i].kind == "stored" else 1.0)
+			game.into_satchel(flying, flying.queue_free)
+	if not whole:
+		together.say("parcel_some" + here, {}, 5.0)
+	elif taken.size() == 1 and Presents.many(taken[0]) == 1:
+		together.say("parcel_open", {"thing": together._start_name(Friends.thing_name(game.content, taken[0])), "name": name}, 5.0)
+	else:
+		together.say("parcel_all", {"name": name}, 5.0)
 
 
 func _mesh_of(gift: Dictionary) -> Mesh:
 	match gift.kind:
 		"gift": return PlantModels.gift(gift.id)
-		"seed": return PlantModels.body(gift.id, 0)
+		"seed", "potted": return PlantModels.body(gift.id, 0)
 		"dish": return FoodModels.bowl(gift.id)
 		"stored": return ObjectModels.get_mesh(gift.id)
 	return null

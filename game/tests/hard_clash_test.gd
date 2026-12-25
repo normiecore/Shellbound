@@ -54,8 +54,8 @@ func all_of(kind: String, id: String) -> int:
 	var n := 0
 	for p: Phone in phones.values():
 		n += Friends.held(p.sim, {"kind": kind, "id": id})
-	for item: Dictionary in phones.ann.sim.state.home.items:
-		n += int(item.get("gift", {}).get("id", "") == id)
+		for item: Dictionary in p.sim.state.home.items:
+			n += int(item.get("gift", {}).get("id", "") == id)
 	return n
 
 
@@ -90,6 +90,11 @@ func last_one() -> void:
 	phones.ann.main.give_dish("pot_luck")  # And the crab has it at once.
 	await wait(1.5)
 	check(all_of("dish", "pot_luck") == bowls, "a bowl given away is not there for the crab as well")
+	for who: String in GUESTS:  # They take what they have been given, one after another.
+		while together(who).giving.page.is_up():
+			together(who).giving.page._take()
+			await wait(0.3)
+	check(all_of("gift", "ginger") == before + 1 and all_of("dish", "pot_luck") == bowls, "and taking it out of the parcel changes nothing")
 	phones.ben.sim.state.kitchen.dishes["pot_luck"] = 1
 	bowls = all_of("dish", "pot_luck")
 	together("ben").leave_gift({"kind": "dish", "id": "pot_luck"}, 0)
@@ -148,6 +153,8 @@ func no_room() -> void:
 	for item: Dictionary in parcels():
 		together("ann").unwrap(item)
 		together("ann").unwrap(item)
+		together("ann").giving.page._take()
+		together("ann").giving.take_out(item, [0])
 	await until(func() -> bool: return parcels().size() == 1 and together("ben")._giving.is_empty(), "the next one arrives")
 	check(all_of("gift", "pigface") == had + 1, "and every parcel was opened once")
 	clear_parcels()

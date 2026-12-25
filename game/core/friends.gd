@@ -7,7 +7,6 @@ extends RefCounted
 ## so (`shown`), and only if it is fit to be seen (core/fit_name.gd). `hidden` are names of others the player reported.
 ## A name goes from phone to phone, and is kept on things, as an id from the list or as "=" and what was typed.
 
-const KINDS := ["gift", "dish", "seed", "stored"]  ## What can be given: something picked, a bowl, a seed, a thing.
 const PARCEL := "parcel"
 const MOST_PARCELS := 12
 const BLANKET := "patchwork"
@@ -301,56 +300,34 @@ static func tidy_worn(worn: Variant, slots: Array) -> Dictionary:
 # --- Giving -------------------------------------------------------------------------------------------------------
 
 
-## Whether this can be somebody's present. Only things both phones know.
+## Whether this can be somebody's present. Only things both phones know. What a present is made of is in core/presents.gd.
 static func can_be_given(content: Content, gift: Variant) -> bool:
-	if not gift is Dictionary or gift.get("kind") not in KINDS or not gift.get("id") is String:
-		return false
-	match gift.kind:
-		"gift", "seed": return content.plants.has(gift.id)
-		"dish": return Kitchen.dishes().has(gift.id)
-		"stored": return content.objects.has(gift.id) and gift.id not in [PARCEL, Bond.SHELL]
-	return false
+	return Presents.can_be_given(content, gift)
 
 
 ## Whether this makes sense but this game hasn't heard of it, because the giver's is newer.
 static func is_too_new(content: Content, gift: Variant) -> bool:
-	if not gift is Dictionary or not gift.get("kind") is String or not gift.get("id") is String or gift.id == "" or can_be_given(content, gift):
-		return false
-	return gift.kind not in KINDS or gift.id != PARCEL
+	return Presents.is_too_new(content, gift)
 
 
-## Takes it out of the giver's satchel. Called once it has arrived, or it could be lost on the way.
+## Takes it out of the giver's satchel, or as much of it as is there. Called once it has arrived, or it could be lost on the way.
 static func let_go(sim: Sim, gift: Dictionary) -> bool:
-	var bag: Dictionary = sim.state.bag
-	match gift.kind:
-		"gift": return sim.give_away(gift.id)
-		"dish": return Kitchen.take_bowl(sim, gift.id)
-		"seed":
-			if int(bag.seeds.get(gift.id, 0)) < 1:
-				return false
-			bag.seeds[gift.id] = int(bag.seeds[gift.id]) - 1
-			if bag.seeds[gift.id] == 0:
-				bag.seeds.erase(gift.id)
-			sim.dirty = true
-			return true
-		"stored":
-			var had := not sim._take_stored(gift.id).is_empty()
-			sim.dirty = sim.dirty or had
-			return had
-	return false
+	return Presents.let_go(sim, gift)
 
 
 ## Takes it out of the satchel and keeps it by until the other phone answers, so that nothing on its way can be eaten,
-## planted or given a second time. It is saved with the home. Returns what was taken, or {} if there is none.
+## planted or given a second time. It is saved with the home. Returns {pieces, gift}: what was taken, and the present to
+## send. Or {} if some of it isn't there, or it is too much for one present.
 static func send_off(sim: Sim, gift: Dictionary) -> Dictionary:
-	var sent := {"kind": gift.kind, "id": gift.id}
-	if gift.kind == "stored":
-		sent.item = sim._take_stored(gift.id)
-		if sent.item.is_empty():
-			return {}
-	elif not let_go(sim, gift):
+	var pieces := Presents.take(sim, Presents.lines(gift))
+	if pieces.is_empty():
 		return {}
-	sim.state.friends.get_or_add("on_way", []).append(sent)
+	var sent := {"pieces": pieces, "gift": Presents.from_pieces(sim.content, pieces)}
+	if not Presents.fits(sent.gift):
+		for piece: Dictionary in pieces:
+			receive(sim, piece)
+		return {}
+	sim.state.friends.get_or_add("on_way", []).append_array(pieces)
 	sim.dirty = true
 	return sent
 
@@ -358,45 +335,28 @@ static func send_off(sim: Sim, gift: Dictionary) -> Dictionary:
 ## The answer has come. What did not arrive goes back where it was.
 static func settle(sim: Sim, sent: Dictionary, arrived: bool) -> void:
 	var on_way: Array = sim.state.friends.get("on_way", [])
-	on_way.erase(sent)
+	for piece: Dictionary in sent.pieces:
+		on_way.erase(piece)
+		if not arrived:
+			receive(sim, piece)
 	if on_way.is_empty():
 		sim.state.friends.erase("on_way")
-	if not arrived and sent.has("item"):
-		sim.state.bag.stored_items.append(sent.item)
-	elif not arrived:
-		receive(sim, sent)
 	sim.dirty = true
 
 
 ## Nobody is there to answer any more, for example because the game was closed.
 static func bring_all_back(sim: Sim) -> void:
-	for sent: Dictionary in sim.state.friends.get("on_way", []).duplicate():
-		settle(sim, sent, false)
+	for piece: Dictionary in sim.state.friends.get("on_way", []).duplicate():
+		settle(sim, {"pieces": [piece]}, false)
 
 
-## How many of it the satchel holds.
+## How many of it the satchel holds, of one kind of thing.
 static func held(sim: Sim, gift: Dictionary) -> int:
-	match gift.kind:
-		"gift": return int(sim.state.bag.gifts.get(gift.id, 0))
-		"dish": return Kitchen.bowls(sim, gift.id)
-		"seed": return int(sim.state.bag.seeds.get(gift.id, 0))
-		"stored": return sim.stored_count(gift.id)
-	return 0
+	return Presents.held(sim, gift)
 
 
 static func receive(sim: Sim, gift: Dictionary) -> void:
-	var bag: Dictionary = sim.state.bag
-	match gift.kind:
-		"gift": bag.gifts[gift.id] = int(bag.gifts.get(gift.id, 0)) + 1
-		"dish": Kitchen.give_bowl(sim, gift.id)
-		"seed":
-			bag.seeds[gift.id] = int(bag.seeds.get(gift.id, 0)) + 1
-			bag.seed_sources.get_or_add(gift.id, sim.state.crab.place)
-		"stored":
-			var item := {"id": gift.id, "from_place": sim.state.crab.place, "skin": null}
-			item.merge(story_of(gift))
-			bag.stored_items.append(item)
-	sim.dirty = true
+	Presents.receive(sim, gift)
 
 
 static func tidy_names(ids: Variant) -> Array:
@@ -501,6 +461,10 @@ static func thing_name(content: Content, gift: Dictionary) -> String:
 		"gift": return content.plants.get(gift.id, {}).get("gift", "something")
 		"dish": return "a bowl of " + Kitchen.about(gift.id).name.to_lower()
 		"seed": return "a %s seed" % content.name_of(gift.id).to_lower()
+		"potted": return "a potted " + content.name_of(gift.id).to_lower()
+		"material": return "some " + {"driftwood": "wood", "fibre": "long grass", "glass": "sea glass"}.get(gift.id, gift.id)
+		"keepsake": return "a keepsake"
+		Presents.BUNDLE: return "a parcel"
 	return "a " + content.name_of(gift.id).to_lower()
 
 
@@ -515,17 +479,17 @@ static func leave_parcel(sim: Sim, gift: Dictionary, near: Vector2i, from: Strin
 	if tile == null:
 		return {}
 	var item := {"id": PARCEL, "from_place": sim.state.crab.place, "skin": null, "uid": sim._uid(), "tile": [tile.x, tile.y], "turn": 0,
-		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null, "gift": {"kind": gift.kind, "id": gift.id}.merged(story_of(gift)), "from": known_name(from)}
+		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null, "gift": Presents.tidy(sim.content, gift), "from": known_name(from)}
 	sim.state.home.items.append(item)
 	sim.dirty = true
 	return item
 
 
-## Opens it into the satchel. Returns the gift, or {} if this is no parcel or it can't be opened yet.
+## Opens it and puts everything into the satchel. Returns the gift, or {} if this is no parcel or it can't be opened yet.
 static func open_parcel(sim: Sim, item: Dictionary) -> Dictionary:
 	if item.get("id") != PARCEL or not item in sim.state.home.items:
 		return {}
-	var gift: Dictionary = item.get("gift", {})
+	var gift := _group(item.get("gift"))
 	if is_too_new(sim.content, gift):  # A newer game took it in. It waits until this one has caught up.
 		return {}
 	sim.state.home.items.erase(item)
@@ -839,8 +803,3 @@ static func tidy_site(with: Dictionary) -> Dictionary:
 	if known.is_empty() or not _in_garden(at):
 		return {}
 	return {"id": known.id, "tile": [at.x, at.y], "turn": 0, "done": whole(with.get("done")), "need": int(known.steps), "many": whole(with.get("many"), 2)}
-
-
-## What a host's game gives a guest: something held out, a bowl from the pot, or a little one of what was built.
-static func is_given_by_hosts(gift: Dictionary) -> bool:
-	return gift.kind in ["gift", "dish"] or gift.id == CUSHION or builds().any(func(b: Dictionary) -> bool: return b.copy == gift.id)

@@ -522,6 +522,7 @@ func step(dt: float) -> void:
 		_listens = true
 		door.listen()
 	_show_what_waits()
+	giving.step()
 	if party == null:
 		Friends.bring_all_back(game.sim)
 		return

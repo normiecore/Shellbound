@@ -12,6 +12,8 @@ const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "
 	"Lime and berry jelly": "Berry jelly", "Pandanus marmalade": "Marmalade", "Lime taro chips": "Taro chips", "Ginger berry crumble": "Crumble",
 	"Ginger taro soup": "Taro soup", "Sore throat tea": "Throat tea"}
 
+const KEPT := {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell", "k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten", "s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}
+const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass"}
 const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
 
@@ -196,6 +198,7 @@ func _lay_out() -> void:
 		_gather(cloth)
 		if only != "":
 			_back_page()
+		_page("wrap", "Wrap")
 		_page("friends", "Friends")
 		_page("postcard", "Postcard")
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
@@ -222,6 +225,8 @@ func _lay_out() -> void:
 		cloth.pages[-1].new = in_mind.new
 	if Friends.on() or Visits.on():
 		_page("friends", "Friends")
+	if game.together.hosting() and not game.together.others().is_empty() and game.mode == game.Mode.HOME:
+		_page("wrap", "Wrap")
 	if not shelf().is_empty():
 		_page("book", "Books")
 	if game.sim.seen("made"):
@@ -642,7 +647,7 @@ func _back_page() -> void:
 
 ## These always show along the top, however much the satchel holds. No more than five, or they wouldn't all fit.
 func _page(id: String, called: String) -> void:
-	game.hud.cloth.pages.append({"kind": id, "id": id, "picture": game.hud.thumbs.get(id), "name": called})
+	game.hud.cloth.pages.append({"kind": id, "id": id, "picture": game.hud.thumbs.get("parcel" if id == "wrap" else id), "name": called})
 
 
 func add_dish(id: String) -> void:
@@ -671,9 +676,33 @@ func add_keepsake(id: String) -> void:
 	if Plates.is_one(id):
 		_add("keepsake", id, _plate_picture(id), "kept", Plates.name_of(id))
 		return
-	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
-		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten",
-		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}.get(id, "Keepsake"))
+	_add("keepsake", id, game.hud.thumbs.get(id), "kept", KEPT.get(id, "Keepsake"))
+
+
+## The picture and the name of something, as it lies in the satchel.
+func face_of(kind: String, id: String, dye := "") -> Array:
+	var pictures: Dictionary = game.hud.thumbs
+	var called: String = game.content.name_of(id) if kind in ["seed", "potted", "stored"] else ""
+	var picture: Texture2D = null
+	match kind:
+		"gift":
+			picture = pictures.get("gift:" + id)
+			called = Sayings.capital(game.content.plants.get(id, {}).get("gift", "something"))
+		"seed", "potted": picture = pictures.get("seed:" + id)
+		"dish":
+			picture = game.cooking.picture(id)
+			called = Kitchen.about(id).name
+		"stored": picture = picture_of(id, dye)
+		"material":
+			picture = pictures.get(id)
+			called = STUFF.get(id, Sayings.capital(id))
+		"keepsake":
+			picture = _plate_picture(id) if Plates.is_one(id) else pictures.get(id)
+			called = Plates.name_of(id) if Plates.is_one(id) else KEPT.get(id, "Keepsake")
+		"carry":
+			picture = pictures.get("carry:" + id, pictures.get("carry"))
+			called = Favours.all()[id].carry
+	return [picture, SHORT_NAMES.get(called, called)]
 
 
 ## A mended plate's picture is painted the first time it is laid out, as a dish's is.
@@ -869,10 +898,6 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		_tell(thing)
 		return
 	if game.together.away.on():
-		if thing.kind == "potted":
-			game.hud.cloth.refuse(index)
-			_tell(thing)
-			return
 		if thing.has("key"):
 			game.sim.pick_stored(thing.key)
 		_touching = false
@@ -899,7 +924,7 @@ func _tell(thing: Dictionary) -> void:
 		_lay_out_pocket()
 		return
 	if game.together.away.on() and thing.kind in ["gift", "seed", "potted", "stored"]:
-		game.hud.say(Friends.say("satchel_potted" if thing.kind == "potted" else "satchel"), 4.0)
+		game.hud.say(Friends.say("satchel"), 4.0)
 		return
 	if game.mode == game.Mode.SHORE and thing.kind in ["gift", "seed", "potted", "stored", "made", "keepsake"]:
 		game.hud.say(game.words.keepsakes.get(thing.id, "") if thing.kind == "keepsake" else game.words.hints.only_home % game.crab_name(), 4.0)
@@ -931,6 +956,9 @@ func _tell(thing: Dictionary) -> void:
 		"friends":
 			_touching = false
 			game.together.open_page()
+		"wrap":
+			_touching = false
+			game.together.giving.page.begin()
 		"postcard":
 			_touching = false
 			game.postcards.open()

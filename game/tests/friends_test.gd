@@ -749,7 +749,6 @@ func test_strange_gifts() -> void:
 		check(float(sim.state.bag.stored_items[-1].built_utc) <= Friends.LATEST and sim.stored_count("small_sandcastle") > 0, "%s is no day" % [when])
 	Friends.leave_parcel(sim, {"kind": "gift", "id": "ginger"}, Vector2i(3, 3), Hostile.RUDE, 1766400000.0)
 	check(not Hostile.RUDE in SaveFile.encode(sim.state), "nobody's own words are saved")
-	check(not Friends.is_given_by_hosts({"kind": "stored", "id": "cottage"}) and Friends.is_given_by_hosts({"kind": "stored", "id": "small_feast_table"}), "a host gives only what the game gives")
 
 
 # --- Bad lines ----------------------------------------------------------------------------------------------------
