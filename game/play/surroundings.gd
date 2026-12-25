@@ -33,7 +33,7 @@ func step(dt: float, place: String, light: String, moving: bool) -> void:
 		sound.nature.alive = living(sim) if place == "sea" else {"ice": NEAR_ICE} if game.shore and game.shore.berg else {}
 		sound.nature.beyond = sim.state.crab.place if place == "sea" and not moving else ""
 	sound.small.ground = under_foot()
-	sound.set_scene(place, light, moving, game.sim.on_ice and game.shore != null)
+	sound.set_scene(place, light, moving, game.chill.on_ice())
 	if game.weather.rain > 0.05 and is_covered():
 		sound.keep("rain_roof", game.weather.rain)
 

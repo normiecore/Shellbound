@@ -346,6 +346,10 @@ func trail() -> Dictionary:
 	return {"id": "hut", "path": PackedVector2Array([middle + Vector2(-90, 0), middle + Vector2(90, 0)]), "any": true}
 
 
+func next_step() -> Dictionary:
+	return step_of("turn", Callable(), {"after": 1.5}) if not _busy and not _right and _swaps < 0 else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		if _pressed.is_finite() and not _held and event.position.distance_to(_pressed) > 12.0:

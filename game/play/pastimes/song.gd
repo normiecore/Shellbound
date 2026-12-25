@@ -300,6 +300,10 @@ func ended() -> void:
 		singer.play("rest")
 
 
+func next_step() -> Dictionary:
+	return step_of("sing", Callable(), {"after": 2.0}) if _here() and not _shows and not _over else {}
+
+
 func touched(event: InputEvent) -> void:
 	if not event is InputEventScreenTouch or not event.pressed or not _here():
 		return

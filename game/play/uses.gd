@@ -303,7 +303,7 @@ func takes(thing: Dictionary, how: String, id: String) -> bool:
 ## it, and the crab, who would always.
 func not_there(how: String, id: String, at: Vector2) -> String:
 	var said: Dictionary = game.words.home
-	var others: Array = game.sim.state.home.items.filter(func(item: Dictionary) -> bool: return game.home.things.has(int(item.uid)) and takes(item, how, id))
+	var others: Array = game.sim.state.home.items.filter(func(item: Dictionary) -> bool: return _is_seen(item) and takes(item, how, id))
 	var gap := func(item: Dictionary) -> float: return game.screen_gap(game.home.things[int(item.uid)].global_position, at)
 	others.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return gap.call(a) < gap.call(b))
 	var where: Array[String] = []
@@ -364,10 +364,18 @@ func _say_how() -> void:
 			return
 
 
-## A table under a point on the screen with room for one of these, or nothing.
+## The table nearest to a point on the screen that has room for one of these, or nothing. Not one on a floor that is out of sight.
 func table_at(at: Vector2, how: String) -> Dictionary:
+	var best := {}
+	var near := 44.0
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id == "table" and Shelf.first_free(item, how) >= 0 and game.home.things.has(int(item.uid)) \
-				and game.screen_gap(game.home.things[int(item.uid)].global_transform * ObjectModels.PLATE, at) < 44.0:
-			return item
-	return {}
+		if item.id == "table" and Shelf.first_free(item, how) >= 0 and _is_seen(item):
+			var gap: float = game.screen_gap(game.home.things[int(item.uid)].global_transform * ObjectModels.PLATE, at)
+			if gap < near:
+				near = gap
+				best = item
+	return best
+
+
+func _is_seen(item: Dictionary) -> bool:
+	return game.home.things.has(int(item.uid)) and game.home.things[int(item.uid)].visible

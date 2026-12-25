@@ -7,6 +7,7 @@ extends Node3D
 ## over, then visited. Nothing ever leaves because of the player.
 
 const LOOKS_AGAIN := 2.0  ## Seconds between looks round for a free tile when there was none.
+const ENOUGH := 12  ## Tiles to walk about on, below which it looks for more elsewhere.
 const FURTHEST := 8  ## Tiles it looks round for one.
 const SEEN := 25.0  ## Further off than this nothing is posed.
 const NOTICE := 5.0  ## Metres from which they take an interest in somebody.
@@ -71,7 +72,10 @@ var called: Callable  ## (one): it makes itself heard.
 var _look: Look
 var _middle: Callable  ## tile to Vector3, in this space.
 var _open: Callable  ## tile to bool: somebody could stand there.
+var home: Home  ## Where walls may stand between two tiles. On a beach there are none.
 var shut := {}  ## Tiles that something has been put on since they came.
+var others := {}  ## Tiles where somebody who isn't one of these stands or is going: true for those they make way for.
+var elsewhere := Vector2i.MAX  ## Somewhere with more room, when hardly any ground can be reached from where the player comes.
 var grounds := {}  ## Pieces of drawn ground, {surface: its tiles}.
 var _wet := {}  ## Water tiles, to how far from land they are.
 var _water := 0.0
@@ -149,6 +153,11 @@ func clear() -> void:
 	_due.clear()
 	_coming.clear()
 	shut.clear()
+
+
+## Whether everybody who is due has been given a place, or none was found. With an `id`, whether one of those has.
+func has_placed(id := "") -> bool:
+	return _due.is_empty() if id == "" else (ones + _coming).any(func(o: One) -> bool: return o.id == id)
 
 
 ## How many seats there are of each kind.
@@ -315,7 +324,7 @@ func _land_tiles(spot: String, keep_off: Dictionary, entry: Vector2i, room: bool
 			for d: Vector2i in AROUND if spot == "edge" else [Vector2i.ZERO]:
 				near[t + d] = true
 		return near.keys().filter(func(t: Vector2i) -> bool: return _open.call(t) and not keep_off.has(t) and (not room or _has_room(t, spot, keep_off)))
-	for t in _tiles_from(entry):
+	for t in _tiles_from(entry) + (_tiles_from(elsewhere) if elsewhere != Vector2i.MAX else [] as Array[Vector2i]):
 		var far: int = maxi(absi(t.x - entry.x), absi(t.y - entry.y))
 		if far < apart or keep_off.has(t) or room and not _has_room(t, spot, keep_off):
 			continue
@@ -332,7 +341,26 @@ func _has_room(t: Vector2i, spot: String, keep_off: Dictionary) -> bool:
 
 
 func _level(a: Vector2i, b: Vector2i) -> bool:
-	return _open.call(b) and absf((_middle.call(a) as Vector3).y - (_middle.call(b) as Vector3).y) < 0.42
+	return (home == null or home.can_cross(a, b - a)) and _open.call(b) and absf((_middle.call(a) as Vector3).y - (_middle.call(b) as Vector3).y) < 0.42
+
+
+## Any tile of the largest piece of ground among `tiles`, if hardly any can be reached from `entry`. Otherwise MAX.
+func roomier(entry: Vector2i, tiles: Array) -> Vector2i:
+	var most := _tiles_from(entry).size()
+	var out := Vector2i.MAX
+	if most >= ENOUGH:
+		return out
+	var seen := {}
+	for t: Vector2i in tiles:
+		if seen.has(t) or not _open.call(t):
+			continue
+		var piece := _tiles_from(t)
+		for each in piece:
+			seen[each] = true
+		if piece.size() > most:
+			most = piece.size()
+			out = t
+	return out
 
 
 ## Every tile that can be walked to from there.
@@ -363,7 +391,7 @@ func _reach(one: One, keep_off: Dictionary) -> Dictionary:
 		head += 1
 		for d in AROUND.slice(0, 4):
 			var t: Vector2i = here + d
-			if out.has(t) or keep_off.has(t) or (t - one.tile).length() > 5.5 or not _open.call(t):
+			if out.has(t) or keep_off.has(t) or (t - one.tile).length() > 5.5 or home and not home.can_cross(here, d) or not _open.call(t):
 				continue
 			if absf((_middle.call(here) as Vector3).y - (_middle.call(t) as Vector3).y) > step:
 				continue
@@ -535,7 +563,7 @@ func _stand(one: One, dt: float) -> void:
 			one.yaw = one.seat.yaw
 			one.node.position = one.seat.at - (Vector3(0, DEPTH.pool, 0) if one.spot == "pool" else Vector3.ZERO)
 		return
-	if not shut.has(one.tile):
+	if not shut.has(one.tile) and not others.get(one.tile, false):
 		one.boxed = 0.0
 		one.far = 1
 	elif one.boxed > 0.0:
@@ -589,7 +617,7 @@ func _wander(one: One) -> bool:
 		var can := one.range_.keys().filter(func(t: Vector2i) -> bool: return (t - one.tile).length_squared() > 1 and (t - one.tile).length() < 6.0 and _is_free(t, one))
 		return not can.is_empty() and _go(one, can[_r.randi() % can.size()])
 	# From one seat to another of the same sort.
-	var other := seats.filter(func(s: Dictionary) -> bool: return s.kind == one.seat.get("kind") and s != one.seat and _is_seat_free(s, one))
+	var other := seats.filter(func(s: Dictionary) -> bool: return s.kind == one.seat.get("kind") and s != one.seat and _is_seat_free(s, one) and not _is_walled(one, s.at))
 	if other.is_empty() or not _has_wings(one) or one.spot == "pool":
 		return false
 	_fly_to(one, other[_r.randi() % other.size()])
@@ -603,20 +631,31 @@ func _make_room(one: One, rings: Array = range(1, FURTHEST + 1)) -> bool:
 	for t: Vector2i in can.slice(0, 6):
 		if _go(one, t, "run"):
 			return true
-	for far: int in rings:
-		for x in range(-far, far + 1):
-			for y in range(-far, far + 1) if absi(x) == far else [-far, far]:
-				var t := one.tile + Vector2i(x, y)
-				if is_open(t) and _is_free(t, one) and _open.call(t):
-					one.tile = t
-					one.range_ = _reach(one, shut)
-					_launch(one, _middle.call(t))
-					one.flight.tile = t
-					if not _has_wings(one):
-						one.act = "run"
-						one.node.play("run")
-					return true
+	for walled: bool in [false, true] if home and rings[-1] == FURTHEST else [false]:  # Through a wall only once there is no other way out.
+		for far: int in rings if not walled else range(1, FURTHEST + 1):
+			for x in range(-far, far + 1):
+				for y in range(-far, far + 1) if absi(x) == far else [-far, far]:
+					var t := one.tile + Vector2i(x, y)
+					if is_open(t) and _is_free(t, one) and (walled or home == null or not home.is_walled(one.tile, t)) and _open.call(t):
+						one.tile = t
+						one.range_ = _reach(one, shut)
+						_launch(one, _middle.call(t))
+						one.flight.tile = t
+						if not _has_wings(one):
+							one.act = "run"
+							one.node.play("run")
+						return true
 	return false
+
+
+## Whether there is a wall between it and a place it would hop or fly to. Whoever has wings goes over a house, but not in or
+## out of one.
+func _is_walled(one: One, to: Vector3) -> bool:
+	if home == null:
+		return false
+	var a := home.tile_at(one.node.position)
+	var b := home.tile_at(to)
+	return home.is_walled(a, b) and (not _has_wings(one) or home.is_in_room(a) or home.is_in_room(b))
 
 
 ## Off and away: over the edge if it has wings, or under.
@@ -652,7 +691,7 @@ func _hides_them(tile: Vector2i, one: One) -> bool:
 
 
 func _is_free(tile: Vector2i, but: One) -> bool:
-	return (not shut.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile) \
+	return (not shut.has(tile) and not others.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile) \
 			and not _hides_them(tile, but)
 
 
@@ -677,6 +716,8 @@ func _go(one: One, to: Vector2i, how := "go") -> bool:
 				continue
 			if d.x != 0 and d.y != 0 and not (one.range_.has(here + Vector2i(d.x, 0)) and one.range_.has(here + Vector2i(0, d.y))):
 				continue
+			if home and not home.can_cross(here, d):
+				continue
 			came[t] = here
 			queue.append(t)
 	if not came.has(to) or to == one.tile:
@@ -694,7 +735,7 @@ func _go(one: One, to: Vector2i, how := "go") -> bool:
 func _walk_on(one: One, dt: float) -> void:
 	var aim: Vector3 = _middle.call(one.path[0])
 	var taken := one.path.size() == 1 and ones.any(func(o: One) -> bool: return o != one and o.tile == one.path[0] and o.path.is_empty() and o.flight.is_empty())
-	if taken or _hides_them(one.path[0], one) or not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)):
+	if taken or _hides_them(one.path[0], one) or not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)) or home and not home.can_cross(one.tile, one.path[0] - one.tile):
 		one.path.clear()
 		_do(one, "rest", 1.0)
 		if ones.any(func(o: One) -> bool: return o != one and o.tile == one.tile and o.path.is_empty() and o.flight.is_empty()):
@@ -777,11 +818,17 @@ func _fly_to(one: One, seat: Dictionary) -> void:
 	one.flight.seat = seat
 
 
+## In the air from here to there. With a wall between, nobody sees how it got through: it draws itself in here, and comes
+## out there.
 func _launch(one: One, to: Vector3) -> void:
 	var from := one.node.position
 	var far := from.distance_to(to)
+	if one.flight.has("slips"):  # Called away halfway through a wall.
+		one.node.scale = Vector3.ONE * Regulars.grown(one.id) * one.as_big
 	var fast := 1.6 if one.spot == "flit" else 3.6
 	one.flight = {"from": from, "to": to, "t": 0.0, "secs": maxf(far / fast, 0.8), "high": clampf(far * 0.22, 0.25, 2.2), "wobble": 0.22 if one.spot == "flit" else 0.0}
+	if _is_walled(one, to):
+		one.flight.slips = true
 	one.path.clear()
 	one.act = "fly"
 	one.node.play("fly")
@@ -794,6 +841,9 @@ func _fly_on(one: One, dt: float) -> void:
 	var to: Vector3 = f.seat.at if f.has("seat") else f.to
 	var from: Vector3 = f.from
 	var at := from.lerp(to, k) + Vector3(0, sin(f.t * PI) * f.high, 0)
+	if f.has("slips"):
+		at = from if f.t < 0.5 else to
+		one.node.scale = Vector3.ONE * Regulars.grown(one.id) * one.as_big * maxf(absf(2.0 * f.t - 1.0), 0.04)
 	if f.wobble > 0.0:
 		var w: float = f.wobble * sin(f.t * PI)
 		at += Vector3(sin(one.node.clock * 3.1) * w, sin(one.node.clock * 5.3) * w * 0.8, cos(one.node.clock * 2.7) * w)
@@ -886,7 +936,7 @@ func _move_off(one: One, least: int) -> void:
 		return
 	can.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - one.tile).length_squared() < (b - one.tile).length_squared())
 	var to: Vector2i = can[mini(_r.randi() % 3, can.size() - 1)]
-	if _has_wings(one) and one.shy > 0.45:
+	if _has_wings(one) and one.shy > 0.45 and not (home and home.is_walled(one.tile, to)):
 		_launch(one, _middle.call(to))
 		one.flight.tile = to
 	else:

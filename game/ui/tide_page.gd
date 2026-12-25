@@ -24,10 +24,7 @@ func _heading(here: String) -> void:
 	for t: Array in all:
 		var b := _answer(t[1], t[2], 23 if Paper.text < 1.3 else 20)
 		if t[0] == here:
-			b.add_theme_color_override("font_color", CREAM)
-			b.add_theme_color_override("font_hover_color", CREAM)
-		else:
-			b.modulate.a = 0.62
+			Tray.dress(b, true)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 
@@ -88,7 +85,6 @@ func show_one(id: String) -> void:
 		body.add_child(_words(_said()[id].first[0], 19))
 	var count: String = "" if times < 2 else (" and once more, on %s" if times == 2 else " and " + str(times - 1) + " times more, the last on %s") % _date(t.last_utc[id])
 	body.add_child(_words("Came on %s%s." % [_date(t.seen_utc[id]), count], 16, Color(CREAM, 0.8)))
-	_fill()
 	_column.add_child(_answer("Back", show_kinds))
 
 

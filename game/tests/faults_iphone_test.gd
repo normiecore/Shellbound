@@ -126,18 +126,19 @@ func case_a_name_can_be_seen_while_it_is_typed() -> void:
 		main.hud.keyboard = func() -> float: return keys[0]
 	for size: float in Paper.SIZES:
 		main._on_settings("text")
+		var keep: String = "Keep " + sim.state.crab.name
 		main.ask_name(func() -> void: pass)
 		await wait(0.5)
 		var field: LineEdit = main.hud._sheet.find_children("*", "LineEdit", true, false)[0]
 		await tap_at(field.get_global_rect().get_center())
 		await type("Pip")
 		await wait(0.3)
-		check(button("You choose").get_global_rect().end.y <= 834.0, "every answer is on the screen with words at %.2f (down to %.0f)" % [Paper.text, button("You choose").get_global_rect().end.y])
+		check(button(keep).get_global_rect().end.y <= 834.0, "every answer is on the screen with words at %.2f (down to %.0f)" % [Paper.text, button(keep).get_global_rect().end.y])
 		keys[0] = 336.0  # On an iPhone 14, with the row of suggestions.
 		await wait(1.0)
 		var top: float = main.hud._sheet.get_global_rect().position.y
 		check(field.get_global_rect().end.y < 844.0 - 336.0, "the name is above the keyboard (down to %.0f)" % field.get_global_rect().end.y)
-		check(button("You choose").get_global_rect().end.y < 844.0 - 336.0 and top > 8.0, "and so is the rest of the sheet, all of it on the screen (from %.0f)" % top)
+		check(button(keep).get_global_rect().end.y < 844.0 - 336.0 and top > 8.0, "and so is the rest of the sheet, all of it on the screen (from %.0f)" % top)
 		keys[0] = 0.0
 		await press("Use this name")
 		check(sim.state.crab.name == "Pip" and not main.hud.is_open(), "the name is kept")

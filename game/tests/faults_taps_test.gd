@@ -34,7 +34,7 @@ func case_typing_a_name_leaves_every_answer_on_the_screen() -> void:
 	await type("Mo")
 	await wait(0.4)
 	check(field().text == "Mo", "the letters arrive")
-	for words: String in ["Use this name", "You choose"]:
+	for words: String in ["Use this name", "Keep " + sim.state.crab.name]:
 		check(Rect2(0, 0, 390, 844).encloses(button(words).get_global_rect()), "\"%s\" is on the screen, at %s" % [words, button(words).get_global_rect()])
 	await press("Use this name")
 	check(sim.state.crab.name == "Mo", "and the name is used")
@@ -66,7 +66,7 @@ func case_looking_at_names_for_a_small_crab_can_leave_it_the_one_it_has() -> voi
 	main.crabs.open_book("mine")
 	main.crabs.book.show_crab(int(sim.crabs.mine()[0].uid))
 	await press("Change its name")
-	await press("Plumtree")
+	await press("Keep Plumtree")
 	check(sim.crabs.mine()[0].name == "Plumtree" and main.crabs.book.visible, "it is still Plumtree, and its page is back")
 	main.crabs.close_book()
 

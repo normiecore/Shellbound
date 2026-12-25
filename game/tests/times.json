@@ -114,6 +114,8 @@
  "long_play_test": 4,
  "long_test": 182,
  "lookout_test": 14,
+ "look_over_test": 64,
+ "look_over_test PHONE=se": 64,
  "looks_page_test": 12,
  "looks_test": 4,
  "mending_test": 30,

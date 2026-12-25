@@ -66,12 +66,13 @@ static func new_day(sim: Sim, c: Dictionary, now: float) -> void:
 	Kin._tell(sim, c, "job_from", str(int(from[0].uid)))
 
 
-## The plant it would see to next, or {}. A bloom in a new colour is for the player to find.
-static func next(sim: Sim, c: Dictionary, now: float) -> Dictionary:
+## The plant it would see to next, or {}. A bloom in a new colour is for the player to find. Nobody climbs stairs, and `but`
+## are the numbers of those it could not get to.
+static func next(sim: Sim, c: Dictionary, now: float, but := {}) -> Dictionary:
 	if c.job not in ALL or not is_old_enough(c) or int(c.did) >= int(A_DAY[c.job]):
 		return {}
 	for plant: Dictionary in sim.state.home.plants:
-		if not sim.content.plants.has(plant.id):
+		if not sim.content.plants.has(plant.id) or House.is_up(Sim.tile_of(plant)) or but.has(int(plant.uid)):
 			continue
 		if c.job == "water" and sim.can_care(plant) and plant.stage_ready_utc != null or c.job == "pick" and sim.has_gift(plant, now) and Crosses.on(sim, plant, now) == "":
 			return plant

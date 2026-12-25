@@ -89,11 +89,13 @@ func part_of(thing: Dictionary, name: String) -> Node3D:
 	return game.home.part_of(int(thing.uid), name)
 
 
-## Walks up to a thing, faces it, and then does something, unless it has gone by then.
-func go_to(thing: Dictionary, then: Callable) -> void:
+## Walks up to a thing, faces it, and then does something, unless it has gone by then. With `marks` false it has not been
+## used yet, and used() is called once something has come of it.
+func go_to(thing: Dictionary, then: Callable, marks := true) -> void:
 	game.walker.go(game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)), true, func() -> void:
 		if not still(thing).is_empty() and node_of(thing):
-			used(thing)
+			if marks:
+				used(thing)
 			then.call())
 
 

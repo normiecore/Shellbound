@@ -124,7 +124,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 		if steps.all(func(s: Dictionary) -> bool: return s.done):
 			steps.append(_step(words.mind.comes, at == "settled", "rest"))
 		var place: String = Guide.MET_AT[id]
-		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": words.mind.animal,
+		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": words.mind.animal if sim.been_to(place) else "%s %s" % [words.mind.heard_of.get(id, ""), words.mind.animal],
 			"when": float(sim.state.creatures.get(id, {}).get("since_utc", 0.0)), "pin": "animal:" + id if at == "" and not sim.needs_met(id) else ""})
 
 
@@ -150,10 +150,11 @@ static func _kin(sim: Sim, out: Array) -> void:
 				if there or wish == what:
 					if what == "nest" or has_wheel:
 						var packed: bool = sim.stored_count(Kin.HOUSE[what]) > 0
-						var house := {} if packed else Rooms.house_with(sim, Kin.HOUSE[what])
-						steps.append(_step(said[what], there or packed or not house.is_empty(), _at_wheel(sim, "kin_" + what)))
-						if not there and (packed or not house.is_empty()):
-							steps.append(_step(said["put_" + what], false, Guide.leads_to(house, "kin_inside", "kin_put")))
+						var high := not packed and not Kin.upstairs(sim, Kin.HOUSE[what]).is_empty()
+						var house := {} if packed or high else Rooms.house_with(sim, Kin.HOUSE[what])
+						steps.append(_step(said[what], there or packed or high or not house.is_empty(), _at_wheel(sim, "kin_" + what)))
+						if not there and (packed or high or not house.is_empty()):
+							steps.append(_step(said["put_" + what], false, "kin_down" if high else Guide.leads_to(house, "kin_inside", "kin_put")))
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
 		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")

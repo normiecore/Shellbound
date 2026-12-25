@@ -407,6 +407,16 @@ func _show_at_home() -> void:
 # --- A thumb ----------------------------------------------------------------------------------------------------------------
 
 
+func next_step() -> Dictionary:
+	if stage == OPEN and _t > ACROSS * 0.7:
+		return step_of("again", _again)
+	if stage == HANGING and _t >= ACROSS and low < 0.05 and goal == 0.0 and _holds() == "":
+		return step_of("down", _send.bind(true))
+	if stage == HANGING and low == 1.0 and goal == 1.0 and _holds() != "":
+		return step_of("up", _send.bind(false))
+	return {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		_pressed = event.position

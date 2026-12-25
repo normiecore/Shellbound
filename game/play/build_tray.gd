@@ -36,12 +36,14 @@ var _pressed := ""  ## What on the tray the finger is on, or "sides" while it is
 var _line := Vector3i.MAX  ## The wall it changed last.
 var _from := Vector2.ZERO
 var _slid := false
+var _off := -1  ## A finger that went down beside the garden, where there is nothing to draw on.
 var _slide := 0.0  ## How far the row of grounds has been pulled along.
 var _slide_from := 0.0
 var _out := 0.0  ## How far out the tray is, from 0 to 1.
 var _here := 0.0  ## And how clearly the button shows.
 var _bump := 0.0
 var _was_zoom := -1.0
+var _zooming: Tween  ## Brings the view closer, or back.
 var undo := BuildUndo.new()  ## What was drawn, to go back over.
 var _ghosts := {}  ## Tile to a pale square of what is being drawn there.
 var _layer := Control.new()
@@ -124,13 +126,16 @@ func open() -> void:
 	game.arrange.clear()
 	game.hands.unpress()
 	high = House.is_up(game.walker.tile) and has_floors()
-	_was_zoom = game.view.zoom
+	if not _stop_zoom():  # Still on its way back from last time, and then that is where it belongs.
+		_was_zoom = game.view.zoom
 	if game.view.zoom > CLOSER:
-		game.create_tween().tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+		_zooming = game.create_tween()
+		_zooming.tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
 	game.sound.effect("page", 1.1, 0.7)
 	if what not in choices():
 		what = choices()[0]
 	_mark_out()
+	_tell_how()
 
 
 ## What there is to choose from on this tab.
@@ -162,6 +167,7 @@ func show_tab(i: int) -> void:
 	what = _had[i] if _had[i] in choices() else choices()[0]
 	_slide = 0.0
 	_mark_out()
+	_tell_how()
 
 
 ## Whether the floor above can be chosen: there is a house, and it is walls or doors that are drawn.
@@ -201,9 +207,18 @@ func close() -> void:
 	_pressed = ""
 	game.hud.building = false
 	game.home.stake_out([])
-	if _was_zoom > game.view.zoom and is_equal_approx(game.view.zoom, CLOSER):  # Unless the player has chosen another meanwhile.
-		game.create_tween().tween_property(game.view, "zoom", _was_zoom, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+	if (_stop_zoom() or is_equal_approx(game.view.zoom, CLOSER)) and _was_zoom > game.view.zoom:  # Unless the player has chosen another meanwhile.
+		_zooming = game.create_tween()
+		_zooming.tween_property(game.view, "zoom", _was_zoom, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
 	game.sound.effect("page", 0.9, 0.6)
+
+
+## Returns whether the view was still on its way.
+func _stop_zoom() -> bool:
+	if _zooming == null or not _zooming.is_running():
+		return false
+	_zooming.kill()
+	return true
 
 
 ## String round every square where the garden can go on from its edge.
@@ -230,9 +245,18 @@ func takes(event: InputEvent) -> bool:
 			open()
 			_pressed = "opened"
 			return true
+		if event.index == _finger:  # It pulled the tray down.
+			if event is InputEventScreenTouch and not event.pressed:
+				_finger = -1
+			return true
 		return false
 	if event is InputEventScreenTouch and event.pressed:
 		return _touch(event)
+	if event.index == _off:
+		if event is InputEventScreenTouch or event.position.distance_to(_from) > SLIP:  # Let go where it went down, or turning the view.
+			_off = -1
+			if event is InputEventScreenTouch:
+				_say_how()
 	if event.index != _finger:
 		return false
 	_at = event.position
@@ -282,7 +306,10 @@ func _touch(event: InputEventScreenTouch) -> bool:
 			_pressed = "tray"
 		return true
 	if game.fingers_down() > 0 or tile_at(event.position) == null:  # The view is turned from anywhere but the garden.
+		_off = event.index if game.fingers_down() == 0 else -1
+		_from = event.position
 		return false
+	_off = -1
 	_finger = event.index
 	_last = event.position
 	if tab == 3:
@@ -327,8 +354,10 @@ func _set_side() -> void:
 	if House.set_side(game.sim, found[1][0], found[1][1], what.trim_prefix("side_")):
 		undo.keep(game.sim, before)
 		game.sim.mark_seen("house_drawn")
+		game.sim.mark_seen(_step())
 		game.home.refresh()
 		game.home.houses.pop([found[1][0]])
+		game.hands._make_room()
 		game.sound.effect("place", 1.05, 0.8)
 		game.buzz(0.4)
 	else:
@@ -346,6 +375,7 @@ func _move_stairs() -> void:
 		undo.keep(game.sim, before)
 		game.home.refresh()
 		game.home.houses.pop([tile])
+		game.hands._make_room()
 		game.sound.effect("place", 1.0, 0.9)
 		game.buzz(0.4)
 	elif not House.is_stair(game.sim, tile):
@@ -445,6 +475,8 @@ func _finish() -> void:
 	_drop_stroke()
 	if not done.is_empty():
 		game.sim.mark_seen("ground_drawn")
+		if not is_removing():
+			game.sim.mark_seen(_step())
 		if House.is_ours(what):
 			game.sim.mark_seen("house_drawn")
 		game.home.refresh()
@@ -462,8 +494,7 @@ func _finish() -> void:
 			"stone": game.sound.effect("place_stone", 1.0, 0.9)
 			_: game.sound.effect("plant" if not is_removing() else "scoop", 1.0, 0.9)
 		game.buzz(0.5)
-		if not game.open_at_home(game.walker.tile):  # Nobody stays where there is nothing to stand on.
-			game.chores.step_aside(game.free_tile_near(game.walker.tile))
+		game.hands._make_room()  # Nobody stays, or walks on to, where there is nothing to stand on.
 	elif why != "":
 		game.sound.effect("tap", 0.7, 0.7)
 	if why != "":
@@ -486,8 +517,7 @@ func go_back() -> void:
 	game.hands.puff(game.home.to_global(where), 0.6)
 	game.sound.effect("pick", 0.9, 0.7)
 	game.buzz(0.3)
-	if not game.open_at_home(game.walker.tile):
-		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	game.hands._make_room()
 	if what not in choices() and not is_removing():
 		what = choices()[0]
 	_mark_out()
@@ -500,14 +530,40 @@ func _why() -> String:
 	if short in Materials.FOUND:  # Where it is found is what they need to know.
 		return "%s %s" % [game.words.home.stuff[short], game.where_from(short)]
 	if short != "":
-		return hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1)
+		return "%s %s" % [hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1), game.where_from(short)]
 	var said := {"most": hints.ground_most, "used": hints.land_used, "full": hints.house_full if is_high() else hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
 		"tall": hints.house_tall, "many": hints.house_most, "bare": hints.house_bare,
 		"stairs": hints.house_stairs, "above": hints.house_above, "under": hints.house_under}
 	for reason: String in said:
 		if reason in stroke.refused.values() and (reason != "far" or stroke.tiles.is_empty()):
 			return said[reason]
-	return ""
+	return _how() if stroke.tiles.is_empty() else ""
+
+
+## What to do with what is chosen, in one line.
+func _how() -> String:
+	var how: Dictionary = game.words.hints.build_how
+	if is_removing():
+		return how.remove if tab == 0 else how.remove_house
+	if tab in [2, 3] and House.map(game.sim).is_empty():
+		return game.words.hints.house_no_wall if tab == 3 else how.no_room
+	return how.stairs if what == "stairs" else how[TABS[tab]]
+
+
+func _say_how() -> void:
+	game.hud.say(_how(), 5.0)
+
+
+## Said by itself until something has been drawn from this part of the tray.
+func _tell_how() -> void:
+	if is_removing() or not game.sim.seen(_step()):
+		_say_how()
+	else:
+		game.hud.hush()
+
+
+func _step() -> String:
+	return "drew_" + TABS[tab].to_lower()
 
 
 # --- The tray -------------------------------------------------------------------------------------------------------
@@ -539,9 +595,16 @@ func _choose(spot: String) -> void:
 			roof = what.trim_prefix("roof_")
 	game.sound.effect("tap", 1.1, 0.5)
 	_mark_out()
+	_tell_how()
 
 
 func _pull() -> void:
+	var down := _at - _from
+	if not _slid and _box().has_point(_from) and down.y > Tray.PULLED and down.y > absf(down.x) * 1.2:
+		var by := _finger
+		close()
+		_finger = by  # Until it lets go.
+		return
 	if absf(_at.x - _from.x) > SLIP:
 		_slid = true
 	if _slid:
@@ -750,7 +813,7 @@ func _wants(id: String) -> Dictionary:
 	if id.begins_with("roof_") or id == House.BALCONY:
 		return House.cost_of(id)
 	if id.begins_with("wall_"):
-		var takes_it: Dictionary = House.COST[id.trim_prefix("wall_")].duplicate()
+		var takes_it := House.cost_of("%s+%s" % [id, roof])  # A new square comes with its roof.
 		if is_high():  # With its floor.
 			House._sum(takes_it, House.FLOOR)
 		return takes_it

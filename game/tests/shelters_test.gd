@@ -123,7 +123,7 @@ func by_hand() -> void:
 	await tap_thing("copper_bell", Vector3(0, 0.85, 0))
 	await until(func() -> bool: return sim.seen("used:copper_bell"), "the bell is rung")
 	await wait(0.6)
-	check(main.hud.toast_text() == main.content.said.workshop["rung" if sim.seen("rung") else "nobody"], "and somebody says who heard: %s %d" % [main.hud.toast_text(), animal.size()])
+	check(main.hud.toast_text() == main.content.said.workshop["rung" if sim.seen("rung") else "nobody" if animal.is_empty() else "resting"], "and somebody says who heard: %s %d" % [main.hud.toast_text(), animal.size()])
 	await wait(4.0)
 	var lamp: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "wax_lamp")[0]
 	await tap_thing("wax_lamp", Vector3(0, 0.4, 0))

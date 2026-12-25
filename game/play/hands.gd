@@ -378,6 +378,7 @@ func _size_of(job: Dictionary) -> Vector2i:
 func look_again() -> void:
 	if busy() and carrying.how not in SMALL and carrying.how != "crab":
 		carrying.fits = _places_for(carrying)
+		game.space.begin(carrying)
 
 
 ## Everywhere it could go. Worked out once for each way it is turned, because hardly anything else moves while it is
@@ -656,6 +657,8 @@ func _look_away(dt: float) -> void:
 
 ## Anywhere on the crab will do for a present. Only the garden on its back is something else, and what stands in it.
 func _on_crab(at: Vector2) -> bool:
+	if game.travel.seated:  # Right beside its eye, which may be out of the picture. There is nobody else up here.
+		return true
 	if game.mode != game.Mode.HOME:
 		return false
 	var origin: Vector3 = game.view.project_ray_origin(at)
@@ -714,6 +717,8 @@ func let_go() -> void:
 	_make_room()
 	if job.how in ["made", "stored", "seed"]:
 		game.arrange.set_down(thing, job.how, fresh)
+	if House.is_up(job.tile):
+		game.kin.set_down_upstairs(thing)
 
 
 ## Grass over boards. They stay where they are, and so does whatever stands on them.
@@ -961,7 +966,7 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		var under := thing_at(where)
 		if job.how == "keepsake" and under.get("id") != "table" and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
 			return true
-		var table: Dictionary = game.uses.table_at(where, job.how)
+		var table: Dictionary = under if under.get("id") == "table" and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
 		if not under.is_empty() and not under.has("stage") and (game.uses.given(under, job.how, job.id) or game.furniture.given(under, job.how, job.id)):
