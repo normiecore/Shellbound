@@ -3,7 +3,7 @@ extends "res://tests/faults.gd"
 ## so a run goes the same way each time. On a fault it prints the seed, how many touches in it was, and the last of them.
 ##   SECONDS=600 SEED=12 scripts/test.py monkey      ten minutes of play (of the computer's time), in each home in turn
 ## HOME_KIND=new, early or full stays with one kind. SLOW=1 plays on a phone that manages 15 frames a second. LOG=1 prints
-## every touch as it is made. Seeds count up from SEED, one for each home.
+## every touch as it is made. HOME_FILE=x.json plays in that home, such as one that tests/months.gd has lived in (HOME_OUT there). Seeds count up from SEED, one for each home.
 
 const KINDS := ["new", "early", "full"]
 const NAMES := ["  ", "%s", "{name}", "Ünïcødé", "O'Brien", "海の子", "<b>x</b>", "aaaaaaaaaaaaaaaaaaaaaaaa", "\\n", "12", "Shelly 🐚", "."]
@@ -64,7 +64,7 @@ func one(number: int, kind: String, count: int) -> void:
 	said.clear()
 	_most.clear()
 	_same = 0
-	var state := {} if kind == "new" else Homes.early() if kind == "early" else Homes.full(sim.content, number)
+	var state := lived_in(OS.get_environment("HOME_FILE")) if OS.has_environment("HOME_FILE") else {} if kind == "new" else Homes.early() if kind == "early" else Homes.full(sim.content, number)
 	if main.get_parent():
 		root.remove_child(main)
 	main.save_file.erase()
@@ -93,6 +93,23 @@ func one(number: int, kind: String, count: int) -> void:
 	print("%s: %s, %.1f s, %d nodes, %d tweens" % [playing, "ok" if failures.size() == before else "FAILED", (Time.get_ticks_msec() - from) / 1000.0, _nodes[number], get_processed_tweens().size()])
 	if failures.size() > before:
 		print("The last touches:\n  " + "\n  ".join(said))
+
+
+## A home from a file, with all its days moved so that it was left a day ago.
+func lived_in(file: String) -> Dictionary:
+	var state := SaveFile.decode(FileAccess.get_file_as_string(file))
+	return _moved(state, "", GameClock.time() - Sim.DAY - float(state.last_seen_utc))
+
+
+func _moved(value: Variant, key: String, by: float) -> Variant:
+	if value is Dictionary:
+		var out := {}
+		for k: String in value:
+			out[k] = _moved(value[k], "_utc" if SaveFile._is_time(key) or key == "wonders" else k, by)
+		return out
+	if value is Array:
+		return value.map(func(v: Variant) -> Variant: return _moved(v, "", by))
+	return value + by if SaveFile._is_time(key) and (value is float or value is int) and value > 0.0 else value
 
 
 func fault(what: String) -> void:
@@ -570,7 +587,8 @@ func look_over(closely: bool) -> void:
 		fault("touches are caught by a sheet that is not there")
 	if hud._sheet and panel() == "" and buttons(hud._sheet).is_empty():
 		fault("an empty sheet is open")
-	if hud.framing != (main.postcards.framing or main.postcards.is_open() and main.postcards._crab_view == null):
+	var craft: Node = main.furniture.sets.craft  # The wheel and the bench clear the screen the same way.
+	if hud.framing != (main.postcards.framing or main.postcards.is_open() and main.postcards._crab_view == null or craft.potting != null or craft.making != null):
 		fault("words wait for a postcard that is not there")
 	var eye: Vector3 = main.view.global_position
 	var ground: float = main.island.height(eye.x, eye.z)
@@ -616,10 +634,13 @@ func nothing_lost() -> void:
 	var id := "%s %d" % [s.save_id, main.homes]  # An older copy opened from Settings has less, and should.
 	if _most.get("id") != id:
 		_most = {"id": id}
-	var have: Array = (s.home.items + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL and not Sites.is_site(id))  # A small crab moves into those, a present is opened, and something only begun comes back as what went into it.
-	var now := {"things": have.size(), "plants": s.home.plants.size() + s.bag.get("potted", []).size(), "secrets": s.secrets.size(), "choices": s.choices.size(), "terraces": s.home.terraces.size(),
+	var out: Array = Rooms.items(sim)  # The garden and every room, wherever the player is.
+	if main.build.on:  # Undo there takes back what was drawn, and hands back what went into it.
+		_most.erase("squares")
+	var have: Array = (out.filter(func(i: Dictionary) -> bool: return not Groundwork.is_drawn(i)) + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL and not Sites.is_site(id))  # A small crab moves into those, a present is opened, and something only begun comes back as what went into it.
+	var now := {"things": have.size(), "squares": out.filter(Groundwork.is_drawn).size(), "plants": Rooms.plants(sim).size() + s.bag.get("potted", []).size(), "secrets": s.secrets.size(), "choices": s.choices.size(), "terraces": Rooms.garden(sim).terraces.size(),
 		"small crabs": sim.crabs.data.mine.size(), "recipes": s.kitchen.recipes_utc.size(), "tides": s.tides.seen_utc.size(), "wonders": s.wonders.size(), "animals": s.creatures.size(),
-		"keepsakes": s.bag.keepsakes.size() + s.home.items.reduce(func(n: int, i: Dictionary) -> int: return n + Shelf.shows(i).size() + int(i.get("holds") != null and i.holds.kind == "keepsake"), 0)
+		"keepsakes": s.bag.keepsakes.size() + out.reduce(func(n: int, i: Dictionary) -> int: return n + Shelf.shows(i).size() + int(i.get("holds") != null and i.holds.kind == "keepsake"), 0)
 			+ s.bag.stored_items.reduce(func(n: int, i: Dictionary) -> int: return n + (i.shows.size() if i.has("shows") else 0), 0)}
 	for what: String in now:
 		if now[what] < int(_most.get(what, 0)):
@@ -730,6 +751,23 @@ func towards_crab() -> String:
 			if touches_crab(Vector2(x, y)) and not main.hud.cog_has(Vector2(x, y)) and not main.hud.goal_has(Vector2(x, y)) and not main.hud.dial_has(Vector2(x, y)):
 				await tap_at(Vector2(x, y))
 				return "the big crab"
+	if _looks % 8 == 7:  # Nothing but rock, so back the way they came: the furthest ground in sight on the crab's side.
+		var best := Vector2.INF
+		var least := INF
+		for y in range(130, 700, 30):
+			for x in range(20, 380, 30):
+				var at := Vector2(x, y)
+				var tile: Variant = main.ashore._tile_under(main.view.project_ray_origin(at), main.view.project_ray_normal(at))[0]
+				if tile != null:
+					var far: float = main.shore.to_global(Vector3(tile.x - 7.5, 0, tile.y - 7.5)).distance_to(main.crab.position)
+					if far < least:
+						least = far
+						best = at
+		if best != Vector2.INF:
+			await tap_at(best)
+			_looks += 1
+			await wait(2.0)
+			return "the ground, to walk back"
 	if _looks % 6 == 5:  # As anyone would who sees only sand: further out, and up from the ground.
 		await two_fingers(Vector2(80, 420), Vector2(310, 420), Vector2(180, 420), Vector2(210, 420))
 		await drag(Vector2(195, 600), Vector2(195, 420))
