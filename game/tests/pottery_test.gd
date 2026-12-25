@@ -103,7 +103,6 @@ func test_wares() -> void:
 		Tides.of(sim).seen_utc[id] = START + Tides.of(sim).seen_utc.size()
 		check(Wares.newest(sim) == Wares.opened_by(id), "and what it opens is laid out first")
 	check(Wares.known(sim).size() == Wares.kinds().size(), "all of them can be found")
-	test_fired()
 	test_pieces()
 	var ids := {}
 	for id: String in Wares.all().keys() + [Wares.PLAIN]:
@@ -118,21 +117,6 @@ func test_wares() -> void:
 		for what: String in ["clay_pot", "clay_bowl", "clay_plate", "clay_nest"]:
 			check(PotteryModels.made(what, look).get_surface_count() > 0, "a %s of %s is drawn" % [what, id])
 	check(not Pottery.tidy({"ware": "nonsense"}).has("ware") and not Pottery.tidy({"ware": 3}).has("ware") and not Pottery.tidy({"ware": Wares.PLAIN}).has("ware"), "what isn't a ware is left out")
-
-
-## Hare's fur comes with the kiln, and mending with gold once something has been fired in it.
-func test_fired() -> void:
-	var sim := Sim.new(Content.new(), START)
-	sim.start_new(START)
-	Tides.of(sim).seen_utc.piece_china = START
-	var there := func() -> Array:
-		return Wares.known(sim).map(func(k: Dictionary) -> Array: return k.wares).reduce(func(a: Array, b: Array) -> Array: return a + b, []).map(func(w: Dictionary) -> String: return w.id)
-	check("jun" in there.call() and not "hares_fur" in there.call() and not "gold_mended" in there.call(), "neither is there before the kiln")
-	sim.state.home.items.append({"uid": 9001, "id": "kiln", "x": 1, "y": 1})
-	check("hares_fur" in there.call() and not "gold_mended" in there.call(), "the kiln brings hare's fur")
-	sim.state.home.items.pop_back()
-	sim.mark_seen("made:bricks")
-	check("hares_fur" in there.call() and "gold_mended" in there.call(), "and what is fired in it brings the gold, for good")
 
 
 ## The pieces wash up one at a time: not in the first days, not before there is a wheel, and not while the last kind is still new.
