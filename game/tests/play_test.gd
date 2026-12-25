@@ -869,11 +869,13 @@ func plant_all() -> void:
 func visit_crab(suggest: bool) -> void:
 	await recentre()
 	var eye := Vector2.ZERO
+	var near := 30.0  # The middle of it: they look about, and an edge has moved on before the finger lands.
 	for i in 14:
-		for y in range(130, 720, 20):
-			for x in range(20, 380, 20):
-				if eye == Vector2.ZERO and main.travel.eye_gap(Vector2(x, y)) < 30.0 and not main.nipper.touched_by(Vector2(x, y)) and not main.arrivals.has(Vector2(x, y)) and not is_for_the_four(Vector2(x, y)):  # Somebody may stand in front of one, or a sign that something is new lie over it.
+		for y in range(130, 720, 10):
+			for x in range(20, 380, 10):
+				if main.travel.eye_gap(Vector2(x, y)) < near and not main.nipper.touched_by(Vector2(x, y)) and not main.arrivals.has(Vector2(x, y)) and main.arrange.token_at(Vector2(x, y)) < 0 and not is_for_the_four(Vector2(x, y)):  # Somebody may stand in front of one, or a sign that something is new or a button lie over it.
 					eye = Vector2(x, y)
+					near = main.travel.eye_gap(eye)
 		if eye != Vector2.ZERO:
 			break
 		await let_pass()

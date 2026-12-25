@@ -729,7 +729,7 @@ func open_page() -> void:
 	if not Friends.on():
 		parts.append(hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), game.together._choose_name.bind(open_page), 18))
 	parts.append(hud._answer("Stop visits", _ask_stop, 18))
-	parts.append(hud._answer("Back", hud.close if not Friends.on() else game.together.open_page, 18))
+	parts.append(hud._answer("Back", game.together.open_page, 18) if Friends.on() else hud._answer("Close", hud.close, 18))
 	hud.open_parts(parts, hud.close)
 
 
@@ -796,10 +796,10 @@ func _open_pal(pal: Dictionary) -> void:
 	var name := called(pal)
 	var hud: Hud = game.hud
 	if pal.has("wait"):
-		hud.open_choice(Friends.say("knocked_wait", {"name": name}), [["Back", open_page], ["Take the knock back", func() -> void:
+		hud.open_choice(Friends.say("knocked_wait", {"name": name}), [["Take the knock back", func() -> void:
 			Visits.let_go(game.sim, pal)
 			_next = minf(_next, 1.0)
-			open_page()]])
+			open_page()], ["Back", open_page]])
 		return
 	hud.open_choice(Friends.say("pal_home" if Visits.is_home(pal, game.clock.now()) else "pal_out", {"name": name}), [["Go over", go.bind(pal)], ["Stop being friends", func() -> void:
 		hud.open_choice(Friends.say("pal_stop", {"name": name}), [["Stop being friends", func() -> void:
@@ -863,7 +863,7 @@ func use_code(code: String) -> void:
 		return
 	var gate := Visits.read_gate(got.text, sim, code) if got.get("found", false) else {}
 	if gate.is_empty() or Visits.code_for(gate.shut) != code:
-		hud.open_choice(Friends.say("no_cloud" if got.is_empty() else "code_nobody"), [["Try again", _ask_code], ["Back", hud.close]])
+		hud.open_choice(Friends.say("no_cloud" if got.is_empty() else "code_nobody"), [["Try again", _ask_code], ["Close", hud.close]])
 		return
 	var pal := Visits.knock(sim, code, gate, game.clock.now())
 	if pal.is_empty():
@@ -882,7 +882,7 @@ func use_code(code: String) -> void:
 		if hud._sheet == sheet and full:
 			hud.open_choice(Friends.say("door_full", {"name": called(pal)}), [["Back", open_page]])
 		elif hud._sheet == sheet:
-			hud.open_choice(_why_not(), [["Try again", _ask_code.bind("friend_code", Visits.written(code))], ["Back", hud.close]])
+			hud.open_choice(_why_not(), [["Try again", _ask_code.bind("friend_code", Visits.written(code))], ["Close", hud.close]])
 		game.save()
 		return
 	game.save()
@@ -890,4 +890,4 @@ func use_code(code: String) -> void:
 		return
 	game.crabs.tune([0, 0, 4], 0.16, 0.4)
 	_next = minf(_next, 1.0)
-	hud.open_choice(Friends.say("knocked", {"name": called(pal)}), [["Back", hud.close]])
+	hud.open_choice(Friends.say("knocked", {"name": called(pal)}), [["Close", hud.close]])

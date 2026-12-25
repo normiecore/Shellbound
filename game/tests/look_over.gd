@@ -6,6 +6,7 @@ extends "res://tests/panels_shot.gd"
 
 const SMALLEST := 11  ## Letters, in points.
 const FINGER := 40.0  ## A button less high than this is reported.
+const DEEPER := ["one", "told", "kind", "unmet", "out"]  ## A page whose name ends so was opened from another one, and has a way back to it.
 
 var main: Node
 var PAGES := {
@@ -56,6 +57,11 @@ var PAGES := {
 		main.tides.open_page()
 		main.tides.page.show_one(Tides.met(main.sim)[0]),
 	"cups": func() -> void: main.cups.open_page(),
+	"cups_one": func() -> void: main.cups.open_page(Cups.of(main.sim)[0]),
+	"cups_then_one": func() -> void:
+		var old: String = Cups.of(main.sim).filter(func(id: String) -> bool: return Cups.can_look_back(main.sim, id))[0]
+		main.cups.open_page(old)
+		main.cups.page.look_back(old),
 	"kin": func() -> void: main.kin.open_page(),
 	"kin_one": func() -> void: main.kin.open_page(int(Kin.mine(main.sim)[0].uid)),
 	"postcard": func() -> void: main.postcards.open(),
@@ -168,6 +174,9 @@ func _initialize() -> void:
 		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], shot])
 		for wrong: String in look_at(root):
 			print("FOUND %s: %s" % [shot, wrong])
+		if PAGES.has(shot):
+			for wrong: String in ways_out(shot):
+				print("FOUND %s: %s" % [shot, wrong])
 		print("TAKEN %s" % shot)
 	quit()
 
@@ -277,6 +286,51 @@ func look_at(top: Node) -> PackedStringArray:
 			if both.size.x > 3.0 and both.size.y > 5.0:
 				out.append('"%s" lies over "%s"' % [a.text.left(30), b.text.left(30)])
 	return out
+
+
+## The same ways out everywhere: a page over the whole world ends with Close on the right,
+## at the same height on each, and with Back on the left if it was opened from another. Neither is in what scrolls.
+func ways_out(page: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var top: Control = main.crabs.book if is_instance_valid(main.crabs.book) else main.hud._reading if is_instance_valid(main.hud._reading) else null
+	if top == null or not top.is_visible_in_tree():
+		return out
+	var room := root.get_viewport().get_visible_rect().size
+	var close := _named(top, "Close")
+	var back := _named(top, "Back")
+	if back == null:
+		back = _named(top, "Keep it")
+	if close == null:
+		out.append("has no Close")
+	elif close.get_global_rect().position.x < room.x * 0.5 - 1.0 or absf(close.get_global_rect().end.y - (room.y - main.hud._safe.y - 6.0)) > 2.0:
+		out.append("has Close somewhere else than the other pages: %s" % close.get_global_rect())
+	if back == null and (page.get_slice("_", page.count("_")) in DEEPER or top is Credits):
+		out.append("has no Back")
+	elif back and close and (back.get_global_rect().end.x > room.x * 0.5 + 1.0 or absf(back.get_global_rect().end.y - close.get_global_rect().end.y) > 1.0):
+		out.append("has Back somewhere else than the other pages: %s" % back.get_global_rect())
+	return out
+
+
+## What a button with these words on it does, on a page or a tray: Close leaves nothing open, and Back leaves something open.
+func does_as_it_says(text: String) -> bool:
+	var b := _named(main.hud._root, text)
+	if b == null:
+		return true
+	b.pressed.emit()
+	for i in 12:
+		await process_frame
+	for i in 1200:  # An old home melts into the one there is now.
+		if text == "Back" or not is_instance_valid(main.crabs.book):
+			break
+		await process_frame
+	return (main.hud.is_open() or is_instance_valid(main.crabs.book)) == (text == "Back")
+
+
+func _named(top: Node, text: String) -> Button:
+	for b: Button in top.find_children("*", "Button", true, false):
+		if b.text == text and b.is_visible_in_tree() and not b.is_queued_for_deletion() and _window(b).encloses(b.get_global_rect().grow(-1.0)) and not b.disabled:
+			return b
+	return null
 
 
 ## Where its letters are, which is less than the room it has.
