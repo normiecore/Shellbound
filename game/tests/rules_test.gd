@@ -48,7 +48,7 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 
 func _initialize() -> void:
-	for test: String in ["first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
+	for test: String in ["one_time_zone", "first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
 			"clock_backwards", "saving", "unknown_ids", "tales", "everything_said", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
