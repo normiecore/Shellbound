@@ -11,6 +11,7 @@ extends Node
 ##   yaw, act, acts, mood   as in NeighbourSpots.One
 ##   as      an animal that stands there already and turns out to be them, by its name in Shore.animals
 ##   live    func(spots, one, dt, person), called every frame that nobody talks to them
+##   with_them  the same, but during a talk too, for somebody small who is with them
 ##   now     they are there at once, behind a short blink, because the story has just said so
 ##   high    how far over their feet to look for them, if it isn't by their size
 ## It is asked again when the light changes, after every talk, and at each visit. Somebody who should be elsewhere walks there
@@ -180,6 +181,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 			one.acts = to.get("acts", [])
 		one.mood = to.get("mood", "")
 		one.live = to.get("live", Callable())
+		one.with_them = to.get("with_them", Callable())
 		if fresh and inside is Shore:
 			Whereabouts.match_far(one.node, inside.is_far)
 		if fresh:
