@@ -29,6 +29,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 			Kit.pot(fine.tall, q, p[2], [Kit.CLAY, Kit.SEA, Kit.MUSTARD][n.rng.randi() % 3], Kit.RED if p[2] > 1.0 else Kit.PINK)
 		if h[0] in [1, 14]:
 			_net(fine.tall, at + b * Vector3(-1.36, 1.0, 0.0), b)
+			shore.tells("net", at + b * Vector3(-1.40, 0.7, 0.0), 0.6)
 		fine.stands(at)
 		shore.shade(Transform3D(b, at), Vector2(1.75, 1.5), 0.75)
 		await Cover.breath()
@@ -86,6 +87,7 @@ static func _washing(shore: Shore, n: Nature) -> void:
 		var t := 0.07
 		for each: Array in s[2]:
 			Kit.hang(n.kit, from, to, 0.16, t, each)
+			shore.tells("washing_overhead", from.lerp(to, t + each[1] * 0.5 / from.distance_to(to)) - Vector3(0, 0.75, 0), 0.6)
 			t += (each[1] + 0.16) / from.distance_to(to)
 
 
@@ -102,6 +104,8 @@ static func _overhead(n: Nature, a: Vector3, b: Vector3, sag: float, things: Arr
 		Kit.hang(n.tall, a, b, sag, x / long, each)
 		Kit.rope(n.tall, a, b, sag, from, to)
 		n.stands(a.lerp(b, (x + each[1] * 0.5) / long))
+		if each[0] != "flag":
+			n._shore.tells("washing_overhead", a.lerp(b, (x + each[1] * 0.5) / long) - Vector3(0, sag + 0.7, 0), 0.6)
 		from = to
 		x += each[1] + gap
 
@@ -133,6 +137,7 @@ static func _way(shore: Shore, n: Nature) -> void:
 	for i in spots.size():
 		var q: Vector2 = spots[i]
 		var pair: Array = paints[i % paints.size()]
+		n.lies("painted_pebble", Vector3(q.x, shore.floor_at(q.x, q.y) + 0.05, q.y))
 		Kit.pebble(n.small, Vector3(q.x, shore.floor_at(q.x, q.y) + 0.01, q.y), 0.17 + 0.03 * float(i % 3 == 0), 1 + i % 5, pair[0], pair[1])
 
 
@@ -178,6 +183,7 @@ static func _shore_line(shore: Shore, n: Nature) -> void:
 		Kit.rope(n.small, a, b, 0.22, 0.0, 1.0, 0.018)
 		for i in 5:
 			Kit.glass_float(n.small, Kit.along(a, b, 0.22, 0.12 + 0.19 * i) - Vector3(0, 0.12, 0), 0.11 + 0.02 * (i % 2), i)
+			shore.tells("glass_float", Kit.along(a, b, 0.22, 0.12 + 0.19 * i) - Vector3(0, 0.12, 0), 0.0, 9.0)
 	n.scatter(["shell_fan", "shell_spiral", "shell_cone"], 8, Rect2(-7, 3.4, 14, 1.4), func(p: Vector3) -> bool: return absf(p.x) > 1.8, Vector2(0.8, 1.2))
 
 

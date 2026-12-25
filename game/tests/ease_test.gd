@@ -124,8 +124,7 @@ func words() -> void:
 	main.open_testing()
 	await fits("testing")
 	await press("Back")
-	check(button("More") != null, "back from testing is settings")
-	await press("More")
+	check(button("Credits") != null, "back from testing is the page it is on")
 	for file: String in ["licences/instruments", "licences/cereal", "licences/shaders", "audio/earshot-LICENSE", "audio/soundfont-LICENSE", "fonts/Alegreya-OFL", "fonts/Nunito-OFL"]:
 		check(not Credits._file("res://%s.txt" % file).is_empty(), "the credits page has the notice in " + file)
 	check(Engine.get_license_info().has("Apache-2.0"), "and the licence MoltenVK is under")

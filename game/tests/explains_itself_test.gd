@@ -335,3 +335,67 @@ func case_no_part_of_the_words_hides_another() -> void:
 			check(not seen.has(part), "the words have only one part called %s" % part)
 			seen[part] = true
 	check(seen.size() > 40, "the parts of the words were found")
+
+
+## A star means "touch this, it's yours to take". Whoever gives it to something else teaches people to touch for nothing,
+## as the bottle crab did. Anything new on this list must be there to be had, or be what the guide is asking for.
+const WITH_A_STAR := ["play/ashore.gd", "play/crabs.gd", "play/links.gd", "play/pastimes/sand.gd", "play/pastimes/sea_room.gd", "play/tides.gd", "world/shore.gd"]
+
+
+func case_a_star_only_shines_on_what_can_be_had() -> void:
+	var with := []
+	var folders := ["res://"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			if sub not in ["tests", "tools", ".godot"]:
+				folders.append(folder.path_join(sub))
+		for file: String in DirAccess.get_files_at(folder):
+			var path := folder.path_join(file)
+			if file.ends_with(".gd") and (FileAccess.get_file_as_string(path).contains("Shore._star") or path.ends_with("world/shore.gd")):
+				with.append(path.trim_prefix("res://"))
+	with.sort()
+	check(with == WITH_A_STAR, "only what can be had has a star, not %s" % [with.filter(func(p: String) -> bool: return p not in WITH_A_STAR)])
+
+
+## Boats, crystals, toadstools and the rest look as if they were for something. A touch on them says what they are.
+func case_what_only_stands_there_says_so() -> void:
+	var words: Dictionary = main.words.steps.look_at
+	var tried := {}
+	for place: String in ["river_mouth", "washing_cove", "sounding_caves", "grass_shoulder", "long_sand"]:
+		await home_at(place)
+		main.ideas_on = false
+		await down()
+		for area: Shore in main.shore.grounds():
+			for tile: Vector2i in area.kinds:
+				check(words.has(area.kinds[tile]), "%s: there is a word about a %s" % [area.place, area.kinds[tile]])
+			for sight: Array in area.sights:
+				check(words.has(sight[0]), "%s: there is a word about %s" % [area.place, sight[0]])
+				if tried.has(sight[0]):
+					continue
+				var from: Variant = main.ashore._seen_from(area.global_transform * (sight[1] as Vector3))
+				if from == null or main.ashore.is_hidden(area):
+					continue
+				var middle: Vector3 = area.global_transform * ((sight[1] as Vector3).lerp(sight[2], 0.5))
+				main.walker.enter(from, main.shore.at, main.shore.can_walk)
+				main.view.recentre()
+				await wait(1.0)
+				main.view.turn = randf() * TAU if main.view.is_position_behind(middle) else 0.0
+				var at := on_screen(middle)
+				var ray: Vector3 = main.view.project_ray_normal(at)
+				var eye: Vector3 = main.view.project_ray_origin(at)
+				if not Rect2(20, 110, 350, 600).has_point(at) or main.screen_gap(main.person.global_position + Vector3(0, 0.8, 0), at) < 40.0 or main.ashore._under_finger(at, eye, ray)[0][0] < INF:
+					continue  # Something else is nearer to the finger from here.
+				var hit: Array = main.ashore._tile_under(eye, ray)
+				if main.ashore.on_crab(eye, ray, hit[1]) or main.ashore._sight_under(at, hit[1], eye).slice(0, 1) != [sight[0]]:
+					continue
+				main.hud.hush()
+				await tap_at(at)
+				for i in 40:
+					await wait(0.2)
+					if main.hud.toast_text() in words[sight[0]]:
+						break
+					main.hud.hush()  # Being cold comes first.
+				check(main.hud.toast_text() in words[sight[0]], "from %s %s at %s: a touched %s says what it is, not \"%s\"" % [area.place, from, at, sight[0], main.hud.toast_text()])
+				tried[sight[0]] = true
+	check(tried.size() >= 10, "enough of them were touched: %s" % [tried.keys()])

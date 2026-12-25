@@ -277,12 +277,12 @@ func case_a_name_can_be_seen_over_the_keyboard() -> void:
 	main.hud.keyboard = real
 
 
-## "Back" and then "Take the picture" before the page had gone left the next postcard with no button that did anything.
+## "Close" and then "Take the picture" before the page had gone left the next postcard with no button that did anything.
 func case_a_postcard_can_always_be_put_away() -> void:
 	await open_home(Homes.full(sim.content))
 	main.postcards.open()
 	await wait(0.6)
-	var places := ["Back", "Take the picture"].map(func(text: String) -> Vector2: return button(text).get_global_rect().get_center())
+	var places := ["Close", "Take the picture"].map(func(text: String) -> Vector2: return button(text).get_global_rect().get_center())
 	for at: Vector2 in places:  # Both in one frame, as when the phone is slow.
 		touch(at, true)
 		touch(at, false)
@@ -290,7 +290,7 @@ func case_a_postcard_can_always_be_put_away() -> void:
 	check(not main.postcards.is_open(), "the postcard is put away")
 	main.postcards.open()
 	await wait(0.6)
-	await press("Back")
+	await press("Close")
 	await wait(0.6)
 	check(not main.postcards.is_open(), "and so is the next one")
 	main.postcards._busy = false

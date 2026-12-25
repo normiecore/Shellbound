@@ -116,7 +116,7 @@ func show_kinds() -> void:
 	for i in ids.size():
 		var met := Wildlife.has_met(play.game.sim, ids[i])
 		grid.add_child(_cell(pictures[i], not met, Wildlife.all()[ids[i]].name if met else "", CREAM, show_kind.bind(ids[i])))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("kinds:" + tab)
 
 
 ## The colouring to show it in: the rarest one that has been seen.
@@ -149,7 +149,7 @@ func show_kind(id: String, kind := -1) -> void:
 		body.add_child(_words(a.hint, 19))
 		if _likes(a) != "":
 			body.add_child(_words(_likes(a), 17, Color(CREAM, 0.88)))
-		_column.add_child(_answer("Back", show_kinds))
+		_foot("kind:" + id, show_kinds)
 		return
 	_animal = _turning.get_child(0) as Animal
 	_act = 3
@@ -173,7 +173,7 @@ func show_kind(id: String, kind := -1) -> void:
 		body.add_child(_kinds_row(id, kind))
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard([id, kind], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))
-	_column.add_child(_answer("Back", show_kinds))
+	_foot("kind:" + id, show_kinds)
 
 
 ## Its colourings, small. One that has been seen can be touched, to see it large.

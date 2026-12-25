@@ -1723,7 +1723,7 @@ func open_page() -> void:
 		parts.append(hud._answer("Say goodnight", _ask_goodnight if not names.is_empty() else func() -> void:
 			hud.close()
 			goodnight()))
-		parts.append(hud._answer("Back", hud.close, 18))
+		parts.append(hud._answer("Close", hud.close, 18))
 		_home_page = parts[0]
 		hud.open_parts(parts, hud.close)
 	elif not away.pal.is_empty():
@@ -1744,7 +1744,7 @@ func open_page() -> void:
 	else:
 		var more := [hud._answer("Friends who are away", neighbours.open_page)] if Visits.on() else []
 		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", func() -> void: _ask_code("code", Gate.written(_last_code) if _last_code != "" else ""))] + more + [
-			hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), _choose_name.bind(open_page)), hud._answer("Back", hud.close, 18)], hud.close)
+			hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), _choose_name.bind(open_page)), hud._answer("Close", hud.close, 18)], hud.close)
 
 
 func _host_now() -> void:
