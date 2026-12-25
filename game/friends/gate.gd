@@ -192,6 +192,8 @@ func _trust(id: String) -> void:
 	if hosting:
 		_say_pass(id, code)
 		_say_in(id)
+	else:
+		_expected = 0.0
 	if not people[id].in:
 		people[id].in = true
 		let_in.emit(id, people[id].name)

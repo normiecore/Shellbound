@@ -3,6 +3,8 @@ extends "res://tests/together_test.gd"
 ## in a home that isn't theirs, stand still for ever, or lose or double a thing, and every ending is said once.
 ##   godot --headless --path game -s res://tests/hard_host_test.gd
 ## Takes the same extras as together_test.gd.
+## In two halves, because together they take nearly as long as a test may.
+## Also run with: HALF=2
 
 
 ## An Apple that can say things late, as the real one does.
@@ -15,7 +17,7 @@ class Late extends "res://tests/together_test.gd".Pretend:
 		say_later({"e": "accepted", "name": "Real Name"})
 		await get_tree().create_timer(late).timeout
 		wire.leave(who)
-		wire.enter(who, room)
+		wire.invited(who, room)
 
 
 ## Every line of words each phone has shown.
@@ -43,11 +45,28 @@ func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
 	notes.phones = phones
 	root.add_child(notes)
-	await play([meet, short_nap, get_up_late, beach_and_site, saved_at_once, long_nap, parcel_and_goodnight, pot_and_goodnight,
-			second_invite, invite_on_the_way, late_match, another_home,
-			asleep_in_the_middle, invite_at_a_neighbours,
-			host_elsewhere, arrives_in_the_middle, both_asleep, closed_and_opened, nobody_there, invite_on_their_beach, brand_new, cut_short])
+	if OS.get_environment("HALF") != "2":
+		await play([meet, locked_phone, short_nap, get_up_late, beach_and_site, saved_at_once, long_nap, parcel_and_goodnight, pot_and_goodnight,
+				second_invite, invite_on_the_way, late_match])
+	else:
+		await play([meet, another_home, asleep_in_the_middle, invite_at_a_neighbours,
+				host_elsewhere, arrives_in_the_middle, both_asleep, closed_and_opened, nobody_there, invite_on_their_beach, brand_new, cut_short])
 	finish("Hard host test")
+
+
+## A locked phone: Apple tells the others at once that it has gone, and it hears so itself on waking.
+func locked_phone() -> void:
+	for who: String in ["ann", "cat"]:
+		hush()
+		sleep(who, true)
+		wire.drop(who)
+		await wait(10.0)
+		check(["ben", "cat"].all(func(w: String) -> bool: return mode(w) == "VISITING"), "the visit waits for " + who)
+		sleep(who, false)
+		await until(func() -> bool: return is_at("ben", "ann") and is_at("cat", "ann") and wire.are_together("ben", "ann") and wire.are_together("cat", "ann") \
+				and not together("ann").party.people.values().any(func(p: Dictionary) -> bool: return p.quiet), "everybody is together after %s looked away" % who, 30.0)
+		for guest: String in ["ben", "cat"]:
+			await can_walk(guest)
 
 
 # --- Helpers ------------------------------------------------------------------------------------------------------
@@ -77,7 +96,6 @@ func open_home(who: String) -> void:
 	together(who).door.open_home()
 	await until(func() -> bool: return together(who).hosting(), who + "'s home is open")
 	phones[who].main.hud.close()
-	phones[who].apple.ask("code", {"group": Gate.group_of(together(who).door.code)})  # As when the code is shared, without the page.
 
 
 ## An invite of the host's is accepted, and the host lets them in.

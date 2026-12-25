@@ -314,6 +314,7 @@
   "down": "{name} is down on the beach.",
   "back_up": "{name} is back.",
   "over_left": "{host} has said goodnight. Time to walk home.",
+  "slipped": "{host} is out of reach for a moment. Wait here, and they may be back.",
   "over_dropped": "You've lost sight of {host}'s home. Here is your own, just as you left it.",
   "over_full": "That home already has four people in it.",
   "over_version": "Your friend has a different version of the game. Update both, and try again.",

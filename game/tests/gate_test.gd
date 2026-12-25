@@ -256,7 +256,6 @@ func door(who: String) -> Door:
 func open_up(who: String) -> void:
 	door(who).open_home()
 	await until(func() -> bool: return phones[who].main.together.hosting(), who + "'s home is open")
-	door(who)._look()
 
 
 func home(who: String) -> void:
@@ -273,7 +272,7 @@ func is_at(who: String, host: String) -> bool:
 func accept(who: String, host: String) -> void:
 	phones[who].apple.happened.emit({"e": "accepted", "name": "Real Name"})
 	wire.leave(who)
-	wire.enter(who, str(Gate.group_of(door(host).code)))
+	wire.invited(who, str(Gate.group_of(door(host).code)))
 
 
 ## Cat types a code that Apple can't tell from Ann's.

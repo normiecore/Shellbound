@@ -237,10 +237,11 @@ func walking_off() -> void:
 				far = Vector2i(x, y)
 	main.walker.go([far] as Array[Vector2i], false)
 	await until(func() -> bool: return part("ann")._in == "" and not part("ben")._eyes.has("ann"), "and walks off, which is all right")
-	wire.leave("cat")  # Her line goes while she is framing.
-	wire.links.cat.happened.emit({"e": "left", "id": "ann"})
-	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME and not cards("cat").is_open() and not phones.cat.main.hud.framing, "Cat is at home without the card")
+	wire.cut["cat"] = true  # Her line goes while she is framing, and doesn't come back.
+	wire.drop("cat")
+	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME and not cards("cat").is_open() and not phones.cat.main.hud.framing, "Cat is at home without the card", Party.HOLD + 10.0)
 	await until(func() -> bool: return part("ann")._framers.is_empty() and part("dee")._framers.is_empty(), "and nobody waits for her")
+	wire.cut.clear()
 
 
 ## A picture taken while people say goodnight.
