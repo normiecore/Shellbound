@@ -6,6 +6,8 @@ extends Node3D
 ## They keep to themselves. Somebody who comes up fast is given room, and somebody who keeps still for a little is looked
 ## over, then visited. Nothing ever leaves because of the player.
 
+const LOOKS_AGAIN := 2.0  ## Seconds between looks round for a free tile when there was none.
+const FURTHEST := 8  ## Tiles it looks round for one.
 const SEEN := 25.0  ## Further off than this nothing is posed.
 const NOTICE := 5.0  ## Metres from which they take an interest in somebody.
 const WINGS := ["fly"]
@@ -51,6 +53,8 @@ class One:
 	var own := {}  ## Who it is, if it is somebody who lives here (core/kin.gd).
 	var owed := 0.0  ## Seconds since it was last posed.
 	var held := false  ## Somebody is talking to it, so it stays.
+	var boxed := 0.0  ## Seconds until it looks again for somewhere to go, from under something in a garden that is full.
+	var far := 1  ## How many tiles off it looks next.
 
 	func middle() -> Vector3:
 		return node.global_transform * Vector3(0, size * 0.4, 0)
@@ -74,6 +78,8 @@ var _water := 0.0
 var _now := {}
 var _shade := MultiMeshInstance3D.new()
 var _under := {}  ## Paint for things under water, by the height of its surface.
+var _opens := {}  ## What _open said of tiles, kept for a moment. Asking about a whole garden full of things takes long.
+var _opens_for := 0.0
 var _r := RandomNumberGenerator.new()
 var _free: Array = []  ## Seats nobody has taken, while they are given out.
 var _keep_off := {}
@@ -425,6 +431,10 @@ func _still_act(one: One) -> String:
 ## about to step on), light, camera (for leaving out what can't be seen), sitter (where somebody rests, or INF).
 func step(dt: float, now: Dictionary) -> void:
 	_now = now
+	_opens_for -= dt
+	if _opens_for <= 0.0:
+		_opens_for = LOOKS_AGAIN
+		_opens.clear()
 	_bring()
 	var camera: Camera3D = now.camera
 	var n := 0
@@ -525,8 +535,17 @@ func _stand(one: One, dt: float) -> void:
 			one.yaw = one.seat.yaw
 			one.node.position = one.seat.at - (Vector3(0, DEPTH.pool, 0) if one.spot == "pool" else Vector3.ZERO)
 		return
-	if shut.has(one.tile) and _make_room(one):
+	if not shut.has(one.tile):
+		one.boxed = 0.0
+		one.far = 1
+	elif one.boxed > 0.0:
+		one.boxed -= dt
+	elif _make_room(one, [one.far]):
+		one.far = 1
 		return
+	else:  # A little further off each time, so that it never holds up the picture.
+		one.boxed = 0.1 if one.far < FURTHEST else LOOKS_AGAIN
+		one.far = one.far % FURTHEST + 1
 	var rest: Vector3 = _middle.call(one.tile)
 	var clear := Shore.out_of_the_way(rest, now_person())
 	var here := one.node.position  # Off its place if it had to stop on the way there.
@@ -578,17 +597,17 @@ func _wander(one: One) -> bool:
 
 
 ## Off a tile that something has been put on: to the nearest one it can get to, or straight out from under it.
-func _make_room(one: One) -> bool:
+func _make_room(one: One, rings: Array = range(1, FURTHEST + 1)) -> bool:
 	var can := one.range_.keys().filter(func(t: Vector2i) -> bool: return _is_free(t, one))
 	can.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - one.tile).length_squared() < (b - one.tile).length_squared())
 	for t: Vector2i in can.slice(0, 6):
 		if _go(one, t, "run"):
 			return true
-	for far in range(1, 6):
+	for far: int in rings:
 		for x in range(-far, far + 1):
-			for y in range(-far, far + 1):
+			for y in range(-far, far + 1) if absi(x) == far else [-far, far]:
 				var t := one.tile + Vector2i(x, y)
-				if _open.call(t) and _is_free(t, one):
+				if is_open(t) and _is_free(t, one) and _open.call(t):
 					one.tile = t
 					one.range_ = _reach(one, shut)
 					_launch(one, _middle.call(t))
@@ -633,7 +652,15 @@ func _hides_them(tile: Vector2i, one: One) -> bool:
 
 
 func _is_free(tile: Vector2i, but: One) -> bool:
-	return not _hides_them(tile, but) and (not shut.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile)
+	return (not shut.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile) \
+			and not _hides_them(tile, but)
+
+
+## Whether somebody could stand there, as it was a moment ago. Ask _open before going.
+func is_open(tile: Vector2i) -> bool:
+	if not _opens.has(tile):
+		_opens[tile] = _open.call(tile)
+	return _opens[tile]
 
 
 ## Sets off for a tile it can get to. Returns whether there is a way.

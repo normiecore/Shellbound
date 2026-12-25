@@ -407,6 +407,8 @@ func sit() -> void:
 	phones.ben.sim.state.kitchen.dishes["pot_luck"] = 1
 	await open_satchel("ben")
 	await tap_cloth("ben", "dish", "pot_luck")
+	var cloth: Cloth = phones.ben.main.hud.cloth
+	await tap_at("ben", cloth.position + cloth.act_box().get_center())  # "Eat".
 	await until(func() -> bool: return company("ann").people.ben.person.eating > 0.0, "Ann sees Ben eat what he brought")
 	await until(func() -> bool: return phones.ben.main.person.eating == 0.0, "he finishes it")
 	var tile: Vector2i = phones.ben.main.walker.tile

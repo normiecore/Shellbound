@@ -832,6 +832,15 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 	return main.hands.busy()
 
 
+## The button that does something with what has been chosen in the satchel.
+func tap_act() -> void:
+	var cloth: Cloth = main.hud.cloth
+	check(not cloth.act.is_empty(), "there is a button to do it with")
+	if not cloth.act.is_empty():
+		await tap_at(cloth.position + cloth.act_box().get_center())
+		await wait(0.4)
+
+
 func plant_all() -> void:
 	for id: String in sim.state.bag.seeds.keys():
 		if int(sim.state.bag.seeds.get(id, 0)) <= 0 or sim.state.home.plants.size() > 20:
@@ -862,7 +871,7 @@ func visit_crab(suggest: bool) -> void:
 	for i in 14:
 		for y in range(130, 720, 20):
 			for x in range(20, 380, 20):
-				if eye == Vector2.ZERO and main.travel.eye_gap(Vector2(x, y)) < 30.0:
+				if eye == Vector2.ZERO and main.travel.eye_gap(Vector2(x, y)) < 30.0 and not main.nipper.touched_by(Vector2(x, y)):  # Nipper may stand in front of one.
 					eye = Vector2(x, y)
 		if eye != Vector2.ZERO:
 			break
