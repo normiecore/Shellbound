@@ -47,6 +47,9 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.guests = [[SharedModels.book_alone()], 0.56, 0.40]
 	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]
+	for id: String in Favours.all():
+		if Favours.is_lost(id):
+			jobs["carry:" + id] = [[PatchModels.gift(id)], 0.75, 0.35]
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])

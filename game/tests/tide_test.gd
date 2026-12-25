@@ -63,11 +63,15 @@ func every_beach() -> void:
 			main.tides._laid = place
 			var t: Vector2i = main.tides._spot(beach, id)
 			check(t.x >= 0 and beach.can_walk(t), "%s has room for %s" % [place, id])
+		for hidden: Array in Shore.OUT_OF_SIGHT.get(place, []):
+			for near: Array in CrabPlay.free_spots(beach) + CrabPlay.free_spots(beach, 0.6, 14):
+				check(Vector2i(hidden[0], hidden[1]) not in near, "nothing is left on %s at %s, where it can't be seen" % [hidden, place])
 
 
 func finds() -> void:
 	var places: Array = main.content.landings()
 	var n := 0
+	var asked := 0
 	for id: String in chosen("find"):
 		await home_again()
 		brings(id)
@@ -76,6 +80,9 @@ func finds() -> void:
 		check(main.tides.tile().x >= 0, "%s lies on the beach" % id)
 		main.nipper._rethink()
 		check(main.nipper._all.any(func(i: Dictionary) -> bool: return i.id == "tide"), "Nipper has seen %s" % id)
+		if main.nipper.asks_for("tide"):
+			asked += 1
+			await until(func() -> bool: return main.tides._find.get_node("star").visible, "%s shines while it is asked for" % id, 3.0)
 		main.walker.enter(near_to(main.tides.tile()), main.shore.at, main.shore.can_walk)
 		main.nipper._place(main.shore.spot("entry"))
 		if pictures:
@@ -90,6 +97,7 @@ func finds() -> void:
 		await read_on()
 		await wait(1.0)
 		await picture("after_" + id)
+	check(OS.has_environment("ID") or asked > 0, "some of them are asked for")
 	check(OS.has_environment("ID") or Wardrobe.worn(sim).has("head") and Wardrobe.worn(sim).head.id == "shell_hat", "the hat from the sea is tried on")
 	await home_again()
 

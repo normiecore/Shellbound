@@ -100,9 +100,9 @@ func _height(x: float, z: float) -> float:
 	if r > Island.SHORE_AT - 12.0 and r < Island.SHORE_AT + 12.0:
 		for l: Array in _landings:
 			var p: Vector3 = l[1] * Vector3(x, 0, z)
-			if absf(p.x) < TILES and absf(p.z) < TILES:
+			if p.x > -TILES and p.x < Shore.wide(l[0]) - TILES and absf(p.z) < TILES:
 				var tile := Vector2i(floori(p.x + TILES), floori(p.z + TILES))
-				if Shore.LAYOUTS[l[0]][tile.y][tile.x] == "=":  # The water goes on under a jetty.
+				if tile.x < Shore.SIZE and Shore.LAYOUTS[l[0]][tile.y][tile.x] == "=":  # The water goes on under a jetty.
 					return -1.0
 				return Shore.tile_height(l[0], tile)
 	return h

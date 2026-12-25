@@ -195,6 +195,27 @@ func case_what_is_refused_says_where_it_goes() -> void:
 	check("Biscuit" in said and "table" not in said, "only what is really at home is named: %s" % said)
 
 
+## However full a thing is, resting a finger on it lifts it. Only what lies on a table can be taken up by itself.
+func case_what_is_full_can_still_be_moved() -> void:
+	for id: String in ["keepsake_shelf", "cabinet", "table"]:
+		await quiet_home([[id, 2, 2]])
+		main.nipper.body.visible = false
+		sim.state.bag.keepsakes = ["k_key", "s_sock", "s_teapot", "s_shell", "k_a", "k_b", "k_c", "k_d"].slice(0, Shelf.places(thing(id)).size())
+		var many: int = sim.state.bag.keepsakes.size()
+		for what: String in sim.state.bag.keepsakes.duplicate():
+			check(main.uses.lay(thing(id), "keepsake", what), "%s stands on the %s" % [what, id])
+		await wait(1.0)
+		for up: float in [0.2, 0.5, 0.8] if id != "table" else [0.1]:  # By its front, below what lies on it.
+			var at := on_screen(main.home.things[int(thing(id).uid)].global_transform * Vector3(0, ObjectModels.height(id) * up, 0.35 if id == "table" else 0.0))
+			main.hud.hush()
+			touch(at, true)
+			await until(func() -> bool: return main.hands.busy(), "the %s comes loose" % id, 3.0)
+			check(main.hands.carrying.get("id") == id, "a full %s is lifted, and not %s" % [id, main.hands.carrying.get("id")])
+			touch(at, false)
+			await wait(1.0)
+		check(many == range(Shelf.places(thing(id)).size()).filter(func(i: int) -> bool: return not Shelf.at(thing(id), i).is_empty()).size(), "and all of it is still there")
+
+
 func case_an_empty_bed_says_it_can_be_planted_in() -> void:
 	for id: String in ["trough", "clay_pot"]:
 		await quiet_home([[id, 2, 2]])
@@ -208,6 +229,13 @@ func case_an_empty_bed_says_it_can_be_planted_in() -> void:
 		await tap_at(on_it(id))
 		await wait(0.8)
 		check(main.hud.cloth.open, "with one, the seeds are laid out for %s" % id)
+		main.hud.cloth.open = false
+		await wait(1.0)
+		sim.state.bag.seeds = {}
+		sim.state.bag.potted = [{"id": "taro", "planted_utc": 1.0, "from_place": "river_mouth", "stage": 1, "stage_ready_utc": 900.0, "cared_this_stage": false, "gift_ready_utc": null}]
+		await tap_at(on_it(id))
+		await wait(0.8)
+		check(main.hud.cloth.open and "or a plant" in main.hud.toast_text(), "and so is a plant that was dug up, for %s: %s" % [id, main.hud.toast_text()])
 
 
 ## Whatever comes with time says roughly when, or it looks broken to whoever is waiting for it.

@@ -113,7 +113,7 @@ static func ground(x: float, z: float) -> float:
 		return Growth.islet_height(x, z)
 	if x * x + z * z > 95.0 * 95.0:
 		var spot := _in_landing(x, z)
-		if absf(spot.x) < 8.0 and spot.y < 8.0:
+		if spot.x > -8.0 and spot.x < Shore.wide(_spot_place) - 8.0 and spot.y < 8.0 and (spot.x < 8.0 or spot.y > -8.0):
 			if spot.y > -8.0:
 				return -1.2 if Shore.tile_height(_spot_place, Vector2i(floori(spot.x + 8.0), floori(spot.y + 8.0))) < 0.0 else 0.04
 			if spot.y > -8.0 - Shore.SIZE * Shore.how_deep(_spot_place):
