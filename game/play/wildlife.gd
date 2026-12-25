@@ -439,8 +439,7 @@ func tap_home(at: Vector2, most: float) -> bool:
 func tell(id: String, kind: int) -> void:
 	Wildlife.meet(game.sim, id, kind, game.clock.now())
 	game.hud.say(Wildlife.line(game.sim, id, game.light_now()), 4.5)
-	game.sound.play("chirp")
-	_call(id, 0.7)
+	game.sound.answer(id)
 	_spoke = game.time()
 
 
@@ -448,7 +447,7 @@ func tell(id: String, kind: int) -> void:
 func touched(called: String) -> void:
 	if Regulars.IDS.has(called):
 		Wildlife.meet(game.sim, Regulars.IDS[called], 0, game.clock.now())
-		_call(Regulars.IDS[called], 0.7)
+		game.sound.answer(Regulars.IDS[called])
 
 
 ## One of those with a place of its own was touched, and this is what there is to say about it.
@@ -471,8 +470,7 @@ func _meet_up_close(one: Critters.One, where: Critters) -> bool:
 	game.close.talk(one.node, Wildlife.all()[id].name, Wildlife.talk(game.sim, id, game.light_now()), Callable(),
 			{"again": next, "who": id, "view": false, "ended": func() -> void: one.held = false})
 	where.hold(one, game.close.faces(where))
-	game.sound.play("chirp")
-	_call(id, 0.7)
+	game.sound.answer(id)
 	_spoke = game.time()
 	return true
 
