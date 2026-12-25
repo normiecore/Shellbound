@@ -35,6 +35,11 @@ static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 		for k: String in a.bag[pocket]:
 			if int(b.bag[pocket].get(k, 0)) < int(a.bag[pocket][k]): out.append("%s: %s was %s, is %s" % [pocket, k, a.bag[pocket][k], b.bag[pocket].get(k, 0)])
 			elif int(b.bag[pocket].get(k, 0)) > int(a.bag[pocket][k]) + 5: out.append("%s: %s was %s, is %s" % [pocket, k, a.bag[pocket][k], b.bag[pocket].get(k, 0)])
+	for room: String in a.get("rooms", {}):
+		_same_list(a.rooms[room].items, b.rooms.get(room, {}).get("items", []), func(i: Dictionary) -> String: return "%d %s %s %d %s" % [i.uid, i.id, i.tile, i.turn, _worn(i)], "in room " + room, out)
+	for part: String in ["fields", "swamp"]:
+		for k: String in a.get(part, {}):
+			if not b[part].has(k): out.append("%s lost %s" % [part, k])
 	for t: String in a.home.terraces:
 		if t not in b.home.terraces: out.append("terrace gone " + t)
 	for c: String in a.creatures:
