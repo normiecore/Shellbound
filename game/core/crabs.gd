@@ -444,10 +444,10 @@ func _shape(item: Dictionary) -> String:
 	return item.id.trim_prefix("shell_")
 
 
-## Whoever is ready to grow looks for a bigger shell on the ground. One shell is enough for a whole line of them: the
+## Whoever is ready to grow looks for a bigger shell on the ground, not up any stairs. One shell is enough for a whole line of them: the
 ## biggest moves in, and each of the others moves along one.
 func _see_to_shells(now: float) -> void:
-	var shells: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in SHELLS)
+	var shells: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in SHELLS and not House.is_up(Sim.tile_of(i)))
 	var here := out()
 	for c: Dictionary in here:
 		var uid := int(c.get("for_uid", -1))

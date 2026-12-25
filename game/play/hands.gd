@@ -378,6 +378,7 @@ func _size_of(job: Dictionary) -> Vector2i:
 func look_again() -> void:
 	if busy() and carrying.how not in SMALL and carrying.how != "crab":
 		carrying.fits = _places_for(carrying)
+		game.space.begin(carrying)
 
 
 ## Everywhere it could go. Worked out once for each way it is turned, because hardly anything else moves while it is
@@ -412,11 +413,12 @@ func _places_for(job: Dictionary) -> Array:
 ## Every line edging could lie on, as [tile, which side of it].
 func _lines_for(job: Dictionary) -> Array:
 	var out := []
+	var known := [Rims.all(game.sim), game.sim.standing()]
 	for level: String in game.sim.state.home.terraces:
 		for t: Vector2i in game.sim.tiles_of(level):
 			for side in 4:
 				# A line between two tiles is only counted from one of them.
-				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and game.sim.can_place(job.id, t, side, job.uid):
+				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and Rims.fits(game.sim, t, side, job.uid, known):
 					out.append([t, side])
 	return out
 
@@ -713,6 +715,8 @@ func let_go() -> void:
 	_make_room()
 	if job.how in ["made", "stored", "seed"]:
 		game.arrange.set_down(thing, job.how, fresh)
+	if House.is_up(job.tile):
+		game.kin.set_down_upstairs(thing)
 
 
 ## Grass over boards. They stay where they are, and so does whatever stands on them.
@@ -960,7 +964,7 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		var under := thing_at(where)
 		if job.how == "keepsake" and under.get("id") != "table" and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
 			return true
-		var table: Dictionary = game.uses.table_at(where, job.how)
+		var table: Dictionary = under if under.get("id") == "table" and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
 		if not under.is_empty() and not under.has("stage") and (game.uses.given(under, job.how, job.id) or game.furniture.given(under, job.how, job.id)):

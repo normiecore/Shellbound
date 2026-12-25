@@ -38,8 +38,9 @@ static func step(sim: Sim, now: float, new_visit: bool) -> void:
 		if b.get("waits", false) or is_wanted(sim, now):
 			b.until_utc = maxf(float(b.until_utc), now + STAYS)
 		var leaves: bool = now >= float(b.until_utc)
-		# Asked for at the caves while it lies at another beach: it goes round.
-		var goes_round: bool = b.get("asked", false) and b.place != STOP and not is_wanted(sim, now) and _can_come_in(sim, new_visit)
+		# Asked for at the caves while it lies at another beach: it goes round, and waits there. So whoever has something to
+		# tell on it misses nothing.
+		var goes_round: bool = b.get("asked", false) and b.place != STOP and _can_come_in(sim, new_visit)
 		if (leaves or goes_round) and not sim.ashore and unseen:
 			b.next_utc = float(b.since_utc) + EVERY
 			b.place = null

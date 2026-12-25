@@ -88,6 +88,28 @@ func trail() -> Dictionary:
 	return {}
 
 
+## What somebody can do now, always on show low on the screen (Pastimes._step_next). With `do` it is a button: {say, do}, and
+## `calls` has it swell while it matters most. Without, it is a line that says which movement is wanted, for as long as
+## that is new to them: {say, id of its trail}. `after` is how many seconds of nothing happening it waits, for places
+## where looking round comes first. The words are in words.json under "steps". Nothing while something happens by itself.
+func next_step() -> Dictionary:
+	return {}
+
+
+## What the way out is called. It never does anything else.
+func way_out() -> String:
+	return game.words.what_next.get(id, {}).get("out", game.words.what_next.out)
+
+
+## A step by its name in words.json.
+func step_of(which: String, do := Callable(), more := {}) -> Dictionary:
+	var out := {"say": game.words.what_next[id][which]}
+	if do.is_valid():
+		out.do = do
+	out.merge(more)
+	return out
+
+
 ## Points on the screen, given as parts of its width and height.
 func across(points: Array) -> PackedVector2Array:
 	var size: Vector2 = game.get_viewport().get_visible_rect().size

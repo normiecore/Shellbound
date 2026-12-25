@@ -186,6 +186,8 @@ func _keep_place() -> void:
 		if part != shore:
 			part.show_trees(y <= Shore.ORIGIN[part.place].y + Shore.SIZE + 4 or out < 0.72)
 	shore.show_details(y <= 6)
+	if game.close.has_view():  # The view is theirs until the talk is over.
+		return
 	var here: String = game.sim.here()
 	var in_at := Shore.part_at(shore.place, y + 1)  # Two rows in.
 	var out_at := Shore.part_at(shore.place, y)
@@ -269,7 +271,7 @@ func go_through(way: String) -> void:
 	game.island.seen_from(shore.place)
 	if first:
 		_first_time(to[0])
-	elif not game.sim.seen("through_" + way):
+	elif way == "hill" and not game.sim.seen("through_" + way):
 		game.hud.say(Named.about("doris").things.through.trim_prefix("~ "), 5.0)
 	game.sim.mark_seen("through_" + way)
 	game.save()
@@ -329,6 +331,10 @@ func go_down() -> void:
 	if not can_go():
 		game.hud.say("%s is still walking. You can go ashore when it stops." % game.sentence_name())
 		return
+	if game.rooms.on():  # Asked for on a page in there.
+		await game.rooms.leave()
+		if game.rooms.on() or game.mode != game.Mode.HOME:
+			return
 	if not game.sim.go_ashore(game.clock.now()):
 		return
 	_run += 1

@@ -160,7 +160,7 @@ func _best_side(tile: Vector2i) -> Vector2i:
 		if game.sim.terrace_of(seat) != level:
 			continue
 		var score := 0.35 * Vector2(d).dot(middle) + (0.8 if d == Vector2i(0, -1) else 0.0)
-		if not game.open_at_home(seat):
+		if not game.open_at_home(seat) or not game.home.can_cross(tile, d):
 			score -= 50.0
 		if not game.open_at_home(tile - d) and r.has_point(tile - d):
 			score -= 1.5
@@ -308,6 +308,12 @@ func ended() -> void:
 ## A thumb that stays down.
 func trail() -> Dictionary:
 	return {"id": "knitting", "path": across([[0.5, 0.60]])} if _phase == "knit" and not _own else {}
+
+
+func next_step() -> Dictionary:
+	if _phase != "knit":
+		return {}
+	return step_of("rest", func() -> void: _own = false) if _own else step_of("knit", func() -> void: _own = true)
 
 
 func touched(event: InputEvent) -> void:

@@ -9,6 +9,7 @@ const PAGE := Tray.DEEP
 const DIM := Color("3a6874")  ## Outlines of those not met yet.
 const CELL := 160  ## Pixels of each small picture.
 const COLUMNS := 6
+const SMALLEST := 150.0  ## The least a large picture may shrink to.
 const FORMS := [["little", "Little"], ["grown", "Grown"], ["grand_smooth", "Grand,\nsmooth"], ["grand_ridged", "Grand,\nridged"]]
 const MONTHS := ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const FAR := {"green_pool": "the Green Pool", "dunes": "the dunes", "middle": "the hollow in the hills", "burrows": "the burrows", "grass_shoulder": "the grassy headland", "sounding_caves": "the sea caves", "iceberg": "somewhere very cold", "friend": "a friend's beach"}
@@ -262,7 +263,9 @@ func _large(job: Variant, side: float, outline := false) -> TextureRect:
 	_set_out(_turning, job)
 	_turning.position = Vector3(0, 40.0 - 0.36, 0)
 	_turning.rotation.y = 0.1
-	return _picture(view.get_texture(), side, outline)
+	var large := _picture(view.get_texture(), side, outline)
+	large.set_meta("side", side)
+	return large
 
 
 ## A small crab to picture. It is modelled when its turn comes, which takes a while for a kind nobody has looked at yet.
@@ -360,22 +363,28 @@ func show_nipper() -> void:
 	body.add_child(_words("Nipper", 32))
 	body.add_child(_words("One of a kind", 17, THREAD))
 	body.add_child(_words("Blue, with half a teacup for a hat. Has always lived here, and usually knows something worth doing.", 19))
-	_fill()
 	_column.add_child(_answer("Back", show_kinds))
 
 
 ## Where the words of one crab's page go. Large words need room to scroll.
+## Where a page about one of them goes. What is under it always stays in reach: the large picture gives way first, down to
+## SMALLEST, and then the words slide.
 func _body() -> VBoxContainer:
-	return _column if Paper.text < 1.1 else _scroll()
+	var body := _scroll()
+	var window: Control = body.get_parent()
+	body.minimum_size_changed.connect(_make_room.bind(body, window))
+	window.resized.connect(_make_room.bind(body, window))
+	return body
 
 
-func _fill() -> void:
-	if Paper.text >= 1.1:
+func _make_room(body: Control, window: Control) -> void:
+	var large: Control = body.get_child(0) if body.get_child_count() > 0 else null
+	if large == null or not large.has_meta("side") or window.size.y < 1.0:
 		return
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_column.add_child(gap)
+	var rest := body.get_combined_minimum_size().y - large.custom_minimum_size.y
+	var high := clampf(floorf(window.size.y - rest), SMALLEST, large.get_meta("side"))
+	if absf(high - large.custom_minimum_size.y) > 0.5:
+		large.custom_minimum_size.y = high
 
 
 func show_kind(id: String) -> void:
@@ -388,7 +397,6 @@ func show_kind(id: String) -> void:
 		body.add_child(_words("Not met yet", 28))
 		body.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
 		body.add_child(_words(hint(kind), 19))
-		_fill()
 		_column.add_child(_answer("Back", show_kinds))
 		return
 	var best: String = page.stamps[-1] if not page.stamps.is_empty() else "little"
@@ -424,7 +432,6 @@ func show_kind(id: String) -> void:
 		dot.custom_minimum_size = Vector2(26, 26)
 		dots.add_child(dot)
 	body.add_child(dots)
-	_fill()
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard(_job(id, best, glaze), "", "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
 	_column.add_child(_answer("Back", show_kinds))
@@ -554,18 +561,20 @@ func show_crab(uid: int) -> void:
 	if play.rules.wants_shell(c):
 		body.add_child(_words(play.say("wants" if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
 	_add_clothes(body, CrabPlay.key(c), c.kind)
-	_fill()
-	_column.add_child(_answer("Change its name", _name_it.bind(uid)))
-	_column.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
+	var under: Control = _column if Paper.text < 1.1 else body  # With large words they would leave no room to say who this is.
+	var name_it := _answer("Change its name", _name_it.bind(uid))
 	if c.out and play.game.shore == null and not play.game.together.away.on():
-		_column.add_child(_dress_button(CrabPlay.key(c)))
+		under.add_child(play.game.hud._side_by_side([name_it, _dress_button(CrabPlay.key(c))], 2 if Paper.text < 1.3 else 1))
+	else:
+		under.add_child(name_it)
+	under.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
 	if c.out:
 		var with: bool = int(play.rules.companion().get("uid", -1)) == uid
-		_column.add_child(_answer("Stay at home when I go ashore" if with else "Come with me when I go ashore", func() -> void:
+		under.add_child(_answer("Stay at home when I go ashore" if with else "Come with me when I go ashore", func() -> void:
 			play.rules.data.walking_uid = -1 if with else uid
 			play.game.sim.dirty = true
 			show_crab(uid)))
-	_column.add_child(_answer("Send a postcard", func() -> void:
+	under.add_child(_answer("Send a postcard", func() -> void:
 		_postcard(_own_job(c), c.name, "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
 	_column.add_child(_answer("Back", show_mine))
 
@@ -574,7 +583,7 @@ func _name_it(uid: int) -> void:
 	var c := play.rules.by_uid(uid)
 	var names: Array = play.rules.called[c.kind] + play.rules.more_names
 	names.shuffle()
-	var free := names.filter(func(n: String) -> bool: return not play.rules.mine().any(func(o: Dictionary) -> bool: return o.name == n))
+	var free := names.filter(func(n: String) -> bool: return n not in Given.taken(play.game.sim))
 	names = free + names.filter(func(n: String) -> bool: return n not in free)  # Two may share one, once all are given out.
 	if c.name != "":  # Whoever only looked can keep the one it has.
 		names.erase(c.name)

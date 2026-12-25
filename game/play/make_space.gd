@@ -27,6 +27,8 @@ func begin(job: Dictionary) -> void:
 		return
 	for level: String in sim.state.home.terraces:
 		for t in sim.tiles_of(level):
+			if game.hands.is_high() and not House.at(sim, t).is_empty():  # From upstairs, the room below is out of sight.
+				continue
 			if t not in job.fits and MakeSpace.would_fit(sim, job.id, t, job.turn):
 				job.fits.append(t)
 				_aside[t] = true

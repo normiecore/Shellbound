@@ -153,7 +153,6 @@ func show_one(one: Dictionary) -> void:
 	var way: Dictionary = play.game.known.seek.way_to(one)
 	if way.says != "":
 		body.add_child(_words(way.says, 16, Color(CREAM, 0.72)))
-	_fill()
 	if one.more:
 		_column.add_child(_answer(_said().all.format({"who": Known.short(one)}), show_told.bind(one)))
 	if way.answer != "":

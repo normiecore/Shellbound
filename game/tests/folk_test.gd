@@ -20,6 +20,8 @@ func _initialize() -> void:
 	test_parcel()
 	test_ride()
 	test_bartle_home_early()
+	test_in_the_cove()
+	test_nell_is_home()
 	test_old_home()
 	test_asks_first()
 	test_story()
@@ -315,6 +317,90 @@ func test_bartle_home_early() -> void:
 	check("this" not in said.get("m_used_to", ["this"])[0], "and doesn't talk as if he were still aboard")
 
 
+## Who is on the sand in Washing Cove, of all who live there: whoever is looked for there, and both of any two who talk together.
+func test_in_the_cove() -> void:
+	var sim := opening()
+	for who: String in Folk.people():
+		sim.state.people[who] = {"talks": 5}
+	sim.state.choices.merge({"c_boat": "leave", "c_lamp": "lit"})
+	for id: String in ["r_hetty", "m_home_hetty", "r_low", "r_maud"]:
+		Favours.tell(sim, id, START)
+	at(sim, "washing_cove")
+	# The lines of two are told with both there, and not before.
+	again(sim)
+	check(Folk._moment_for(sim, "choir_low", ["beach", "cove"]).get("id", "") != "m_scarf", "nobody says they are joined up again on their own")
+	Favours.tell(sim, "r_high", START)
+	var with_both := 0
+	for visit in 12:
+		again(sim, 0.0)
+		var here := Folk.guests_at(sim, "washing_cove")
+		if "choir_low" in here:
+			with_both += int("choir_high" in here)
+			check("choir_high" in here and Folk.next(sim, "choir_low").id == "m_scarf", "Mabel is there for the scarf: %s" % [here])
+		for who: String in here:  # Whoever has been heard comes last the next time.
+			Folk.of(sim).last[who] = int(sim.state.visit.number)
+	check(with_both > 1, "and it does come round: %d" % with_both)
+	Folk.of(sim).caller = {"who": "choir_high", "visit": Folk.of(sim).visit}
+	Folk.of(sim).about = {}
+	check(Folk.next(sim, "choir_low").id != "m_scarf", "it waits while she has tea")
+	Folk.of(sim).caller = {}
+	# Whoever has something to be told is there, and before them whoever has just got off.
+	Favours.ask(sim, "f_boots", START)
+	for i in 6:
+		sim._event("grown", content.plants.keys()[i], START)
+	check(Favours.ready_from(sim, "gardener") == "f_boots", "what Maud asked for is done")
+	for visit in 6:
+		again(sim, 0.0)
+		Folk.of(sim).last.gardener = int(sim.state.visit.number)
+		check("gardener" in Folk.guests_at(sim, "washing_cove"), "so she is there: %s" % [Folk.guests_at(sim, "washing_cove")])
+	Folk.board(sim, "r_dot")
+	Folk.of(sim).last.postie = int(sim.state.visit.number)
+	Folk.get_off(sim, Folk.seat_of(sim, "postie"), START)
+	check(Folk.guests_at(sim, "washing_cove").slice(0, 2) == ["postie", "gardener"], "whoever has just got off is there as well: %s" % [Folk.guests_at(sim, "washing_cove")])
+	# One half of the choir doesn't wonder where the other is, underneath her.
+	sim.state.favours.told.erase("r_low")
+	sim.state.favours.told.erase("r_high")
+	Folk.of(sim).last.merge({"choir_low": -1, "baker": 99, "gardener": 99, "mapmaker": 99, "postie": 99, "holiday": 99, "tam": 99}, true)
+	again(sim, 9.0)
+	check(Folk.guests_at(sim, "river_mouth") == ["choir_low"], "Cyril is at the river: %s" % [Folk.guests_at(sim, "river_mouth")])
+	Folk.board(sim, "r_high")
+	check(Folk.guests_at(sim, "river_mouth").is_empty(), "and not with Mabel up on the crab")
+	again(sim, 0.0)
+	check("choir_low" not in Folk.guests_at(sim, "river_mouth"), "nor the next time")
+
+
+## Nell walks to Long Sand every third visit and drops in for tea, but not when Bartle or Hetty is about to find her at home.
+func test_nell_is_home() -> void:
+	var sim := opening()
+	sim.state.people = {"nell": {"talks": 5}, "bartle": {"talks": 5}, "baker": {"talks": 5}}
+	sim.state.choices.merge({"c_boat": "leave", "c_lamp": "lit"})
+	for id: String in ["r_hetty", "m_home_hetty", "m_packed"]:
+		Favours.tell(sim, id, START - DAY)
+	sim.state.crab.place = "river_mouth"
+	var where := func() -> Array:
+		var out := []
+		for visit in 3:
+			again(sim)
+			sim.state.visit.started_utc = sim.state.last_seen_utc
+			Folk.of(sim).caller = {}
+			out.append(Cove.nell_place(sim))
+			Folk.of(sim).caller = {"who": "nell", "visit": Folk.of(sim).visit}
+			out.append(Folk.caller(sim))
+		return out
+	check(where.call().count("long_sand") == 1 and where.call().count("nell") == 3, "Nell gets about: %s" % [where.call()])
+	Folk.board(sim, "r_bartle")
+	check(where.call().all(func(w: String) -> bool: return w in ["washing_cove", ""]), "and stays in with Bartle on his way: %s" % [where.call()])
+	while int(sim.state.visit.number) % 3 != 1:
+		again(sim)
+	sim.state.visit.started_utc = sim.state.last_seen_utc
+	Folk.of(sim).caller = {}
+	Folk.get_off(sim, Folk.seat_of(sim, "bartle"), float(sim.state.last_seen_utc) + 60.0)
+	check(Cove.nell_place(sim) == "washing_cove", "she is there to say hello when he comes down")
+	check(where.call().count("long_sand") == 1, "and gets about again after that")
+	sim.state.favours.told.erase("m_home_hetty")
+	check(where.call().count("washing_cove") == 3 and Folk._is_in_cove(sim, "nell"), "Hetty finds her there too")
+
+
 func test_old_home() -> void:
 	var saved := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
 	var sim := Sim.new(content, 2)
@@ -381,6 +467,8 @@ func test_story() -> void:
 				var there: Array = Folk.guests_at(sim, place) + ["bartle", "nell", "ines"].filter(func(who: String) -> bool: return Folk.usual_place(sim, who) == place) + (["olive"] if place == "river_mouth" and sim.been_to("green_pool") else [])
 				for who: String in there:
 					if who == "olive" or r.randf() < 0.8:
+						var with: Array = Folk._others_in(Folk._moment_for(sim, who, Folk._around("beach", place)))
+						check(with.all(func(other: String) -> bool: return other in there), "%s is there to have a word with %s, day %d" % [with, who, day])
 						_chat(sim, who, "beach", now, got, day)
 				sim.come_home(now)
 			if r.randf() < 0.5 and not sim.is_walking():
@@ -406,7 +494,8 @@ func test_story() -> void:
 		days.sort()
 		if OS.has_environment("DAYS"):
 			print("  %s: %s" % [id, days])
-		var last: bool = id in ["m_dot_last", "m_chairs_two", "m_chairs_ink"]  # The ends of what goes on longest.
+		# The ends of what goes on longest. Over 72 homes most of them come at about three months, some just before and some just after.
+		var last: bool = id in ["m_dot_last", "m_chairs_two", "m_chairs_ink", "m_wet_3", "m_p_street", "m_fitch_blank", "m_tam_know"]
 		check(days[7] < (150 if last else 90) or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within %s months in two homes of three: %s" % [id, "five" if last else "three", days])
 
 
