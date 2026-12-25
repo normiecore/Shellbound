@@ -591,7 +591,7 @@ func _stance() -> Dictionary:
 func _make_room() -> void:
 	if _was_down or game.mode not in [game.Mode.HOME, game.Mode.VISITING] or game.walker.is_walking() or not game.walker._hop.is_empty() or game.person.action != "" and not _sits_under_something():
 		return
-	if not game.open_at_home(game.walker.tile) or not hosting() and not company.hands.has("me") and company.tiles().has(game.walker.tile):
+	if not game.can_stand_at_home(game.walker.tile) or not hosting() and not company.hands.has("me") and company.tiles().has(game.walker.tile):
 		var to := company.free_near(game.walker.tile)
 		if to != game.walker.tile:
 			game.walker.go([to] as Array[Vector2i], false)

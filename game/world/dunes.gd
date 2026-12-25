@@ -14,7 +14,7 @@ const SOLID := [[3, 11, "log"], [3, 12, "log"], [4, 12, "log"], [5, 12, "log"], 
 	[3, 5, "dune_tree"], [8, 4, "dune_tree"], [1, 11, "dune_tree"],  # Under the lowest boughs of the grown ones.
 	[1, 7, "bush"], [5, 5, "bush"], [11, 5, "bush"], [14, 10, "bush"], [2, 14, "bush"], [14, 13, "bush"], [8, 3, "bush"],
 	[12, 12, "rock"], [13, 12, "rock"], [13, 11, "rock"],
-	[0, 4, "fence"], [1, 4, "fence"], [2, 4, "fence"], [2, 3, "fence"], [3, 3, "fence"], [4, 3, "fence"], [5, 3, "fence"], [6, 3, "fence"],
+	[1, 4, "fence"], [2, 4, "fence"], [2, 3, "fence"], [3, 3, "fence"], [4, 3, "fence"], [5, 3, "fence"], [6, 3, "fence"],
 	[3, 15, "fence"], [4, 15, "fence"], [10, 15, "fence"], [11, 15, "fence"], [12, 15, "fence"]]
 ## Trees: tile, what grows there, how tall at the last step.
 const TREES := [[3, 6, "banksia", 1.35], [8, 5, "banksia", 1.75], [13, 8, "pandanus", 1.65], [2, 11, "banksia", 1.15]]
@@ -262,3 +262,19 @@ static func _beds(s: Shore, sim: Sim, now: float, quietly: bool) -> void:
 			node.scale = Vector3.ONE * 0.05
 			node.create_tween().tween_property(node, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		shown[spot] = [key, node]
+	_trowel(s, PLOTS.filter(func(spot: String) -> bool: return shown.get(spot, [""])[0] == ""))
+
+
+## It stands in the first empty bed, and moves on to the next when that one has been planted.
+static func _trowel(s: Shore, empty: Array) -> void:
+	var node: Node3D = s.extras.get("trowel")
+	if node == null:
+		var m := MeshKit.new(5)
+		DuneModels.trowel(m, Vector3.ZERO)
+		node = s._look.put_mesh(m.mesh(), s)
+		s.extras.trowel = node
+		if s.is_far or (s.get_parent() as Shore).is_far:
+			s._look.set_far(node)
+	node.visible = not empty.is_empty()
+	if node.visible:
+		node.position = s.at(s.spot(empty[0]))

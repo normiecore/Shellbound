@@ -412,13 +412,14 @@ func _wait_for_calm(dt: float) -> void:
 	if known and game.quiet.resting():  # An old friend passes without a word.
 		game.save()
 		return
-	game.nipper.say(_said(id).nipper, 0.0, true)
 	_met += 1
 	var now := _met
-	await _wait(4.6)
+	if got.first:  # After that the player knows what it is.
+		game.nipper.say(_said(id).nipper, 0.0, true)
+		await _wait(4.6)
 	while now == _met and game.hud.toast_text() != "":
 		await _wait(0.4)
-	if now == _met and not game.hud.is_open():
+	if now == _met and not game.hud.is_open() and int(got.time) <= 2:  # Then it is an old friend.
 		game.hud.say((_said(id).first[0] if got.first else _said(id).again[(int(got.time) - 1) % _said(id).again.size()]), 6.5, "", true)
 	if Tides.met(game.sim).size() == 1 and got.first:
 		game.nipper.later(game.words.tides.nipper)

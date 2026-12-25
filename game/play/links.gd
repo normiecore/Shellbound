@@ -95,7 +95,8 @@ func _look_round() -> void:
 	var now: float = game.clock.now()
 	var plants: Array = Rooms.garden(game.sim).plants
 	_pairs = Links.bee_pairs(game.sim).slice(0, PAIRS) if game.light_now() != "night" and not game.weather.is_raining() else []
-	_ripe = plants.filter(func(p: Dictionary) -> bool: return game.sim.has_gift(p, now) and not game.chores.has(int(p.uid))).slice(0, RIPE)
+	var shown := Guide.shows_picking(game.sim)  # Later only a bloom in a new colour glints. The rest are in flower because they are pretty.
+	_ripe = plants.filter(func(p: Dictionary) -> bool: return game.sim.has_gift(p, now) and (shown or Crosses.on(game.sim, p, now) != "") and not game.chores.has(int(p.uid))).slice(0, RIPE)
 	_open_odd(now)
 	var lying: Variant = Links.of(game.sim).seed
 	var what: String = "" if lying == null else "%s %s" % [lying.id, lying.tile]
@@ -228,7 +229,10 @@ func _mention() -> void:
 			["one_pond", plant.is_empty() and not Links.has(sim, "pond") and not Links.pond(sim).is_empty()]]:
 		if each[1] and not sim.seen("link:" + each[0]):
 			sim.mark_seen("link:" + each[0])
-			game.nipper.later(game.words.links[each[0]])
+			if each[0] in ["one_flower", "one_pond"]:  # Nothing has happened yet.
+				game.nipper.sometime(game.words.links[each[0]])
+			else:
+				game.nipper.later(game.words.links[each[0]])
 			return
 
 

@@ -30,6 +30,8 @@ static func make_all() -> void:
 	for kind: String in OURS:
 		for part: String in ["stem", "gift"]:
 			_part(kind, part)
+	rough()
+	bare_ground()
 
 
 static func _part(kind: String, part: String) -> Mesh:
@@ -45,7 +47,41 @@ static func _part(kind: String, part: String) -> Mesh:
 				"sandstonestem": _sandstone_stem, "sandstonegift": _sandstone_gift, "barkstem": _bark_stem, "barkgift": _bark_gift}[key].call().mesh()
 		else:
 			_made[key] = Nature.simpler(PlantModels.gift(kind) if part == "gift" else PlantModels.body(kind, 2), FINE)
+			if part == "stem":
+				_made[key] = unplanted(_made[key])
 	return _made[key]
+
+
+## The same without the earth it would have been set in. Dug earth at its foot is how a plant of the player's own is known.
+static func unplanted(whole: Mesh) -> Mesh:
+	var parts := PlantModels.without_soil(Better.parts_of(whole))
+	return MeshKit._only(parts[0], parts[0][Mesh.ARRAY_INDEX])
+
+
+## The rough grass round the foot of a wild plant.
+static func rough() -> Mesh:
+	if not _made.has("rough"):
+		var m := MeshKit.new(91)
+		for i in 7:
+			var a := i * TAU / 7.0 + 0.2
+			m.tuft(Vector3(cos(a) * 0.27, 0.0, sin(a) * 0.24), 5, 0.17 + 0.035 * (i * 3 % 4), Color("71803f"), Color("c3bd72"), 0.03, 0.8)
+		_made.rough = m.mesh()
+	return _made.rough
+
+
+## Ground that something was dug out of: loose earth, a little hollow, with grass already coming in at its edge.
+static func bare_ground() -> Mesh:
+	if not _made.has("bare"):
+		var m := MeshKit.new(92)
+		for i in 9:
+			var a := i * TAU / 9.0
+			m.ball(Vector3(cos(a) * 0.25, 0.0, sin(a) * 0.22), Vector3(0.11, 0.045 + 0.012 * (i % 3), 0.10), m.vary(Color("7a5b3e"), 0.06), 7, 3, 0.06)
+		m.ball(Vector3(0, -0.01, 0), Vector3(0.24, 0.035, 0.21), Color("5b4330"), 10, 3, 0.04)
+		for i in 3:
+			var a := i * 2.3 + 0.5
+			m.tuft(Vector3(cos(a) * 0.33, 0.0, sin(a) * 0.29), 4, 0.12, Color("71803f"), Color("c3bd72"), 0.025, 0.8)
+		_made.bare = m.mesh()
+	return _made.bare
 
 
 ## The bleached root of a whole tree, half sunk, that the sea leaves branches against.

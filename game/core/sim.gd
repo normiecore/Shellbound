@@ -111,6 +111,7 @@ func _furnish(now: float) -> void:
 	Revive.ensure(self, Dunes.PLACE)
 	Fields.ensure(self)
 	Unfold.ensure(self)
+	Wild.ensure(self)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
 	Named.ensure(self)

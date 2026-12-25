@@ -4,7 +4,7 @@ extends RefCounted
 ## the windows they have lit. Who it is today is in core/folk.gd. Shore calls these when it puts out who is there.
 
 ## Where a visitor stands on each beach, and which way they face.
-const SPOT := {"long_sand": [Vector2i(8, 11), 0.5], "river_mouth": [Vector2i(2, 10), 0.3], "grass_shoulder": [Vector2i(7, 10), -0.2], "sounding_caves": [Vector2i(9, 11), 0.4]}
+const SPOT := {"long_sand": [Vector2i(8, 11), 0.5], "river_mouth": [Vector2i(1, 10), 0.3], "grass_shoulder": [Vector2i(7, 10), -0.2], "sounding_caves": [Vector2i(9, 11), 0.4]}
 ## And at the far end of Long Sand.
 const FAR := {"choir_low": [FarSand.HUMS, 0.3], "holiday": [FarSand.CHAIR, -0.5]}
 ## In Washing Cove everybody has a place of their own, and nobody's is on the sand for drawing (play/pastimes/sand.gd).

@@ -93,10 +93,6 @@
   "One or two of these would like a drink, if you're up.",
   "I'd water them myself, but I can't lift the can."
  ],
- "guide pick_some": [
-  "There's something ready to pick. It'll wait, if you're comfortable.",
-  "The garden's got a few things for you."
- ],
  "guide beach": [
   "The sea's been leaving things at {place} again. Touch the shore.",
   "Shall we see what's lying about at {place}? Touch the shore."
