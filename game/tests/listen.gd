@@ -63,7 +63,7 @@ func record() -> void:
 		if now < _walks and now >= _step_at:
 			_step_at = now + 0.34
 			_left = not _left
-			sound.small.foot(Surroundings.FEET[int(_left)])
+			sound.small.foot([0.85, 0.6][int(_left)])
 		piece()
 		await process_frame
 		frame += 1
