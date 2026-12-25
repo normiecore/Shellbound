@@ -402,6 +402,8 @@ func _offer() -> void:
 	if cloth.chosen >= 0:
 		var thing: Dictionary = cloth.things[cloth.chosen]
 		cloth.act = _what_to_do(thing)
+		if not _full_house(thing).is_empty():
+			cloth.more.see = game.words.satchel.inside
 		if thing.kind == "made" and not cloth.act.is_empty():
 			if game.trying.can(thing.id):
 				cloth.more.see = game.words.satchel.see
@@ -434,6 +436,8 @@ func _do_more(what: String) -> void:
 		many = next[0] if not next.is_empty() else 1
 		game.sound.effect("tap", 1.0 + 0.06 * many, 0.6)
 		_offer()
+	elif what == "see" and not _full_house(game.hud.cloth.things[game.hud.cloth.chosen]).is_empty():
+		_empty(_full_house(game.hud.cloth.things[game.hud.cloth.chosen]))
 	elif what == "see":
 		_touching = false
 		var id: String = game.hud.cloth.things[game.hud.cloth.chosen].id
@@ -441,6 +445,24 @@ func _do_more(what: String) -> void:
 		if game.travel.seated:
 			game.travel.leave()
 		game.trying.open(id)
+
+
+## A hut or a cottage that waits here with things in it, or {}. Only at home, where they can be put out again.
+func _full_house(thing: Dictionary) -> Dictionary:
+	if thing.kind != "stored" or thing.id not in Rooms.TOO_BIG or game.together.away.on() or game.mode == game.Mode.SHORE:
+		return {}
+	for house: Dictionary in game.sim.state.bag.stored_items:
+		if Sim.look_key(house) == thing.key and Rooms.holds_any(game.sim, house):
+			return house
+	return {}
+
+
+## All that is in it lies in the satchel by itself.
+func _empty(house: Dictionary) -> void:
+	Rooms.empty(game.sim, house, game.clock.now())
+	game.sound.effect("page", 1.1, 0.6)
+	game.hud.say(game.words.satchel.emptied % game.content.name_of(house.id).to_lower(), 5.0)
+	fill()
 
 
 func _what_to_do(thing: Dictionary) -> Dictionary:

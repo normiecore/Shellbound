@@ -71,7 +71,7 @@ func show_kinds() -> void:
 				list.add_child(_words(_title(place), 18, THREAD, false))
 				first = false
 			list.add_child(_row(everybody[i], pictures[i]))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("kinds")
 
 
 ## Where we are comes first, then who is with us, then along the coast.
@@ -159,7 +159,7 @@ func show_one(one: Dictionary) -> void:
 		var go := _answer(way.answer, play.game.known.seek.go_to.bind(one))
 		Tray.dress(go, true)
 		_column.add_child(go)
-	_column.add_child(_answer("Back", show_kinds))
+	_foot("one:%s:%s" % [one.kind, one.id], show_kinds)
 
 
 ## Lines as they were said, with a name in front wherever somebody else speaks.
@@ -199,7 +199,7 @@ func show_told(one: Dictionary) -> void:
 			list.add_child(_words(told[i].question, 17, Color(CREAM, 0.80), false))
 			list.add_child(_words(_said().you.format({"what": told[i].answer}), 19, CREAM, false))
 			_add_lines(list, one, told[i].reply, false)
-	_column.add_child(_answer("Back", show_one.bind(one)))
+	_foot("told:%s:%s" % [one.kind, one.id], show_one.bind(one))
 
 
 func _gap(high: float) -> Control:

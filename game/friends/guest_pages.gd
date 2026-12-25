@@ -194,7 +194,7 @@ func ask() -> void:
 		return
 	var hud: Hud = game.hud
 	var row := pictures(_ask_line, GuestBook.left_as(game.sim, _mine).get("stamp", ""))
-	hud.open_parts([hud._line(words("ask" if _mine == 0 else "ask_again", {"host": visit.host_name()})), row, hud._answer("Back", hud.close, 18)], hud.close)
+	hud.open_parts([hud._line(words("ask" if _mine == 0 else "ask_again", {"host": visit.host_name()})), row, hud._answer("Close", hud.close, 18)], hud.close)
 
 
 ## All twelve, to choose one from.

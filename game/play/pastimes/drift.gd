@@ -56,7 +56,10 @@ func begin() -> void:
 func gap_ashore(at: Vector2) -> float:
 	if beach == null or game.shore != beach or not is_instance_valid(_boat):
 		return INF
-	return game.screen_gap(beach.global_transform * (_boat.position + Vector3(0, 0.3, 0)), at) * 1.3  # Whatever stands before it goes first.
+	var least := INF
+	for along: float in [-1.1, 0.0, 1.1]:  # All of it, not only the middle.
+		least = minf(least, game.screen_gap(beach.global_transform * (_boat.transform * Vector3(0, 0.3, along)), at))
+	return least * 1.3  # Whatever stands before it goes first.
 
 
 func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:

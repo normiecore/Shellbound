@@ -2274,8 +2274,8 @@ func _on_settings(what: String) -> void:
 			backup.open_from_files()
 		"runs":
 			gauge.open_page(open_testing)
-		"back":
-			open_settings()
+		"back":  # From the page for testing, which is behind More.
+			open_settings(true)
 		"skip":
 			skip(8.0)
 		"day":
