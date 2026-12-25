@@ -70,7 +70,7 @@ static func suits(sim: Sim, place: String, id: String) -> bool:
 
 
 static func grown(sim: Sim, place: String, now: float) -> Array:
-	return planted(sim, place).values().filter(func(p: Dictionary) -> bool: return sim.content.plants.has(p.id) and stage(sim, p, now) == 2)
+	return Fields.grown(sim, place, now) + planted(sim, place).values().filter(func(p: Dictionary) -> bool: return sim.content.plants.has(p.id) and stage(sim, p, now) == 2)
 
 
 ## What the next step waits for: [{what, have, need}], or nothing once it thrives.

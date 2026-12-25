@@ -1023,6 +1023,9 @@ func ledger() -> Dictionary:
 		var name := "%s %s" % [sort, what]
 		out[name] = int(out.get(name, 0)) + n
 	for item: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
+		if Sites.is_site(item.id):  # What has gone into something half built comes back with it.
+			for key: String in item.get("given", {}):
+				add.call("stuff", key, int(item.given[key]))
 		if Sites.is_site(item.id) or item.id in [Bond.SHELL, Friends.PARCEL] or item.id in Crabs.SHELLS:  # Used up, opened or grown into.
 			continue
 		if Groundwork.is_drawn(item):
