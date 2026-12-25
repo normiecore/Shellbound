@@ -12,6 +12,7 @@ const TICK := 22.0
 var _unrolled := ""  ## The id of the one whose steps show.
 var _fresh := []  ## Ids of those that had never been on the page when it was opened.
 var _list: VBoxContainer
+var _steps_shown: Control  ## The steps of that one.
 
 
 func _init(from: CrabPlay, safe: Vector2) -> void:
@@ -111,6 +112,14 @@ func _scroll_to(down: int) -> void:
 		(_list.get_parent() as ScrollContainer).scroll_vertical = down
 
 
+## The steps of the one that was just touched, with the answer under them, or they may be behind the foot of the page.
+func _bring_up() -> void:
+	for i in 2:  # Once it has been put back to where it was.
+		await get_tree().process_frame
+	if is_instance_valid(_steps_shown) and is_instance_valid(_list):
+		(_list.get_parent() as ScrollContainer).ensure_control_visible(_steps_shown)
+
+
 func go_to_offers() -> void:
 	_scroll_to.call_deferred(1000000)
 
@@ -141,7 +150,8 @@ func _group(title: String, tasks: Array, with_place := false) -> void:
 	for task: Dictionary in tasks:
 		_list.add_child(_task(task, with_place))
 		if _unrolled == task.id:
-			_list.add_child(_steps(task))
+			_steps_shown = _steps(task)
+			_list.add_child(_steps_shown)
 
 
 ## The sign, the name, and in small what comes next. All of it can be touched.
@@ -188,7 +198,9 @@ func _task(task: Dictionary, with_place: bool) -> Control:
 	row.add_child(arrow)
 	return _whole(row, task.title, func() -> void:
 		_unrolled = "" if _unrolled == task.id else task.id
-		_lay(task.done))
+		_lay(task.done)
+		if _unrolled != "":
+			_bring_up.call_deferred())
 
 
 ## A line that can be touched all over, however tall its words make it.
