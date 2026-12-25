@@ -22,6 +22,7 @@ func _initialize() -> void:
 	in_mind()
 	passing_lines()
 	what_is_there_stays()
+	the_night_lasts_till_morning()
 	whole_story()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
@@ -283,6 +284,17 @@ func what_is_there_stays() -> void:
 		var before: bool = each[2].call(sim)
 		sim.state.neighbours.norris.told.low = float(sim.state.last_seen_utc)
 		check("%s: it is there before and after somebody else's sad story" % [each[0]], before and Named.was_tender(sim, sim.state.last_seen_utc) and each[2].call(sim))
+
+
+## What is told of the night before waits until that night is over, and midnight isn't the end of it.
+func the_night_lasts_till_morning() -> void:
+	var sim := _heard({"agnes": "night", "sid": "brother", "doris": ""}, 22.0)
+	var at := float(sim.state.last_seen_utc)
+	check("she has the night to tell of", Named.tell(sim, "agnes", at))
+	check("after midnight it is still that night", StrandNight.is_on(sim) and Named.ready(sim, "agnes", at + 2.1 * 3600).is_empty())
+	check("and the next evening it is over", Named.ready(sim, "agnes", at + 20.0 * 3600).get("id", "") == "after")
+	sim.state.neighbours.agnes.told.night = at + 3.0 * 3600
+	check("also if it was heard in the small hours", Named.ready(sim, "agnes", at + 20.0 * 3600).get("id", "") == "after")
 
 
 ## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one

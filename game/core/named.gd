@@ -120,6 +120,14 @@ static func nights(from: float, to: float) -> int:
 	return maxi(0, _day(to) - _day(from))
 
 
+## The same between a chapter and the last one. For what is told in the evening a night lasts until noon, so that nobody speaks
+## of last night while it is still going on.
+static func _nights_to(chapter: Dictionary, from: float, to: float) -> int:
+	if {"evening": true} in chapter.get("after", []):
+		return maxi(0, TurtleNights.night_of(to) - TurtleNights.night_of(from))
+	return nights(from, to)
+
+
 static func _day(at: float) -> int:
 	return floori((at + GameClock.zone()) / 86400.0)
 
@@ -137,7 +145,7 @@ static func ready(sim: Sim, id: String, now: float) -> Dictionary:
 
 
 static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
-	if is_met(sim, id) and nights(of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)) and (chapter.has("nights") or chapter.has("tender") or not _has_missed(sim, id, now)):
+	if is_met(sim, id) and _nights_to(chapter, of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)) and (chapter.has("nights") or chapter.has("tender") or not _has_missed(sim, id, now)):
 		return false
 	if chapter.has("tender") and not chapter.get("scene", false) and was_tender(sim, now):
 		return false
