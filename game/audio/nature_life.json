@@ -240,7 +240,8 @@
    "db": 0,
    "where": [
     "river_mouth",
-    "green_pool"
+    "green_pool",
+    "swamp"
    ],
    "light": [
     "dusk",
@@ -261,7 +262,8 @@
     "river_mouth",
     "green_pool",
     "grass_shoulder",
-    "middle"
+    "middle",
+    "swamp"
    ],
    "light": [
     "dusk",

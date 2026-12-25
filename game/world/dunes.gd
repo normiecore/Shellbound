@@ -20,7 +20,8 @@ const SOLID := [[3, 11, "log"], [3, 12, "log"], [4, 12, "log"], [5, 12, "log"], 
 const TREES := [[3, 6, "banksia", 1.35], [8, 5, "banksia", 1.75], [13, 8, "pandanus", 1.65], [2, 11, "banksia", 1.15]]
 const BUSHES := [[1, 7, "coast_rosemary"], [5, 5, "grass_tree"], [11, 5, "coast_rosemary"], [14, 10, "grass_tree"], [2, 14, "silver_grass"], [14, 13, "coast_rosemary"], [8, 3, "silver_grass"]]
 const BED := 0.88  ## How big a plant in a bed is beside one at home, so that nobody next to it has a branch in the face.
-const SHEETS := 7  ## How many grow_next() makes.
+const SHEETS := 10  ## How many grow_next() makes.
+const TENDED := 12  ## Beds with something in them from which the flowers that came by themselves leave the view to those.
 const SLOW := 7.0  ## Seconds in which a new step comes up while somebody looks on.
 const FINE := 0.014  ## How far what grows may be from its full shape, in metres.
 
@@ -31,10 +32,30 @@ static func show(s: Shore, sim: Sim, now: float, quietly := false) -> void:
 	while s.still_to_grow() > 0:
 		grow_next(s)
 	var was: int = s.extras.get("step", -1)
+	var left_out := _left_out(sim)
+	if not quietly and s.extras.get("left_out", []) != left_out:  # Only before anybody sees it.
+		s.extras.left_out = left_out
+		SwampView.show(s, Swamp.look(sim))
+		was = -1
 	if was != step:
 		s.extras.step = step
 		_go_to(s, was, step, quietly and was >= 0)
 	_beds(s, sim, now, quietly)
+
+
+## What makes room for something else: the small pool for the swamp, and the wild flowers for that and for a planted circle.
+static func _left_out(sim: Sim) -> Array:
+	var look := Swamp.look(sim)
+	var out := [look]
+	if look == 2:
+		out.append("pool")
+	if look == 2 or Revive.planted(sim, PLACE).size() + Fields.beds(sim, PLACE).size() >= TENDED:
+		out.append("flowers")
+	return out
+
+
+static func _belongs(s: Shore, sheet: Array, step: int) -> bool:
+	return step >= sheet[0] and step <= sheet[1] and sheet[4] not in s.extras.get("left_out", [])
 
 
 ## For a picture: bare, as on the first day, and back to how it is.
@@ -43,6 +64,9 @@ static func as_found(s: Shore, bare: bool) -> void:
 	for bed: Array in s.extras.get("beds", {}).values():
 		if bed[1] is Node3D:
 			bed[1].visible = not bare
+	for since: Variant in [s.get_node_or_null("field"), s.extras.get("swamp_node")]:
+		if is_instance_valid(since):
+			since.visible = not bare
 
 
 static func _go_to(s: Shore, was: int, step: int, quietly: bool) -> void:
@@ -52,15 +76,15 @@ static func _go_to(s: Shore, was: int, step: int, quietly: bool) -> void:
 	var turf := s._look.turf
 	if not quietly:
 		for sheet: Array in s.extras.sheets:
-			_stand(sheet, 1.0 if step >= sheet[0] and step <= sheet[1] else 0.0)
+			_stand(sheet, 1.0 if _belongs(s, sheet, step) else 0.0)
 		turf.set_shader_parameter("turf", float(step))
 		return
 	var t := s.create_tween().set_parallel()
 	s.extras.tween = t
 	t.tween_method(func(k: float) -> void: turf.set_shader_parameter("turf", k), float(was), float(step), SLOW)
 	for sheet: Array in s.extras.sheets:
-		var there: bool = step >= sheet[0] and step <= sheet[1]
-		if there == (was >= sheet[0] and was <= sheet[1]):
+		var there := _belongs(s, sheet, step)
+		if there == _belongs(s, sheet, was):
 			_stand(sheet, float(there))
 			continue
 		t.tween_method(func(k: float) -> void: _stand(sheet, k), 0.0 if there else 1.0, 1.0 if there else 0.0, SLOW * 0.6).set_delay(SLOW * 0.4 if there else 0.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -81,7 +105,7 @@ static func _stand(sheet: Array, up: float) -> void:
 # --- What grows ---------------------------------------------------------------------------------------------------------
 
 
-## Makes the next sheet: [first step, last step, node, whether it is trees]. Each is made once, and all of them together
+## Makes the next sheet: [first step, last step, node, whether it is trees, what it is if it can be left out]. Each is made once, and all of them together
 ## would hold up the picture, so Ashore does one a frame. show() makes whatever is left.
 static func grow_next(s: Shore) -> void:
 	var number: int = s.extras.get("sheets_made", 0)
@@ -131,9 +155,6 @@ static func grow_next(s: Shore) -> void:
 				_tree(young, t, s.at(Vector2i(t[0], t[1]) + s._origin), 0.62)
 			for t: Array in BUSHES:
 				_plant(young, t[2], 1, s.at(Vector2i(t[0], t[1]) + s._origin), 1.25)
-			DuneModels.pan(young.tall, pan, PAN_HALF, 1.0)
-			DuneModels.water(young.tall, pan, PAN_HALF, 0.62)
-			young.stands(pan)
 			_tufts(s, young, 34, 6.2, func(p: Vector3) -> void: BeachModels.dune_grass(young.tall, p, young.rng.randf_range(0.26, 0.42), 0.7))
 			_close(s, young, 2, 2, true)
 		5:
@@ -146,19 +167,31 @@ static func grow_next(s: Shore) -> void:
 			_close(s, grown, 3, 3, true)
 		6:
 			var full := _sheet(s, 27)
-			DuneModels.pan(full.tall, pan, PAN_HALF, 1.0)
-			DuneModels.water(full.tall, pan, PAN_HALF, 0.92)
-			full.stands(pan)
+			_tufts(s, full, 40, 7.0, func(p: Vector3) -> void: BeachModels.dune_grass(full.tall, p, full.rng.randf_range(0.30, 0.55), 0.7))
+			_close(s, full, 3, 3, false)
+		7:
+			var low := _sheet(s, 28)
+			DuneModels.pan(low.tall, pan, PAN_HALF, 1.0)
+			DuneModels.water(low.tall, pan, PAN_HALF, 0.62)
+			low.stands(pan)
+			_close(s, low, 2, 2, false, "pool")
+		8:
+			var pool := _sheet(s, 29)
+			DuneModels.pan(pool.tall, pan, PAN_HALF, 1.0)
+			DuneModels.water(pool.tall, pan, PAN_HALF, 0.92)
+			pool.stands(pan)
 			for a: float in [2.4, 3.0, 3.9, 4.6]:
 				var p := pan + Vector3(cos(a) * 1.0, 0.0, sin(a) * 0.66)
-				full.put("reeds", p, a, 0.62, Nature.SINKS, Color.WHITE, FINE)
-			_tufts(s, full, 40, 7.0, func(p: Vector3) -> void: BeachModels.dune_grass(full.tall, p, full.rng.randf_range(0.30, 0.55), 0.7))
+				pool.put("reeds", p, a, 0.62, Nature.SINKS, Color.WHITE, FINE)
+			_close(s, pool, 3, 3, false, "pool")
+		9:
+			var wild := _sheet(s, 30)
 			var kinds := ["pigface", "sea_daisy", "paper_daisy", "sea_daisy", "beach_glory"]
 			var n := [0]
-			_tufts(s, full, 15, 6.6, func(p: Vector3) -> void:
-				_plant(full, kinds[n[0] % kinds.size()], 2, p, full.rng.randf_range(0.62, 0.9), true)
+			_tufts(s, wild, 15, 6.6, func(p: Vector3) -> void:
+				_plant(wild, kinds[n[0] % kinds.size()], 2, p, wild.rng.randf_range(0.62, 0.9), true)
 				n[0] += 1)
-			_close(s, full, 3, 3, false)
+			_close(s, wild, 3, 3, false, "flowers")
 
 
 static func _sheet(s: Shore, from_seed: int) -> Nature:
@@ -168,18 +201,31 @@ static func _sheet(s: Shore, from_seed: int) -> Nature:
 	return n
 
 
-static func _close(s: Shore, n: Nature, first: int, last: int, trees: bool) -> void:
-	var node := n.finish(s._look)[Nature.SINKS]
+static func _close(s: Shore, n: Nature, first: int, last: int, trees: bool, what := "") -> void:
+	var node: MeshInstance3D
+	if trees:
+		node = n.finish(s._look)[Nature.SINKS]
+		if node:
+			s.add_child(node)
+			Look.lighten_shadow(node)
+	else:
+		node = stand_still(s, n)
 	if node == null:
 		return
-	s.add_child(node)
-	if trees:
-		Look.lighten_shadow(node)
-	else:  # Too low and thin for a shadow that anyone would miss.
-		node.set_meta("no_shadow", true)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visible = false
-	s.extras.sheets.append([first, last, node, trees])
+	s.extras.sheets.append([first, last, node, trees, what])
+
+
+## Joins what is low, and too thin for a shadow that anyone would miss. It never sinks out of the player's way.
+static func stand_still(s: Shore, n: Nature) -> MeshInstance3D:
+	var node := n.finish(s._look)[Nature.SINKS]
+	if node == null:
+		return null
+	s.add_child(node)
+	node.set_meta("no_shadow", true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.set_instance_shader_parameter("stay", 1.0)
+	return node
 
 
 ## `k` is how much of its height a tree has reached. Out here they are broader than those in the garden.

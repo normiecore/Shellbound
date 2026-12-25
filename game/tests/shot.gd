@@ -301,7 +301,12 @@ func _set_up(main: Node, shot: String) -> void:
 			if "planted" in parts:
 				for i in Dunes.PLOTS.size():
 					Revive.plant(main.sim, "dunes", Dunes.PLOTS[i], ["pigface", "silver_grass", "sea_daisy", "coast_rosemary", "grass_tree", "banksia"][i], main.clock.now() - 9000.0 * 3600.0 * maxi(step - 1, 0) / 2.0)
+			if "swamp" in parts or "creek" in parts:  # A full circle with the water in.
+				_wet_circle(main, "swamp" in parts)
 			main.ashore.dress()
+			for c: Node in main.wildlife.ashore.values():  # They came before it did, and look round again.
+				c.queue_free()
+			main.wildlife.ashore.clear()
 			var tile := Vector2i(7, -3)
 			for p: String in parts:
 				if p.begins_with("x") and "y" in p:
@@ -523,3 +528,23 @@ func _until(done: Callable) -> void:
 			return
 		await process_frame
 	print("gave up waiting")
+
+
+## The circle with something grown in all its beds and the creek let in, and with the swamp if `spread`.
+func _wet_circle(main: Node, spread: bool) -> void:
+	var sim: Sim = main.sim
+	var now: float = main.clock.now()
+	sim.state.fields.plough = true
+	while Fields.plough(sim, "dunes") >= 0:
+		pass
+	var ids := ["taro", "ginger", "nest_fern", "moonflower", "sea_daisy", "silver_grass"]
+	for b: String in Fields.ploughed(sim, "dunes"):
+		var id: String = ids[(Fields.row_of(b) + int(b.get_slice("_", 1))) % ids.size()]
+		sim.state.bag.seeds[id] = 1
+		Fields.put_in(sim, "dunes", b, "seed", id, now - 9.0e6)
+	Fields.let_in(sim, now)
+	for each: Dictionary in Wildlife.all().values():  # Known, so that they are about.
+		if each.where.any(func(w: Dictionary) -> bool: return w.place == "dunes"):
+			Wildlife.meet(sim, each.id, 0, now - 9.0e5)
+	Swamp.ensure(sim)
+	sim.state.swamp.visits = Swamp.VISITS if spread else 0

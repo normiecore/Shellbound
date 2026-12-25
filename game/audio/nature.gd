@@ -38,6 +38,11 @@ var place := ""
 var light := ""
 var walking := false
 var alive := {}  ## Beds that whatever lives here adds to the place, {bed: how loud}.
+var also := "":  ## Something here that isn't there from the first day. Animals that belong to it call as well.
+	set(value):
+		if also != value:
+			also = value
+			_fit()
 var beyond := ""  ## The place that lies just outside this one, or "".
 var _beds := {}  ## Name to {line, want, level, speed, now, then, from, left, melt}: two players, the one heard and the one it melts into.
 var _asked := {}  ## Beds asked for by name: [how loud, when last].
@@ -107,10 +112,14 @@ func set_scene(new_place: String, new_light: String, new_walking: bool) -> void:
 	place = new_place
 	light = new_light
 	walking = new_walking
+	_fit()
+	_look_about()
+
+
+func _fit() -> void:
 	_fitting = _calls.keys().filter(func(what: String) -> bool:
 		var line: Dictionary = _calls[what].line
-		return _suits(line.get("where", []), place) and _suits(line.get("light", []), light))
-	_look_about()
+		return (_suits(line.get("where", []), place) or also != "" and also in line.get("where", [])) and _suits(line.get("light", []), light))
 
 
 func _process(dt: float) -> void:

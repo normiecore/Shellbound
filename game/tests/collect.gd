@@ -55,6 +55,9 @@ func _initialize() -> void:
 		shore.show_life(main.sim)
 		for part: Shore in shore.parts():
 			part.show_revive(main.sim, 0.0)
+			if part.place == Swamp.PLACE:  # And with the creek let in, in both its looks.
+				for look: int in [1, 2]:
+					SwampView.show(part, look)
 		if place == "long_sand":  # Only on some mornings, by the dice of the home, so not in every run without this.
 			HoardModels.tracks(PackedVector2Array(Strand.WAY_UP), shore.floor_at).mesh()
 		await process_frame

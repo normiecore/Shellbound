@@ -19,6 +19,7 @@ const DAYS := {
 		"night": [Vector2i(7, 5), 0.4, [["sleep", 40.0]]],
 	},
 }
+const ON_THE_BANK := Vector2i(7, 6)  ## For whoever would stand where the swamp is.
 const SMALL := 0.62  ## Burr, beside a grown quokka.
 const BESIDE := Vector3(0.62, 0, 0.18)  ## Where he likes to be, from his mother.
 const OTHER_SIDE := Vector3(-0.70, 0, 0.25)  ## And the little one from home.
@@ -33,7 +34,8 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	for id: String in DAYS:
 		if Named.all().has(id):
 			var now: Array = DAYS[id][light]
-			out[id] = {"at": now[0] + Shore.ORIGIN[PLACE], "yaw": now[1], "acts": now[2]}
+			var at: Vector2i = ON_THE_BANK if Swamp.is_up(sim) and [now[0].x, now[0].y] in SwampView.TILES else now[0]
+			out[id] = {"at": at + Shore.ORIGIN[PLACE], "yaw": now[1], "acts": now[2]}
 	var beside := with_little_one(sim)
 	for id: String in out:
 		out[id].with_them = _small_ones.bind(id == beside, light == "night")

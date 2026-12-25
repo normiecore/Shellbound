@@ -375,7 +375,7 @@ def tock(r, f, d=0.13):
     return fade(y * (1 - np.exp(-t / 0.006)), 0.004, d * 0.5)
 
 
-@call(5, -27, ["river_mouth", "green_pool"], ["dusk", "night"], [120, 280],
+@call(5, -27, ["river_mouth", "green_pool", "swamp"], ["dusk", "night"], [120, 280],
       "A tree frog, quite near, saying the same word again.", "drawn: slow rows of throat pulses through a wide mouth, with the short ring of a clay bowl")
 def frog_tree(r, take):
     a = Air(5.0, "bowl", -9)
@@ -386,7 +386,7 @@ def frog_tree(r, take):
     return a.out()
 
 
-@call(6, -29, ["river_mouth", "green_pool", "grass_shoulder", "middle"], ["dusk", "night"], [80, 190],
+@call(6, -29, ["river_mouth", "green_pool", "grass_shoulder", "middle", "swamp"], ["dusk", "night"], [80, 190],
       "One frog says tock.", "drawn: single plucked notes on C D E G A, 390 to 780 Hz, now and then answered from the other bank", spread=0)
 def frog_marsh(r, take):
     a = Air(3.4, "night", -17)

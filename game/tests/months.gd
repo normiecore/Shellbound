@@ -565,8 +565,9 @@ func animals(place: String, light: String) -> void:
 			if not Wildlife.ROOM.has(where.spot):
 				seats[where.spot] = 2 if not SHELTERS.has(where.spot) else here_count(sim, SHELTERS[where.spot]) if place == "home" else 0
 	seats.flowers = 2
+	var swampy := func(what: String) -> bool: return what == "swamp" and place == Swamp.PLACE and Swamp.is_up(sim)
 	var weather: String = "clear" if r.randf() < 0.75 else pick(["rain", "mist"])
-	var here := Wildlife.about(sim, place, light, weather, seats)
+	var here := Wildlife.about(sim, place, light, weather, seats, -1, swampy)
 	Wildlife.landed(sim, here)
 	for one: Dictionary in here:
 		if r.randf() < 0.6:
@@ -689,6 +690,8 @@ func field(place: String) -> void:
 	if Fields.can_plough(sim, place) and Fields.empty_beds(sim, place).is_empty() and r.randf() < 0.7:
 		Fields.plough(sim, place)
 		t += 6.0
+	if place == Swamp.PLACE:
+		Swamp.settle(sim)
 	if place == "dunes" and Unfold.knows(sim, "creek") and Fields.let_in(sim, t):
 		t += 8.0
 	for row in Fields.rows(sim, place):
@@ -842,7 +845,7 @@ func workshop(busy: float) -> void:
 	if here_count(sim, "workbench") == 0:
 		return
 	var asked := likes("follow") and r.randf() < 0.4 * busy and Guide.ideas(sim, t).any(func(i: Dictionary) -> bool: return i.id == "bench")
-	if not asked and r.randf() > 0.12 * busy:
+	if not asked and sim.seen("used:workbench") and r.randf() > 0.12 * busy:
 		return
 	var can := []
 	for job: String in Workshop.jobs(sim):
@@ -853,6 +856,7 @@ func workshop(busy: float) -> void:
 	if can.is_empty():
 		return
 	var what: Array = pick(can)
+	sim.mark_seen("used:workbench")
 	for item: Dictionary in Workshop.make(sim, what[0], {"of": what[1], "mark": pick(Workshop.MARKS), "paint": pick([""] + sim.state.bag.gifts.keys())}):
 		place(sim, item.id, t, r, true)
 

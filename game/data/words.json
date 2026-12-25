@@ -261,7 +261,7 @@
    "burrow_table": ["A low table, and a good many cups for one person."],
    "stove": ["A small stove with its pipe going up through the grass. It's warm."],
    "roots": ["Roots, coming through from the top. Somebody has hung a coat on one."],
-   "fence": ["An old sand fence. The sand has nearly won.", "Somebody put this fence up to keep the sand where it was."], "plot": ["Somebody has scooped out a hollow here. The sand is darker in it, and a little damp."], "pan": ["A dip with a clay floor. Rain would stay in it for a while.", "Clay, under all this sand. It is where the lowest ground is."], "dune_tree": ["The roots go down a long way. They have to."], "bush": ["It leans the way the wind blows, even when there isn't any."],
+   "fence": ["An old sand fence. The sand has nearly won.", "Somebody put this fence up to keep the sand where it was."], "plot": ["Somebody has scooped out a hollow here. The sand is darker in it, and a little damp."], "swamp": ["The bottom is soft, and it goes down further than it looks.", "Something under the lilies has just moved over to make room."], "pan": ["A dip with a clay floor. Rain would stay in it for a while.", "Clay, under all this sand. It is where the lowest ground is."], "dune_tree": ["The roots go down a long way. They have to."], "bush": ["It leans the way the wind blows, even when there isn't any."],
       "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. It creaks when the wind comes round."],
     "pandanus": ["A pandanus. The fruit looks like a pineapple that has come apart."],
@@ -955,6 +955,9 @@
    "weed_none": "The tide's left us a heap of weed. Plants love it. Once something's growing here, we'll rake it in.",
    "weed_in": "That whole row will bear twice next time. The tide will bring more.",
    "creek": "Listen to that. Whatever likes its feet wet will grow twice as fast in here now, and we needn't carry any water.",
+  "shut": "Shut the gate? It would dry out here again. Whatever we planted stays.",
+  "shut_yes": "Shut it",
+  "shut_no": "Leave it open",
    "blown": "We never planted that one. The wind's been sowing for us.",
    "and_seed": ", and a seed",
    "dig": "Dig up the %s and take it with us?",
@@ -970,7 +973,8 @@
     "dig": "Dig up the %s and take it with us?",
     "dig_yes": "Dig it up",
     "dig_no": "Leave it",
-    "steps": ["Look at that. There's grass coming up where we didn't plant any.", "It's stopped blowing about. I think things from the forest might like it in here now.", "I remember it being like this. I'd forgotten that I did."]
+    "steps": ["Look at that. There's grass coming up where we didn't plant any.", "It's stopped blowing about. I think things from the forest might like it in here now.", "I remember it being like this. I'd forgotten that I did."],
+    "swamp": "The water's found its own shape while we were out. It's a swamp. A good one, too."
   },
   "wild": {
     "wild": "growing wild",
