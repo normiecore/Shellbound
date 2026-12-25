@@ -75,6 +75,7 @@ func case_nothing_new_just_before_the_beach() -> void:
 		while main.is_coming_in():
 			await wait(0.3)
 			heard[main.nipper.idea.get("id", "")] = true
+			check(main.hud.toast_text() != main.words.guide.rest.say, "and nobody says that nothing needs doing")
 		heard.erase("look")
 		heard.erase("rest")
 		check(heard.is_empty(), "nothing else is begun on the way in: %s" % [heard.keys()])

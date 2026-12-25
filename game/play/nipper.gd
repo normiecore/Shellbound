@@ -603,7 +603,7 @@ func _talk(dt: float) -> void:
 	if not _small_news.is_empty() and has_been_quiet() and not game.shore and game.travel.untouched > 1.2:
 		say(_small_news.pop_front())
 		return
-	if not game.ideas_on or idea.is_empty():
+	if not game.ideas_on or idea.is_empty() or idea.id == "rest" and game.is_coming_in():  # "Nothing needs doing" is no way to meet a beach.
 		return
 	var again: float = 26.0 * _told
 	if _told == 0 and _said_once.has(_key(idea)):
