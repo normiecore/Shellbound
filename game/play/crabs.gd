@@ -475,10 +475,30 @@ func waiting_tile() -> Vector2i:
 	return _shell_tile
 
 
+## While somebody is being met, a touch only moves that along. Returns whether it did.
+func hurry() -> bool:
+	_hurry = _hurry or _scene
+	return _scene
+
+
+## How far a touch on the beach is from the nearest of these, or INF.
+func gap_ashore(at: Vector2) -> float:
+	if ashore == null:
+		return INF
+	var best: float = game.REACH * 1.15
+	for nodes: Array in _others.values() + [[_here, shell, _shell_tile, spare]]:
+		for node: Node3D in [nodes[1], nodes[3]]:
+			if node:
+				best = minf(best, game.screen_gap(node.global_position + Vector3(0, 0.16, 0), at))
+	var p := _pal_at(at, minf(best, 34.0))
+	if p:
+		return game.screen_gap(p.middle(), at)
+	return best if best < game.REACH * 1.15 else INF
+
+
 ## Whether a touch on the beach was for one of these.
 func tap_ashore(at: Vector2) -> bool:
-	if _scene:
-		_hurry = true
+	if hurry():
 		return true
 	if ashore == null:
 		return false

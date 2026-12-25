@@ -201,18 +201,25 @@ func points(shore: Shore) -> Array:
 	return out
 
 
-func tap_ashore(at: Vector2) -> bool:
-	var shore: Shore = game.shore
-	var best: float = game.REACH * 1.15
-	var found := []
-	for p: Array in points(shore):
+## The one a touch is on and how far it is from it, or [[], INF].
+func _under(at: Vector2) -> Array:
+	var best := [[], game.REACH * 1.15]
+	for p: Array in points(game.shore):
 		var gap: float = game.screen_gap(p[1], at)
-		if gap < best:
-			best = gap
-			found = p
-	if found.is_empty() or found[0] == "boulder" and game.pastimes.gap_ashore(at) < best:  # From inside it is seen through, to the shells that ring.
+		if gap < best[1]:
+			best = [p, gap]
+	return best if best[0] else [[], INF]
+
+
+func gap_ashore(at: Vector2) -> float:
+	return _under(at)[1]
+
+
+func tap_ashore(at: Vector2) -> bool:
+	var found: Array = _under(at)[0]
+	if found.is_empty():
 		return false
-	_go(found, shore)
+	_go(found, game.shore)
 	return true
 
 

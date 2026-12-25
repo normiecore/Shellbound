@@ -267,6 +267,38 @@ func gap(at: Vector2) -> float:
 	return least
 
 
+## The same for their young ones on a beach, who are very small.
+func gap_young(at: Vector2) -> float:
+	return _young_at(at)[1]
+
+
+func tap_young(at: Vector2) -> bool:
+	var small := _young_at(at)
+	if small[2]:
+		_touch_young(small[2], small[0])
+	return small[2] != null
+
+
+## [which, how far, among whom], or [-1, INF, null].
+func _young_at(at: Vector2) -> Array:
+	var best := [-1, INF, null]
+	for place: String in spots:
+		var s: NeighbourSpots = spots[place]
+		if not is_instance_valid(s) or not s.is_visible_in_tree() or place == "home":
+			continue
+		var young := s.get_node_or_null("young") as PoolYoung
+		var small: Array = young.nearest(game, at) if young else [-1, INF]
+		if small[1] < minf(best[1], SMALL):
+			best = small + [young]
+	return best
+
+
+func _touch_young(young: PoolYoung, which: int) -> void:
+	young.touched(which)
+	game.sound.play("chirp")
+	game.buzz(0.10)
+
+
 ## A touch on one of them. `most` is how near it has to be. Returns whether it was.
 func tap(at: Vector2, most: float) -> bool:
 	for place: String in spots:
@@ -286,9 +318,7 @@ func tap(at: Vector2, most: float) -> bool:
 		var young := s.get_node_or_null("young") as PoolYoung
 		var small: Array = young.nearest(game, at) if young else [-1, INF]
 		if small[1] < minf(near, SMALL):
-			young.touched(small[0])
-			game.sound.play("chirp")
-			game.buzz(0.10)
+			_touch_young(young, small[0])
 			return true
 	return false
 
