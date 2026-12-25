@@ -747,13 +747,21 @@ func water(plant: Dictionary) -> void:
 			away.home.pop(int(plant.uid), 0.22)
 
 
+## Whether a present can be left here now. If not, it says why.
+func can_leave() -> bool:
+	var pal: Dictionary = game.together.away.pal
+	if game.shore == null and Visits.can_leave_gift(pal):
+		return true
+	say("gift_up_there" if game.shore != null else "gift_one", {"name": called(pal)})
+	return false
+
+
 ## Something pulled up out of the satchel at a friend's. It stands there wrapped, until they open it.
 func leave_gift(gift: Dictionary, index: int) -> void:
 	var away: Away = game.together.away
 	var name := called(away.pal)
-	if game.shore != null or not Visits.can_leave_gift(away.pal):
+	if not can_leave():
 		game.hud.cloth.refuse(index)
-		say("gift_up_there" if game.shore != null else "gift_one", {"name": name})
 		return
 	var tile: Vector2i = game.walker.tile
 	if not Visits.leave_gift(game.sim, away.pal, gift, tile, game.clock.now()):

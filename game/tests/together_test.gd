@@ -363,14 +363,19 @@ func gifts() -> void:
 	await picture("ann", "parcel")
 	var had := int(ann.state.bag.gifts.get("ginger", 0))
 	await tap_thing("ann", int(parcel.uid))
-	await until(func() -> bool: return int(ann.state.bag.gifts.get("ginger", 0)) == had + 1, "Ann opens it")
+	await until(func() -> bool: return button("ann", "Take it") != null, "Ann sees what is in it")
+	check(int(ann.state.bag.gifts.get("ginger", 0)) == had, "which isn't in her satchel yet")
+	await press("ann", "Take it")
+	check(int(ann.state.bag.gifts.get("ginger", 0)) == had + 1, "until she takes it")
 	check(phones.ann.main.hud.toast_text().contains("Pip"), "and reads who gave it: " + phones.ann.main.hud.toast_text())
 	await until(func() -> bool: return not away("cat").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "it is gone from Cat's view, too")
 	# Ann holds something out to Cat.
 	var cats := int(phones.cat.sim.state.bag.gifts.get("ginger", 0))
 	await open_satchel("ann")
 	await carry("ann", "gift", "ginger", func() -> Vector2: return at_person("ann", "cat"))
-	await until(func() -> bool: return int(phones.cat.sim.state.bag.gifts.get("ginger", 0)) == cats + 1, "Cat has what Ann held out")
+	await until(func() -> bool: return button("cat", "Take it") != null, "Cat sees what Ann held out")
+	await press("cat", "Take it")
+	check(int(phones.cat.sim.state.bag.gifts.get("ginger", 0)) == cats + 1, "and has it")
 	await until(func() -> bool: return int(ann.state.bag.gifts.get("ginger", 0)) == had, "and Ann no longer does")
 
 

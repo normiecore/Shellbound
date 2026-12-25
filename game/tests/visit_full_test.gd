@@ -133,7 +133,7 @@ func on_foot() -> void:
 	await picture("ann", "full")
 
 
-## Of two rugs in the satchel the one under the finger is wrapped, and a plant that can't be says why.
+## Of two rugs in the satchel the one under the finger is wrapped. A plant goes with its earth.
 func from_the_satchel() -> void:
 	var ben: Node = phones.ben.main
 	var bag: Dictionary = ben.sim.state.bag
@@ -144,9 +144,10 @@ func from_the_satchel() -> void:
 	await open_satchel("ben")
 	var middle := func() -> Vector2: return Vector2(195, 400)
 	await carry("ben", "potted", "taro", middle)
-	check(ben.hud.toast_text() == Friends.say("satchel_potted") and MakeSpace.potted(ben.sim, "taro") == 1, "the taro stays, and it says why: " + ben.hud.toast_text())
-	await tap_cloth("ben", "potted", "taro")
-	check(ben.hud.toast_text() == Friends.say("satchel_potted"), "nor does a touch promise anything else: " + ben.hud.toast_text())
+	await until(func() -> bool: return ben.together._giving.is_empty(), "the taro is left as a present, roots and all")
+	var plant: Dictionary = phones.ann.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Friends.PARCEL).back().gift
+	check(MakeSpace.potted(ben.sim, "taro") == 0 and plant.kind == "potted" and int(plant.plant.stage) == 2, "as far along as it was: %s" % [plant])
+	await open_satchel("ben")
 	ben.satchel._tell({"kind": "pouch", "id": "seed"})
 	await wait(0.4)
 	var pages: Array = ben.hud.cloth.pages
