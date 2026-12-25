@@ -159,6 +159,7 @@ func _find_ground() -> void:
 var _shown_companion := false
 var _learnt: Node3D  ## The shell whose surroundings are known.
 var _to_learn: Array[Mesh] = []
+var _shapes := {}  ## Mesh to TriangleMesh, for what stands near the shells of this beach. Let go of on leaving it.
 
 
 func _way_home(from: Vector2i, ends: Dictionary, avoid: Dictionary) -> Array[Vector2i]:
@@ -291,6 +292,7 @@ func _leave_beach() -> void:
 	spare = null
 	_on_beach = null
 	_to_learn.clear()
+	_shapes.clear()
 	_shown_companion = false
 	_scene = false
 
@@ -714,7 +716,7 @@ func _standing_near(at: Vector3) -> Array:
 	var ground: Transform3D = _on_beach.global_transform
 	var out := []
 	for m in _drawn_near(at):
-		var shape := m.mesh.generate_triangle_mesh()
+		var shape := _shape_of(m.mesh)
 		if shape:
 			out.append([shape, m.global_transform.affine_inverse() * ground])
 	return out
@@ -729,14 +731,32 @@ func _drawn_near(at: Vector3) -> Array[MeshInstance3D]:
 	return out
 
 
-## Works out the shapes round the shell ahead of time, one each frame. A mesh keeps its own once it has been asked, and a
-## whole beach of grass and rocks takes too long at the moment somebody taps the shell.
+## Works out the shapes round the shell ahead of time, one each frame. A whole beach of grass and rocks takes too
+## long at the moment somebody taps the shell.
 func _learn_shapes() -> void:
 	if shell and shell != _learnt and is_instance_valid(shell) and _on_beach.is_visible_in_tree() and game.take_turn():
 		_learnt = shell
 		_to_learn.assign(_drawn_near(shell.position).map(func(m: MeshInstance3D) -> Mesh: return m.mesh))
 	elif not _to_learn.is_empty() and game.take_turn():
-		(_to_learn.pop_back() as Mesh).generate_triangle_mesh()
+		_shape_of(_to_learn.pop_back())
+
+
+## The shape of a mesh, or null if it has none. It is asked of a copy that is thrown away: a mesh keeps its own for as long
+## as it is there, and after five beaches that was some 90 MB.
+func _shape_of(mesh: Mesh) -> TriangleMesh:
+	if not _shapes.has(mesh):
+		var copy := ArrayMesh.new()
+		for i in mesh.get_surface_count():
+			if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var from := mesh.surface_get_arrays(i)
+			var only := []
+			only.resize(Mesh.ARRAY_MAX)
+			only[Mesh.ARRAY_VERTEX] = from[Mesh.ARRAY_VERTEX]
+			only[Mesh.ARRAY_INDEX] = from[Mesh.ARRAY_INDEX]
+			copy.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, only)
+		_shapes[mesh] = copy.generate_triangle_mesh()
+	return _shapes[mesh]
 
 
 ## How much of a small crab here would be hidden from a camera close by on that side, 0 to 4.

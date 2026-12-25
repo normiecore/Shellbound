@@ -248,3 +248,20 @@ func case_no_butterflies_on_washing_that_is_not_there() -> void:
 		main.hud.hush()  # Nobody else talks for long.
 		await wait(1.0)
 	check(main.tides._butterflies == null and not sim.state.tides.done, "without one, they are kept for another time")
+
+
+## Every beach that had been landed on once kept the shape of its grass and rocks for good, some 20 MB each.
+func case_the_shapes_of_a_beach_are_let_go_of() -> void:
+	await home_at("long_sand")
+	await down()
+	await until(func() -> bool: return main.crabs.shell != null and main.crabs._to_learn.is_empty() and not main.crabs._shapes.is_empty(), "what stands round the shell is known")
+	var most := 0
+	for mesh: Mesh in main.crabs._shapes:
+		var shape: TriangleMesh = main.crabs._shapes[mesh]
+		var faces := shape.get_faces() if shape else PackedVector3Array()
+		most = maxi(most, faces.size())
+		check(faces == mesh.get_faces(), "a shape is that of the mesh itself (%d corners)" % faces.size())
+	check(most > 3000, "and there is something in the way (%d corners)" % most)
+	main.ashore.go_up()
+	await until(func() -> bool: return main.mode == main.Mode.HOME and main.crabs._on_beach == null, "back home", 40.0)
+	check(main.crabs._shapes.is_empty(), "nothing of it is kept at home")
