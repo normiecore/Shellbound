@@ -889,7 +889,7 @@ func _press(event: InputEventScreenTouch) -> void:
 			_caught = thing
 			return
 	var under: Dictionary = game.hands.thing_at(event.position)
-	if under.get("id", "") in ["marimba", "drum"] and not game.hands.is_warm(under) and node_of(under) and not game.home.rising.has(int(under.uid)) and not game.chores.has(int(under.uid)):
+	if under.get("id", "") in ["marimba", "drum"] and node_of(under) and not game.home.rising.has(int(under.uid)) and not game.chores.has(int(under.uid)):
 		_playing = int(under.uid)
 		_struck = _playing
 		_strike(under, event.position)

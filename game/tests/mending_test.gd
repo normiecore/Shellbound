@@ -226,7 +226,6 @@ func near(what: String, from: Dictionary) -> void:
 
 
 func sit() -> void:
-	await until(func() -> bool: return not main.hands.is_warm(tray), "the tray can be touched")
 	main.view.recentre()
 	await wait(1.5)
 	await tap_at(on_screen(main.home.things[int(tray.uid)].global_position + Vector3(0, 0.3, 0)))
