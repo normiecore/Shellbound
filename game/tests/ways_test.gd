@@ -151,6 +151,8 @@ func the_way_through() -> void:
 
 
 func home_from_deep_inside() -> void:
+	main.ideas_on = true
+	await until(func() -> bool: return main.nipper.body.is_visible_in_tree() and main.nipper.rows().any(func(r: Dictionary) -> bool: return r.text.begins_with("Walk back down")), "Nipper has come in too, and the note at the top can lead home")
 	main.ashore.go_up()
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "home from the far end of the burrows", 60.0)
 	check(sim.walked_in == "" and main.shore == null, "nothing is left of having been inside")

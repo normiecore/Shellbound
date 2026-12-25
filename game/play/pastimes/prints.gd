@@ -461,7 +461,7 @@ func _on_beach(p: Vector2, up := 0.0) -> Vector3:
 
 
 func _points() -> Array:
-	if beach == null or game.shore != beach:
+	if beach == null or game.shore != beach or game.sim.walked_in == "middle":  # From up there it is hidden, or a dot.
 		return []
 	if is_open():
 		return [_door(), beach.global_transform * (HutModels.HUT + HutModels.PIPE_TOP)]

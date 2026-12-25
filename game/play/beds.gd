@@ -21,6 +21,21 @@ func _is_here() -> bool:
 	return game.shore != null and game.ashore.part().place == PLACE
 
 
+## The one a touch is on and how far it is from it, or ["", INF].
+func _under(at: Vector2) -> Array:
+	var best := ["", game.REACH * 1.1]
+	if _is_here():
+		for spot: String in Dunes.PLOTS:
+			var away: float = game.screen_gap(_middle(spot), at)
+			if away < best[1]:
+				best = [spot, away]
+	return best if best[0] != "" else ["", INF]
+
+
+func gap(at: Vector2) -> float:
+	return _under(at)[1]
+
+
 func _middle(spot: String) -> Vector3:
 	var there: Shore = game.ashore.part()
 	var high := 0.1
@@ -31,15 +46,7 @@ func _middle(spot: String) -> Vector3:
 
 
 func tap(at: Vector2) -> bool:
-	if not _is_here():
-		return false
-	var best: float = game.REACH * 1.1
-	var found := ""
-	for spot: String in Dunes.PLOTS:
-		var gap: float = game.screen_gap(_middle(spot), at)
-		if gap < best:
-			best = gap
-			found = spot
+	var found: String = _under(at)[0]
 	if found == "":
 		return false
 	game.sound.play("tap")

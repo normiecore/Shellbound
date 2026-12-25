@@ -857,10 +857,10 @@ func show_trees(on: bool) -> void:
 			node.visible = on or node.layers == 2  # Not left out while they are far.
 
 
-## Under the hill nothing of the landing outside can be seen, so it isn't drawn.
+## Under the hill nothing of the landing outside can be seen, so it isn't drawn. Whoever comes along is.
 func show_outside(on: bool) -> void:
 	for node: Node in get_children():
-		if node is Node3D and not node is Shore and not node is PersonModel and (not on or node.has_meta("outside")):
+		if node is Node3D and not node is Shore and not node is PersonModel and not node is NipperModel and (not on or node.has_meta("outside")):
 			if not on and node.visible:
 				node.set_meta("outside", true)
 				node.visible = false
