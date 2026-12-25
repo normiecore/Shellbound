@@ -171,7 +171,7 @@ func _say(what: String) -> void:
 ## Why nothing in the hand can be hung anywhere, and what would help.
 func why_not(id := "") -> String:
 	if Hanging.wants(id) == "window":
-		return game.content.said.parlour.no_window
+		return game.content.said.parlour["own_window" if game.rooms.on() else "no_window"]
 	var say: Dictionary = game.content.said.walls
 	if game.rooms.on():
 		return say.no_wall_room

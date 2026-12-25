@@ -15,8 +15,8 @@
 {"id": "low_table", "name": "Low table", "cost": {"driftwood": 2}, "tags": ["display"], "after": [{"made": "sofa"}], "pocket": "indoors",
  "about": "For whatever you were looking at. It comes up to your knees and no further.",
  "idea": "You put your cup on the floor beside the sofa and then you kicked it. Something low, to put things on."},
-{"id": "curtains", "name": "Curtains", "many": true, "cost": {"fibre": 3}, "gives": 2, "tags": ["wall"], "day": 17, "after": [{"made": "washing_line"}, {"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "indoors",
- "about": "They hang over a window. Drawn, they keep the evening in.",
+{"id": "curtains", "name": "Curtains", "many": true, "cost": {"fibre": 3}, "gives": 2, "tags": ["wall"], "day": 17, "after": [{"made": "washing_line"}, {"seen": "house_drawn"}], "pocket": "indoors",
+ "about": "They hang over a window in a house you've drawn. Drawn, they keep the evening in.",
  "idea": "The moon looks straight in at that window. I don't mind, but it does stare."}
 ],
 "say": {
@@ -26,6 +26,7 @@
 "bedroom": "A bedroom of its own. You get up warm, and stay warm a good while.",
 "living_room": "A room just for sitting in. The warmth of a fire stays much longer in here.",
 "kitchen": "A kitchen of its own. The warmth of the fire stays much longer in here.",
-"no_window": "These hang over a window. Carry them into a house, to a window with nothing on it."
+"no_window": "These hang over a window. Carry them into a house you've drawn, to a window with nothing on it.",
+"own_window": "The windows in here have curtains of their own. These are for a house you've drawn."
 }
 }

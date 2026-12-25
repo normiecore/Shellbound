@@ -11,7 +11,7 @@ extends RefCounted
 const MARK := "hung_"
 const CAN := ["painting", "picture_frame", "harbour_clock", "mirror", "keepsake_shelf"]  ## What stands on a floor and can hang as well.
 const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains"]  ## What never does anything else.
-const OVER := ["curtains"]  ## What hangs over a window, and nowhere else.
+const OVER := ["curtains"]  ## What hangs over a window in a drawn house, and nowhere else.
 const WIDE := 0.92  ## How much of a wall one takes.
 const EYE := 1.38  ## How high the middle of most of them is.
 
@@ -106,7 +106,7 @@ static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1, id := ""
 		return false
 	var kind := wall_at(sim, tile, turn)
 	if wants(id) == "window":
-		if kind != "window":
+		if kind != "window" or Content.ROOM_RECTS.has(sim.terrace_of(tile)):  # The windows of huts and cottages have their own.
 			return false
 	elif kind == "door" and Inner.kind_at(sim, tile, turn) != "":  # The same for a doorway inside.
 		var piece: Dictionary = Rims.all(sim)[Rims.line(tile, turn)]

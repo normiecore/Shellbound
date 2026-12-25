@@ -96,6 +96,7 @@ func in_a_hut() -> void:
 	await picture("choices")
 	check(main.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "look").size() == 6, "three walls and three floors")
 	main.furniture.sets.indoors.act({"kind": "look", "id": "cabin"})
+	check(Hanging.places(sim, -1, "curtains").is_empty() and not Hanging.places(sim).is_empty(), "made curtains are for drawn houses, for a hut has its own")
 	check(int(sim.state.home.style) == 2 and Rooms.floor_of(sim.state.home) == 0, "new walls leave the floor")
 	main.furniture.sets.indoors.act({"kind": "look", "id": "floor_shells"})
 	check(int(sim.state.home.style) == 2 and Rooms.floor_of(sim.state.home) == 1, "and a new floor leaves the walls")
