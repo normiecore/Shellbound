@@ -26,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "guest_book"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -870,9 +870,11 @@ func test_nobody_answers() -> void:
 	var pal := knock(ben, ann)
 	Visits.claim(ben, pal, 0)
 	deliver(pal)
-	Visits.tired_of_waiting(ben, NOW + 29.0 * 86400.0)
+	var asked := [int(pal.uid)]
+	Visits.tired_of_waiting(ben, NOW + 29.0 * 86400.0, asked)
 	check(Visits.pals(ben).size() == 1, "a knock waits a month")
-	Visits.tired_of_waiting(ben, NOW + 31.0 * 86400.0)
+	check(not Visits.tired_of_waiting(ben, NOW + 31.0 * 86400.0, []) and Visits.pals(ben).size() == 1, "and until her gate was looked at")
+	check(Visits.tired_of_waiting(ben, NOW + 31.0 * 86400.0, asked), "a month has gone by")
 	check(Visits.pals(ben).is_empty() and Visits.door_record(pal.code, 0) in Visits.of(ben).gone, "and is taken back")
 	check(Visits.of(ben).let_go.is_empty(), "Ann isn't somebody he has let go")
 	Visits.nobody_at(ann, 0)
@@ -999,3 +1001,69 @@ func test_guest_book() -> void:
 	check(not str(GuestBook.pages(ann)).contains("rude") and page.stamp == "fish", "what isn't on the lists is not kept")
 	check(GuestBook.pages(ann).size() <= before + 2, "and a note is about one page")
 	check(not Visits.copy_of(ann).contains("guests"), "the copy for friends has no book of names in it")
+
+
+## Ben takes his knock back while Ann is still looking at the question.
+func test_gone_meanwhile() -> void:
+	var pal := knock(ben, ann)
+	pal.slot = 0
+	deliver(pal)
+	Visits.nobody_at(ann, 0)
+	check(Visits.let_in(ann, Visits.of(ben).code, NOW).is_empty() and Visits.pals(ann).is_empty() and ann.stored_count(Visits.HALF) == 0, "then there is nobody to let in")
+
+
+func test_moved_knock() -> void:
+	var pal := knock(ben, ann)
+	pal.slot = 3
+	check(deliver(pal).has("knock"), "Ann hears him")
+	pal.slot = 1
+	check(deliver(pal).is_empty(), "not again when he is at another place")
+	Visits.nobody_at(ann, 3)
+	check(Visits.knocks(ann).size() == 1, "and he is still there when the first is empty")
+
+
+## Ann opens a copy of her home from before she let Ben go, and before she turned somebody away.
+func test_given_up() -> void:
+	Visits.new_key(ann)
+	var pal: Dictionary = meet()[0]
+	fetch_key(pal)
+	deliver(pal, NOW + 1.0)
+	var cat := home("cat", "n_pip")
+	Visits.knock(ann, Visits.of(cat).code, {"name": "n_pip", "shut": Visits.of(cat).lock.shut}, NOW)
+	var older := SaveFile.encode(ann.state)
+	check(Visits.opens(pal, gate()), "Ben can look at her home")
+	Visits.let_go(ann, Visits.find_pal(ann, Visits.of(ben).code))
+	var given_up: Array = Visits.of(through_disk(ann, NOW + 2.0)).given_up
+	ann = Sim.new(content, 5)
+	ann.resume(SaveFile.decode(older), NOW + 50.0)
+	Visits.keep_to(ann, given_up)
+	check(Visits.find_pal(ann, Visits.of(ben).code).is_empty() and Visits.pals(ann).size() == 1, "he is no friend in the older copy either, and the others are")
+	check(not Visits.opens(pal, gate()) and deliver(pal, NOW + 55.0).is_empty(), "nor can he look, or knock")
+	check(Visits.of(ann).code != "", "visits go on")
+	var key: String = Visits.of(ann).key
+	Visits.keep_to(ann, Visits.of(ann).given_up.duplicate())
+	check(Visits.of(ann).key == key, "nothing more is given up the next time")
+	check(not Visits.add_pal(ann, Visits.of(ben).code, "n_wren", NOW + 60.0).is_empty(), "she can ask him herself")
+	Visits.keep_to(ann, Visits.of(ann).given_up.duplicate())
+	check(not Visits.find_pal(ann, Visits.of(ben).code).is_empty(), "and then he stays")
+	for i in 100:
+		Visits.new_key(ann)
+	check(Visits.of(ann).given_up.size() <= Visits.MOST_GIVEN_UP, "the list has an end")
+
+
+## And one from before she stopped visits, also with another home in between.
+func test_stopped_since() -> void:
+	Visits.new_key(ann)
+	meet()
+	var older := SaveFile.encode(ann.state)
+	Visits.stop(ann)
+	Visits.keep_to(ben, Visits.of(ann).given_up)
+	check(Visits.of(ben).code != "", "another home goes on as it was")
+	ann = Sim.new(content, 5)
+	ann.resume(SaveFile.decode(older), NOW + 50.0)
+	var code: String = Visits.of(ann).code
+	Visits.keep_to(ann, Visits.of(ben).given_up)
+	check(Visits.of(ann).code == "" and Visits.home_record(code) in Visits.of(ann).gone, "her visits stay stopped")
+	Visits.take_lock(ann, PretendLock.new_lock())
+	Visits.keep_to(ann, Visits.of(ann).given_up.duplicate())
+	check(Visits.of(ann).code != "", "until she starts them again")

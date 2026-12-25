@@ -76,6 +76,7 @@ var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var surroundings := Surroundings.new(self)
 var build := BuildTray.new(self)
+var trying := Trying.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var shelf := ShelfView.new(self)
@@ -150,7 +151,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -557,6 +558,7 @@ func _process(dt: float) -> void:
 	chores.step(dt)
 	arrange.step(dt)
 	build.step(dt)
+	trying.step(dt)
 	cooking.step(dt)
 	furniture.step(dt)
 	chill.step(dt)
@@ -605,8 +607,8 @@ func _process(dt: float) -> void:
 func _look_into_houses(up_here: bool) -> void:
 	var at := here_home()
 	at.houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
-	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(walker.tile))
-	at.look_in(walker.tile if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
+	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(crabs.looks_in(walker.tile)))
+	at.look_in(crabs.looks_in(walker.tile) if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
@@ -705,6 +707,7 @@ func _come_back(now: float) -> void:
 	light_override = ""
 	hands.cancel()
 	build.close()
+	trying.close()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
@@ -1039,7 +1042,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pastimes.takes(event) or satchel.takes(event):
 			_touches.clear()
 			return
-		if build.takes(event) or arrange.takes(event):
+		if build.takes(event) or trying.takes(event) or arrange.takes(event):
 			return
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
@@ -1332,7 +1335,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if arrange.tapped(at):
 		return
 	var thing := hands.thing_at(at)
-	if stories.tap_home(at) or thing.is_empty() and links.tap_home(at):
+	if stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
 	if thing.is_empty() and tile != null and _go_in(tile):
@@ -1470,6 +1473,8 @@ func _climb(tile: Vector2i) -> bool:
 func _go_in(tile: Vector2i) -> bool:
 	var free: Array[Vector2i] = []
 	free.assign(here_home().houses.shut_round(tile).filter(open_at_home))
+	if House.is_up(tile) and walker.find_path(walker.tile, free.reduce(func(all: Dictionary, t: Vector2i) -> Dictionary: return all.merged({t: true}), {}), {}, {}, true).is_empty():
+		return _go_in(House.down(tile))  # No stairs lead up there, so into the room below it.
 	if free.is_empty():
 		return false
 	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
@@ -1496,6 +1501,8 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 func _touch_sea(where: Vector3) -> void:
 	sound.play("tap")
 	crab.look_at_point(where, 2.5)
+	if ashore.about_the_sea():
+		return
 	if ideas_on and not sim.is_walking() and not is_coming_in() and _sea_asked < 2:
 		_sea_asked += 1
 		nipper.say(words.steps.water)
@@ -1588,7 +1595,7 @@ func ask_name(then: Callable, asks := "") -> void:
 		sim.state.crab.name = chosen
 		sim.dirty = true
 		hud.close()
-		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
+		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"], hud.close if sim.state.crab.name != "" else Callable(), sim.state.crab.name)
 
 
 ## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen. `then` takes the name if it
@@ -1600,7 +1607,8 @@ func ask_you(asks: String, then := Callable()) -> void:
 		names.erase(Friends.me(sim))
 		names.push_front(Friends.me(sim))
 	hud.open_naming(names.slice(0, 6), then if then.is_valid() else func(chosen: String) -> void:
-		if Friends.tidy_call(chosen) == "":
+		if FitName.is_blank(Friends.tidy_call(chosen)):
+			ask_you(words.nipper.you_unread)
 			return
 		Friends.call_me(sim, chosen)
 		together.tell_name()
@@ -1863,7 +1871,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 	for side: int in [1, -1] if item.id in ["hammock", "feast_table"] else [1]:
 		for cell in cells:
 			var t: Vector2i = cell + front * side
-			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell):
+			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell) and here_home().can_cross(cell, front * side):
 				from.append(t)
 	var stood := [Sim.tile_of(item), int(item.turn)]
 	var on := func() -> void:
@@ -1872,7 +1880,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			_use(now, then)
 			return
 		seat = together.free_seat(item)
-		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty():
+		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty() or House.is_up(walker.tile) != House.is_up(Sim.tile_of(now)):
 			return
 		# Where it stands by now, which with friends can be a moment before it is seen to have been moved there.
 		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), here_home().rest_of(now).origin + here_home().way_out(item) * seat[0]), seat[2])
@@ -2224,7 +2232,7 @@ func _on_settings(what: String) -> void:
 			together.open_page()
 		"credits", "privacy":
 			look.covered = true  # The page covers the world, so it rests.
-			hud.open_credits(open_settings, Privacy.pieces(backup.can()) if what == "privacy" else [])
+			hud.open_credits(open_settings.bind(true), Privacy.pieces(backup.can()) if what == "privacy" else [])
 			hud._reading.tree_exiting.connect(func() -> void: look.covered = false)  # However it goes.
 		"testing":
 			open_testing()
@@ -2258,16 +2266,21 @@ func start_again() -> void:
 		hud.say(words.backup.no_room)
 		return
 	backup.began_again()
+	var reported := Friends.reported(sim)
 	swap_home(0.0, true)
+	Friends.hide_too(sim, reported)
 
 
 ## Opens whatever is in the save file now, or a new home, in place of the home on the screen. Nothing of the one being left
 ## is saved on the way out, or it would be written over the one about to be opened.
 func swap_home(skipped: float, begin_again := false) -> void:
 	_leaving = true
-	homes += 1
 	var kept := together.neighbours.left()
 	together.stop()
+	if together.away.on():  # Its walk home waits for the page to turn, and by then this home is gone.
+		together.company.clear()
+		together.away.close()
+	homes += 1
 	hud.close()
 	rooms.out_now()
 	_called = {}
@@ -2275,6 +2288,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	hud.hush()
 	hands.cancel()
 	build.close()
+	trying.close()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
@@ -2341,6 +2355,7 @@ func _lose_fingers() -> void:
 	hands.lay_down()
 	arrange.lose_finger()
 	build.lose_finger()
+	trying.lose_finger()
 	satchel.lose_finger()
 	quiet.lose_fingers()
 	hints.lose_fingers()

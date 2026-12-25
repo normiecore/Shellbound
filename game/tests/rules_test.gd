@@ -48,7 +48,7 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 
 func _initialize() -> void:
-	for test: String in ["first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
+	for test: String in ["one_time_zone", "first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
 			"clock_backwards", "saving", "unknown_ids", "tales", "everything_said", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
@@ -122,11 +122,11 @@ func test_guide() -> void:
 				"berg": sim.go_ashore(now)
 				"ice": Berg.take(sim, Berg.lying(sim, false)[0], false)
 				"ashore", "beach", "new_beach", "more", "pool_home", "burrows_home", "story_here": sim.go_ashore(now)
-				"gather":
+				"gather", "gather_in":
 					var spots: Array = sim.state.places[sim.here()].spots
 					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
 					sim.take(sim.here(), range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
-				"one_more", "one_seed", "wanted" when not idea.at.begins_with("spot:"):
+				"one_more", "one_seed", "kin_find", "wanted" when not idea.at.begins_with("spot:"):
 					var spots: Array = sim.state.places[sim.here()].spots
 					var wanted := range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken and spots[n].kind.begins_with(idea.kind))
 					check(not wanted.is_empty(), "what is still wanted (%s) lies here" % idea.kind)
@@ -778,3 +778,16 @@ func test_wanted_and_skipped() -> void:
 		check(sim.is_walking(), "it still walks the last of it")
 		sim.tick(now + 14.0)
 		check(not sim.is_walking() and sim.state.crab.place == "long_sand", "and is there")
+
+
+## The engine's own answer is an hour out where the zone is some hours and a half behind. The clock's is right everywhere.
+func test_one_time_zone() -> void:
+	var folders := ["res://"]
+	while not folders.is_empty():
+		var at: String = folders.pop_back()
+		for folder in DirAccess.get_directories_at(at):
+			if folder != "tests" and not folder.begins_with("."):
+				folders.append(at.path_join(folder))
+		for file in DirAccess.get_files_at(at):
+			if file.ends_with(".gd"):
+				check("get_time_zone_from_system" not in FileAccess.get_file_as_string(at.path_join(file)), "%s asks GameClock.zone() how far the phone is from UTC" % file)

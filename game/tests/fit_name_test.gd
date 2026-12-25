@@ -1,6 +1,20 @@
 extends SceneTree
 ## What players call themselves, as others get to see it: fit to be read, on both phones, and nothing else they typed.
 
+## Names people have, from many places, that must stay fit to be shown. Add to it whenever somebody's own name is refused.
+const OWN := {
+	"with initials": "Anna L|Ana L|Rowan K|Rowan Kay|Ewan K|Swan K|Wan K|Chin K|Diana L|Joanna L|Hanna L|Susanna L|Nana L|Dana L|Ivana L|Juana L|Lucas S|Tomas S|Pippa S S|Sue X|Rose X|Denise X|J.R.|T.J.|J.K. Smith|A.J.Smith|St. John|St.John|Mr.Tom|Anna.L|Dr. Who|C. Unwin|S. Lutz|Shi T|Tran Ny|Cass U|Boo B|Cris P|Kate M|Jo B|DJ Tim|Mc Coy",
+	"with others beside them": "Tess Luton|Miss Lutz|Bess Lutz|Tess Lucas|Boss Luther|Miss Lucy|Obi-Wan Kenobi|Wan Kenobi|Nick Unt|Nic Unwin|Phil Ip|Jess Exton|Hans Exner|Dan A L|An Al|Ho Mo|Coco On|Bob Oobleck|Kil Ly|Big Tess|Wanda K|Gem Shi|Rab O|Cat Itzel",
+	"English": "Olivia|Noah|Amelia|Isla|Oliver|Charlotte|Jack|Ava|Harper|William|Matilda|Lachlan|Angus|Fiona|Siobhan|Niamh|Aoife|Cooney|Mick Cooney|Coonan|Dickson|Dickens|Hancock|Babcock|Cockburn|Hitchcock|Titus|Titmus|Bassett|Essex|Sussex|Sexton|Middlesex|Penistone|Scunthorpe|Lightwater|Cassandra|Cassidy|Analise|Annalise|Nigel|Cumming|Cummings|Swank|Kilian|Killian|Killick|Assisi|Rapinoe|Shitake Sue|Fagan|Fagin|Spicer|Slagle|Crapper|Pisces|Isis|Dot|Dot Lee|Aunty Dot Lee|Mum & Dad",
+	"Europe": "Zoë|José|Jürgen|Jörg|Björn|Søren|Øyvind|Åsa|Łukasz|Małgorzata|Ždenka|Šárka|Jiří|Đorđe|Dragan|Anuška|Ondřej|Gyöngyi|Ágnes|İpek|Işık|Şule|Çağla|Ümit|Fuchs|Fuchsia|Slutsky|Wankel|Coonen|Kikki|Kiki|Titti|Tiziana|Assunta|Pasqua|Pénélope|Penelope|Anaïs|Analía|Cumhur|Dik Jan|Dirk|Wouter|Abbo|Annal|Rappe|Semyon|Fagerholm|Horea|Hore",
+	"Africa": "Nwankwo|Kanu Nwankwo|Nwankpa|Kikelomo|Kikelola|Chukwuemeka|Nkechi|Ngozi|Oluwaseun|Babatunde|Titilayo|Titi|Kwame|Akosua|Fikile|Thandiwe|Sipho|Nomvula|Assefa|Abebe|Tigist|Makena|Wanjiku|Wanjiru|Analo|Nigatu|Cocou|Fatou|Rapelang|Dikeledi|Dikembe",
+	"Asia": "Wankhede|Dikshit|Harshit|Harshit H|Rakshit|Shital|Shitij|Ashita|Aniket|Sukhdeep|Hardik|Hardik P|Poornima|Pornima|Pornthip|Pornchai|Somporn|Siriporn|Supaporn|Nanda|Assad|Yasser|Dildora|Dilshod|Cuc|Phúc|Phuc|Bích|Bich|Dũng|Dung|Đặng|Nguyễn|Ngọc|Mỹ Dung|Xuân|Shih|Shiting|Shi Ting|Fukuda|Fuka|Fukushima|Mishita|Kinoshita|Takeshita|Yamashita|Asshur|Hung|Wang|Dong|Wan|Chin|Chinh|Tran|Trần|Tranh|Kumiko|Kumar|Kunal|Kuntal|Anil|Anal​i|Anshul|Rapheal|Titik|Slamet|Bambang|Putri|Ng|Boo Ng",
+	"the Pacific": "Penisimani|Penisoni|Sione|Mele|Tevita|Aroha|Ngaire|Whetu|Hone|Hōne|Māia|Moana|Leilani|Keoni|Kahu",
+	"the Americas": "Rapunzel|Xochitl|Itzel|Cuauhtémoc|Titania|Araceli|Concha|Panchito|Coco|Cuca|Saskia|Winona|Dakota|Assiniboine|Cocona",
+	"in their own letters": "李雷|김민준|田中さん|さくら|サクラ|Ольга|Анна|Анна Л|Мария|Соня|Кирилл|Семён|Тит|Ксения|Мухаммад|Νίκη|Τίτος|Ελένη|ΝΙΚΟΣ|ليلى|محمد|مُحَمَّد|שָׂרָה|נועה|हिन्दी|प्रिया|கார்த்திக்|সুমাইয়া|สมชาย|พรทิพย์|ညို|ქეთევან|Արամ|ሰላም|ខេមរា",
+	"made up": "Raccoon|Rocket Raccoon|Cocoon|Tycoon|Therapist|The Therapist|Cat at Sea|Matt at home|#1 Dad|#1 Mum|Sam 2|Zoe 2010|Class of 99|Sam 2.0|Buttons|Peacock|Cockle|Cocktail|Grape|Grapefruit|Skipper|Assassin|Butterfly|Sam 🌊|🦀|👨‍👩‍👧 Lee|Zoe 🇦🇺|Pip!|Awww|Fern❤️",
+}
+
 var fails := 0
 var content := Content.new()
 
@@ -25,18 +39,36 @@ func names() -> void:
 	for name: String in ["Zoë", "José", "Anne-Marie", "O'Brien", "Sam 2", "Class of 99", "Mr. T", "李雷", "Ольга", "Анна", "Мария", "ليلى", "Cassie", "Dickson", "Hancock",
 			"Essex", "Titania", "Nanette", "Assam", "Hello", "Peacock", "Grape", "Bassett", "Matt", "Emma", "Aaron", "Scott", "Buttons", "Cockle", "Skipper"]:
 		check(FitName.is_fit(name), "%s is a good name" % name)
-	for offered: Array in Friends.offered():
+	for from: String in OWN:
+		for name: String in OWN[from].split("|"):
+			check(FitName.is_fit(name), "%s is a good name (%s)" % [name, from])
+	for offered: Array in Friends.names():
 		check(FitName.is_fit(offered[1]), "%s is on our own list" % offered[1])
-	for name: String in ["", " ", "...", "12", "0412 345 678", "sam@home", "sam.com", "www sam", "sam dot com", "a/b", "Sam\n", "{crab}", "a".repeat(17), " Sam"]:
+		for i in 26:
+			var with_initial := "%s %s" % [offered[1], String.chr(65 + i)]
+			check(FitName.is_fit(with_initial), "so is " + with_initial)
+	for name: String in ["", " ", "...", "12", "0412 345 678", "sam@home", "sam.com", "www sam", "sam dot com", "a/b", "Sam\n", "{crab}", "a".repeat(17), " Sam", "sam at gmail", "#sam", "Sam #1234", "٠٤١٢٣ ٤٥٦ ليلى", "Sam ０４１２３", "sam＠home",
+			"sam。com", "\u200b", "\u200d", "\u200e\u200f", "\u2003", "\u3000", "\u3164", "\u2800", "\ufeff", "\u0301\u0301", "…", "a" + "\u0310".repeat(5)]:
 		check(not FitName.is_fit(name), "\"%s\" isn't for others to see" % name.c_escape())
 	for i in FitName._rude.inside.size():
 		var word: String = FitName._rude.inside[i]
 		for way: String in [word, word.to_upper(), " ".join(word.split("")), "x" + word, word.replace("i", "1").replace("o", "0"), word + word[-1]]:
 			check(not FitName.is_fit(way.left(16)) or way.length() > 16, "rude word %d, written another way" % i)
+		for way: String in [wide(word), bold(word), word.insert(1, "\u200b"), word.insert(1, "\u0323"), word.insert(2, " "), word.insert(word.length() - 1, "-"), word.replace("u", "υ").replace("s", "ѕ")]:
+			check(not FitName.is_fit(way) or way.replace("-", " ") in FitName._rude.pairs, "rude word %d in other letters: %s" % [i, way.c_escape()])
 	for i in FitName._rude.whole.size():
 		var word: String = FitName._rude.whole[i]
 		for way: String in [word, word.capitalize(), "Big " + word, "-".join(word.split(""))]:
 			check(not FitName.is_fit(way), "rude word %d by itself" % i)
+
+
+## The same in the wide letters of a Japanese keyboard, and in the bold ones people copy from a page.
+func wide(word: String) -> String:
+	return "".join(Array(word.split("")).map(func(l: String) -> String: return String.chr(l.unicode_at(0) + 0xFEE0)))
+
+
+func bold(word: String) -> String:
+	return "".join(Array(word.split("")).map(func(l: String) -> String: return String.chr(l.unicode_at(0) - 97 + 0x1D41A)))
 
 
 func home() -> Sim:

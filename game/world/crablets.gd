@@ -140,7 +140,7 @@ func settle(about: Vector2i) -> void:
 	_arriving = false
 	var level := home.sim.terrace_of(about)
 	var levels: Array = home.sim.state.home.terraces.duplicate()
-	if level != "":
+	if level in levels:  # Not a floor above.
 		levels.erase(level)
 		levels.push_front(level)
 	var to := {}

@@ -6,7 +6,7 @@ extends "res://tests/together_test.gd"
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat", "dee"])
-	await play([alone, framing, taking, sending, by_host, nonsense, walking_off, last_minute, ending])
+	await play([alone, framing, taking, sending, by_host, nonsense, line_slips, walking_off, last_minute, ending])
 	finish("Portrait test")
 
 
@@ -150,7 +150,7 @@ func sending() -> void:
 	await picture("ann", "own_card")
 	await fits("ann", "her own card")
 	await write_card("ann", "ann")
-	await press("ann", "Send it")
+	await press("ann", "Send or save")
 	check("share" in phones.ann.apple.asked, "she can send it")
 	await press("ann", "Done")
 	check(phones.ann.main.hud._dial_on and not cards("ann").is_open(), "and has her garden and her dial back")
@@ -219,6 +219,22 @@ func nonsense() -> void:
 	check(part("ann")._in == "" and part("ann")._eyes.is_empty(), "and it ends as it should")
 	part("ann")._forget()
 	await wait(4.0)
+
+
+## What is put away while somebody is out of reach is put away for everybody once they are back.
+func line_slips() -> void:
+	cards("ben").open()
+	await until(func() -> bool: return ["ann", "cat", "dee"].all(func(who: String) -> bool: return part(who)._framers.has("ben")), "Ben frames a picture")
+	part("cat").join("ben")
+	part("dee").join("ben")
+	await until(func() -> bool: return part("ann")._eyes.has("cat") and part("ann")._eyes.has("dee"), "Cat and Dee step in")
+	await out_of_reach("dee", func() -> void: part("dee")._leave_picture())
+	for who: String in ["ann", "ben", "cat"]:
+		check(not part(who)._eyes.has("dee"), "on %s's phone Dee has left the picture" % who)
+	check(part("dee")._framers.has("ben") and part("cat")._in == "ben" and part("ann")._eyes.has("cat"), "Ben still frames it, and Cat is still in it")
+	await out_of_reach("ben", func() -> void: cards("ben").close())
+	for who: String in ["ann", "cat", "dee"]:
+		check(part(who)._framers.is_empty() and part(who)._eyes.is_empty() and part(who)._in == "", "%s's phone knows that Ben has put it away" % who)
 
 
 func walking_off() -> void:

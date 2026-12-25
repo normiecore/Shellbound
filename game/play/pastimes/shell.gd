@@ -109,7 +109,6 @@ func began() -> void:
 	_down = false
 	_shore.show_trees(false)
 	look_from = {"at": _mouth, "yaw": TURNED + 0.30, "pitch": 0.20, "distance": 4.2, "fov": 50.0, "lift": 0.0}
-	sound("shore", 0.3)
 	if not kept().has("told"):
 		kept().told = true
 		say(FIRST, 4.5)
@@ -201,6 +200,15 @@ func trail() -> Dictionary:
 		var a := -PI * 0.5 + TAU * 0.86 * i / 24.0
 		round_.append([0.5 + cos(a) * 0.23, 0.50 + sin(a) * 0.23 * 0.46])
 	return {"id": "shell", "path": across(round_), "any": true}
+
+
+func next_step() -> Dictionary:
+	return step_of("in" if stage == LISTENING else "go", _all_the_way) if stage != THERE and goal < 1.0 else {}
+
+
+func _all_the_way() -> void:
+	_go(0.1)
+	goal = 1.0
 
 
 func touched(event: InputEvent) -> void:
@@ -300,6 +308,7 @@ func step(dt: float) -> void:
 	_t += dt
 	game.view.pace = maxf(game.view.pace, 1.4)
 	if stage == LISTENING:
+		game.sound.keep("shore", 0.5)  # The sea in it, for as long as they lean in.
 		var to: Vector3 = _shell.position - game.person.position
 		game.person.rotation.y = lerp_angle(game.person.rotation.y, atan2(to.x, to.z), 1.0 - exp(-dt * 5.0))
 		return

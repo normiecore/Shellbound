@@ -751,7 +751,7 @@ static func has_bees(hive: Dictionary, sim: Sim) -> bool:
 
 ## The day by the player's own clock, as text.
 static func today(sim: Sim) -> String:
-	return Time.get_date_string_from_unix_time(int(float(sim.state.last_seen_utc) + Time.get_time_zone_from_system().bias * 60))
+	return Time.get_date_string_from_unix_time(int(float(sim.state.last_seen_utc) + GameClock.zone()))
 
 
 ## One jar a day, from the day after the bees came. It waits as long as it has to.

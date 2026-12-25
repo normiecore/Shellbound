@@ -294,6 +294,12 @@ func trail() -> Dictionary:
 	return {"id": "stars", "path": path, "any": true} if path.size() > 1 else {}
 
 
+func next_step() -> Dictionary:
+	if not _is_night():
+		return step_of("clouds", Callable(), {"id": "clouds"})
+	return step_of("stars", Callable(), {"id": "stars"})
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:

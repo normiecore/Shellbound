@@ -52,7 +52,7 @@ var _next_second := 0.0
 var _stood := ""  ## The last stance told, as text.
 var _was_down := false
 var _giving := {}  ## Presents on their way: n to {gift, mine, to, why, sent}.
-var _seat := {}  ## What the player sits on, and where it stood: {uid, tile, turn, errand}.
+var _seat := {}  ## What the player sits on, and where it stood: {uid, tile, turn, errand, beside}.
 var _helped := false  ## The player has lent a hand with what is being built.
 var _offers := {}  ## Who holds out a hand, and until when.
 var _visitors := {}  ## Host: whose crab is whose. ID to crab.
@@ -61,6 +61,7 @@ var _next_meeting := 14.0
 var _pals_told := ""
 var _about_told := 0
 var _pals_at := {}  ## Where each was last said to be going, and what it sits on there.
+var _owed := {}  ## Host: what was for somebody who had gone before it reached them. They have it when they are back in this visit.
 var _pot_wait := 0.0
 var _pot_shared := false
 var _waiting_text := ""  ## Said once the player is back at home.
@@ -75,6 +76,8 @@ var _asked_about := ""
 var _question: Control
 var _wait_line: Control
 var _home_page: Control  ## The first line on the page of my open home.
+var _page_waits := false  ## My home has just opened, and its page comes once nothing else is open.
+var _words_wait := ""  ## What Apple's answer means, said once nothing else is open.
 var _last_code := ""  ## Of the home whose line went, so that nobody has to type it twice. Never saved.
 var _too_new := {}  ## Whose next answer is no, because their game doesn't know the thing.
 
@@ -112,7 +115,7 @@ func build() -> void:
 	door.came.connect(_came)
 	door.went.connect(func(id: String, for_good: bool) -> void:
 		if party and for_good:
-			party.lost(id)
+			party.lost(id, "left" if id == party.host else "dropped")
 		elif party:
 			party.slip(id))
 	door.heard.connect(func(from: String, text: String) -> void:
@@ -190,6 +193,7 @@ func _me() -> Dictionary:
 
 
 func _new_party() -> void:
+	_words_wait = ""  # They were about the last one.
 	party = Party.new()
 	party.post = door.send
 	party.take = func(from: String, gift: Dictionary, with: Dictionary) -> bool:
@@ -247,7 +251,27 @@ func _open_home() -> void:
 	company.settle(game.home)
 	for part in parts:
 		part.began()
-	open_page()
+	_page_waits = true
+	_show_what_waits()
+
+
+## Apple may take its time to answer, and the player has begun something else meanwhile. That is never closed for this.
+func _show_what_waits() -> void:
+	if not hosting() or not others().is_empty():
+		_page_waits = false
+	if not _page_waits and _words_wait == "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.postcards.is_open():
+		return
+	if _words_wait != "":
+		game.hud.say(_words_wait, 6.0)
+		_words_wait = ""
+	if _page_waits:
+		_page_waits = false
+		open_page()
+
+
+## Whether one of these pages is open, by its first line.
+func _is_up(line: Control) -> bool:
+	return is_instance_valid(line) and game.hud._sheet != null and game.hud._sheet.is_ancestor_of(line)
 
 
 func _asked_over() -> void:
@@ -272,14 +296,22 @@ func visit(code: String) -> void:
 
 
 func _trouble(what: String) -> void:
+	if what == "unheard":
+		if _is_up(_home_page):
+			open_page()
+		else:
+			_words_wait = Friends.say("unheard")
+		return
 	if what != "no_apple" and hosting():
 		return  # Nobody has come yet. The home stays open.
 	if what != "no_apple" and (party == null or not others().is_empty()):
 		return
 	if party:
 		stop()
-	game.hud.close()
-	game.hud.say(Friends.say({"no_apple": "no_apple", "full": "over_full", "version": "over_version", "no": "over_no"}.get(what, "not_found")), 5.0)
+	_words_wait = Friends.say({"no_apple": "no_apple", "full": "over_full", "version": "over_version", "no": "over_no"}.get(what, "not_found" if door.code != "" else "invite_lost"))
+	if [_wait_line, _home_page, _question].any(_is_up):
+		game.hud.close()
+	_show_what_waits()
 
 
 func _person_came(id: String) -> void:
@@ -295,6 +327,9 @@ func _person_came(id: String) -> void:
 		_tell_all_to(id)
 		for part in parts:
 			part.came(id)
+	for owed: Array in _owed.get(id, []):
+		_give(id, owed[0], owed[1], false)
+	_owed.erase(id)
 
 
 ## Stands them where they are, or near the way in until they have said.
@@ -362,11 +397,13 @@ func stop(text := "") -> void:
 	door.leave(Door.SETTLE if party.is_unsettled() else Door.SAY_BYE)
 	_parting = party
 	party = null
+	_words_wait = ""
 	for part in parts:
 		part.ended()
 	_mirror = null
 	_coming = {}
 	_giving.clear()
+	_owed.clear()
 	_too_new.clear()
 	_visitors.clear()
 	_offers.clear()
@@ -407,6 +444,7 @@ func woke() -> void:
 func _go_over() -> void:
 	var state := _coming  # What changes there meanwhile goes into it. See _told.
 	var to := party
+	var here: int = game.homes
 	put_down()
 	await game._turn_page(func() -> void:
 		if party != to:
@@ -419,7 +457,8 @@ func _go_over() -> void:
 			_show_person(id))
 	_turning = false
 	if party != to:  # They said goodnight while the page was turning, or somebody else has asked us over.
-		_walk_home()
+		if here == game.homes:
+			_walk_home()
 		return
 	game.set_mode(game.Mode.VISITING)
 	game.sim.state.friends.visits = int(game.sim.state.friends.visits) + 1
@@ -455,14 +494,19 @@ func put_down() -> void:
 
 func _walk_home() -> void:
 	_turning = true
+	var here: int = game.homes
 	game.hud.close()
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(func() -> void:
+		if here != game.homes:  # Another home was opened on this phone, and it has begun by itself.
+			return
 		company.clear()
 		away.close()
 		game._come_back(game.clock.now())
 		game.set_mode(game.Mode.MOVING))
 	_turning = false
+	if here != game.homes:
+		return
 	game.set_mode(game.Mode.HOME)
 	if _waiting_text != "":
 		game.hud.say(_waiting_text, 6.0)
@@ -479,6 +523,7 @@ func step(dt: float) -> void:
 	if not _listens and Friends.on() and game.mode == game.Mode.HOME and Friends.shown(game.sim) != "":
 		_listens = true
 		door.listen()
+	_show_what_waits()
 	if party == null:
 		Friends.bring_all_back(game.sim)
 		return
@@ -544,12 +589,21 @@ func _stance() -> Dictionary:
 ## Two people who end up on one tile: the guest steps aside. Everybody steps off a building site, and out from under
 ## what has been set down where they stand.
 func _make_room() -> void:
-	if _was_down or game.mode not in [game.Mode.HOME, game.Mode.VISITING] or game.walker.is_walking() or not game.walker._hop.is_empty() or game.person.action != "":
+	if _was_down or game.mode not in [game.Mode.HOME, game.Mode.VISITING] or game.walker.is_walking() or not game.walker._hop.is_empty() or game.person.action != "" and not _sits_under_something():
 		return
 	if not game.open_at_home(game.walker.tile) or not hosting() and not company.hands.has("me") and company.tiles().has(game.walker.tile):
 		var to := company.free_near(game.walker.tile)
 		if to != game.walker.tile:
 			game.walker.go([to] as Array[Vector2i], false)
+
+
+## A guest on the ground, where the host has just set something down.
+func _sits_under_something() -> bool:
+	var walker: Walker = game.walker
+	if hosting() or game.person.action != "floor" or game.open_at_home(walker.tile) or game.here_sim().item_at(walker.tile).get("id") == "flat_stone":
+		return false
+	var off: Vector3 = game.person.position - game.here_home().tile_middle(walker.tile)
+	return Vector2(off.x, off.z).length() < 0.5  # And not on a seat they got up on from there.
 
 
 ## When two people want the same thing at the same moment, the host has it, or else whoever this puts first. Every phone
@@ -948,6 +1002,8 @@ func _answered(n: int, ok: bool) -> void:
 	var is_too_new := _too_new.erase(given.to)
 	_giving.erase(n)
 	if not given.mine:
+		if not ok and not is_too_new and party and not party.is_over():
+			_owe(given.to, given.gift, given.why)
 		return
 	Friends.settle(game.sim, given.sent, ok)
 	if ok:
@@ -974,8 +1030,15 @@ func _answered(n: int, ok: bool) -> void:
 				say("pot_full" if party and not party.is_over() else "gift_back", {"host": _name_now(given.to), "thing": thing}, 5.0)
 
 
+## A copy, a cushion or a bowl waits for them here. Nobody cheers over a blanket any more by then, so the cushion is just given.
+func _owe(to: String, gift: Dictionary, why: String) -> void:
+	_owed.get_or_add(to, []).append([gift, {"why": "" if why == "sewn" else why}])
+
+
 ## They do have it, though we had given up on them. `home` is the one it was given from.
 func _arrived_after_all(to: String, gift: Dictionary, with: Dictionary, home: Dictionary) -> void:
+	if _owed.has(to):
+		_owed[to] = _owed[to].filter(func(owed: Array) -> bool: return not is_same(owed[0], gift))
 	if with.get("why") not in ["parcel", "gift", "pot"] or not is_same(home, game.sim.state) or not Friends.let_go(game.sim, gift):
 		return
 	game.save()
@@ -1216,7 +1279,7 @@ func _set_site(to: Dictionary) -> void:
 			_site_node.queue_free()
 		_site_node = null
 		return
-	var fresh: bool = site.is_empty() or site.id != to.id or not is_instance_valid(_site_node)
+	var fresh: bool = site.is_empty() or site.id != to.id or Friends.tile(site.tile) != Friends.tile(to.tile) or not is_instance_valid(_site_node)
 	site = to
 	site.need = int(known.steps)
 	site.done = clampi(int(to.get("done", 0)), 0, site.need)
@@ -1260,15 +1323,16 @@ func _lend_a_hand() -> void:
 
 
 func _work(errand: int) -> void:
-	while party and not site.is_empty() and errand == game.walker.errand:
+	var on := _site_node
+	while party and not site.is_empty() and errand == game.walker.errand and on == _site_node:
 		var person: PersonModel = game.person
 		person.action = Chores.action_for(_site_node.how())
 		for i in 3:
 			person.strike = 1.0
 			await get_tree().create_timer(STEP / 3.0).timeout
-			if party == null or site.is_empty() or errand != game.walker.errand:
+			if party == null or site.is_empty() or errand != game.walker.errand or on != _site_node:
 				break
-		if party == null or site.is_empty() or errand != game.walker.errand:
+		if party == null or site.is_empty() or errand != game.walker.errand or on != _site_node:
 			break
 		if hosting():
 			_help("me")
@@ -1322,6 +1386,8 @@ func _help(id: String) -> void:
 			Friends.receive(game.sim, copy)
 		elif party.people.has(who):
 			_give(who, copy, {"why": "copy"}, false)
+		else:
+			_owe(who, copy, "copy")
 	for some: Dictionary in _mirror.changes(game.sim.state):  # So that it stands there as the site goes.
 		party.tell("now", some)
 	game.hands.look_again()
@@ -1349,10 +1415,11 @@ func _celebrate(id: String, names: Array) -> void:
 ## Who made this, and when.
 func tell_builders(thing: Dictionary) -> void:
 	var words: String = game.words.objects.get(thing.id, "")
-	if not thing.get("by", []).is_empty():
-		var day := Time.get_date_dict_from_unix_time(int(float(thing.get("built_utc", 0.0)) + Time.get_time_zone_from_system().bias * 60))
+	var by := Friends._list(thing.get("by"))  # A neighbour's present says whose it was, in one word.
+	if not by.is_empty():
+		var day := Time.get_date_dict_from_unix_time(int(float(thing.get("built_utc", 0.0)) + GameClock.zone()))
 		var date := "%d %s" % [day.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][day.month]]
-		words = Friends.say("built_by", {"names": Friends.listed(thing.by.map(Friends.name_of)), "date": date}) + " " + words
+		words = Friends.say("built_by", {"names": Friends.listed(by.map(Friends.name_of)), "date": date}) + " " + words
 	game.hud.say(words, 5.0)
 
 
@@ -1486,7 +1553,7 @@ func free_seat(item: Dictionary, quiet := false) -> Array:
 	var near := INF
 	for seat: Array in all:
 		var at: Vector3 = node.position + home.way_out(item) * (seat[0] as Vector3)
-		var taken := company.people.values().any(func(g: Company.Guest) -> bool: return g.stance.get("a", "") in Company.SITS and (g.stance.at as Vector3).distance_to(at) < 0.6)
+		var taken := company.people.values().any(func(g: Company.Guest) -> bool: return not g.down and g.stance.get("a", "") in Company.SITS and (g.stance.at as Vector3).distance_to(at) < 0.6)
 		var gap: float = at.distance_to(game.person.position)
 		if not taken and gap < near:
 			near = gap
@@ -1496,9 +1563,9 @@ func free_seat(item: Dictionary, quiet := false) -> Array:
 	return best
 
 
-## The player has just sat down on this.
-func sat_on(item: Dictionary) -> void:
-	_seat = {"uid": int(item.uid), "tile": Sim.tile_of(item), "turn": int(item.turn), "errand": game.walker.errand}
+## The player has just sat down on this. `beside` somebody, it is settle.gd that finds another place if two want this one.
+func sat_on(item: Dictionary, beside := false) -> void:
+	_seat = {"uid": int(item.uid), "tile": Sim.tile_of(item), "turn": int(item.turn), "errand": game.walker.errand, "beside": beside}
 
 
 ## Gets up if the seat has been carried off, or if somebody who goes first sat down in it at the same moment. Whoever
@@ -1513,7 +1580,7 @@ func _keep_seat() -> void:
 	var here: Vector3 = game.person.position
 	for id: String in company.people:
 		var stance: Dictionary = company.people[id].stance
-		if stance.get("a", "") in Company.SITS and (stance.at as Vector3).distance_to(here) < 0.6 and _goes_before_me(id):
+		if not _seat.beside and not company.people[id].down and stance.get("a", "") in Company.SITS and (stance.at as Vector3).distance_to(here) < 0.6 and _goes_before_me(id):
 			game.walker.stop()
 			game.uses.sit(item)
 			return
@@ -1574,7 +1641,7 @@ func _show_button(dt: float) -> void:
 	_button.modulate.a = move_toward(_button.modulate.a, float(on), dt * 5.0)
 	_button.visible = _button.modulate.a > 0.0
 	var size: Vector2 = game.hud._root.get_viewport_rect().size
-	_button.position = Vector2(18, size.y - game.hud._safe.y - 84)
+	_button.position = Vector2(size.x - 18.0 - BUTTON if game.hud.left_hand else 18.0, size.y - game.hud._safe.y - 84)
 
 
 ## A speech bubble on the same round of cloth as the cog.
@@ -1641,7 +1708,9 @@ func open_page() -> void:
 		return
 	var names := others().map(called)
 	if hosting():
-		var parts := [hud._line(_start_name(Friends.say("with", {"names": Friends.listed(names) + (" is" if names.size() == 1 else " are")})) if not names.is_empty() else Friends.say("alone"))]
+		_page_waits = false
+		door.page_gone()
+		var parts := [hud._line(_start_name(Friends.say("with", {"names": Friends.listed(names) + (" is" if names.size() == 1 else " are")})) if not names.is_empty() else Friends.say("unheard" if door.is_unheard() else "alone"))]
 		if names.size() < Party.MOST - 1:
 			parts.append(hud._answer("Invite a friend", door.invite))
 			parts.append(hud._answer("Share your code, " + door.code_text(), door.share))
@@ -1767,8 +1836,9 @@ func _choose_name(then: Callable, asks := "who") -> void:
 		then.call())
 
 
-## Friends who are here hear of another name.
+## Friends hear of another name, those who are here and those who are out.
 func tell_name() -> void:
+	neighbours.tell_name()
 	if party:
 		party.change_me(_me())
 

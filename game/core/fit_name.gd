@@ -2,18 +2,39 @@ class_name FitName
 extends RefCounted
 ## Whether a name somebody typed may be shown to somebody else. Asked on the phone that sends it and again on the one that
 ## gets it, because the other phone can't be taken at its word. It can't catch everything, so a name can be reported too.
+## Somebody's own name matters as much as a rude one: tests/fit_name_test.gd has a list of names that must stay fit.
+## The letters are only turned into ours to look at them here. The name itself stays as it was typed.
 
-const LOOKS_LIKE := {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a", "$": "s", "!": "i", "|": "i",
-	"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "к": "k", "в": "b", "т": "t", "м": "m", "н": "h",
-	"à": "a", "á": "a", "â": "a", "ä": "a", "ã": "a", "å": "a", "ç": "c", "è": "e", "é": "e", "ê": "e", "ë": "e", "ì": "i", "í": "i", "î": "i", "ï": "i",
-	"ñ": "n", "ò": "o", "ó": "o", "ô": "o", "ö": "o", "õ": "o", "ø": "o", "ù": "u", "ú": "u", "û": "u", "ü": "u", "ý": "y", "ÿ": "y"}
+const ENDINGS := ["", "s", "er", "ers", "ing"]
+const TITLES := ["st", "mr", "mrs", "ms", "dr", "jr", "sr"]
+const PLACES := [".com", ".net", ".org", " dot com", " dot net", " dot org", " dot co", "gmail", "hotmail", " at yahoo", " at outlook", " at icloud"]
+## The nought of every script that counts in tens.
+const NOUGHTS := [0x30, 0x660, 0x6F0, 0x7C0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0xE50, 0xED0, 0xF20, 0x1040, 0x17E0, 0x1810, 0x245F, 0x2080, 0xFF10,
+	0x1D7CE, 0x1D7D8, 0x1D7E2, 0x1D7EC, 0x1D7F6]
+## First and last of what takes up no room or shows nothing by itself.
+const UNSEEN := [[0xAD, 0xAD], [0x61C, 0x61C], [0x115F, 0x1160], [0x17B4, 0x17B5], [0x180B, 0x180F], [0x2000, 0x200F], [0x2028, 0x202F], [0x205F, 0x206F], [0x2800, 0x2800], [0x3000, 0x3000], [0x3164, 0x3164],
+	[0xE000, 0xF8FF], [0xFE00, 0xFE0F], [0xFEFF, 0xFEFF], [0xFFA0, 0xFFA0], [0xFFF0, 0xFFFD], [0xE0000, 0x10FFFF]]
+## And of marks that stand over or under the letter before them.
+const MARKS := [[0x300, 0x36F], [0x483, 0x489], [0x591, 0x5BD], [0x610, 0x61A], [0x64B, 0x65F], [0xE31, 0xE31], [0xE34, 0xE3A], [0xE47, 0xE4E], [0xEB1, 0xEB1], [0xEB4, 0xEBC],
+	[0xEC8, 0xECE], [0x1AB0, 0x1AFF], [0x1DC0, 0x1DFF], [0x20D0, 0x20FF], [0xFE20, 0xFE2F]]
+const MOST_MARKS := 3  ## On one letter. Every language has enough with that.
 
 static var _rude: Dictionary = _read()
+static var _known := {}  ## What was asked lately, because a name on the screen is asked for again and again.
 
 
 static func _read() -> Dictionary:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/not_names.json"))
-	return {"inside": data.inside.map(_turned), "whole": data.whole.map(_turned)}
+	var letters := {}
+	for ours: String in data.letters:
+		for letter: String in data.letters[ours]:
+			letters[letter] = ours
+	var inside: Array = data.inside.map(_turned)
+	var parts := {}  # The same with an ending, for a word in pieces.
+	for word: String in inside:
+		for ending: String in ENDINGS:
+			parts[word + ending] = true
+	return {"inside": inside, "whole": data.whole.map(_turned), "parts": parts, "good": data.good, "pairs": data.good_pairs, "letters": letters}
 
 
 static func _turned(word: String) -> String:
@@ -24,47 +45,151 @@ static func _turned(word: String) -> String:
 
 
 static func is_fit(name: String) -> bool:
-	return name != "" and name == Friends.tidy_call(name) and _has_letters(name) and not _is_address(name) and not _is_rude(name)
+	if name == "" or name != Friends.tidy_call(name):
+		return false
+	if not _known.has(name):
+		if _known.size() > 200:
+			_known.clear()
+		_known[name] = can_be_seen(name) and not _is_address(name) and not _is_rude(name)
+	return _known[name]
 
 
-static func _has_letters(name: String) -> bool:
+## Whether there is a letter or a picture in it, and no letter with a tower on it.
+static func can_be_seen(name: String) -> bool:
+	var seen := false
+	var marks := 0
 	for letter: String in name:
-		if letter.to_upper() != letter.to_lower() or letter.unicode_at(0) > 0x2FF:
-			return true
-	return false
+		var code := letter.unicode_at(0)
+		if _is_in(code, UNSEEN):
+			continue
+		marks = marks + 1 if _is_in(code, MARKS) else 0
+		if marks > MOST_MARKS:
+			return false
+		seen = seen or marks == 0 and _digit(code) < 0 and (letter.to_upper() != letter.to_lower() or code > 0x2FF and not (code >= 0x2010 and code < 0x205F) and code not in [0x3001, 0x3002])
+	return seen
+
+
+## Whether nothing at all would show of it.
+static func is_blank(name: String) -> bool:
+	return _plain(name).strip_edges() == ""
+
+
+static func _is_in(code: int, ranges: Array) -> bool:
+	return ranges.any(func(r: Array) -> bool: return code >= r[0] and code <= r[1])
+
+
+static func _digit(code: int) -> int:
+	for nought: int in NOUGHTS:
+		if code >= nought and code < nought + 10:
+			return code - nought
+	return -1
+
+
+## Small letters without marks, in plain writing.
+static func _plain(name: String) -> String:
+	var out := ""
+	for letter: String in name:
+		var code := letter.unicode_at(0)
+		if _is_in(code, MARKS):
+			continue
+		if code >= 0x2000 and code <= 0x200A or code == 0x3000 or code == 0xA0 or code == 0x202F:
+			out += " "
+		elif _is_in(code, UNSEEN):
+			continue
+		elif _digit(code) >= 0:
+			out += str(_digit(code))
+		elif code in [0x3002, 0xFF61, 0x2024]:
+			out += "."
+		elif code > 0xFF00 and code < 0xFF5F:
+			out += String.chr(code - 0xFEE0)
+		elif code >= 0x1D400 and code < 0x1D6A4:
+			out += String.chr(97 + (code - 0x1D400) % 26)
+		elif code >= 0x24B6 and code < 0x24EA:
+			out += String.chr(97 + (code - 0x24B6) % 26)
+		elif code >= 0x1F130 and code < 0x1F18A and (code - 0x1F130) % 32 < 26:
+			out += String.chr(97 + (code - 0x1F130) % 32)
+		else:
+			out += letter
+	return out.to_lower()
 
 
 ## Something to find a person by outside the game: a web page, an email address or a phone number.
 static func _is_address(name: String) -> bool:
-	var plain := name.to_lower()
-	for part: String in ["@", "/", "www", "http", ".com", ".net", ".org", " dot ", " at ", "#"]:
-		if part in plain:
-			return true
+	var plain := " ".join(_plain(name).split(" ", false))
+	if "@" in plain or "/" in plain or "http" in plain or (" " + plain).contains(" www") or PLACES.any(func(p: String) -> bool: return p in plain):
+		return true
 	var digits := 0
 	for i in plain.length():
 		digits += int(plain[i].is_valid_int())
-		if plain[i] in "." and i > 0 and i < plain.length() - 1 and plain[i + 1] != " ":
+		if plain[i] == "." and not _is_short_for(plain, i):
 			return true
+		if plain[i] == "#":
+			var number := plain.substr(i + 1).get_slice(" ", 0)  # "#1 Dad" is nobody's address.
+			if number.length() > 2 or not number.is_valid_int():
+				return true
 	return digits > 4
 
 
+## Whether a dot is at the end of a word, or belongs to an initial or a title: "J.R.", "St.John", "Anna.L".
+static func _is_short_for(plain: String, dot: int) -> bool:
+	var before := plain.left(dot).replace(".", " ").split(" ")[-1]
+	var after := plain.substr(dot + 1).replace(".", " ").split(" ")[0]
+	return before.length() < 2 or after.length() < 2 or before in TITLES
+
+
 static func _is_rude(name: String) -> bool:
-	var words := PackedStringArray([""])
-	for letter: String in name.to_lower():
-		var as_: String = LOOKS_LIKE.get(letter, letter)
-		if as_ >= "a" and as_ <= "z" and as_.length() == 1:
-			words[-1] += as_
-		elif words[-1] != "":
-			words.append("")
-	var run := "".join(words)
-	for each: String in [run, _once(run)]:  # Also spread out, and with letters drawn out.
-		if _rude.inside.any(func(w: String) -> bool: return w in each):
-			return true
-	words.append(run)
+	var words := _words(name)
 	for w: String in words:
-		if w in _rude.whole or _once(w) in _rude.whole or w.trim_suffix("s") in _rude.whole:
+		var rest := w
+		for good: String in _rude.good:
+			rest = rest.replace(good, " ")
+		for each: String in [rest, _once(rest)]:  # Also with letters drawn out.
+			if _rude.inside.any(func(r: String) -> bool: return r in each):
+				return true
+		if rest == w and (w in _rude.whole or _once(w) in _rude.whole or w.trim_suffix("s") in _rude.whole):
 			return true
+	return _is_rude_in_pieces(words)
+
+
+## Only our own letters, a word at a time.
+static func _words(name: String) -> PackedStringArray:
+	var out := PackedStringArray([""])
+	for letter: String in name:
+		var as_: String = _rude.letters.get(letter, "")  # A capital can look like something else than its small one.
+		if as_ == "":
+			for small: String in _plain(letter):
+				as_ = _rude.letters.get(small, small)
+		if as_.length() == 1 and as_ >= "a" and as_ <= "z":
+			out[-1] += as_
+		elif not (_is_in(letter.unicode_at(0), MARKS) or _plain(letter) == "") and out[-1] != "":
+			out.append("")
+	if out[-1] == "":
+		out.remove_at(out.size() - 1)
+	return out
+
+
+## A word with gaps in it. The pieces have to make up all of it, because across the gap in "Rowan K" there is always
+## something to be found. A shorter word has to be spelled out, or have a piece in it that nobody can say.
+static func _is_rude_in_pieces(words: PackedStringArray) -> bool:
+	for i in words.size():
+		var run := words[i]
+		var spelled := run.length() == 1
+		var unsaid := _is_unsaid(run)
+		for j in range(i + 1, words.size()):
+			run += words[j]
+			if run.length() > 24:
+				break
+			spelled = spelled and words[j].length() == 1
+			unsaid = unsaid or _is_unsaid(words[j])
+			if " ".join(words.slice(i, j + 1)) in _rude.pairs:
+				continue
+			if _rude.parts.has(run) or _rude.parts.has(_once(run)) or (spelled or unsaid) and (run in _rude.whole or _once(run) in _rude.whole):
+				return true
 	return false
+
+
+static func _is_unsaid(piece: String) -> bool:
+	return piece.length() > 1 and piece != "ng" and not ["a", "e", "i", "o", "u", "y"].any(func(v: String) -> bool: return v in piece)
 
 
 ## Every letter that stands twice or more in a row, once.

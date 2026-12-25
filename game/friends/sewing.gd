@@ -357,6 +357,8 @@ func _celebrate(item: Dictionary) -> void:
 
 
 func told(id: String, what: String, with: Dictionary) -> bool:
+	if what == "hi":
+		_tell_again(id)
 	if what not in ["dye", "sewn"]:
 		return false
 	var c := Friends.whole(with.get("c"), -1)
@@ -374,6 +376,15 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 			if item.get("id") == Friends.BLANKET and Friends.is_sewn(item.get("sewn")) and not _cheered.has(int(item.uid)):
 				_celebrate(item)
 	return true
+
+
+## After a moment out of reach both have the same colour and mark again.
+func _tell_again(id: String) -> void:
+	if visit.away.on():
+		if id == visit.party.host and _chosen:
+			visit.ask_host("dye", {"c": _color})
+	elif _dye.has(id) and not sits_on(id).is_empty():
+		_tell_dye(id, sits_on(id))
 
 
 # --- Words --------------------------------------------------------------------------------------------------------

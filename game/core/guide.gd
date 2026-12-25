@@ -95,7 +95,7 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	var gather := {"have": got, "need": got + short}
 	if short > 0 and not sim.seen("made"):
 		if got < ENOUGH:
-			_add(out, "gather", "pickup", {}, gather)
+			_add_gather(sim, out, gather)
 		else:  # Plenty, but one thing is still missing. Counting on from five would look like a line that never ends.
 			var kind := still_wanted(sim, place)
 			_add(out, "one_seed" if kind == "seed" else "one_more", "pickup", {}, {"kind": kind})
@@ -113,9 +113,10 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		if sim.state.people.has("bartle") and sim.seen("made"):
 			_ferry(sim, out)
 	if sim.seen("made"):
+		_for_the_wheel(sim, place, out)
 		_wanted(sim, place, now, out)
 	if short > 0 and sim.seen("made"):
-		_add(out, "gather", "pickup", {}, gather)
+		_add_gather(sim, out, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
 	_stories(sim, place, out)
@@ -145,6 +146,31 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
+
+
+## Behind a beach things are counted afresh, so there it says where, or it looks as if what was found had been lost.
+static func _add_gather(sim: Sim, out: Array, count: Dictionary) -> void:
+	if sim.walked_in == "":
+		_add(out, "gather", "pickup", {}, count)
+	else:
+		_add(out, "gather_in", "pickup", {"place": sim.content.place_in(sim.walked_in)}, count)
+
+
+## What is still missing for the potter's wheel, if some of it lies here: they came down for it.
+static func _for_the_wheel(sim: Sim, place: String, out: Array) -> void:
+	if Kin.wants_made(sim) == "" or sim.stored_count(Kin.WHEEL) > 0 or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL):
+		return
+	var cost: Dictionary = sim.content.objects[Kin.WHEEL].cost
+	for kind: String in cost:
+		var have := mini(int(sim.state.bag.materials.get(kind, 0)), int(cost[kind]))
+		if have < int(cost[kind]) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return not s.taken and s.kind == kind):
+			_add(out, "kin_find", "pickup", {"what": {"stone": "stones", "driftwood": "driftwood", "fibre": "long grass"}.get(kind, kind)}, {"kind": kind, "have": have, "need": int(cost[kind])})
+			return
+
+
+## Whether anybody has said a word about this animal yet. Asking for things for a frog nobody has heard of only puzzles.
+static func _is_known(sim: Sim, id: String) -> bool:
+	return not sim.seen("got") or sim.seen("got:animal_%s:%s" % [id, id])  # See play/arrivals.gd. Without it nothing has been kept count of.
 
 
 static func _free_bed(sim: Sim, place: String) -> String:
@@ -195,6 +221,8 @@ static func _wrong_lamp(aims: Array) -> int:
 ## Something lying here that an animal is waiting for.
 static func _wanted(sim: Sim, place: String, now: float, out: Array) -> void:
 	for id: String in MET_AT:
+		if not _is_known(sim, id):
+			continue
 		var kinds := wanted_kinds(sim, id)
 		for s: Dictionary in sim.state.places[place].spots:
 			if not s.taken and s.kind in kinds:
@@ -547,6 +575,8 @@ static func _kin(sim: Sim, out: Array) -> void:
 		var wheels: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 		if sim.stored_count(made) > 0:
 			_add(out, "kin_put", "satchel", {"name": Kin.called(c), "thing": wish}, {"show": made})
+		elif not Kin.upstairs(sim, made).is_empty():
+			_add(out, "kin_down", "thing", {"name": Kin.called(c), "thing": wish}, {"uid": int(Kin.upstairs(sim, made).uid)})
 		elif _behind_a_door(sim, out, made, "kin_inside", {"name": Kin.called(c), "thing": wish}):
 			pass
 		elif not wheels.is_empty():
@@ -578,6 +608,9 @@ static func _family(sim: Sim, out: Array) -> void:
 		_add(out, "young_put" if egg.is_empty() else "young_back", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
 		return
 	if not egg.is_empty() and _behind_a_door(sim, out, Kin.HOUSE.nest, "kin_inside", {"name": Kin.called(parent), "thing": "nest"}):
+		return
+	if not Kin.upstairs(sim, Kin.HOUSE.nest).is_empty():
+		_add(out, "kin_down", "thing", {"name": Kin.called(parent), "thing": "nest"}, {"uid": int(Kin.upstairs(sim, Kin.HOUSE.nest).uid)})
 		return
 	for item: Dictionary in sim.state.home.items:
 		if item.id == Kin.WHEEL:
@@ -625,7 +658,7 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 		_add(out, "pattern", "satchel", {"thing": sim.content.name_of(fresh[0]).to_lower(), "idea": sim.content.objects[fresh[0]].get("idea", "")}, {"show": fresh[0]})
 	# One thing they have made and never tried.
 	for id: String in placed:
-		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id):
+		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id) and not (id == "feeder" and Rooms.is_inside(sim)):
 			_add(out, "use_" + id, "thing", {}, {"uid": placed[id]})
 			break
 
@@ -774,7 +807,7 @@ static func _in_the_way(sim: Sim, now: float) -> Dictionary:
 ## The one that has still to open, or "".
 static func next_terrace(sim: Sim) -> String:
 	for id: String in sim.content.terraces:
-		if id not in sim.state.home.terraces:
+		if id not in Rooms.garden(sim).terraces:
 			return id
 	return ""
 
@@ -801,7 +834,7 @@ static func creature_parts(sim: Sim, id: String) -> Array:
 ## How many things and plants at home are of the kind an animal wants.
 static func how_many(sim: Sim, want: Dictionary) -> int:
 	var good := sim.content.that_suit(want)
-	return (sim.state.home.items + sim.state.home.plants).filter(func(thing: Dictionary) -> bool: return good.has(thing.id)).size()
+	return (Rooms.garden(sim).items + Rooms.garden(sim).plants).filter(func(thing: Dictionary) -> bool: return good.has(thing.id)).size()
 
 
 ## The next thing that will happen by itself, so there is something to look forward to.

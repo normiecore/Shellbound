@@ -7,6 +7,9 @@ const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's midd
 const CLAW_Z := 13.2
 const HIGH := Vector3(-6.6, 7.3, 5.8)  ## The claw held up to the front of the garden, in metres, as the crab faces.
 const STAND := Vector3(0, 0.62, 1.15)  ## Where the player stands on the claw, in the claw's own space.
+const Plug := preload("res://play/pastimes/plug.gd")
+const POOL_WIDE := 1.25  ## How far from the middle of a rock pool, in metres, a touch is on it.
+const LOG_SEAT := 0.42  ## How far below the top of a log somebody sitting on it is.
 const BIT := 15.0  ## How near a touch has to be to a shell or a bit of weed. They lie close together, so not far.
 const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near.
 
@@ -22,6 +25,8 @@ var _dressed := ""
 var _left := 0  ## Things still lying about.
 var _patted := -99.0  ## When the giant crab was last touched from down here.
 var _looked := 0
+var _looked_in := 0  ## How often a hand has been in a rock pool.
+var _pools_of := {}  ## The middles of the rock pools of each place.
 var _patted_at := Vector2.ZERO
 var _told := {}  ## How often a kind of small thing has been spoken of on this visit.
 var _hook_star: MeshInstance3D
@@ -663,6 +668,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.crab.look_at_point(origin + ray * (origin.y / -ray.y if ray.y < -0.02 else 160.0), 1.6)
 		if not game.view.is_position_in_frustum(game.crab.position + Vector3(0, 6.0, 0)):
 			look_for_crab()
+		if ray.y < 0.0:
+			about_the_sea()
 
 
 ## Everything a touch could be meant for, the nearest first: [how far, what to do]. What to do returns whether it did.
@@ -689,13 +696,16 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	if shore in here:  # Everybody belongs to the landing, also who stands further in.
 		for who: String in shore.people:
 			if shore.people[who].visible:
-				add.call(_gap_to(shore.people[who].global_position + Vector3(0, 0.8, 0), at), reach * 1.2, _talk_to.bind(who))
+				add.call(_gap_to_person(shore.people[who], at), reach * 1.2, _talk_to.bind(who))
 	for area: Shore in here:
 		for id: String in area.animals:
 			if area.animals[id].visible:
 				add.call(_gap_to(area.animal_middle(id), at), reach * 1.2, _look_at_animal.bind(area, id))
 		if Shore.SECRETS.has(area.place) and Shore.SECRETS[area.place] not in game.sim.state.secrets:
 			add.call(_secret_gap(area, at), reach * 1.2, _go_and.bind(area.spot("secret"), _find.bind(area)))
+	for area: Shore in here:
+		for pool: Vector3 in _pools(area):
+			add.call(_gap_to_pool(area, pool, at, origin, ray), reach * 1.2, _look_in.bind(area, pool))
 	add.call(game.tides.gap(at), INF, game.tides.tap_ashore.bind(at))
 	add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
 	add.call(game.whereabouts.gap(at), reach * 1.2, game.whereabouts.tap.bind(at, reach * 1.2))
@@ -719,6 +729,83 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 ## seen from the Middle, a shell down on the sand is a dot.
 func _gap_to(there: Vector3, at: Vector2) -> float:
 	return game.screen_gap(there, at) if there.distance_to(game.person.global_position) < CloseUp.FAR else INF
+
+
+## The same from the whole of somebody. Close by they are as tall as a hand, and a touch on a face is a touch on them. Away
+## from their middle, something small right under the finger goes first: a jug held beside somebody is a touch on the jug.
+func _gap_to_person(who: Node3D, at: Vector2) -> float:
+	var middle := _gap_to(who.global_position + Vector3(0, 0.8, 0), at)
+	var foot: Vector3 = who.global_position + Vector3(0, 0.3, 0)
+	var top: Vector3 = who.global_position + Vector3(0, 1.45, 0)
+	if middle == INF or game.view.is_position_behind(foot) or game.view.is_position_behind(top):
+		return middle
+	var body := at.distance_to(Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(foot), game.view.unproject_position(top)))
+	return minf(middle, maxf(body, game.REACH * 0.75))
+
+
+## The middles of the rock pools on this beach. The one with a plug in it has more to it, and answers for itself.
+func _pools(area: Shore) -> Array[Vector3]:
+	if not _pools_of.has(area.place):
+		var out: Array[Vector3] = []
+		for seat: Dictionary in Haunts.of(area):
+			if seat.kind == "pool" and not (area.place == Plug.PLACE and seat.at.distance_to(Plug.POOL) < 1.0):
+				out.append(seat.at)
+		_pools_of[area.place] = out
+	return _pools_of[area.place]
+
+
+## From anywhere on its water, as wide as it looks. What lies in it or beside it is nearer than its middle, and goes first.
+func _gap_to_pool(area: Shore, pool: Vector3, at: Vector2, origin: Vector3, ray: Vector3) -> float:
+	var middle: Vector3 = area.global_transform * pool
+	if ray.y > -0.02 or part() != area:  # Not from further in, where it is only a glint.
+		return INF
+	var on := origin + ray * ((middle.y - origin.y) / ray.y)
+	if on.distance_to(middle) > POOL_WIDE or crab_along(origin, ray) < on.distance_to(origin):
+		return INF
+	return minf(game.screen_gap(middle, at), game.REACH)
+
+
+## A hand in the water, and a word about who is in it. Nothing is caught here, so the second time it says where that is.
+func _look_in(area: Shore, pool: Vector3) -> bool:
+	var best := Vector2i.ZERO
+	var near := INF
+	for y in range(area.first_row(), Shore.SIZE):
+		for x in Shore.SIZE:
+			var gap := area.at(Vector2i(x, y)).distance_to(pool)
+			if gap < near and area.can_walk(Vector2i(x, y)):
+				near = gap
+				best = Vector2i(x, y)
+	if near == INF:
+		return false
+	game.sound.play("step")
+	game.walker.go([best] as Array[Vector2i], false, func() -> void:
+		if game.shore == null:
+			return
+		var middle: Vector3 = area.global_transform * pool
+		var way: Vector3 = middle - game.person.global_position
+		game.person.rotation.y = atan2(way.x, way.z) - game.shore.rotation.y
+		game.person.action = "pick"
+		game.sound.effect("water", 1.4, 0.5)
+		game.hands.puff(middle, 0.5)
+		if _looked_in == 0 or not about_the_sea():
+			game.hud.say(game.words.steps.pools[_looked_in % game.words.steps.pools.size()], 5.0)
+		_looked_in += 1
+		await _wait(0.8)
+		if game.person.action == "pick":
+			game.person.action = "")
+	return true
+
+
+## Somebody who tries the water may be looking for something to catch. Once, Nipper says where that is and since when.
+func about_the_sea() -> bool:
+	if not game.ideas_on or game.sim.seen("about_the_sea") or not game.sim.seen("nipper") or game.hud.toast_text() != "":
+		return false
+	game.sim.mark_seen("about_the_sea")
+	var cup: Pastime = game.pastimes.named("cup")
+	if not cup.kept().get("seen", []).is_empty():  # They know.
+		return false
+	game.hud.say(game.words.steps.about_the_sea[1 if cup._is_here() else 0], 6.0, "Nipper")
+	return true
 
 
 func _go_and(tile: Vector2i, then: Callable) -> bool:
@@ -789,8 +876,23 @@ func go_and_talk(who: String) -> void:
 			game.islanders.talk(who))
 
 
+## A log is good for sitting, so that is what a touch on it does. Touching anywhere else gets up again.
+func _sit_on_log(tile: Vector2i) -> void:
+	for part: Shore in game.shore.parts():
+		if part.kinds.get(tile, "") != "log":
+			continue
+		var best := {}
+		for seat: Dictionary in Haunts.of(part):
+			if seat.kind == "log" and (best.is_empty() or seat.at.distance_to(game.person.position) < best.at.distance_to(game.person.position)):
+				best = seat
+		if not best.is_empty() and best.at.distance_to(game.person.position) < 2.5:
+			game.walker.take_seat(Transform3D(Basis(Vector3.UP, best.yaw), best.at - Vector3(0, LOG_SEAT, 0)), "sit")
+
+
 ## A word about what stands there, once you are beside it. Never over somebody else's words.
 func _look_at(tile: Vector2i) -> void:
+	if game.shore:
+		_sit_on_log(tile)
 	if game.shore == null or game.hud.toast_text() != "":
 		return
 	for part: Shore in game.shore.parts():
@@ -1060,8 +1162,9 @@ func _found(id: String, area: Shore) -> void:
 
 
 func ask_lamp() -> void:
-	game.hud.open_choice("Light the river lamp for Bartle? It stays that way.", [
-		["Light it", _choose_lamp.bind("lit")], ["Leave it dark", _choose_lamp.bind("dark")], ["Decide another day", game.hud.close]])
+	var said: Dictionary = game.words.choices.c_lamp
+	game.hud.open_choice(said.ask, [
+		[said.options[0], _choose_lamp.bind("lit")], [said.options[1], _choose_lamp.bind("dark")], ["Decide another day", game.hud.close]])
 
 
 func _choose_lamp(option: String) -> void:
@@ -1076,5 +1179,5 @@ func _choose_lamp(option: String) -> void:
 		bartle.look_at_point(game.shore.to_global(game.shore.lamp_position()), 6.0)
 		if option == "lit":
 			bartle.play("wave")
-	var by_day: bool = game.light_now() == "day"
-	game.hud.say(("The lamp catches on the second try. You can hardly see it in the sun, but Bartle can." if by_day else "The lamp catches on the second try. The landing turns gold.") if option == "lit" else "You leave it. Out in the channel, something blue comes and goes.", 5.0)
+	var said: Dictionary = game.words.choices.c_lamp
+	game.hud.say(said.results[1] if option == "dark" else said.by_day if game.light_now() == "day" else said.results[0], 5.0)

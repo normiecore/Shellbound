@@ -415,9 +415,9 @@ func _set_to_work() -> void:
 func ended() -> void:
 	if _held >= 0 and is_instance_valid(_pieces[_held]):
 		_let_go()
-	_notes.clear()
 	if not is_instance_valid(_base) or _base.is_queued_for_deletion():
 		_held = -1
+		_notes.clear()
 		return
 	for run: Dictionary in _runs:
 		run.node.queue_free()
@@ -433,6 +433,7 @@ func ended() -> void:
 		_going.queue_free()
 	_going = null
 	_rest()
+	_notes.clear()  # Last, because a plate finished just now has added its own.
 
 
 func _work(dt: float) -> void:
@@ -692,6 +693,12 @@ func trail() -> Dictionary:
 	var from: Vector2 = game.view.unproject_position(board * _at[i])
 	var to: Vector2 = game.view.unproject_position(board * Vector3(_break.middles[i].x, 0.012, _break.middles[i].y))
 	return {"id": "mending", "path": PackedVector2Array([from, from.lerp(to, 0.85)]), "any": true} if from.distance_to(to) > 30.0 else {}
+
+
+func next_step() -> Dictionary:
+	if now == Now.COVERED:
+		return step_of("open", _open)
+	return step_of("slide", Callable(), {"id": "mending"}) if now == Now.MENDING else {}
 
 
 func touched(event: InputEvent) -> void:

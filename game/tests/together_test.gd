@@ -18,7 +18,7 @@ var _shots := 0
 class Wire extends Node:
 	var links := {}  ## Name to Pretend.
 	var rooms := {}  ## Name to the number they look under, or came in by.
-	var looking := {}  ## Names of those who are looking for somebody.
+	var looking := {}  ## Names of those who are looking for somebody, to the number they look under.
 	var matches := {}  ## Name to the match they are in.
 	var _matches := 0
 	var on_way := []  ## [when, to, event]
@@ -54,9 +54,12 @@ class Wire extends Node:
 		if rooms.get(who, "") != room:
 			rooms[who] = room
 			matches.erase(who)
-		looking[who] = true
-		for other: String in rooms:
-			if other != who and rooms[other] == room and looking.has(other) and not cut.has(who) and not cut.has(other) and not (matches.has(who) and matches.has(other)):
+		looking[who] = room
+		for other: String in looking.keys():
+			if other != who and looking[other] == room and rooms.get(other, "") != room:  # They have gone elsewhere since. What an old search finds takes the place of that.
+				part(other)
+				rooms[other] = room
+			if other != who and looking[other] == room and not cut.has(who) and not cut.has(other) and not (matches.has(who) and matches.has(other)):
 				looking.erase(who)
 				looking.erase(other)
 				put_together(who, other)
@@ -85,12 +88,16 @@ class Wire extends Node:
 		return matches.has(one) and matches[one] == matches.get(other)
 
 	func leave(who: String) -> void:
+		part(who)
+		looking.erase(who)
+
+	## Lets go of the match alone. A search goes on.
+	func part(who: String) -> void:
 		for other: String in matches:
 			if other != who and are_together(who, other):
 				post(other, {"e": "left", "id": who})
 		rooms.erase(who)
 		matches.erase(who)
-		looking.erase(who)
 
 	## A line that breaks by itself: both sides hear of it from Apple, and nobody has said goodbye.
 	func drop(who: String) -> void:
@@ -462,6 +469,14 @@ func pot() -> void:
 		if who == "ben":
 			await picture("ben", "pot")
 		await tap_cloth(who, "food", "taro" if who == "ben" else "ginger")
+		if who == "ben":
+			await until(func() -> bool: return phones.ann.main.cooking.pot.size() == 1, "Ben's taro is in the pot")
+			var cloth: Cloth = phones.ann.main.hud.cloth
+			cloth.things.clear()
+			phones.ann.main.cooking.fill(cloth)
+			var offered := cloth.things.map(func(t: Dictionary) -> String: return t.kind)
+			cloth.things.clear()
+			check(not phones.ann.main.cooking.offer().is_empty() and "empty" not in offered, "Ann can cook it, and what Ben gave stays in: %s" % [offered])
 	await until(func() -> bool: return phones.ann.main.cooking.pot.size() == 2 or phones.ann.main.cooking.busy(), "both things are in Ann's pot")
 	await until(func() -> bool: return ["ann", "ben", "cat"].all(func(who: String) -> bool: return bowls.call(who) > had[who]), "everybody has a bowl", 40.0)
 	check(int(phones.ben.sim.state.bag.gifts.taro) == 1 and int(phones.cat.sim.state.bag.gifts.ginger) == 1, "for one thing each")
@@ -577,6 +592,18 @@ func dropping() -> void:
 	check(phones.cat.main.hud.find_children("*", "LineEdit", true, false)[-1].text == phones.ann.main.together.door.code_text(), "the code is there already")
 	await press("cat", "Go")
 	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.VISITING and company("ann").people.has("cat"), "she comes back with the same code", 40.0)
+
+
+## Somebody's line goes, `meanwhile` happens, and all the phones find each other again.
+func out_of_reach(who: String, meanwhile: Callable) -> void:
+	wire.drop(who)
+	await until(func() -> bool: return phones.keys().all(func(o: String) -> bool: return o == who or phones[o].main.together.party == null or phones[o].main.together.party.has_slipped(who)), who + " is out of reach")
+	await meanwhile.call()
+	await until(func() -> bool:
+		return phones.keys().all(func(o: String) -> bool:
+			var theirs: Party = phones[o].main.together.party
+			return o == who or theirs == null or wire.are_together(o, who) and not theirs.has_slipped(who) and not phones[who].main.together.party.has_slipped(o)), who + " is found again", 40.0)
+	await wait(2.0)
 
 
 ## Everybody stays where they are, the phones find each other again by themselves, and the present arrives once.
@@ -754,6 +781,8 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 	var p := ground(who, tile)
 	var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
 	if not away(who).on() and is_instance_valid(main.wildlife.at_home) and main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0):
+		return false
+	if away(who).on() and away(who).locals.has(p):
 		return false
 	var line: Crablets = main.home.crablets() if not away(who).on() else null
 	if line and Residents.LINE.any(func(id: String) -> bool: return main.screen_gap(line.one(id).global_transform * Vector3(0, 0.2, 0), p) < 50.0):

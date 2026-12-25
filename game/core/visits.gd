@@ -13,7 +13,7 @@ extends RefCounted
 ## and the others find the new one. For that every home has a lock in two halves: `open` stays on the phone, and `shut` is
 ## in every note and at the gate. The friend code is worked out from `shut`, so nobody can put theirs under another's code.
 ##
-## Saved in state.friends.away as {code, lock, key, pals, knocks, door, let_go, prints, paired, gone, back, next_uid}:
+## Saved in state.friends.away as {code, lock, key, pals, knocks, door, let_go, prints, paired, gone, back, next_uid, given_up}:
 ##   pals    friends: {uid, code, name, since_utc, slot, n, sent, tried, acts, seen_utc, visited_utc}. `slot` is my place at their
 ##           door, `acts` what I left that they may not have found, `seen_utc` when their home was last kept. `n` is the
 ##           last thing I did, `sent` the last that is surely at their door and `tried` the last that may be.
@@ -26,6 +26,8 @@ extends RefCounted
 ##   gone    records of mine in iCloud that are to be taken away
 ##   back    presents of mine that were taken away from a door again: {note, home, to, slot, n, gift, tile}, and once their
 ##           home was looked at, `saved` for when it was kept and `asked_utc`. See `can_tell`.
+##   given_up  codes and keys of mine that count no more, and "mine>theirs" for people let go. An older copy of the home
+##           doesn't know, and is told when it is opened. See `keep_to`.
 ##   paired  codes that have already brought half a shell and a scarf
 
 const OTHERS := 800001  ## Small crabs in a copy that came without a number of their own are numbered from here.
@@ -42,9 +44,10 @@ const PRINTS_LAST := 3.0 * 86400.0
 const MOST_PRINTS := 3
 const MOST_WATERED := 6
 const TELLS_WITHIN := 7.0 * 86400.0  ## How long a present waits for a home that nobody opens to say whether it was found.
+const MOST_GIVEN_UP := 40
 const HALF := "half_shell"
 const BEACH := "friend:"  ## Whoever waits on a friend's beach is kept under this and the friend's number.
-const EMPTY := {"code": "", "lock": {}, "key": "", "pals": [], "knocks": [], "door": {}, "let_go": [], "prints": [], "paired": [], "gone": [], "back": [], "next_uid": 1}
+const EMPTY := {"code": "", "lock": {}, "key": "", "pals": [], "knocks": [], "door": {}, "let_go": [], "prints": [], "paired": [], "gone": [], "back": [], "next_uid": 1, "given_up": []}
 
 static var switched_on: Variant = null  ## A test sets this. Otherwise it is `shellbound/visits` in project.godot.
 
@@ -207,6 +210,7 @@ static func _new_pal(sim: Sim, code: String, name: String, now: float) -> Dictio
 	d.next_uid = int(d.next_uid) + 1
 	d.pals.append(pal)
 	d.let_go.erase(code)
+	d.given_up.erase(d.code + ">" + code)
 	d.knocks = d.knocks.filter(func(k: Dictionary) -> bool: return k.code != code)
 	# A present on its way back from there is by their door again, at the same place, so whichever way it went it counts once.
 	for b: Dictionary in d.back.filter(func(b: Dictionary) -> bool: return b.home == code and int(b.to) == _mark(d.code, code)):
@@ -246,10 +250,12 @@ static func find_knock(sim: Sim, code: String) -> Dictionary:
 	return {}
 
 
-## Whoever knocked is a friend from now on, and gets a note back. {} if there is no room for more friends.
+## Whoever knocked is a friend from now on, and gets a note back. {} if there is no room for more friends, or nobody there.
 static func let_in(sim: Sim, code: String, now: float) -> Dictionary:
 	var knocked := find_knock(sim, code)
-	var pal := add_pal(sim, code, knocked.get("name", ""), now)
+	if knocked.is_empty():
+		return {}
+	var pal := add_pal(sim, code, knocked.name, now)
 	if not pal.is_empty():
 		if knocked.has("shut"):
 			pal.shut = knocked.shut
@@ -263,7 +269,7 @@ static func turn_away(sim: Sim, code: String) -> void:
 	d.knocks = d.knocks.filter(func(k: Dictionary) -> bool: return k.code != code)
 	if code not in d.let_go:
 		d.let_go.append(code)
-	sim.dirty = true
+	_give_up(sim, d.code + ">" + code)
 
 
 ## Nobody's note is at this place by my door any more, so whoever knocked there has gone.
@@ -275,11 +281,13 @@ static func nobody_at(sim: Sim, slot: int) -> void:
 		sim.dirty = true
 
 
-## Knocks of mine that nobody has answered for a month are taken back.
-static func tired_of_waiting(sim: Sim, now: float) -> void:
-	for pal: Dictionary in pals(sim).duplicate():
-		if pal.has("wait") and now - float(pal.since_utc) > KNOCKS_FOR:
-			let_go(sim, pal)
+## Knocks of mine that nobody has answered for a month are taken back. `asked` are the numbers of those whose gate has just
+## been looked at, because a yes may have come since I last played. Returns whether any were.
+static func tired_of_waiting(sim: Sim, now: float, asked: Array) -> bool:
+	var tired := pals(sim).filter(func(p: Dictionary) -> bool: return p.has("wait") and int(p.uid) in asked and now - float(p.since_utc) > KNOCKS_FOR)
+	for pal: Dictionary in tired:
+		let_go(sim, pal)
+	return not tired.is_empty()
 
 
 ## The same whichever way round the two are.
@@ -302,6 +310,7 @@ static func let_go(sim: Sim, pal: Dictionary) -> void:
 	if not pal.has("wait"):
 		if pal.code not in d.let_go:
 			d.let_go.append(pal.code)
+		_give_up(sim, d.code + ">" + pal.code)
 		new_key(sim)
 	sim.crabs.data.waiting.erase(BEACH + str(int(pal.uid)))
 	sim.dirty = true
@@ -312,6 +321,7 @@ static func new_key(sim: Sim) -> void:
 	var d := of(sim)
 	if d.key != "":
 		forget(sim, [copy_record(d.key)])
+		_give_up(sim, d.key)
 	d.key = new_code(KEY_LONG) if d.code != "" else ""
 	sim.dirty = true
 
@@ -343,6 +353,7 @@ static func stop(sim: Sim) -> void:
 	for pal: Dictionary in d.pals.filter(func(p: Dictionary) -> bool: return p.has("wait")):
 		let_go(sim, pal)
 	d.gone = records(sim)
+	_give_up(sim, d.code)
 	for pal: Dictionary in d.pals:
 		_take_back(sim, pal)
 	d.code = ""
@@ -354,6 +365,36 @@ static func stop(sim: Sim) -> void:
 		pal.slot = -1
 		pal.sent = pal.n
 	sim.dirty = true
+
+
+static func _give_up(sim: Sim, what: String) -> void:
+	var d := of(sim)
+	if what != "" and what not in d.given_up:
+		d.given_up = (d.given_up + [what]).slice(-MOST_GIVEN_UP)
+	sim.dirty = true
+
+
+## Another home was opened on this phone, perhaps an older copy of the same one. What the player gave up since stays given up:
+## visits that were stopped are stopped, and people who were let go are strangers.
+static func keep_to(sim: Sim, given_up: Array) -> void:
+	var d := of(sim)
+	for what: String in given_up:
+		_give_up(sim, what)
+	if d.code == "":
+		return
+	if d.code in d.given_up:
+		stop(sim)
+		return
+	for what: String in d.given_up.duplicate():
+		var code := what.trim_prefix(d.code + ">")
+		if code == what:
+			continue
+		var pal := find_pal(sim, code)
+		if not pal.is_empty():
+			let_go(sim, pal)
+		turn_away(sim, code)
+	if d.key in d.given_up:
+		new_key(sim)
 
 
 ## My note is on its way out, and there may be a present in it. One that never went is mine again at once. One that may
@@ -829,7 +870,8 @@ static func _page(sim: Sim, page: Dictionary, name: String, crab: String, now: f
 static func _hear_knock(sim: Sim, slot: int, code: String, name: String, shut: String) -> Dictionary:
 	var known := find_knock(sim, code)
 	if not known.is_empty():
-		if known.name != name:
+		if known.name != name or int(known.slot) != slot:
+			known.slot = slot  # They may have knocked again, at another place.
 			known.name = name
 			sim.dirty = true
 		return {}

@@ -64,18 +64,17 @@ func stand_among(all: Array, this: String) -> void:
 	_shelf.columns = 2 if all.size() > 3 and Paper.text > 1.1 else (3 if all.size() > 4 else maxi(all.size(), 1))  # Large words go two by two, so that they stay large.
 	for each: Array in all if _shelf.visible else []:
 		var b := _answer(each[1], func() -> void:
-			if each[0] != this:
-				play.close_book()
-				play.game.satchel.open_shelf(each[0]), 17)
+			if each[0] == this:  # Back to its first page.
+				show_kinds()
+				return
+			play.close_book()
+			play.game.satchel.open_shelf(each[0]), 17)
 		b.custom_minimum_size.y = 46
 		if _shelf.columns < 4:  # Beside four words there is no room for a picture.
 			b.icon = play.game.hud.thumbs.get(each[0])
 		b.expand_icon = true
 		b.add_theme_constant_override("icon_max_width", 34)
-		Tray.dress(b)
-		if each[0] == this:
-			b.add_theme_stylebox_override("normal", Tray._well(true, false))
-			b.add_theme_stylebox_override("hover", Tray._well(true, false))
+		Tray.dress(b, each[0] == this)
 		_shelf.add_child(b)
 
 
@@ -94,14 +93,17 @@ func _enter_tree() -> void:
 	_look.covered = true
 
 
+## Another book may have been opened from this one, and lies there already.
 func _exit_tree() -> void:
-	_look.covered = false
+	_look.covered = is_instance_valid(play.book) and play.book != self and not play.book.is_queued_for_deletion()
 
 
 func _process(dt: float) -> void:
 	for n in 2:
 		if not _waiting.is_empty():
 			_next_picture()
+	if not visible and play.game.hud._sheet == null and not play.game.postcards.is_open():  # What it made way for has closed, however that came.
+		visible = true
 	_look.light_scene(12.0, play.game.view, 30.0, 0.0)
 	if _turning and is_instance_valid(_turning):
 		_turning.rotation.y += dt * (0.55 if not play.game.view.still else 0.0)
@@ -136,7 +138,7 @@ func _answer(text: String, action: Callable, size := 21) -> Button:
 		play.game.sound.effect("tap", 1.0, 0.5)
 		action.call(), size)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	if text in ["Close", "Back"]:  # The way out of a page looks like an answer on the tray.
+	if text != "":  # Whatever can be touched looks it, and not only the way out.
 		Tray.dress(b)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if Paper.text > 1.3 and text.length() > 22 else TextServer.AUTOWRAP_OFF
 	return b
@@ -147,10 +149,7 @@ func _heading(here: String) -> void:
 	for t: Array in [["kinds", "All kinds", show_kinds], ["mine", "Living with you", show_mine]]:
 		var b := _answer(t[1], t[2], 23 if Paper.text < 1.3 else 20)
 		if t[0] == here:
-			b.add_theme_color_override("font_color", CREAM)
-			b.add_theme_color_override("font_hover_color", CREAM)
-		else:
-			b.modulate.a = 0.62
+			Tray.dress(b, true)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 
@@ -549,10 +548,10 @@ func _tell(text: String) -> void:
 
 func show_crab(uid: int) -> void:
 	_clear()
-	var body := _body()
+	var body := _scroll()  # There is more to do here than fits under the picture. Only the way back always shows.
 	var c := play.rules.by_uid(uid)
 	var kind: Dictionary = play.rules.kinds[c.kind]
-	body.add_child(_large(_own_job(c), 280))
+	body.add_child(_large(_own_job(c), 220))
 	body.add_child(_words(play.rules.name_of(c), 30))
 	body.add_child(_words("%s, %s" % [{"little": "Little", "grown": "Grown", "grand": "Fully grown"}[c.age], kind.name.to_lower() if c.name != "" else play.rules.rarity_names[kind.rarity].to_lower()], 17, THREAD))
 	body.add_child(_words("Came home from %s on %s." % [_place(c.met_at), _date(c.met_utc)], 17, Color(CREAM, 0.85)))
@@ -592,4 +591,6 @@ func _name_it(uid: int) -> void:
 		play.game.sim.dirty = true
 		play.game.hud.close()
 		visible = true
-		show_crab(uid), ["", "What will you call it?"])
+		show_crab(uid), ["", "What will you call it?"], (func() -> void:
+			play.game.hud.close()
+			visible = true) if c.name != "" else Callable(), c.name)

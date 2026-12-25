@@ -442,6 +442,12 @@ func _looks_in() -> void:
 # --- Touches ----------------------------------------------------------------------------------------------------------
 
 
+func next_step() -> Dictionary:
+	if _busy or _told() >= MARKS.size():
+		return {}
+	return step_of("haul", Callable(), {"after": 2.0}) if _burns else step_of("light", Callable(), {"after": 5.0})
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		if _pressed.is_finite() and not _held and event.position.distance_to(_pressed) > 14.0:

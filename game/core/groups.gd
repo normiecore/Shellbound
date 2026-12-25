@@ -1,6 +1,7 @@
 class_name Groups
 extends RefCounted
-## Things that are moved together: a rug with what stands on it, or a whole run of fence. A move is {thing, tile, turn}.
+## Things that are moved together: a rug with what stands on it, a whole run of fence, or whatever the player has chosen
+## (play/things_tab.gd), with plants and edging among it. A move is {thing, tile, turn}.
 ## Plants go wherever the pot they are in goes, and need no move of their own.
 
 const JOINING := ["fence", "wall", "path", "hedge", "deck", "border", "edging", "boardwalk"]
@@ -59,11 +60,12 @@ static func cells(sim: Sim, thing: Dictionary) -> Array[Vector2i]:
 static func along(sim: Sim, lead: Dictionary, thing: Dictionary, tile: Vector2i, turn: int) -> Dictionary:
 	if int(lead.uid) == int(thing.uid):
 		return {"thing": thing, "tile": tile, "turn": turn}
-	var by := posmod(turn - int(lead.turn), 4)
-	var gap := _middle(sim, thing.id, Sim.tile_of(thing), int(thing.turn)) - _middle(sim, lead.id, Sim.tile_of(lead), int(lead.turn))
+	var own := int(thing.get("turn", 0))
+	var by := posmod(turn - int(lead.get("turn", 0)), 4)
+	var gap := _middle(sim, thing.id, Sim.tile_of(thing), own) - _middle(sim, lead.id, Sim.tile_of(lead), int(lead.get("turn", 0)))
 	for i in by:
 		gap = Vector2(-gap.y, gap.x)
-	var to := (int(thing.turn) + by) % 4
+	var to := (own + by) % 4
 	var corner := _middle(sim, lead.id, tile, turn) + gap - Vector2(sim.content.size_of(thing.id, to) - Vector2i.ONE) * 0.5
 	return {"thing": thing, "tile": Vector2i(corner.round()), "turn": to}
 
@@ -72,46 +74,124 @@ static func _middle(sim: Sim, id: String, tile: Vector2i, turn: int) -> Vector2:
 	return Vector2(tile) + Vector2(sim.content.size_of(id, turn) - Vector2i.ONE) * 0.5
 
 
-## What is in the way of these things: {tile: true} for each layer, leaving out the things themselves. Work it out once
-## and ask fits() as often as needed.
+## Whether a thing can be one of several that are moved together: all but the ground and what is drawn.
+static func can_go(content: Content, thing: Dictionary) -> bool:
+	return thing.has("stage") or not Groundwork.is_drawn(thing) and content.layer_of(thing.id) in [Content.SOLID, Content.GROUND, Content.RIM]
+
+
+## What is meant by a plant in a pot is the pot.
+static func whole(sim: Sim, thing: Dictionary) -> Dictionary:
+	var pot := sim.item_at(Sim.tile_of(thing)) if thing.has("stage") else {}
+	return thing if pot.is_empty() else pot
+
+
+## What is in the way of these things: {tile: uid} for each layer and {line: true} for edging, leaving out the things
+## themselves. Work it out once and ask fits() as often as needed.
 static func in_the_way(sim: Sim, things: Array) -> Dictionary:
-	var out := {"solid": {}, "ground": {}, "plant": {}}
+	var out := {"solid": {}, "ground": {}, "plant": {}, "rim": {}, "level": {}}
 	var own := {}
 	for thing: Dictionary in things:
 		own[int(thing.uid)] = true
 	var stay := {}  # Cells of whatever is going. A plant there goes along in its pot, or stands on the rug already.
 	for item: Dictionary in sim.state.home.items:
-		if sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE, Content.HOUSE]:
+		if sim.content.layer_of(item.id) in [Content.LAND, Content.SURFACE, Content.HOUSE]:
+			continue
+		if sim.content.layer_of(item.id) == Content.RIM:
+			if not own.has(int(item.uid)):
+				out.rim[Rims.line(Sim.tile_of(item), int(item.turn))] = true
 			continue
 		var layer: String = "ground" if sim.content.is_ground(item.id) else "solid"
 		for cell in cells(sim, item):
 			if own.has(int(item.uid)):
 				stay[cell] = true
 			else:
-				out[layer][cell] = true
+				out[layer][cell] = int(item.uid)
 	for plant: Dictionary in sim.state.home.plants:
-		if not stay.has(Sim.tile_of(plant)):
+		if not stay.has(Sim.tile_of(plant)) and not own.has(int(plant.uid)):
 			out.plant[Sim.tile_of(plant)] = true
 	return out
 
 
 static func fits(sim: Sim, way: Dictionary, moves: Array) -> bool:
 	for m: Dictionary in moves:
-		var layer: Dictionary = way.ground if sim.content.is_ground(m.thing.id) else way.solid
-		var level := sim.terrace_of(m.tile)
-		for cell in sim.cells(m.thing.id, m.tile, m.turn):
-			if level == "" or sim.terrace_of(cell) != level or not sim.takes(m.thing.id, cell) or layer.has(cell) or way.plant.has(cell):
-				return false
-		if not Rims.under(sim, sim.cells(m.thing.id, m.tile, m.turn)).is_empty():
+		var level := _level(sim, way, m.tile)
+		if level == "":
 			return false
+		if m.thing.has("stage"):
+			if not _roots(sim, way, m.tile, level):
+				return false
+			continue
+		if sim.content.layer_of(m.thing.id) == Content.RIM:
+			if not _lies(way, m.tile, m.turn, level):
+				return false
+			continue
+		var layer: Dictionary = way.ground if sim.content.is_ground(m.thing.id) else way.solid
+		var on := sim.cells(m.thing.id, m.tile, m.turn)
+		for cell in on:
+			if _level(sim, way, cell) != level or not sim.takes(m.thing.id, cell) or layer.has(cell) or way.plant.has(cell):
+				return false
+			for side in [1, 2] if on.size() > 1 and not way.rim.is_empty() else []:  # Edging lies between two tiles, never under a thing.
+				if cell + Rims.SIDES[side] in on and way.rim.has(Rims.line(cell, side)):
+					return false
 	return true
+
+
+## Asked of the same tiles again and again while a group is tried everywhere.
+static func _level(sim: Sim, way: Dictionary, tile: Vector2i) -> String:
+	if not way.level.has(tile):
+		way.level[tile] = sim.terrace_of(tile)
+	return way.level[tile]
+
+
+## A plant in the ground needs earth with nothing on it.
+static func _roots(sim: Sim, way: Dictionary, tile: Vector2i, level: String) -> bool:
+	return not way.solid.has(tile) and not way.ground.has(tile) and not way.plant.has(tile) and Groundwork.takes_roots(sim, tile) \
+			and not House.is_up(tile) and not House.is_stair(sim, tile) and not Content.ROOM_RECTS.has(level)
+
+
+static func _lies(way: Dictionary, tile: Vector2i, turn: int, level: String) -> bool:
+	if House.is_up(tile) or Content.ROOM_RECTS.has(level) or way.rim.has(Rims.line(tile, turn)):
+		return false
+	var beyond := tile + Rims.SIDES[posmod(turn, 4)]
+	return not [way.solid, way.ground].any(func(layer: Dictionary) -> bool: return layer.has(tile) and layer.get(beyond, -1) == layer[tile])
+
+
+## A quarter turn of all of them together, about the middle of the whole group, or as near to that as there is room for.
+## Empty if there is none.
+static func turned(sim: Sim, things: Array, reach := 3) -> Array:
+	var lead: Dictionary = things[0]
+	var way := in_the_way(sim, things)
+	var from := Sim.tile_of(lead)
+	var was := _centre(sim, things.map(func(t: Dictionary) -> Dictionary: return {"thing": t, "tile": Sim.tile_of(t), "turn": int(t.get("turn", 0))}))
+	for by in [1, 2, 3]:
+		var turn := (int(lead.get("turn", 0)) + int(by)) % 4
+		var there := func(tile: Vector2i) -> Array:
+			return things.map(func(t: Dictionary) -> Dictionary: return along(sim, lead, t, tile, turn))
+		var tile := from + Vector2i((was - _centre(sim, there.call(from))).round())
+		var steps := []
+		for x in range(-reach, reach + 1):
+			for y in range(-reach, reach + 1):
+				steps.append(Vector2i(x, y))
+		steps.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.length_squared() < b.length_squared())
+		for step: Vector2i in steps:
+			var moves: Array = there.call(tile + step)
+			if fits(sim, way, moves):
+				return moves
+	return []
+
+
+static func _centre(sim: Sim, moves: Array) -> Vector2:
+	var out := Rect2(_middle(sim, moves[0].thing.id, moves[0].tile, moves[0].turn), Vector2.ZERO)
+	for m: Dictionary in moves:
+		out = out.expand(_middle(sim, m.thing.id, m.tile, m.turn))
+	return out.get_center()
 
 
 ## Puts them all where they are going at once. Ask fits() first.
 static func move(sim: Sim, moves: Array) -> void:
 	var plants := []
 	for m: Dictionary in moves:
-		if sim.content.is_planter(m.thing.id):
+		if not m.thing.has("stage") and sim.content.is_planter(m.thing.id):
 			var was := sim.own_cells(m.thing.id, Sim.tile_of(m.thing), int(m.thing.turn))
 			var to := sim.own_cells(m.thing.id, m.tile, m.turn)
 			for i in was.size():
@@ -121,7 +201,8 @@ static func move(sim: Sim, moves: Array) -> void:
 	Land.forget()
 	for m: Dictionary in moves:
 		m.thing.tile = [m.tile.x, m.tile.y]
-		m.thing.turn = m.turn
+		if not m.thing.has("stage"):
+			m.thing.turn = m.turn
 	for p: Array in plants:
 		p[0].tile = [p[1].x, p[1].y]
 	sim.dirty = true

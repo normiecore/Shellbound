@@ -136,15 +136,19 @@ func beside(id: String, tries := TRIES) -> void:
 		visit._walk_up(id, Callable())
 		return
 	var sat := _sits(id)
+	var seat: Dictionary = game.here_sim().by_uid(place.uid).duplicate() if place.has("uid") else {}
 	game.walker.go(place.from, false, func() -> void:
 		if not visit.party or not visit.company.people.has(id) or sat and _where(id).distance_to(place.at) > 4.0:
 			return  # They have got up and gone.
-		if _is_taken(place):  # Somebody was quicker.
+		var now: Dictionary = game.here_sim().by_uid(place.uid) if place.has("uid") else {}
+		var is_there: bool = seat.is_empty() or not now.is_empty() and Sim.tile_of(now) == Sim.tile_of(seat) and int(now.turn) == int(seat.turn)
+		if not is_there or _is_taken(place):  # The seat has been moved, or somebody was quicker.
 			if tries > 1:
 				beside(id, tries - 1)
 			return
 		game.walker.take_seat(Transform3D(Basis(Vector3.UP, place.face), place.at), place.how)
-		if place.has("uid"):
+		if not now.is_empty():
+			visit.sat_on(now, true)
 			game.here_home().pop(place.uid, 0.04, false))
 
 
@@ -167,7 +171,7 @@ func _facing(id: String) -> float:
 
 
 func _is_taken(place: Dictionary) -> bool:
-	if place.has("cell") and visit.company.tiles().has(place.cell):
+	if place.has("cell") and (visit.company.tiles().has(place.cell) or not game.open_at_home(place.cell)):
 		return true
 	return visit.company.people.keys().any(func(id: String) -> bool: return _sits(id) and _where(id).distance_to(place.at) < 0.6)
 

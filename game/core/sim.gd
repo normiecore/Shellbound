@@ -113,6 +113,8 @@ func _furnish(now: float) -> void:
 	Kin.ensure(self)
 	Named.ensure(self)
 	Hoard.ensure(self)
+	Layouts.ensure(self)
+	Handy.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -845,7 +847,7 @@ func _advance_plants(now: float) -> void:
 					_event("grown", plant.id, at)
 				happened.emit("grown", str(plant.uid))
 			else:
-				plant.stage_ready_utc = at + _stage_seconds(plant.id) * Workshop.haste(self, tile_of(plant))
+				plant.stage_ready_utc = at + _stage_seconds(plant.id) * Workshop.haste(self, tile_of(plant), plant)
 				if wet.has(tile_of(plant)):  # Watered the moment it can be, also while nobody was here.
 					Workshop.soak(self, plant, at)
 				happened.emit("stage", str(plant.uid))
@@ -951,6 +953,8 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 		mark_seen("unpacked")
 	item.merge({"uid": _uid(), "tile": [tile.x, tile.y], "turn": turn})
 	item.merge({"placed_utc": now, "placed_at": state.crab.place, "memory": null})
+	if id == "feeder" and item.get("look") is Dictionary:
+		item.look.eats_utc = null  # Nobody could come to it in the satchel.
 	state.home.items.append(item)
 	if id == "washing_line":
 		Wardrobe.line_placed(self, int(item.uid), now)

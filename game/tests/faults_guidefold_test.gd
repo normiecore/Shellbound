@@ -222,8 +222,8 @@ func case_nothing_begins_on_top_of_a_name() -> void:
 	await press("More")
 	await press("Rename the crab")
 	await wait(8.0)
-	check(button("You choose") != null, "the names are still there")
-	await press("You choose")
+	check(button("Keep " + sim.state.crab.name) != null, "the names are still there")
+	await press("Keep " + sim.state.crab.name)
 	await until(func() -> bool: return button("First light") != null, "then comes the hammock", 10.0)
 	await press("Now")
 

@@ -101,7 +101,7 @@ func _switch(fire: Dictionary) -> void:
 func fill(cloth: Cloth) -> void:
 	var sim: Sim = game.sim
 	var thumbs: Dictionary = game.hud.thumbs
-	if not pot.is_empty():
+	if not pot.is_empty() and not game.together.sharing_pot():  # What a friend has put in is for everybody's bowl.
 		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("satchel"), "under": "%d in the %s" % [pot.size(), "oven" if _at_oven() else "pot"], "name": "Take it back"})
 	if pot.size() < Kitchen.MOST:
 		for id: String in Kitchen.larder(sim):
@@ -217,7 +217,15 @@ func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 		game.home.pop(_fire, 0.05, false))
 
 
-func start(by_hand := true) -> void:
+## How many times over there is enough picked for what is in the pot. With a friend at it, once.
+func most() -> int:
+	if pot.is_empty() or game.together.sharing_pot():
+		return 1
+	return pot.map(func(id: String) -> int: return int(game.sim.state.bag.gifts.get(id, 0)) / pot.count(id)).min()
+
+
+## `times` cooks the same again and again in one go.
+func start(by_hand := true, times := 1) -> void:
 	game.hud.cloth.open = false
 	var there: Array[String] = []  # What was put in may have been given away since.
 	for id: String in pot:
@@ -226,6 +234,8 @@ func start(by_hand := true) -> void:
 	pot = there
 	var known: int = game.sim.state.kitchen.recipes_utc.size()
 	_dish = Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven())
+	for i in times - 1:
+		Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven())
 	pot.clear()
 	if _dish == "":
 		return

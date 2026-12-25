@@ -26,6 +26,7 @@ func play() -> void:
 ## Sits down on something and settles at once.
 func rest(id := "bench") -> void:
 	main.quiet.wake(false)
+	main.pastimes.leave()
 	main.set_mode(main.Mode.HOME)
 	var items: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)
 	if not items.is_empty():
@@ -269,6 +270,17 @@ func _other_homes() -> void:
 		kinds._open_bottle(kinds._now[0])
 		await wait(3.0)
 		check(kinds._now[0].has("sheet"), "a touched bottle shows its drawing")
+		main.pastimes.named("stars").begin()
+		main.pastimes.start(main.pastimes.named("stars"))
+		await wait(1.0)
+		check(kinds._now[0].get("closing", 1.0) > 0.0, "the drawing goes when something else begins")
+		var gone: float = kinds._now[0].get("closing", 9.0)
+		kinds._open_bottle(kinds._now[0])
+		await wait(0.2)
+		check(kinds._now[0].get("closing", 9.0) >= gone, "and another touch doesn't open it again")
+		await wait(3.0)
+		check(not kinds._now[0].has("sheet"), "the drawing is gone")
+		main.pastimes.leave()
 		await through_file()
 		check(kinds.going().is_empty(), "opening the home again starts with a clear sky")
 		check(int(kinds.kept().drawing) >= 1, "the next bottle holds another drawing")

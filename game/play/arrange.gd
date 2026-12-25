@@ -108,7 +108,7 @@ func _wanted() -> int:
 
 
 func _is_calm() -> bool:
-	return ready() and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open and not game.build.on \
+	return ready() and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.building \
 			and not game.hud.framing and not game.crabs.busy() and not game.travel.busy and not game.travel.seated
 
 
@@ -165,6 +165,11 @@ func _fill() -> void:
 		tokens.append(token)
 	if want.size() != had.size():
 		_side = ""
+
+
+## What has just come out of the satchel is put back there. What was only moved hops to where it stood, which is Undo, as in Build.
+func _says(token: Dictionary) -> String:
+	return "Undo" if token.kind == "back" and not _is_new(_uid) else SAYS.get(token.kind, "")
 
 
 static func can_colour(thing: Dictionary) -> bool:
@@ -294,7 +299,7 @@ func _spots(rect: Rect2, side: String, off: float) -> Array[Vector2]:
 	if _named():
 		under = Paper.pt(17)
 		for token in tokens:
-			gap = maxf(gap, _bold.get_string_size(SAYS.get(token.kind, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
+			gap = maxf(gap, _bold.get_string_size(_says(token), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
 		side_room = maxf(r, gap * 0.5 - 4.0)  # The words are wider than the tokens, and stay on the screen too.
 		gap = minf(gap, (room.size.x - side_room * 2.0) / maxf(1.0, tokens.size() - 1.0))
 	if side in ["right", "left"]:
@@ -346,6 +351,11 @@ func token_at(at: Vector2) -> int:
 	return -1
 
 
+## One is just popping up there. It can't be touched yet, but the touch was hardly meant for what is behind it.
+func _is_coming(at: Vector2) -> bool:
+	return _uid >= 0 and tokens.any(func(t: Dictionary) -> bool: return t.age < 0.35 and t.at != Vector2.INF and t.at.distance_to(at) <= radius() + 1.0)
+
+
 ## Whether a touch belongs to a token. One that slides, or gets company, was meant for the view and is handed on.
 func takes(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch and event.pressed:
@@ -353,7 +363,7 @@ func takes(event: InputEvent) -> bool:
 			_hand_on()
 			return false
 		if game.fingers_down() > 0 or not _is_calm() or token_at(event.position) < 0:
-			return false
+			return game.fingers_down() == 0 and _is_calm() and _is_coming(event.position)
 		_held = {"finger": event.index, "i": token_at(event.position), "from": event.position}
 		tokens[_held.i].press = 1.0
 		return true
@@ -636,7 +646,7 @@ func put_back() -> void:
 		was[uid] = game.home.things[uid].position
 	var done := false
 	if things.all(func(t: Dictionary) -> bool: return not t.is_empty()):
-		if things[0].has("stage") or game.content.layer_of(things[0].id) in [Content.LAND, Content.RIM]:
+		if things.size() == 1 and (things[0].has("stage") or game.content.layer_of(things[0].id) in [Content.LAND, Content.RIM]):
 			done = sim.move_thing(things[0], moves[0].tile, moves[0].turn)
 		elif Groups.fits(sim, Groups.in_the_way(sim, things), moves):
 			Groups.move(sim, moves)
@@ -882,6 +892,12 @@ func _draw() -> void:
 		_layer.draw_set_transform(token.at, 0.0, Vector2.ONE * pop * r / 25.0)
 		if token.kind == "dab":
 			var own: bool = token.id == FurnitureModels.dye_of(thing)
+			var flower: Texture2D = game.hud.thumbs.get("gift:" + token.id)
+			if flower:  # The flower it comes from, on its colour: two colours can look the same to somebody.
+				_disc(Color(Wardrobe.dyes()[token.id]), clear, 3.0 if own else 0.0)
+				_blob(Vector2(0, -0.5), 14.0, Color(Pottery.behind_flower(token.id), clear))
+				_layer.draw_texture_rect(flower, Rect2(-15.0, -16.0, 30.0, 30.0), false, Color(1, 1, 1, clear))
+				continue
 			_disc(Color("e7c98c") if own else Color("f7ecd2"), clear, 3.0 if own else 0.0)
 			_dab(token.id, ObjectModels.paint(thing.id) if token.id == "" else Color(Wardrobe.dyes()[token.id]), clear)
 			continue
@@ -895,7 +911,7 @@ func _draw() -> void:
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
 		if _named():
-			var says: String = SAYS[token.kind]
+			var says := _says(token)
 			var points := Paper.pt(15)
 			var wide := _bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 			_layer.draw_set_transform(token.at + Vector2(-wide * 0.5, r + points * 0.95))

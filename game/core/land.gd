@@ -136,9 +136,10 @@ static func lift(sim: Sim, square: Dictionary) -> void:
 	sim.dirty = true
 
 
-## Whether the grass has yet to thicken.
+## Whether the grass has yet to thicken. Not when it was laid while the phone's clock was ahead, or it would stay thin until then.
 static func is_thin(square: Dictionary, now: float) -> bool:
-	return now - float(square.get("placed_utc", 0.0)) < ROOTED
+	var age := now - float(square.get("placed_utc", 0.0))
+	return age >= 0.0 and age < ROOTED
 
 
 ## How many tiles of the garden have nothing on them.
