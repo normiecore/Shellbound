@@ -1,12 +1,14 @@
 extends "res://tests/explains_itself_test.gd"
-## Somebody who has never seen the game, in three experiments, by touch only. Too slow for every pull request, so it is
+## Somebody who has never seen the game, in four experiments, by touch only. Too slow for every pull request, so it is
 ## run before a build, and after anything that changes what can be touched:
 ##   scripts/test.py --stranger             all of it, about four minutes on four cores
-##   scripts/test.py --stranger corridor    one of the three. ID=lantern,pot in front tries only those
+##   scripts/test.py --stranger corridor    one of the four. ID=lantern,pot in front tries only those
 ## toddler   touches everything there is, and each must say what it is.
 ## undo      lets go of small things over everything that takes them, and gets them back; packs away whatever stands.
 ## corridor  stands around everything there is to pick up and everybody there is to talk to, touches it, and must get that
 ##           and nothing else, also with a small shell beside it.
+## crowd     stands all over every place, with everything in it open, and touches the middle of whatever there is: finds,
+##           plants, people, animals, story spots, quiet things. Each must answer for itself. Finds are only picked by code.
 ## Quick rules about the same are in explains_itself_test.gd, which runs on every pull request.
 
 ## What isn't given back, and why.
@@ -235,3 +237,131 @@ func put_shell_by(area: Shore, tile: Vector2i) -> void:
 		return
 	main.crabs._here = {"kind": main.crabs.rules.kinds.keys()[0], "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": ""}
 	main.crabs._put_shell(spots[0])
+
+
+# --- Crowd -------------------------------------------------------------------------------------------------------------------
+
+const OPENED := ["below", "pool_low", "bath", "told:bath", "boathouse_open", "boathouse", "told:boathouse", "hut_open", "hut", "told:hut", "shell_open", "old_house", "told:shell", "cupboard_open", "cup_found", "told:cup"]
+const STANCES := 24  ## In each place.
+const SAME := 14.0  ## Points between two things that lie so close together in the picture that either may answer.
+
+
+func case_crowd() -> void:
+	for place: String in part(Shore.SPOTS.keys().filter(func(id: String) -> bool: return main.content.places.has(id) and main.content.places[id].get("walk_in_from") == null)):
+		await _everything_open(place)
+		for area: Shore in main.shore.parts():
+			await _among(area)
+
+
+func _everything_open(place: String) -> void:
+	await open_home(Homes.full(main.content))
+	for each: String in main.content.places:
+		if not sim.state.places.has(each):
+			sim.state.places[each] = {"spots": [], "visits": 1, "refills_utc": 0.0, "last_utc": main.clock.now()}
+	Revive.set_step(sim, "dunes", Revive.LAST, main.clock.now())
+	for what: String in OPENED + Guide.OTHERS:
+		sim.mark_seen(what)
+	sim.state.crab.merge({"place": place, "next_place": main.content.neighbours(place)[0], "state": "resting", "leaves_utc": main.clock.now() + 48.0 * 3600.0}, true)
+	await close_and_open(24.0)
+	sim.state.crab.merge({"place": place, "next_place": main.content.neighbours(place)[0]}, true)
+	main.ideas_on = false
+	main.light_override = "day"
+	await wait(0.5)
+	await down()
+	await wait(3.0)
+
+
+func _among(area: Shore) -> void:
+	var tiles := []
+	for x in Shore.SIZE:
+		for y in Shore.SIZE:
+			if main.shore.can_walk(Vector2i(x, y) + area._origin):
+				tiles.append(Vector2i(x, y) + area._origin)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var touched := 0
+	var wrong := {}
+	for n in STANCES:
+		_nothing_on()
+		var tile: Vector2i = tiles[r.randi() % tiles.size()]
+		main.walker.enter(tile, main.shore.at, main.shore.can_walk)
+		main.view.recentre()
+		await wait(1.5)
+		if n % 2:
+			main.view.turn = r.randf_range(-PI, PI)
+			await wait(1.5)
+		_nothing_on()
+		check(main.nipper.body.is_visible_in_tree() and main.nipper._all.any(func(i: Dictionary) -> bool: return i.id in ["back", "climb", "bare", "bare_up"]), "%s: Nipper is there, and knows the way home" % main.sim.here())
+		var all := _all_about()
+		for each: Array in all:
+			await process_frame
+			var at: Vector2 = each[1].call()
+			if not Rect2(20, 110, 350, 600).has_point(at) or all.any(func(o: Array) -> bool: return o != each and o[0] != each[0] and (o[1].call() as Vector2).distance_to(at) < SAME) \
+					or main.nipper.touched_by(at) or main.crabs.gap_ashore(at) < SAME:
+				continue
+			var first: Callable = main.ashore._under_finger(at, main.view.project_ray_origin(at), main.view.project_ray_normal(at))[0][2]
+			touched += 1
+			if not each[2].call(first):
+				wrong[each[0]] = [wrong.get(each[0], [0])[0] + 1, tile, "%s %s" % [first.get_method(), first.get_bound_arguments()]]
+	print("  %s: %d touches" % [area.place, touched])
+	check(touched > 25, "%s: there was enough to touch, not %d" % [area.place, touched])
+	for what: String in wrong:
+		check(false, "%s: %s didn't answer %d times, as from %s: %s" % [area.place, what, wrong[what][0], wrong[what][1], wrong[what][2]])
+
+
+func _nothing_on() -> void:
+	main.pastimes.leave()
+	main.close.finish()
+	calm()
+	main.crabs.cancel()
+
+
+## Whatever can be meant from here: [name, where on the screen it is now, whether this is what answers it].
+func _all_about() -> Array:
+	var out := []
+	var add := func(what: String, at: Callable, answers: Callable) -> void:
+		out.append([what, func() -> Vector2:
+			var there: Vector3 = at.call()
+			return Vector2.INF if main.view.is_position_behind(there) or there.distance_to(main.person.global_position) > CloseUp.FAR else on_screen(there), answers])
+	var by := func(who: Object) -> Callable: return func(first: Callable) -> bool: return first.get_object() == who
+	var goes := func(tile: Vector2i) -> Callable: return func(first: Callable) -> bool: return first.get_method() == "_go_and" and first.get_bound_arguments()[0] == tile
+	var shore: Shore = main.shore
+	var under: bool = main.sim.walked_in == Burrows.PLACE
+	for area: Shore in [main.ashore.part()] if under else shore.parts():
+		for i in area.pickup_nodes.size():
+			if area.pickup_nodes[i].is_visible_in_tree():
+				add.call("%s lying about" % sim.state.places[area.place].spots[i].kind, func() -> Vector3: return area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), goes.call(area.pickup_tile(i)))
+		for id: String in area.patches:
+			if area.patches[id].gift.visible:
+				add.call(id, area.patch_middle.bind(id), goes.call(area.spot(id)))
+		for id: String in area.animals:
+			if area.animals[id].is_visible_in_tree():
+				add.call(id, area.animal_middle.bind(id), func(first: Callable) -> bool: return first.get_method() == "_look_at_animal" and first.get_bound_arguments()[1] == id)
+	if not under:
+		for who: String in shore.people:
+			if shore.people[who].visible:
+				add.call(who, func() -> Vector3: return shore.people[who].global_position + Vector3(0, 0.8, 0), func(first: Callable) -> bool: return first.get_method() == "_talk_to" and first.get_bound_arguments()[0] == who)
+		for p: Array in main.stories.points(shore):
+			add.call(p[0], func() -> Vector3: return p[1], by.call(main.stories))
+	for place: String in main.whereabouts.spots:
+		var s: NeighbourSpots = main.whereabouts.spots[place]
+		if place != "home" and is_instance_valid(s) and s.is_visible_in_tree():
+			for id: String in s.ones:
+				if s.has(id) and s.ones[id].node.is_visible_in_tree():
+					add.call(id, main.whereabouts._high.bind(place, id), by.call(main.whereabouts))
+	for where: Critters in main.wildlife.ashore.values():
+		for one in where.ones:
+			if one.node.is_visible_in_tree():
+				add.call(one.id, one.middle, by.call(main.wildlife))
+	if main.beds._is_here():
+		for spot: String in Dunes.PLOTS:
+			add.call(spot, main.beds._middle.bind(spot), by.call(main.beds))
+	for p: Pastime in main.pastimes.all:  # Those only say how near a touch is, so their middles are looked for.
+		var middles: Array[Vector2] = []
+		for y in range(110, 710, 10):
+			for x in range(20, 370, 10):
+				var at := Vector2(x, y)
+				if p.gap_ashore(at) < 10.0 and middles.all(func(m: Vector2) -> bool: return m.distance_to(at) > 40.0):
+					middles.append(at)
+					out.append([p.id, func() -> Vector2: return at if p.gap_ashore(at) < 10.0 else Vector2.INF, by.call(main.pastimes)])
+	return out

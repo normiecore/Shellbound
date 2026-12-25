@@ -340,3 +340,25 @@ func case_words_over_a_finger_on_the_satchel_lose_no_touch() -> void:
 	touch(Vector2(200, 300), true)
 	check(main.fingers_down() == 1, "and the next touch is heard")
 	touch(Vector2(200, 300), false)
+
+
+## What is nearest the finger is meant, whatever it is: a loose find took every touch within reach of it.
+func case_a_find_beside_a_bell_stone_does_not_answer_for_it() -> void:
+	await quiet_home([], [], "sounding_caves")
+	main.ideas_on = false
+	await down()
+	var shore: Shore = main.shore
+	main.walker.enter(shore.spot("stone_2") + Vector2i(0, 4), shore.at, shore.can_walk)
+	main.view.recentre()
+	await wait(2.0)
+	var stone: Vector3 = main.stories.points(shore).filter(func(p: Array) -> bool: return p[0] == "stone_2")[0][1]
+	var find: Node3D = shore.pickup_nodes[0]
+	check(find.visible, "something lies about")
+	find.global_position = stone + main.view.global_basis.x * 0.25 - Vector3(0, 0.15, 0)
+	var apart := on_screen(stone).distance_to(on_screen(find.global_position + Vector3(0, 0.15, 0)))
+	check(apart > 6.0 and apart < 30.0, "both are within reach of one finger, %.0f apart" % apart)
+	for each: Array in [[stone, main.stories], [find.global_position + Vector3(0, 0.15, 0), main.ashore]]:
+		await tap_at(on_screen(each[0]))
+		check(main.walker._then.is_valid() and main.walker._then.get_object() == each[1], "a touch on it is for it, and not for its neighbour")
+		main.walker.stop()
+		await wait(1.0)

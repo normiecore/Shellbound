@@ -595,7 +595,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var shore: Shore = game.shore
 	var sim: Sim = game.sim
 	for one: Array in _under_finger(at, origin, ray):
-		if one[1].call():
+		if one[2].call():
 			return
 	var hit := _tile_under(origin, ray)
 	if shore.place == "river_mouth" and hook_gap(at) < game.REACH:
@@ -644,45 +644,61 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 ## Something new to touch ashore is one line here.
 func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	var shore: Shore = game.shore
+	var reach: float = game.REACH
 	var out := []
 	var add := func(gap: float, most: float, what: Callable) -> void:
 		if gap < most:
-			out.append([gap, what, out.size()])
-	var reach: float = game.REACH
-	for area: Shore in shore.parts():
+			out.append([gap, out.size(), what])
+	var here: Array[Shore] = shore.parts()
+	if game.sim.walked_in == Burrows.PLACE:  # Nothing on the hill overhead.
+		here = [part()]
+	for area: Shore in here:
 		var spots: Array = game.sim.state.places[area.place].spots
 		for i in spots.size():
 			if not spots[i].taken:
-				add.call(game.screen_gap(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at), reach, _go_and.bind(area.pickup_tile(i), _take.bind(area, i)))
+				add.call(_gap_to(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at), reach, _go_and.bind(area.pickup_tile(i), _take.bind(area, i)))
 		for id: String in area.patches:
 			if area.patches[id].gift.visible:
-				add.call(game.screen_gap(area.patch_middle(id), at), reach, _go_and.bind(area.spot(id), _take_patch.bind(area, id)))
+				add.call(_gap_to(area.patch_middle(id), at), reach, _go_and.bind(area.spot(id), _take_patch.bind(area, id)))
 	var loose := not out.is_empty()
-	add.call(game.tides.gap(at), INF, game.tides.tap_ashore.bind(at))
-	add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
-	for who: String in shore.people:
-		if shore.people[who].visible:
-			add.call(game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at), reach * 1.2, _talk_to.bind(who))
-	add.call(game.whereabouts.gap(at), reach * 1.2, game.whereabouts.tap.bind(at, reach * 1.2))
-	add.call(game.whereabouts.gap_young(at), INF, game.whereabouts.tap_young.bind(at))
-	add.call(game.wildlife.gap_ashore(at), reach * 1.1, game.wildlife.tap_ashore.bind(at))
-	for area: Shore in shore.parts():
+	if shore in here:  # Everybody belongs to the landing, also who stands further in.
+		for who: String in shore.people:
+			if shore.people[who].visible:
+				add.call(_gap_to(shore.people[who].global_position + Vector3(0, 0.8, 0), at), reach * 1.2, _talk_to.bind(who))
+	for area: Shore in here:
 		for id: String in area.animals:
 			if area.animals[id].visible:
-				add.call(game.screen_gap(area.animal_middle(id), at), reach * 1.2, _look_at_animal.bind(area, id))
+				add.call(_gap_to(area.animal_middle(id), at), reach * 1.2, _look_at_animal.bind(area, id))
 		if Shore.SECRETS.has(area.place) and Shore.SECRETS[area.place] not in game.sim.state.secrets:
 			add.call(_secret_gap(area, at), reach * 1.2, _go_and.bind(area.spot("secret"), _find.bind(area)))
+	add.call(game.tides.gap(at), INF, game.tides.tap_ashore.bind(at))
+	add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
+	add.call(game.whereabouts.gap(at), reach * 1.2, game.whereabouts.tap.bind(at, reach * 1.2))
+	add.call(game.whereabouts.gap_young(at), INF, game.whereabouts.tap_young.bind(at))
+	add.call(game.wildlife.gap_ashore(at), INF, game.wildlife.tap_ashore.bind(at))
 	add.call(game.stories.gap_ashore(at), INF, game.stories.tap_ashore.bind(at))
 	add.call(game.beds.gap(at), INF, game.beds.tap.bind(at))
 	add.call(game.pastimes.gap_ashore(at), reach * 1.3, game.pastimes.tap_ashore.bind(at, origin, ray))
-	add.call(game.chill.gap_to_find(at), reach * 1.2, game.chill.tap.bind(at, origin, ray))
+	if game.sim.walked_in == "":  # The ice is a long way off from further in.
+		add.call(game.chill.gap_to_find(at), reach * 1.2, game.chill.tap.bind(at, origin, ray))
 	if not loose and game.nipper.touched_by(at):  # He waits beside what he is pointing out, and must not be in its way.
 		add.call(game.screen_gap(game.nipper.head(), at), INF, _ask_nipper)
-	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[2] < b[2])
-	out.append([INF, game.wildlife.tap_passing.bind(at), out.size()])
-	out.append([INF, game.pastimes.tap_ashore.bind(at, origin, ray), out.size()])
-	out.append([INF, game.chill.tap.bind(at, origin, ray), out.size()])  # The ice itself.
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[1] < b[1])
+	# After all of those: whoever only flies past, a touch that was part of looking round, and the ice itself.
+	for what: Callable in [game.wildlife.tap_passing.bind(at), game.pastimes.tap_ashore.bind(at, origin, ray), game.chill.tap.bind(at, origin, ray)]:
+		out.append([INF, out.size(), what])
 	return out
+
+
+## How far a touch is from the nearest thing it could be meant for, or INF.
+func gap(at: Vector2) -> float:
+	return _under_finger(at, Vector3.ZERO, Vector3.ZERO)[0][0]
+
+
+## How far a touch is from something on this beach, on the screen, or INF for what is too far off to be what is meant:
+## seen from the Middle, a shell down on the sand is a dot.
+func _gap_to(there: Vector3, at: Vector2) -> float:
+	return game.screen_gap(there, at) if there.distance_to(game.person.global_position) < CloseUp.FAR else INF
 
 
 func _go_and(tile: Vector2i, then: Callable) -> bool:

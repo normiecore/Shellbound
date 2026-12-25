@@ -488,7 +488,7 @@ func gap_ashore(at: Vector2) -> float:
 	var best: float = game.REACH * 1.15
 	for nodes: Array in _others.values() + [[_here, shell, _shell_tile, spare]]:
 		for node: Node3D in [nodes[1], nodes[3]]:
-			if node:
+			if node and node.is_visible_in_tree():
 				best = minf(best, game.screen_gap(node.global_position + Vector3(0, 0.16, 0), at))
 	var p := _pal_at(at, minf(best, 34.0))
 	if p:
