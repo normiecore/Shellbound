@@ -891,7 +891,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 	else:
 		fold.add_lights(func(light: String) -> void: act.call("light:" + light), _line("", 15, Cloth.SOFT))
 		fold.show_light(options.get("light", ""), options.get("light_says", ""), options.get("light_wants", 0.0))
-		for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
+		for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["volume", "Volume"],
 				["touch", "Vibration: " + on.call(options.get("touch", true))], ["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
 				["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
 			if row[0] != "touch" or options.has("touch"):  # Only where there is something to feel.
@@ -907,6 +907,27 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 			fold.add_wide("cloud", "Save to iCloud: " + options.saving, act.bind("saving"))
 		if options.get("play_with", false):
 			fold.add_wide("friends", "Play with friends", act.bind("play_with"))
+	_open([], close, fold)
+
+
+## `loudness` is that of Sound, `changed` is told a part and how loud it is by now, and `act` is that of Settings.
+func open_volume(loudness: Dictionary, on: bool, changed: Callable, act: Callable) -> void:
+	var fold := SettingsFold.new()
+	fold.still = still
+	fold.out = _sheet.out if _sheet is SettingsFold else 0.0
+	for row: Array in [["Music", "music", "Music"], ["Nature", "nature", "Nature"], ["Small", "touch_sound", "Effects"]]:
+		var one := Loudness.new(row[1], row[2], loudness[row[0]])
+		one.name = row[0]
+		one.value_changed.connect(func(value: float) -> void: changed.call(row[0], value))
+		if row[0] == "Small":  # The others go on by themselves. This one has to be tried.
+			one.drag_ended.connect(func(_moved: bool) -> void: act.call("volume_heard"))
+		fold.add_child(one)
+	if not on:
+		fold.add_child(_line("All sound is off.", 15, Cloth.SOFT))
+	var under := [_answer("Sound: " + ("on" if on else "off"), act.bind("volume_sound"), 17), _answer("Back", act.bind("settings"), 17)]
+	for b: Button in under:
+		b.custom_minimum_size.y = 46
+	fold.add_child(_side_by_side(under, 2))
 	_open([], close, fold)
 
 

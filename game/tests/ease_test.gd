@@ -353,6 +353,18 @@ func quiet() -> void:
 	main.caption("whale")
 	check("singing" in main.hud.toast_text(), "the whale's song is put into words")
 	await settings("Sound: off")
+	await press("Volume")
+	await fits("volume")
+	var nature: Loudness = main.hud._sheet.get_node("Nature")
+	await tap_at(nature.global_position + Vector2(lerpf(nature.groove().x, nature.groove().y, 0.5), nature.size.y * 0.5))
+	check(absf(main.sound.loudness.Nature - 0.5) < 0.04 and main.sound.loudness.Music == 1.0, "a touch on the groove sets how loud nature is (%.2f), and nothing else" % main.sound.loudness.Nature)
+	check(absf(float(sim.state.options.get("loud_nature", 1.0)) - 0.5) < 0.04, "and it is kept with the home")
+	(main.hud._sheet.get_node("Music") as Loudness).value = 0.0
+	check(not main.sound.music.on and sim.state.options.music == false, "music all the way down is off, for older builds too")
+	(main.hud._sheet.get_node("Music") as Loudness).value = 1.0
+	nature.value = 1.0
+	await press("Back")
+	check(button("Sound: on") != null, "Back leads to Settings")
 	main.hud.close()
 	check(ProjectSettings.get_setting("audio/general/ios/session_category") == 3 and ProjectSettings.get_setting("audio/general/ios/mix_with_others") == true,
 		"the iPhone is asked to play our sound on silent too, and to leave other sound playing")
