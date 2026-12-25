@@ -131,6 +131,9 @@ func test_room_to_stand() -> void:
 						stands[what] = t
 		if Passers.SPOT.has(id):
 			stands["whoever is passing"] = Passers.SPOT[id][0]
+		if id == FarSand.BESIDE:
+			for who: String in Passers.FAR:
+				stands[who + " further along"] = Passers.FAR[who][0]
 		if id == "washing_cove":
 			for who: String in Passers.HOME:
 				stands[who] = Passers.HOME[who][0]

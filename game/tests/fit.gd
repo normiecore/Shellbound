@@ -90,7 +90,7 @@ func _initialize() -> void:
 				if not shore.can_walk(t) or t != reach.tile and reach.find_path(reach.tile, {t: true}).is_empty():
 					bad += 1
 					print("  %s: cannot walk to what lies at %s" % [part.place, t])
-		for spot: Array in Passers.HOME.values() if place == "washing_cove" else [Passers.SPOT[place]]:
+		for spot: Array in Passers.HOME.values() if place == "washing_cove" else [Passers.SPOT[place]] + (Passers.FAR.values() if place == FarSand.BESIDE else []):
 			if not shore.can_walk(spot[0]):
 				bad += 1
 				print("  %s: something is where somebody stands at %s" % [place, spot[0]])

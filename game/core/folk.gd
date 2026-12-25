@@ -158,8 +158,27 @@ static func guests_at(sim: Sim, place: String) -> Array:
 				if other in can and other not in here:
 					here.append(other)
 		f.about[place] = here
+		if place == FarSand.BESIDE:
+			f.about[FarSand.PLACE] = here.filter(func(who: String) -> bool: return _goes_far(sim, who))
 		sim.dirty = true
 	return f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who) and who != caller(sim) and not _is_parted(sim, who))
+
+
+## Whether somebody on Long Sand is at the far end of it today. Settled with the rest, so they stay put for the visit.
+static func is_far(sim: Sim, who: String) -> bool:
+	return sim.state.crab.place == FarSand.BESIDE and who in of(sim).about.get(FarSand.PLACE, []) and who in of(sim).about.get(FarSand.BESIDE, [])
+
+
+## Only somebody who is known and has nothing new to say, so that nobody has to be looked for out there.
+static func _goes_far(sim: Sim, who: String) -> bool:
+	if not is_known(sim, who) or has_news(sim, who, FarSand.BESIDE):
+		return false
+	match who:
+		"choir_low":  # When the flat is dry.
+			return not FarSand.is_under(FarSand.HUMS, Wildlife.tide(float(sim.state.last_seen_utc)))
+		"holiday":
+			return hash([sim.state.save_id, "far", int(of(sim).visit)]) % 2 == 0
+	return false
 
 
 ## Who comes first on a beach. In Washing Cove that is whoever got off the crab there this visit, then whoever the player has
@@ -201,6 +220,8 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 	if ready != "":
 		return _saying(sim, "thanks", ready, Favours.all()[ready].thanks)
 	var around := _around(where, sim.state.crab.place)
+	if where == "beach" and is_far(sim, who):
+		around.append("far")
 	if where == "aboard":
 		var seat := seat_of(sim, who)
 		if not seat.is_empty() and has_landed(sim, seat):
@@ -370,6 +391,8 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 		if not _is_here(line, around) or _said_today(sim, id) or not Deeds.met(sim, line.get("after", [])):
 			continue
 		var worth := 2.0 * int(said.get(id, 0)) + float(not Deeds.fits_now(line.get("after", [])))
+		if str(line.get("where", "")) == "far":  # They can only be said on some days.
+			worth -= 1.5
 		if worth < least:
 			least = worth
 			best = line
