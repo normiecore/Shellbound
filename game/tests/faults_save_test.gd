@@ -553,7 +553,8 @@ func _ask_all(s: Sim, now: float) -> void:
 				Holds.is_dry(each, now)
 				Meals.tidy(each)
 				Meals.ware_of(s, each)
-		FurnitureModels.state(item, s)
+		if item.id in [Meals.TABLE, Meals.CUPBOARD]:
+			FurnitureModels.state(item, s)
 	Meals.sweep(s)
 	Plates.at_tray(s)
 	for c: Dictionary in Kin.mine(s):

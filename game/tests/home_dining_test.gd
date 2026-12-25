@@ -77,7 +77,7 @@ func chairs() -> void:
 	put("log_stool", Vector2i(2, 1))
 	await tap_thing("log_stool", Vector3(0, 0.3, 0))
 	await until(func() -> bool: return main.person.action == "sit", "they sit on a stool")
-	await tap_thing("dining_table", Vector3(0.6, 0.68, 0.1))
+	main.uses.touch(thing("dining_table"), on_screen(main.home.things[int(thing("dining_table").uid)].global_transform * Vector3(0.47, 0.70, 0.235)))  # tap_thing() would tap them first, which gets them up.
 	await tap_on_cloth("dish", "roast_taro")
 	check(not Meals.dish_at(thing("dining_table"), 2).is_empty(), "the dish comes to where they sit")
 	check(main.person.action == "sit", "without getting up")

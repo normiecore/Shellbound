@@ -187,11 +187,11 @@ static func _dining_table(m: MeshKit) -> void:
 	m.part(5, "drape")
 	var cloth := HomeKit.CORAL
 	for back in 2:  # It hangs over both ends.
-		m.surf(6, 16, func(u: float, v: float) -> Vector3:
+		m.surf(12, 18, func(u: float, v: float) -> Vector3:
 			var x := lerpf(-1.06, 1.06, v)
 			var over := maxf(0.0, absf(x) - 0.945)
 			return Vector3(signf(x) * (minf(absf(x), 0.945) + 0.10 * over), TOP + 0.001 - over * 1.45 - 0.004 * back, lerpf(-0.105, 0.105, u if back == 0 else 1.0 - u)), func(_u: float, v: float, p: Vector3) -> Color:
-				return HomeKit.CREAM if absf(absf(p.z) - 0.072) < 0.016 or absf(absf(v - 0.5) - 0.40) < 0.02 else cloth, false, false)
+				return HomeKit.CREAM if absf(absf(p.z) - 0.0725) < 0.012 or absf(absf(v - 0.5) - 0.40) < 0.02 else cloth, false, false)
 	for s: float in [-1.0, 1.0]:
 		for i in 6:
 			var at := Vector3(s * 0.958, TOP - 0.163, -0.09 + i * 0.036)
