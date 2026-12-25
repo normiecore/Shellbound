@@ -102,7 +102,9 @@ var PAGES := {
 	"code": func() -> void: main.together._ask_code("code", ""),
 	"card": func() -> void: main.cards.open("grass_tree"),
 	"card_animal": func() -> void: main.cards.open("honeyeater"),
-	"ideas": func() -> void: main._touch_note("line"),
+	"ideas": func() -> void:
+		main.sim.state.get("sayings", {}).erase("told " + main.nipper._name_of(main.nipper.idea))  # He explains it only once.
+		main._touch_note("line"),
 	"build_ground": func() -> void: main.build.open(),
 	"build_walls": func() -> void:
 		main.build.open()
