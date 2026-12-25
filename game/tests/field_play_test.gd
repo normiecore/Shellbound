@@ -1,6 +1,6 @@
 extends "res://tests/pastime_kit.gd"
 ## Working the fields by touch in the real game: the old plough, a whole row sown, watered and picked, seaweed raked in,
-## and the creek let into the circle in the dunes. The rules alone are in tests/fields_test.gd.
+## the creek let into the circle in the dunes, and the first long row on the headland. The rules alone are in tests/fields_test.gd.
 
 const H := 3600.0
 
@@ -10,6 +10,7 @@ func play() -> void:
 	sim.mark_seen("made")
 	await long_sand()
 	await dunes()
+	await shoulder()
 
 
 func field() -> Field:
@@ -107,3 +108,32 @@ func dunes() -> void:
 	await wait(6.0)
 	check(field().creek != null, "and it runs down the steps")
 	await picture("creek")
+
+
+func shoulder() -> void:
+	var place := "grass_shoulder"
+	main.ashore.go_up()
+	await quickly(func() -> bool: return main.mode == main.Mode.HOME, "going home first")
+	await wait(1.0)
+	sim.state.fields.plough = true
+	await stand_on(place)
+	var way: Array[Vector2i] = main.walker.find_path(main.walker.tile, {Vector2i(22, 7): true})
+	check(not way.is_empty() and main.walker.tile.x < Shore.SIZE, "the field can be walked to from the landing")
+	await picture("shoulder_landing")
+	main.walker.enter(Vector2i(18, 10), main.shore.at, main.shore.can_walk)
+	await wait(1.0)
+	await picture("shoulder_bare")
+	await work("plough")
+	await until(func() -> bool: return Fields.rows(sim, place) == 1 and not main.field._ploughing, "the plough turns a long row here too", 25.0)
+	sim.state.bag.seeds = {"silver_grass": 5}
+	await work("bed", "0_4")
+	await until(func() -> bool: return main.hud.cloth.open, "a touch on it opens the satchel", 20.0)
+	main.satchel._choose(main.hud.cloth.things[0], 0)
+	await wait(2.5)
+	check(Fields.beds(sim, place).size() == 5, "five go in")
+	Fields.plough(sim, place)
+	older(place, 1000.0)
+	sim.state.fields.at.grass_shoulder.wind_utc = main.clock.now() - Fields.WIND * 1.5
+	await until(func() -> bool: return Fields.beds(sim, place).size() > 5, "the wind sows some more", 20.0)
+	await wait(2.0)
+	await picture("shoulder_blown")

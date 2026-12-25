@@ -62,6 +62,25 @@ const LAYOUTS := {
 		"~1111~~~~~~~~~~1",
 		"~~~~~~~~~~~~~~~~",
 	],
+	# The rest of Grass Shoulder, past its last column: level ground on the top of the headland, for a field.
+	"far_shoulder": [
+		"6677788877776655",
+		"6666677776666655",
+		"6655555555555565",
+		"5555555555555555",
+		"5555555555555555",
+		"5555555555555554",
+		"5555555555555554",
+		"5555555555555544",
+		"5555555555555443",
+		"4555555555554432",
+		"3444444444443321",
+		"233333333333221~",
+		"~2222222222211~~",
+		"~~1222111111~~~~",
+		"~~~~111~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~",
+	],
 	"grass_shoulder": [
 		"9987766555555556",
 		"988766555bbbbb56",
@@ -199,9 +218,9 @@ const INLAND := {"river_mouth": "green_pool", "long_sand": "dunes", "dunes": "mi
 const OUTER := {"green_pool": "river_mouth", "dunes": "long_sand", "middle": "dunes", "burrows": "grass_shoulder"}
 ## The rest of a beach that is longer than one grid. It isn't a place of its own: what lies there, who is there and what is
 ## kept all belong to the beach, whose tiles go on past its last column.
-const ASIDE := {"long_sand": "far_sand"}
-const BESIDE := {"far_sand": "long_sand"}
-const ORIGIN := {"far_sand": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE)}
+const ASIDE := {"long_sand": "far_sand", "grass_shoulder": "far_shoulder"}
+const BESIDE := {"far_sand": "long_sand", "far_shoulder": "grass_shoulder"}
+const ORIGIN := {"far_sand": Vector2i(SIZE, 0), "far_shoulder": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE)}
 const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
@@ -654,6 +673,10 @@ func _dress_long_sand(_m: MeshKit) -> void:
 
 func _dress_far_sand(_m: MeshKit) -> void:
 	pass  # All of it is in world/dress/far_sand.gd.
+
+
+func _dress_far_shoulder(_m: MeshKit) -> void:
+	pass  # And of this in world/dress/far_shoulder.gd.
 
 
 func _dress_river_mouth(m: MeshKit) -> void:

@@ -351,3 +351,6 @@ func step(dt: float) -> void:
 	var place := here()
 	if place != "":
 		view(place).show_all(game.sim, game.clock.now(), true)
+		if place == "grass_shoulder" and not game.sim.seen("wind_sown") and Fields.beds(game.sim, place).values().any(func(p: Dictionary) -> bool: return p.get("blown", false)):
+			game.sim.mark_seen("wind_sown")
+			game.hud.say(game.words.fields.blown, 7.0)

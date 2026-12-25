@@ -369,6 +369,7 @@ const TOGETHER := [
 	preload("res://world/dress/burrows.gd"),
 	preload("res://world/dress/dunes.gd"),
 	preload("res://world/dress/far_sand.gd"),
+	preload("res://world/dress/far_shoulder.gd"),
 	preload("res://world/dress/grass_shoulder.gd"),
 	preload("res://world/dress/green_pool.gd"),
 	preload("res://world/dress/long_sand.gd"),

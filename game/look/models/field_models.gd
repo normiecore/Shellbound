@@ -8,6 +8,14 @@ const IRON := Color("5d6a70")
 const TEAL := Color("2f8f93")
 
 
+## For tests/collect.gd.
+static func make_all() -> void:
+	for yes: bool in [false, true]:
+		plough(yes)
+		gate(yes)
+	weed()
+
+
 ## A walking plough, with its nose towards +x. Broken, it has lost one handle and its beam lies beside it.
 static func plough(whole: bool) -> ArrayMesh:
 	var m := MeshKit.new(31)

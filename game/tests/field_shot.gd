@@ -3,7 +3,7 @@ extends "res://tests/shot.gd"
 ## _bare, _half or _full, such as dunes_full. HIGH=1 looks down on the whole of it.
 
 const DRY := {"long_sand": ["pigface", "sea_daisy", "sea_spinach", "beach_glory"], "dunes": ["taro", "ginger", "nest_fern", "moonflower"], "grass_shoulder": ["silver_grass", "paper_daisy", "coast_rosemary", "finger_lime"]}
-const STAND := {"long_sand": Vector2i(22, 7), "dunes": Vector2i(7, -4), "grass_shoulder": Vector2i(20, 8)}
+const STAND := {"long_sand": Vector2i(22, 7), "dunes": Vector2i(7, -4), "grass_shoulder": Vector2i(22, 7)}
 
 
 func _set_up(main: Node, shot: String) -> void:
