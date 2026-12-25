@@ -275,7 +275,7 @@ func _on_apple(e: Dictionary) -> void:
 			var known := gate.knows(id)
 			var was_host: bool = gate.people.has(id) and gate.people[id].host
 			gate.gone(id)
-			if _open and not _searching:
+			if _open and (not _searching or gate.is_alone()):  # Looking on behalf of an empty match finds nobody.
 				_search_in = MEND
 			elif was_host:
 				_apart = LOOK_AGAIN - MEND
