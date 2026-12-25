@@ -90,6 +90,14 @@ func case_small_news_waits_for_a_touch() -> void:
 	main.beckon._look_round()
 	check(main.beckon.asks.any(func(ask: Callable) -> bool: return ask.call().any(func(who: Dictionary) -> bool: return who.node == nipper.body and who.new)), "but he has dots")
 	main.quiet.wake()
+	main.nipper._place(main.free_tile_near(Vector2i(3, 4)))
+	await wait(1.0)
+	var at := Vector2.INF
+	for who: Dictionary in main.beckon._here:
+		if who.node == nipper.body:
+			at = main.beckon._spot(who)
+	check(at != Vector2.INF and at.distance_to(on_screen(nipper.head())) < 90.0, "just over his head: %s, he is at %s" % [at, on_screen(nipper.head())])
+	main.quiet.wake()
 	main.hud.hushed = false
 	nipper.ask()
 	check(main.hud.toast_text() == "Somebody found a stone.", "and says so when asked")
