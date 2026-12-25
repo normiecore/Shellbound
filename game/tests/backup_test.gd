@@ -382,6 +382,8 @@ func phones() -> void:
 	await _close(two)
 	await established()
 	await unread()
+	await behind()
+	await notes_on_a_full_phone()
 	await files()
 
 
@@ -472,6 +474,76 @@ func unread() -> void:
 	await _wait(1.0)
 	check(six.sim.state.crab.name == "Pebble" and six.backup.copies.writer != writer and six.backup.copies.came_from.has(writer), "with room, it opens under a new name")
 	await _close(six)
+
+
+## The home on the phone is from an earlier day than its own copy in iCloud. The copy is asked about and never replaced.
+func behind() -> void:
+	for how: String in ["an older day had to be opened", "the whole phone was put back to an earlier day"]:
+		cloud.clear()
+		_sweep(folder + "/seven_kept")
+		var state := SaveFile.decode(before)
+		state.steps_seen.append("nipper")
+		state.crab.name = "Pebble"
+		state.last_seen_utc = GameClock.time() - 2.0 * DAY
+		state.test_skip_seconds = 0
+		_file("seven", SaveFile.encode(state))
+		FileAccess.open(folder + "/seven_backup.json", FileAccess.WRITE).store_string('{"on": true}')
+		var seven := await _open("seven")
+		await _wait(1.0)
+		var notes := FileAccess.get_file_as_string(folder + "/seven_backup.json")
+		seven.sim.state.bag.materials.stone = 77
+		seven.sim.dirty = true
+		await _put_away(seven)
+		var writer: String = seven.backup.copies.writer
+		await _close(seven)
+		seven = await _open("seven")
+		await _wait(3.0)
+		check(not seven.hud.is_open() and seven.backup.copies.writer == writer, "nothing is asked while the two go together")
+		await _close(seven)
+		check(seven_days().size() == 1, "the day before is kept")
+		if how.begins_with("an older"):
+			for name: String in ["seven.json", "seven.json.last"]:
+				FileAccess.open(folder + "/" + name, FileAccess.WRITE).store_string("{")
+		else:
+			_file("seven", SaveFile.encode(state))
+			FileAccess.open(folder + "/seven_backup.json", FileAccess.WRITE).store_string(notes)
+		seven = await _open("seven")
+		await _wait(1.0)
+		seven.sim.dirty = true
+		await _put_away(seven)
+		check(cloud.values().any(func(t: String) -> bool: return int(HomeCopies.open(HomeCopies.read(t)).bag.materials.get("stone", 0)) == 77), "%s: playing on leaves the newer copy in iCloud" % how)
+		for i in 3:  # What the phone has to say about the older day may come first.
+			await _until(func() -> bool: return seven.hud.is_open(), "%s: the player is asked" % how)
+			if _buttons(seven).any(func(b: Button) -> bool: return b.text == "The one from the iPhone"):
+				break
+			await _press(seven, seven.words.saving.all_right)
+		await _press(seven, "The one from the iPhone")
+		check(int(seven.sim.state.bag.materials.get("stone", 0)) == 77, "%s: and it opens" % how)
+		await _wait(3.0)
+		check(not seven.hud.is_open(), "%s: with no more questions" % how)
+		await _close(seven)
+
+
+func seven_days() -> Array:
+	return Array(DirAccess.get_files_at(folder + "/seven_kept")).filter(func(f: String) -> bool: return f.begins_with("day_"))
+
+
+## The notes beside the home say whose copies are whose. With no room for new ones, the old ones stay.
+func notes_on_a_full_phone() -> void:
+	if not FileAccess.file_exists("/dev/full"):  # Takes nothing that is written to it, as a full phone does. Only Linux has it.
+		return
+	_file("eight", SaveFile.encode(SaveFile.decode(before)))
+	var eight := await _open("eight")
+	eight.backup.on = true
+	eight.backup._notes.on = true
+	check(eight.backup._write_notes(), "the notes are written")
+	var at := folder + "/eight_backup.json"
+	var was := FileAccess.get_file_as_string(at)
+	OS.execute("ln", ["-s", "/dev/full", ProjectSettings.globalize_path(at + ".new")])
+	eight.backup.copies.moved_phone()
+	check(not eight.backup._write_notes() and FileAccess.get_file_as_string(at) == was and was.contains('"on":true'), "a full phone keeps the notes it had")
+	check(eight.backup._write_notes() and FileAccess.get_file_as_string(at).contains(eight.backup.copies.writer), "and writes them once there is room")
+	await _close(eight)
 
 
 ## The game is taken off a phone with no iCloud. A file saved first brings the home back.

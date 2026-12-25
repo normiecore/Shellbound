@@ -30,6 +30,7 @@ func _initialize() -> void:
 	weather.changed.connect(func(kind: String) -> void: said.append(kind))
 	shower()
 	less_movement()
+	drifting()
 	small()
 	Weather.want = ""
 	for f in failures:
@@ -123,6 +124,21 @@ func less_movement() -> void:
 	for i in 600:
 		weather.step(0.1)
 	check(weather.wind > 1.2 and weather.wind < 1.85, "a breeze moves the leaves")
+
+
+## In dry weather too, what drifts in the air is seen, and the ground under it is read once and not on every frame.
+func drifting() -> void:
+	Weather.want = "clear"
+	weather.begin()
+	for i in 200:
+		weather.step(0.1)
+	check(weather._air != null and weather._air.visible and weather._air_on == 1.0, "something drifts in the air")
+	check(weather._ground_next >= Weather.GRID.x * Weather.GRID.y, "the ground under it is known")
+	var read := weather._ground_picture.get_rid()
+	weather._ground.fill(7)
+	for i in 5:
+		weather.step(0.1)
+	check(weather._ground_picture.get_rid() == read and weather._ground[0] == 7, "and isn't read again")
 
 
 ## Never more than three drawings and 6,000 triangles.

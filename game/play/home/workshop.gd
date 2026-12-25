@@ -50,7 +50,7 @@ func _look_in(shelter: Dictionary) -> void:
 	used(shelter)
 	var node := node_of(shelter)
 	var there: bool = node != null and game.wildlife.at_home.ones.any(func(one: Critters.One) -> bool: return one.spot.ends_with("_door") and one.node.global_position.distance_to(node.global_position) < 1.6)
-	say("home_to" if there else "to_let", 4.0)
+	say("home_to" if there else "to_let_" + str(shelter.id), 4.5)
 
 
 ## A channel is walked on like a path. A touch right on one says whether it runs.

@@ -66,11 +66,14 @@ func opened(state: Dictionary) -> void:
 	_read_notes()
 	_before = _notes.merged(copies.to_notes(), true).duplicate(true) if game.keeper.holding else {}
 	if state.is_empty() and not _on_purpose:
+		copies.known.erase(copies.writer)  # Its own copies are the ones to offer.
 		copies.began_again()
 		copies.fresh = true
 	elif "water" in state.get("steps_seen", []) and float(state.last_seen_utc) - float(state.get("created_utc", 0.0)) > SETTLED:
 		copies.fresh = false
 	_on_purpose = false
+	if game.save_file.went == SaveFile.Went.BACK:  # The last copy in iCloud may be newer than the home that could be opened here.
+		copies.fell_behind()
 	_since = 0 if state.is_empty() else HomeCopies.played_at(state)
 	_ask = {}
 	_asked = GameClock.time() < float(_notes.get("quiet_until", 0.0))
@@ -117,6 +120,9 @@ func _on_apple(event: Dictionary) -> void:
 		"all_kept":
 			_looked = true
 			copies.found(event.all)
+			if copies.is_behind(last_kept):
+				copies.fell_behind()
+				_write_notes()
 			if on:
 				_think()
 			if is_instance_valid(_page) and _page == game.hud._sheet:
@@ -160,6 +166,7 @@ func _keep() -> void:
 	copy.size = text.length()
 	copies.all[key] = copy
 	last_kept = copy.at
+	copies.known[copy.writer] = copy.at
 	_changed = false
 	_next = EVERY
 	_write_notes()
@@ -243,8 +250,7 @@ func take(copy: Dictionary) -> void:
 	var before := _before
 	_before = {}
 	copies.opened(copy)
-	_write_notes()
-	if not game.save_file.write(state):
+	if not _write_notes() or not game.save_file.write(state):
 		_before = before
 		copies.from_notes(was)
 		_write_notes()
@@ -511,12 +517,12 @@ func _read_notes() -> void:
 	_notes.phone = phone
 
 
-func _write_notes() -> void:
+## Whether they are safely on the phone. If not, the ones from before still are.
+func _write_notes() -> bool:
 	_notes.merge(copies.to_notes(), true)
 	_notes.last_kept = last_kept
 	var fresh := _notes_path() + ".new"
-	var file := FileAccess.open(fresh, FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify(_notes if _before.is_empty() else _before))
-		file.close()
-		DirAccess.rename_absolute(fresh, _notes_path())
+	if SaveFile.put_down(JSON.stringify(_notes if _before.is_empty() else _before), fresh):
+		return DirAccess.rename_absolute(fresh, _notes_path()) == OK
+	DirAccess.remove_absolute(fresh)
+	return false

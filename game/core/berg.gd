@@ -11,6 +11,7 @@ const STAYS := 2.0 * DAY
 const EVERY := 10.0 * DAY
 const FIRST_BY := 2.9 * DAY  ## It comes by now even for someone with nothing warm. A day after the whale can.
 const KEEPSAKES := ["k_glass_float", "k_ice_bell", "k_blue_feather", "k_old_mitten"]
+const ICE := "iceberg"  ## Where those who live on it are, in data/neighbours.json. It isn't a place on the island.
 const STOP := "sounding_caves"  ## Where the post with the flag is.
 const FOR_THE_WARM := 2  ## The find that only turns up for someone who is warm.
 

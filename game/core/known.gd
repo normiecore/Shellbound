@@ -86,16 +86,30 @@ static func line(sim: Sim, one: Dictionary, text: String) -> Dictionary:
 # --- Where we were ------------------------------------------------------------------------------------------------
 
 
-## What a player who has been away for days was in the middle of: what is kept at the top of the screen, or what somebody
-## asked for, or something begun. {} if there is nothing of the kind. It is always something that is on the page "In mind"
-## and has been read there or said aloud.
+## What a player who has been away for days was in the middle of: what is kept at the top of the screen, or whoever has news
+## (the one they heard from last, and only if they can be found just now), or what somebody asked for, or something begun.
+## News comes before a favour because it changes: a favour can stay the same for weeks, and so would the reminder.
+## {} if there is nothing of the kind. It is always on the page "In mind".
 static func unfinished(sim: Sim, words: Dictionary) -> Dictionary:
 	var best := {}
-	var most := 0
+	var most := 0.0
 	for t: Dictionary in Tasks.open(sim, words):
 		var begun: bool = t.steps.any(func(s: Dictionary) -> bool: return s.done or s.have > 0)
-		var worth := 3 if t.pin != "" and t.pin == sim.state.hope else 2 if t.pin.begins_with("favour:") else 1 if begun and t.place != Tasks.FAR else 0
+		var news := _news_from(sim, t)
+		var worth := 4.0 if t.pin != "" and t.pin == sim.state.hope else news if news > 0.0 else 2.0 if t.pin.begins_with("favour:") else 1.0 if begun and t.place != Tasks.FAR else 0.0
 		if worth > most:
 			most = worth
 			best = t
 	return best
+
+
+## Between 3 and 4 for somebody's news, the more the later they were last heard. 0 for anything else, or if it has to wait.
+static func _news_from(sim: Sim, task: Dictionary) -> float:
+	if not is_news(task) or task.note != "" or task.steps.size() > 1:
+		return 0.0
+	var told: Array = Named.of(sim).get(task.id.trim_prefix("news_"), Named.NEW).told.values()
+	return 3.0 + (float(told.max()) / 1e11 if not told.is_empty() else 0.0)
+
+
+static func is_news(task: Dictionary) -> bool:
+	return task.id.begins_with("news_")

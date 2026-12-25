@@ -380,7 +380,8 @@ func _show_rain(dt: float, still: bool) -> void:
 	if _rain_node:
 		_rain_node.visible = on
 	if not on:
-		_ground_for = "" if _air_on == 0.0 else _ground_for
+		if _air_on == 0.0 and _air_wanted() == "":  # It is read afresh the next time that anything falls or drifts.
+			_ground_for = ""
 		return
 	var known := _look_at_ground()
 	var under: bool = game.shore != null and (game.shore.place == "sounding_caves" and game.walker.tile.y < 8 \

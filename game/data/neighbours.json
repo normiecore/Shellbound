@@ -936,8 +936,46 @@
     }
    ],
    "lines": [
-    "I don't prune. It's the water.",
-    "Button's bothering me again. If you see him, tell him I'm in.",
+    {
+     "after": [
+      {
+       "not": [
+        {
+         "chapter": "walter:voice"
+        },
+        {
+         "not": [
+          {
+           "chose": "walter:home",
+           "is": "bath_house"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "say": "I don't prune. It's the water."
+    },
+    {
+     "after": [
+      {
+       "not": [
+        {
+         "chapter": "walter:voice"
+        },
+        {
+         "not": [
+          {
+           "chose": "walter:home",
+           "is": "bath_house"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "say": "Button's bothering me again. If you see him, tell him I'm in."
+    },
     "You want to do between your toes. I've eight sets. I know what I'm talking about.",
     "It was a very reasonable ticket.",
     {
@@ -960,6 +998,21 @@
      "after": [
       {
        "heard": "norris:low"
+      },
+      {
+       "not": [
+        {
+         "chapter": "walter:voice"
+        },
+        {
+         "not": [
+          {
+           "chose": "walter:home",
+           "is": "bath_house"
+          }
+         ]
+        }
+       ]
       }
      ],
      "say": "Norris came and sat by the water. I said I'm fine as well. We were both fine for an hour."
@@ -976,6 +1029,21 @@
      "after": [
       {
        "heard": "doris:hers"
+      },
+      {
+       "not": [
+        {
+         "chapter": "walter:voice"
+        },
+        {
+         "not": [
+          {
+           "chose": "walter:home",
+           "is": "bath_house"
+          }
+         ]
+        }
+       ]
       }
      ],
      "say": "There's a draught from that hill now. It smells of toast. I don't mind it."
@@ -993,6 +1061,21 @@
      "after": [
       {
        "called": true
+      },
+      {
+       "not": [
+        {
+         "chapter": "walter:voice"
+        },
+        {
+         "not": [
+          {
+           "chose": "walter:home",
+           "is": "bath_house"
+          }
+         ]
+        }
+       ]
       }
      ],
      "say": "Evening, {you}. Or morning. It's all one in here."
@@ -1004,6 +1087,14 @@
    "they": "she",
    "animal": "crab",
    "at": "sounding_caves",
+   "find": {
+    "after": [
+     {
+      "chapter": "walter:bath"
+     }
+    ],
+    "do": "See who it is that sings at the Sounding Caves"
+   },
    "moves": "singing",
    "loves": [
     "gold",
@@ -1382,7 +1473,18 @@
    ],
    "lines": [
     "Is that blue? In this light? No. Never mind.",
-    "I rehearse alone. The others would only be upset.",
+    {
+     "after": [
+      {
+       "not": [
+        {
+         "chapter": "monty:after"
+        }
+       ]
+      }
+     ],
+     "say": "I rehearse alone. The others would only be upset."
+    },
     "You've a performer's walk. You should do something about it.",
     {
      "after": [
@@ -2139,6 +2241,13 @@
      "after": [
       {
        "heard": "button:splint"
+      },
+      {
+       "not": [
+        {
+         "heard": "button:up"
+        }
+       ]
       }
      ],
      "say": "I walked past that Button's twice today. It's on my way. It's on my way now."
