@@ -53,6 +53,15 @@ func play() -> void:
 		main.view.turn = turn
 		await wait(1.5)
 		await picture("night_ice_%d" % roundi(turn * 10.0))
+	for i in 2:  # The finds are looked over once a second, so one of the two is in the air at that moment.
+		var find: Node3D = main.shore.berg.finds[i]
+		var from := find.global_position
+		main.chill._take(i)
+		await until(func() -> bool: return is_instance_valid(find) and find.global_position.distance_to(from) > 0.1, "find %d lifts off" % i)
+		main.chill.place()
+		await wait(0.1)
+		check(is_instance_valid(find) and not find.is_queued_for_deletion() and find.visible, "find %d is still on its way to the satchel" % i)
+		await wait(1.0)
 	sim.state.kitchen.hot_until_utc = main.clock.now() + 9000.0
 	main.crabs.cancel()
 	main.chill._visit_seal()
