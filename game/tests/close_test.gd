@@ -282,6 +282,7 @@ func _watch_a_talk() -> Dictionary:
 	var body: Node3D = main.nipper.body
 	var other: Node3D = main.crabs.at_home.pals[0].node
 	await wait(4.0)
+	main.travel.touched()  # A finger does this. Whoever stands about untouched goes and sits down, and the view with them.
 	var view: View = main.view
 	var was := view.global_position
 	var last := was
@@ -292,6 +293,7 @@ func _watch_a_talk() -> Dictionary:
 	for i in 720:
 		if i in [240, 300, 360]:
 			main.hud.touched_at = Vector2.ZERO
+			main.travel.touched()
 			main.hud._outside.call()
 		await process_frame
 		var step := view.global_position.distance_to(last)
