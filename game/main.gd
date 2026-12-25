@@ -66,6 +66,7 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var hopes := HopePlay.new(self)
+var arrivals := Arrivals.new(self)
 var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
@@ -128,6 +129,7 @@ var _wished := []
 var _captioned := {}
 var _close_on := Vector3.INF  ## The one changed thing the view starts on after some hours away.
 var _close_for := 0.0
+var _catching_up := false  ## What happened while nobody was here is being worked out. Nipper tells it, once.
 var _sea_asked := 0
 var _looked_at := {}  ## How many times each thing has been tapped, to tell something else each time.
 var _bridge: JavaScriptObject
@@ -146,7 +148,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -257,6 +259,7 @@ func _start(begin_again := false) -> void:
 		_wake_up()
 	else:
 		set_mode(Mode.HOME)
+	arrivals.begin()
 	nipper.begin()
 	if _close_for > 0.0:
 		_nipper_aside()
@@ -399,7 +402,9 @@ func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionar
 	var stages := {}
 	for plant: Dictionary in before.home.plants:
 		stages[int(plant.uid)] = [int(plant.stage), plant.gift_ready_utc]
+	_catching_up = true
 	bring_up_to_date.call()
+	_catching_up = false
 	var now := clock.now()
 	var first := {}
 	nipper.news.clear()
@@ -565,6 +570,7 @@ func _process(dt: float) -> void:
 	links.step(dt)
 	beds.step(dt)
 	nipper.step(dt)
+	arrivals.step(dt)
 	noticing.step(dt)
 	hints.step(dt)
 	postcards.step(dt)
@@ -1048,7 +1054,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_for = 0.0
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) \
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or arrivals.has(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
@@ -1195,6 +1201,10 @@ func _tap(at: Vector2) -> void:
 	if rooms.on():
 		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
 		return
+	if arrivals.has(at):
+		_one_touch()
+		arrivals.tap()
+		return
 	if mode != Mode.WAKING and hud.goal_has(at):
 		_touch_note(hud.note.at(at))
 		return
@@ -1275,12 +1285,16 @@ func _touch_note(what: String) -> void:
 	match what:
 		"cloth":
 			return
+		"button" when not note.tucked:  # The sign and its words are one thing.
+			nipper.choose(note.shown.key)
 		"button", GuideNote.TIDY:
 			note.tucked = not note.tucked
 			note.open = false
 			_keep_option("tucked", note.tucked)
 			sound.effect("page", 1.2 if note.tucked else 1.0, 0.5)
-		"line":
+		"line":  # Off to where it is.
+			nipper.choose(note.shown.key)
+		GuideNote.MORE:
 			note.unroll(nipper.rows(), hopes.is_ready())
 			sound.effect("page", 1.1, 0.6)
 		GuideNote.ALL:
@@ -1970,6 +1984,8 @@ func _on_happened(kind: String, id: String) -> void:
 					home.show_animals()
 			elif mode not in [Mode.WAKING, Mode.NAMING] and not shore:
 				home.show_animals()
+				if _catching_up:
+					return
 				hud.say(words.creatures_home[id][sim.creature_step(id)], 6.0)
 				sound.play("chirp")
 		"standing":
@@ -1988,6 +2004,8 @@ func _on_happened(kind: String, id: String) -> void:
 			travel.arrived()
 		"terrace":
 			home.open_terrace(id)
+			if _catching_up:
+				return
 			shake(1.5)
 			sound.play("rumble")
 			hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)

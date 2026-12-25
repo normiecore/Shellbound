@@ -113,6 +113,10 @@ func _scroll_to(down: int) -> void:
 		(_list.get_parent() as ScrollContainer).scroll_vertical = down
 
 
+func go_to_offers() -> void:
+	_scroll_to.call_deferred(1000000)
+
+
 # --- One under another --------------------------------------------------------------------------------------------
 
 
@@ -150,6 +154,8 @@ func _task(task: Dictionary, with_place: bool) -> Control:
 		small = _said().on.format({"date": _date(task.when)}) if task.when > 0.0 else ""
 	elif with_place and play.game.content.places.has(task.place):
 		small = play.game.content.name_of(task.place)
+	elif next.is_empty():
+		small = _said().for_today
 	elif task.steps.size() > 1 and next.text != task.title:
 		small = next.text
 	var row := HBoxContainer.new()

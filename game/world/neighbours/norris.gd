@@ -39,12 +39,24 @@ const SETS_OFF := 7.0  ## Seconds that they are there before they go.
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	if not Named.all().has("norris"):
 		return {}
-	var at_home := sim.creature_step("penguin") == "settled" and light in ["dusk", "night"]
-	if place == "sounding_caves" and not at_home:
+	if place == "sounding_caves" and not (sleeps_at_home(sim) and light in ["dusk", "night"]):
 		return {"norris": {"at": BURROW, "yaw": YAW[BURROW], "as": "penguin", "live": _go_about.bind(light, state(sim))}}
 	if walks_wren(sim, place, light):
 		return {"norris": {"at": BESIDE_WREN, "yaw": 0.6, "acts": ACTS[POST], "live": _see_home}}
 	return {}
+
+
+## Whether he goes home to the garden in the evening. With his box packed away he is at the caves again, or nobody who only
+## plays at night would ever find him.
+static func sleeps_at_home(sim: Sim) -> bool:
+	return sim.creature_step("penguin") == "settled" and Rooms.garden(sim).items.any(func(i: Dictionary) -> bool: return i.id == "burrow_box")
+
+
+## Where to send somebody who looks for him now.
+static func place_now(sim: Sim) -> String:
+	if sim.by_dusk and not sim.is_walking() and walks_wren(sim, sim.state.crab.place, "dusk"):
+		return sim.state.crab.place
+	return "home" if sleeps_at_home(sim) and (sim.by_dusk or sim.by_night) else Named.place_of(sim, "norris")
 
 
 ## "" on most days, "ines" while his next news is for telling beside her, "carries" while he has something to deliver, and

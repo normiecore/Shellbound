@@ -1,8 +1,8 @@
 class_name GuideNote
 extends Control
 ## What is round the line at the top left: a glazed button with a sign for the kind of idea, dots for how far along it is,
-## and the tray with a few other ideas. A touch on the button tucks the line away behind it, or brings it back.
-## A touch on the line brings the tray up, where an idea that names a plant, a thing or an animal has a "?" that tells about it.
+## and the tray with a few other ideas. The foot of the tray tucks the line away
+## behind the button, and a touch on that brings it back. A touch on the line or its sign goes there (play/nipper.gd), and one on the small arrow at its end brings the tray up, where an idea that names a plant, a thing or an animal has a "?" that tells about it.
 ## The line itself is a Label of the Hud's.
 
 const R := 20.0
@@ -14,6 +14,9 @@ const ASK_R := 12.5  ## The "?" itself. What can be touched is larger.
 const TIDY := "tidy"  ## What at() says for the foot of the cloth.
 const ALL := "all"  ## And for the line over it, which leads to the page with everything on it.
 
+const MORE := "more"  ## And for the arrow at the end of the line.
+const MORE_R := 11.5
+
 const ASK := "ask "  ## What at() says for the "?" of an idea, before its key.
 
 var tucked := false
@@ -24,6 +27,7 @@ var words := {}  ## words.json, "note".
 var shown := {}  ## The one at the top now, the same way.
 var there := 0.0  ## How clearly any of it shows.
 var goal: Label
+var cue := ""  ## What a touch on the line does, in small words under it, until somebody has done that once.
 var ink := Cloth.CREAM
 var edge := Color("0d2230")
 var top := 8.0  ## Kept clear of the notch.
@@ -31,6 +35,7 @@ var foot := 10.0  ## And of the home bar.
 var tall := 844.0  ## The height of the screen.
 var held := ""  ## What the finger went down on.
 var _tuck := 0.0
+var _lands := 0.0  ## Something has just gone into the sign.
 var _said: Font
 var _small: Font
 var _line: Font
@@ -62,7 +67,7 @@ func words_from() -> float:
 
 
 func room(wide: float) -> float:
-	return wide - words_from() - 84.0
+	return wide - words_from() - 90.0
 
 
 func step(dt: float, wide: float, still: bool) -> void:
@@ -71,6 +76,7 @@ func step(dt: float, wide: float, still: bool) -> void:
 		open = false
 	out = float(open) if still else move_toward(out, float(open), dt * 5.0)
 	_tuck = move_toward(_tuck, float(tucked), dt * 6.0)
+	_lands = move_toward(_lands, 0.0, dt * 2.2)
 	visible = there > 0.01
 	if not visible:
 		open = false
@@ -78,7 +84,7 @@ func step(dt: float, wide: float, still: bool) -> void:
 		return
 	if out > 0.0:
 		_measure(wide)
-	var now := [out, _tuck, there, shown, held, goal.position, goal.size, ink, edge, wide, Paper.text, rows.size()]
+	var now := [out, _tuck, there, shown, held, goal.position, goal.size, ink, edge, wide, Paper.text, rows.size(), cue, _lands]
 	if now != _drawn:
 		_drawn = now.duplicate(true)
 		queue_redraw()
@@ -87,6 +93,11 @@ func step(dt: float, wide: float, still: bool) -> void:
 ## Words at the top fade as they are tucked away or as the cloth comes down over them.
 func line_shows() -> float:
 	return (1.0 - _tuck) * (1.0 - clampf(out * 3.0, 0.0, 1.0))
+
+
+## The sign swells a little: what has just arrived is here now.
+func land() -> void:
+	_lands = 1.0
 
 
 func unroll(ideas: Array, more := false) -> void:
@@ -108,6 +119,8 @@ func at(p: Vector2) -> String:
 		return TIDY if _tidy.has_point(p) else ("cloth" if _box.has_point(p) else "")
 	if p.distance_to(middle()) < R + 8.0:
 		return "button"
+	if not tucked and Rect2(_more_at() - Vector2(18, 22), Vector2(44, 44)).has_point(p):
+		return MORE
 	return "line" if not tucked and _line_box().grow_individual(4, 8, 14, 10).has_point(p) else ""
 
 
@@ -144,7 +157,13 @@ func _line_box() -> Rect2:
 	else:
 		widest = _line.get_string_size(goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 	var high := goal.get_line_count() * goal.get_line_height()
-	return Rect2(goal.position, Vector2(minf(widest, goal.size.x) + 20.0, high + (14.0 if int(shown.get("need", 0)) > 0 else 0.0)))
+	var under := 14.0 if int(shown.get("need", 0)) > 0 else (_small.get_height(Paper.pt(13)) + 3.0 if cue != "" else 0.0)
+	return Rect2(goal.position, Vector2(minf(widest, goal.size.x) + 30.0, high + under))
+
+
+## The middle of the arrow at the end of the line.
+func _more_at() -> Vector2:
+	return Vector2(_line_box().end.x - 13.0, goal.position.y + (goal.get_line_count() - 0.5) * goal.get_line_height() + 1.0)
 
 
 func _measure(wide: float) -> void:
@@ -189,15 +208,20 @@ func _draw() -> void:
 
 func _draw_line() -> void:
 	var clear := there * (1.0 - clampf(out * 3.0, 0.0, 1.0))
-	Glyphs.button(self, shown.kind, middle(), R - 2.0 * float(held == "button"), clear)
+	Glyphs.button(self, shown.kind, middle(), R - 2.0 * float(held == "button") + 4.0 * sin(_lands * PI), clear)
 	if _tuck > 0.0:
 		_mark("right", middle() + Vector2(R + 11.0, 0), 6.0, clear * _tuck)
 	var words_clear := clear * (1.0 - _tuck) * goal.modulate.a
 	if words_clear <= 0.0:
 		return
-	var box := _line_box()
-	var last := goal.position.y + (goal.get_line_count() - 0.5) * goal.get_line_height()
-	_mark("down", Vector2(box.end.x - 6.0, last + 1.0), 6.0, words_clear)
+	var r := MORE_R - 1.5 * float(held == MORE)
+	Glyphs.put(self, "dot", _more_at(), r / 20.0, Color(Cloth.CREAM, words_clear))
+	Glyphs.put(self, "dot", _more_at(), (r - 1.6) / 20.0, Color(Tray.LIT, words_clear))
+	Glyphs.mark(self, "down", _more_at(), r * 0.5, Color(Cloth.CREAM, words_clear), Tray.LIT)
+	if cue != "" and int(shown.get("need", 0)) <= 0:
+		var at := goal.position + Vector2(1, goal.get_line_count() * goal.get_line_height() + _small.get_ascent(Paper.pt(13)) + 1.0)
+		draw_string_outline(_small, at, cue, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(13), 5, Color(edge, 0.6 * words_clear))
+		draw_string(_small, at, cue, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(13), Color(ink, words_clear))
 	_draw_pips(shown, goal.position + Vector2(1, goal.get_line_count() * goal.get_line_height() + 3.0), words_clear, ink, edge)
 
 
