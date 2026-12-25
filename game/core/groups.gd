@@ -76,7 +76,7 @@ static func _middle(sim: Sim, id: String, tile: Vector2i, turn: int) -> Vector2:
 
 ## Whether a thing can be one of several that are moved together: all but the ground and what is drawn.
 static func can_go(content: Content, thing: Dictionary) -> bool:
-	return thing.has("stage") or not Groundwork.is_drawn(thing) and content.layer_of(thing.id) in [Content.SOLID, Content.GROUND, Content.RIM]
+	return thing.has("stage") or not Groundwork.is_drawn(thing) and content.layer_of(thing.id) in [Content.SOLID, Content.GROUND, Content.RIM, Content.WALL]
 
 
 ## What is meant by a plant in a pot is the pot.
@@ -88,7 +88,7 @@ static func whole(sim: Sim, thing: Dictionary) -> Dictionary:
 ## What is in the way of these things: {tile: uid} for each layer and {line: true} for edging, leaving out the things
 ## themselves. Work it out once and ask fits() as often as needed.
 static func in_the_way(sim: Sim, things: Array) -> Dictionary:
-	var out := {"solid": {}, "ground": {}, "plant": {}, "rim": {}, "level": {}}
+	var out := {"solid": {}, "ground": {}, "plant": {}, "rim": {}, "wall": {}, "level": {}}
 	var own := {}
 	for thing: Dictionary in things:
 		own[int(thing.uid)] = true
@@ -99,6 +99,10 @@ static func in_the_way(sim: Sim, things: Array) -> Dictionary:
 		if sim.content.layer_of(item.id) == Content.RIM:
 			if not own.has(int(item.uid)):
 				out.rim[Rims.line(Sim.tile_of(item), int(item.turn))] = true
+			continue
+		if sim.content.layer_of(item.id) == Content.WALL:
+			if not own.has(int(item.uid)):
+				out.wall[[Sim.tile_of(item), int(item.turn)]] = true
 			continue
 		var layer: String = "ground" if sim.content.is_ground(item.id) else "solid"
 		for cell in cells(sim, item):
@@ -122,7 +126,11 @@ static func fits(sim: Sim, way: Dictionary, moves: Array) -> bool:
 				return false
 			continue
 		if sim.content.layer_of(m.thing.id) == Content.RIM:
-			if not _lies(way, m.tile, m.turn, level):
+			if not _lies(way, m.tile, m.turn, level) or Inner.is_wall(m.thing.id) and not Inner.is_inside(sim, m.tile, m.turn):
+				return false
+			continue
+		if sim.content.layer_of(m.get("id", m.thing.id)) == Content.WALL:
+			if Hanging.wall_at(sim, m.tile, m.turn) != Hanging.wants(m.get("id", m.thing.id)) or way.wall.has([m.tile, posmod(m.turn, 4)]):
 				return false
 			continue
 		var layer: Dictionary = way.ground if sim.content.is_ground(m.thing.id) else way.solid
@@ -203,6 +211,7 @@ static func move(sim: Sim, moves: Array) -> void:
 		m.thing.tile = [m.tile.x, m.tile.y]
 		if not m.thing.has("stage"):
 			m.thing.turn = m.turn
+			m.thing.id = m.get("id", m.thing.id)
 	for p: Array in plants:
 		p[0].tile = [p[1].x, p[1].y]
 	sim.dirty = true

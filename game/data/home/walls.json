@@ -1,0 +1,19 @@
+{
+"things": [
+{"id": "wall_lamp", "name": "Wall lamp", "cost": {"driftwood": 1, "stone": 1}, "tags": ["lamp", "wall"], "day": 8, "after": [{"made": "lantern"}, {"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "light",
+ "about": "A scallop with a flame behind it. It hangs on a wall, out of the way of elbows.",
+ "idea": "The lantern lights the floor very nicely. I'd like to see the walls too. Something small, up high."},
+{"id": "wall_hanging", "name": "Woven hanging", "short": "Hanging", "cost": {"driftwood": 1, "fibre": 2}, "tags": ["display", "wall"], "day": 11, "after": [{"made": "rug"}, {"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "show",
+ "about": "A rug that got tired of being walked on, and went up in the world.",
+ "idea": "Bare walls make a room sound empty. A rug would do it, if it could hang on."}
+],
+"say": {
+"astray": "The {thing} came off with the wall. It's in your satchel.",
+"astray_all": "What hung there came off with the wall. It's all in your satchel.",
+"no_wall": "This hangs on a wall. Carry it into a house, to a bit of wall with no window in it.",
+"no_wall_left": "There's no bare wall left in here. Move something along, or draw a wall in place of a window with Build.",
+"no_wall_room": "There's no bare wall left in here. Move something along first.",
+"on_wall": "Up it goes. It comes down again the same way.",
+"closer": "It's worth a second look. You did that."
+}
+}

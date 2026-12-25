@@ -446,12 +446,12 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 	for key: Variant in look:
 		var value: Variant = look[key]
 		match key:
-			"up", "hung", "open", "full", "sand", "scoops", "builds", "read":
+			"up", "hung", "open", "full", "sand", "scoops", "builds", "read", "door":
 				if value is bool:
 					out[key] = value
 				elif is_number(value):
 					out[key] = clampi(whole(value), -1, 999)
-			"lid", "picture", "kind", "flower":
+			"lid", "picture", "kind", "flower", "woven":
 				if _is_id(value):
 					out[key] = value
 			"honey":

@@ -131,11 +131,11 @@ static func is_hot(sim: Sim, now: float) -> bool:
 	return until != null and now < float(until)
 
 
-## Beside a fire. It lasts a little after they walk away, so somebody can go out warm.
-static func warm_up(sim: Sim, now: float) -> void:
+## Beside a fire. `longer` is from core/purpose.gd. It lasts a little after they walk away, so somebody can go out warm.
+static func warm_up(sim: Sim, now: float, longer := 1.0) -> void:
 	var until: Variant = sim.state.kitchen.hot_until_utc
-	if until == null or float(until) < now + BY_FIRE - 30.0:
-		sim.state.kitchen.hot_until_utc = now + BY_FIRE
+	if until == null or float(until) < now + BY_FIRE * longer - 30.0:
+		sim.state.kitchen.hot_until_utc = now + BY_FIRE * longer
 		sim.dirty = true
 
 

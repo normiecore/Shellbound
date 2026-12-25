@@ -134,7 +134,7 @@ func thing_at(at: Vector2) -> Dictionary:
 		if thing.has("stage"):
 			points = [Vector3(0, PlantModels.height(thing.id, int(thing.stage)) * 0.5, 0)]
 		var skin: Array[MeshInstance3D] = []
-		skin.assign(node.get_children().filter(func(part: Node) -> bool: return part is MeshInstance3D))
+		skin.assign(node.get_children().filter(func(part: Node) -> bool: return part is MeshInstance3D and part.visible))
 		var reached := Ashore.along(skin, origin, ray)
 		var gap := INF
 		var away := INF
@@ -286,6 +286,7 @@ func _go_to_face(dt: float) -> void:
 
 
 func lift(job: Dictionary, node: Node3D) -> void:
+	game.on_walls.lifted(job)
 	carrying = job
 	job.node = node
 	job.at = node.position
@@ -327,7 +328,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		_faced_from = game.view.turn if _faced_from == INF else _faced_from
 		game.view.swing(FACE_ON, 0.7)
 	if job.how == "move":
-		puff(game.home.to_global(node.position), 0.55)
+		puff(game.home.to_global(node.position + _up(job.get("on_wall", false))), 0.55)
 		game.sim.mark_seen("lifted")
 
 
@@ -396,6 +397,11 @@ func _places_for(job: Dictionary) -> Array:
 	var crew: Array = job.get("crew", [])
 	job.whole = {}
 	job.across = {}
+	if job.get("hangs", false) or job.get("on_wall", false):
+		job.walls = game.on_walls.places(int(job.uid), job.id)
+		if not job.has("hangs"):
+			job.rims = job.walls
+			return job.walls.map(func(p: Array) -> Vector2i: return p[0])
 	if not job.plant and crew.size() < 2 and game.content.layer_of(job.id) == Content.RIM:
 		job.rims = _lines_for(job)
 		for one: Array in job.rims:
@@ -426,6 +432,7 @@ func _lines_for(job: Dictionary) -> Array:
 	var out := []
 	var known := [Rims.all(game.sim), game.sim.standing()]
 	var walls: Dictionary = House.plan(game.sim).sides
+	var inner := Inner.is_wall(job.id)
 	for level: String in game.sim.levels():
 		for t: Vector2i in game.sim.tiles_of(level):
 			if House.is_up(t) != is_high() and (House.is_up(t) or not House.at(game.sim, t).is_empty()):  # The other floor is out of sight.
@@ -433,6 +440,8 @@ func _lines_for(job: Dictionary) -> Array:
 			for side in 4:
 				# A line between two tiles is only counted from one of them.
 				if walls.get(Rims.line(t, side), [t, side, "open"])[2] != "open":  # It would take the place of the wall.
+					continue
+				if inner and not Inner.is_inside(game.sim, t, side):
 					continue
 				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and Rims.fits(game.sim, t, side, job.uid, known):
 					out.append([t, side])
@@ -486,7 +495,11 @@ func _carry(dt: float) -> void:
 	var half := Vector2(_size_of(job) - Vector2i.ONE) * 0.5
 	var best: Variant = null
 	var score := INF
-	for one: Array in job.get("rims", []):  # It turns itself to lie along the nearest line.
+	var wall: Array = game.on_walls.over(job)
+	node = job.node
+	if not wall.is_empty():
+		best = wall
+	for one: Array in job.get("rims", []) if not job.on_wall else []:  # It turns itself to lie along the nearest line.
 		var p := rim_at(one[0], one[1])
 		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 - (0.08 if one[0] == job.tile and one[1] == job.turn else 0.0)
 		if s < score:
@@ -495,7 +508,7 @@ func _carry(dt: float) -> void:
 	if best != null:
 		job.turn = best[1]
 		best = best[0]
-	for t: Vector2i in job.fits if not job.has("rims") else []:
+	for t: Vector2i in job.fits if not job.has("rims") and not job.on_wall else []:
 		var p: Vector3 = game.home.tile_middle(t) + Vector3(half.x, 0, half.y)
 		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 + game.space.cost(job, t) + (game.space.LAST if job.across.has(t) else 0.0)
 		if s < score:
@@ -506,10 +519,12 @@ func _carry(dt: float) -> void:
 	game.space.over(job)
 	job.up = lerpf(job.up, 1.0, 1.0 - exp(-dt * 10.0))
 	var rest := hang
-	if best != null:
+	if not wall.is_empty():
+		rest = game.on_walls.rest(best, job.turn) - Vector3(Rims.SIDES[job.turn].x, 0, Rims.SIDES[job.turn].y) * OnWalls.OUT
+	elif best != null:
 		rest = game.home.thing_middle(job.id, best, job.turn, job.plant).lerp(hang, 0.45)
 	_swing(job, rest, dt)
-	node.position = job.at + Vector3(0, 0.85 * job.up + 0.03 * sin(Time.get_ticks_msec() * 0.003), 0)
+	node.position = job.at + Vector3(0, (0.04 if job.on_wall else 0.85) * job.up + 0.03 * sin(Time.get_ticks_msec() * 0.003), 0)
 	var yaw := node.rotation.y if job.plant else lerp_angle(node.rotation.y, -job.turn * PI * 0.5, 1.0 - exp(-dt * 12.0))
 	node.rotation = Vector3(job.swing.x, yaw, job.swing.z)
 	if job.up > 0.9:
@@ -520,7 +535,7 @@ func _carry(dt: float) -> void:
 		var to: Transform3D = node.transform * rider.at
 		rider.node.transform = to if rider.k > 0.99 else game.home.rest_of(game.sim.by_uid(rider.uid)).interpolate_with(to, rider.k)
 	_show_patches(_moves_to(job, job.crew.slice(1), best) if _shows_run(job) else [])
-	_patch.visible = best != null and not job.stow
+	_patch.visible = best != null and not job.stow and not job.on_wall
 	if _patch.visible:
 		var size := _size_of(job)
 		var to: Vector3 = game.home.to_global(game.home.thing_middle(job.id, best, job.turn, job.plant) + Vector3(0, 0.02, 0))
@@ -587,7 +602,7 @@ func other_finger(event: InputEvent) -> void:
 
 func turn_in_hand() -> void:
 	var job := carrying
-	if job.is_empty() or job.how in SMALL or job.how == "crab" or job.plant or job.has("rims") or game.content.layer_of(job.id) == Content.LAND:
+	if job.is_empty() or job.how in SMALL or job.how == "crab" or job.plant or job.has("rims") or job.on_wall or game.content.layer_of(job.id) == Content.LAND:
 		return
 	for i in 4:  # Past any way round for which there is no room at all.
 		job.turn = (int(job.turn) + 1) % 4
@@ -703,6 +718,7 @@ func let_go() -> void:
 	if job.stow or job.tile == null:
 		_put_back(job)
 		return
+	game.on_walls.settle(job)
 	var sim: Sim = game.sim
 	var now: float = game.clock.now()
 	var thing := {}
@@ -754,9 +770,11 @@ func _spread(square: Dictionary, fresh: bool) -> void:
 func _move(job: Dictionary) -> bool:
 	var sim: Sim = game.sim
 	var things: Array = job.crew + (job.on if job.whole.has(job.tile) else []) if job.has("crew") else [job.thing]
-	var before := things.map(func(t: Dictionary) -> Dictionary: return {"uid": int(t.uid), "tile": Sim.tile_of(t), "turn": int(t.get("turn", 0))})
+	var before := things.map(func(t: Dictionary) -> Dictionary: return {"uid": int(t.uid), "tile": Sim.tile_of(t), "turn": int(t.get("turn", 0)), "id": t.id})
 	if things.size() == 1:
+		job.thing.id = job.id
 		if not sim.move_thing(job.thing, job.tile, job.turn):
+			job.thing.id = before[0].id
 			return false
 	else:
 		var moves := _moves_to(job, things, job.tile)
@@ -767,6 +785,11 @@ func _move(job: Dictionary) -> bool:
 	if job.plant:
 		sim.mark_seen("dug")
 	return true
+
+
+## From the foot of a drawing to the middle of what hangs in it.
+func _up(on_wall: bool) -> Vector3:
+	return Vector3(0, Hanging.EYE if on_wall else 0.0, 0)
 
 
 ## Whoever stands where a thing has just come to be steps off it. If it lies on the way to what they are doing, they find
@@ -788,7 +811,7 @@ func _drop(thing: Dictionary, from: Transform3D, riders: Array, fresh := false, 
 	var node: Node3D = game.home.things[uid]
 	var to: Vector3 = game.home.rest_of(thing).origin
 	var lean := from.basis.get_euler()
-	var heavy: float = HEAVY[matter(thing.id)]
+	var heavy: float = HEAVY[matter(thing.id)] * (0.3 if Hanging.is_on_wall(game.sim, thing) else 1.0)
 	node.position = from.origin
 	node.rotation.x = lean.x
 	node.rotation.z = lean.z
@@ -826,7 +849,8 @@ func _landed(thing: Dictionary, to: Vector3, heavy: float, riders := []) -> void
 		if not with.is_empty() and game.home.things.has(rider.uid) and not holds(rider.uid):
 			game.home.things[rider.uid].transform = game.home.rest_of(with)
 	thud(thing.id, 1.0)
-	puff(game.home.to_global(to), 0.7 + 0.5 * heavy)
+	var on_wall := Hanging.is_on_wall(game.sim, thing)
+	puff(game.home.to_global(to + _up(on_wall)), 0.25 if on_wall else 0.7 + 0.5 * heavy)
 	game.knock(heavy)
 	game.buzz(heavy)
 	for uid: int in game.home.things:
@@ -916,12 +940,16 @@ func _put_back(job: Dictionary) -> void:
 	if job.stow or job.how != "move":
 		game.hud.bump()
 		game.sound.effect("pick", 1.0, 0.9)
-	if job.fits.is_empty() and not job.stow:
+	if (job.fits.is_empty() or job.on_wall and job.tile == null) and not job.stow:
 		game.hud.say(_why_not(job), 5.0)
 
 
 ## Why nothing in the hand fits anywhere, and what would help.
 func _why_not(job: Dictionary) -> String:
+	if job.get("on_wall", false):
+		return game.on_walls.why_not(job.id)
+	if Inner.is_wall(job.id):
+		return game.content.said.inner.no_house
 	var hints: Dictionary = game.words.hints
 	if game.rooms.on() or is_high():  # What belongs in the garden, and how it can come in all the same.
 		if job.plant:

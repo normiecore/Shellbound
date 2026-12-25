@@ -39,7 +39,7 @@ func _ready() -> void:
 
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
-	match thing.id:
+	match Hanging.of(thing.id):
 		"workbench":
 			go_to(thing, _to_bench.bind(int(thing.uid)), false)
 			return true
@@ -47,6 +47,9 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 			if _easel_t > 0.0:
 				return true
 			go_to(thing, _at_easel.bind(int(thing.uid)))
+			return true
+		"painting" when Hanging.is_on_wall(game.sim, thing):
+			go_to(thing, _look_closer.bind(thing))
 			return true
 		"painting":
 			keep(thing, "hung", not own(thing, "hung", false))
@@ -74,6 +77,24 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 			go_to(thing, game.kin.at_nest.bind(int(thing.uid)))
 			return true
 	return false
+
+
+## Everybody straightens a picture that was straight already.
+func _look_closer(thing: Dictionary) -> void:
+	gesture("pat", 0.5)
+	game.sound.effect("knock", 1.5, 0.35)
+	var node := node_of(thing)
+	var t: Tween = game.home.move(int(thing.uid)).set_trans(Tween.TRANS_SINE)
+	var middle := Vector3(0, Hanging.EYE, 0)
+	var stands: Vector3 = game.home.rest_of(thing).origin
+	var lean := func(a: float) -> void:
+		node.rotation.z = a
+		node.position = stands + node.basis.orthonormalized() * -middle + middle
+	for swing: Array in [[0.0, 0.05, 0.2], [0.05, -0.03, 0.24], [-0.03, 0.0, 0.2]]:
+		t.tween_method(lean, swing[0], swing[1], swing[2])
+	if not game.sim.seen("said:closer"):
+		game.sim.mark_seen("said:closer")
+		game.hud.say(game.content.said.walls.closer, 4.0)
 
 
 func step(dt: float) -> void:

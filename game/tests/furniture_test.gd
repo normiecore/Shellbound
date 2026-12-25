@@ -31,11 +31,13 @@ func _initialize() -> void:
 func test_words() -> void:
 	var names := {}
 	for id: String in content.objects:
-		if Sites.is_site(id):
-			continue  # Something only begun goes by the name of what it will be.
+		if Sites.is_site(id) or Hanging.is_hung(id):
+			continue  # Something only begun goes by the name of what it will be, and on a wall by that of what it is.
 		check(not names.has(content.objects[id].name), "%s has a name of its own" % id)
 		names[content.objects[id].name] = true
 	for id: String in later():
+		if Hanging.is_hung(id):
+			continue
 		var about: Dictionary = content.objects[id]
 		check(about.get("about", "") != "", "%s has a line about it" % id)
 		check(about.get("cost", {}) != {} or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn.
@@ -48,6 +50,8 @@ func test_words() -> void:
 
 func test_learning() -> void:
 	for id: String in later():
+		if Hanging.is_hung(id):
+			continue
 		var about: Dictionary = content.objects[id]
 		if about.get("found", false):
 			continue

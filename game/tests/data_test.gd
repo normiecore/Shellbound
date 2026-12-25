@@ -171,7 +171,7 @@ func test_objects() -> void:
 		if Groundwork.is_surface(id):
 			check(Groundwork.COST.has(id.trim_prefix("ground_")), "%s has a price in the Build tray" % id)
 		elif thing.get("found", false):
-			check((thing.cost.is_empty() or thing.has("set")) and ("\"%s\"" % id) in givers, "%s is given by somebody or lies somewhere" % id)
+			check((thing.cost.is_empty() or thing.has("set")) and (Hanging.is_hung(id) or ("\"%s\"" % id) in givers), "%s is given by somebody or lies somewhere" % id)
 		else:
 			check(not thing.cost.is_empty(), "%s costs something" % id)
 			var most := 0

@@ -37,9 +37,9 @@ func solids() -> Array:
 	return part(main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) == Content.SOLID and id not in NOT_HERE))
 
 
-## What lies on the ground or along a bed. It is walked on, so it is easily forgotten.
+## What lies on the ground or along a bed. It is walked on, so it is easily forgotten. An inner wall stands only in a house: inner_walls_test.gd touches it there.
 func flat() -> Array:
-	return part(main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) in [Content.GROUND, Content.RIM]))
+	return part(main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) in [Content.GROUND, Content.RIM] and not Inner.is_wall(id)))
 
 
 func alone_with(id: String) -> void:
