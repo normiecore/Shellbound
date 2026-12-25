@@ -6,6 +6,7 @@ const SETS := {
 	"rest": preload("res://play/home/rest.gd"),
 	"light": preload("res://play/home/light.gd"),
 	"kitchen": preload("res://play/home/kitchen.gd"),
+	"dining": preload("res://play/home/dining.gd"),
 	"craft": preload("res://play/home/craft.gd"),
 	"garden": preload("res://play/home/garden.gd"),
 	"ground": preload("res://play/home/ground.gd"),

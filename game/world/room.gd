@@ -10,8 +10,13 @@ var style := "boards"
 var middle := Vector3.ZERO  ## Of the floor.
 var _walls := {}
 var _panes := {}
+var _halves := {}  ## The two halves of the curtains at each window (look/models/curtains.gd).
+var _wet := {}  ## The rain on the glass of each.
+var _glass := ShaderMaterial.new()
+var _drawing: Tween
 var _spill: MeshInstance3D
 var _light := ""
+var _grey := false
 var _finish: Array[Node] = []  ## The floor and the walls, which change with the room's look.
 
 
@@ -35,6 +40,8 @@ func dress() -> void:
 	_finish.clear()
 	_walls.clear()
 	_panes.clear()
+	_halves.clear()
+	_wet.clear()
 	_light = ""
 	var b := _bounds(level)
 	style = Rooms.STYLES[clampi(int(sim.state.home.get("style", 0)), 0, Rooms.STYLES.size() - 1)]
@@ -55,6 +62,68 @@ func dress() -> void:
 		_look.put_mesh(RoomModels.wall(side, long, _door_at(), style), node, Vector3.ZERO, false)
 		if RoomModels.window_of(side, long) != Vector2.ZERO:
 			_panes[side] = _look.put_mesh(null, node, Vector3.ZERO, false)
+			_dress_window(side, long, node)
+	_hang(1.0 if is_drawn() else 0.0)
+
+
+func _dress_window(side: String, long: float, node: Node3D) -> void:
+	var at := RoomModels.window_at(side, long)
+	var size := RoomModels.window_of(side, long)
+	var far := size.x * 0.5 + Curtains.OVER
+	_halves[side] = []
+	for left: bool in [true, false]:
+		var cloth := Curtains.half(size.y + 0.11, style, left)
+		_halves[side].append(_look.put_mesh(cloth, node, Vector3(at.x + (-far if left else far), at.y + size.y * 0.5 + 0.12, Curtains.OUT), false))
+	var glass := QuadMesh.new()
+	glass.size = size
+	_glass.shader = load("res://look/shaders/rain_glass.gdshader")
+	_wet[side] = _look.put_mesh(glass, node, at + Vector3(0, 0, -0.055), false)
+	_wet[side].material_override = _glass
+	_wet[side].visible = false
+
+
+# --- The windows --------------------------------------------------------------------------------------------------------
+
+
+func is_drawn() -> bool:
+	return sim.state.home.get("curtains", false)
+
+
+## Draws the curtains at every window, or opens them.
+func draw_curtains(on: bool) -> void:
+	sim.state.home.curtains = on
+	sim.dirty = true
+	if _drawing:
+		_drawing.kill()
+	_drawing = create_tween()
+	_drawing.tween_method(_hang, 0.0 if on else 1.0, 1.0 if on else 0.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+## How far they are drawn, 0 to 1.
+func _hang(far: float) -> void:
+	for side: String in _halves:
+		var most := RoomModels.window_of(side, _long(side)).x * 0.5 + Curtains.OVER + 0.02
+		for half: MeshInstance3D in _halves[side]:
+			half.scale = Vector3(lerpf(Curtains.OPEN, most, far), 1.0, lerpf(1.5, 1.0, far))
+	_let_light_in()
+
+
+func _let_light_in() -> void:
+	_spill.visible = not _grey and not is_drawn()
+
+
+## What the weather does to the windows. `rain` is 0 to 1, `cover` how much cloud there is.
+func weather(rain: float, cover: float) -> void:
+	for side: String in _wet:
+		_wet[side].visible = rain > 0.02
+	_glass.set_shader_parameter("rain", rain)
+	var grey := cover > (0.4 if _grey else 0.55)
+	if grey != _grey:
+		_grey = grey
+		var light := _light
+		_light = ""
+		light_up(light)
+		_let_light_in()
 
 
 func _long(side: String) -> float:
@@ -94,6 +163,21 @@ func window_near(at: Vector2, view: View) -> float:
 
 ## The bare wall that a touch falls on, or "".
 func wall_under(origin: Vector3, ray: Vector3) -> String:
+	return _touched(origin, ray)[0]
+
+
+## Whether it falls on a window or its curtains.
+func is_window_under(origin: Vector3, ray: Vector3) -> bool:
+	var there := _touched(origin, ray)
+	if not _panes.has(there[0]):
+		return false
+	var size := RoomModels.window_of(there[0], _long(there[0]))
+	var off: Vector3 = there[1] - RoomModels.window_at(there[0], _long(there[0]))
+	return absf(off.x) < size.x * 0.5 + 0.18 and absf(off.y) < size.y * 0.5 + 0.18
+
+
+## Which wall, or "", and where on it.
+func _touched(origin: Vector3, ray: Vector3) -> Array:
 	for side: String in _walls:
 		if not _walls[side].visible:
 			continue
@@ -103,8 +187,8 @@ func wall_under(origin: Vector3, ray: Vector3) -> String:
 		if way.z < -0.001:
 			var at := from - way * (from.z / way.z)
 			if absf(at.x) < _long(side) * 0.5 and at.y > 0.0 and at.y < RoomModels.TALL:
-				return side
-	return ""
+				return [side, at]
+	return ["", Vector3.ZERO]
 
 
 ## New walls go up one after another.
@@ -130,7 +214,7 @@ func light_up(light: String) -> void:
 		return
 	_light = light
 	for side: String in _panes:
-		_panes[side].mesh = RoomModels.pane(side, _long(side), light)
+		_panes[side].mesh = RoomModels.pane(side, _long(side), light, _grey)
 	_spill.mesh = RoomModels.spill(_bounds(level).size, style, light)
 
 
@@ -138,7 +222,7 @@ func light_up(light: String) -> void:
 func lamps() -> Array[Vector4]:
 	var out := super()
 	var w := global_transform * (middle + Vector3(0, 1.9, 0))
-	out.push_front(Vector4(w.x, w.y, w.z, 0.75 if out.is_empty() else 0.40))
+	out.push_front(Vector4(w.x, w.y, w.z, (0.75 if out.is_empty() else 0.40) + (0.18 if is_drawn() else 0.0)))
 	return out
 
 
