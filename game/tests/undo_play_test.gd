@@ -129,7 +129,10 @@ func dry() -> int:
 
 
 func case_one_touch_tends_the_rest() -> void:
-	await open_home(thirsty([Vector2i(1, 2), Vector2i(3, 2), Vector2i(5, 2), Vector2i(2, 4), Vector2i(4, 4)]))
+	await open_home(thirsty([Vector2i(1, 2), Vector2i(3, 2), Vector2i(5, 2), Vector2i(2, 4), Vector2i(4, 4), Vector2i(0, 4)]))
+	var flower: Dictionary = sim.state.home.plants[5]
+	flower.merge({"stage": main.content.rules.growth_stages, "stage_ready_utc": null, "gift_ready_utc": main.clock.now() - 5.0}, true)
+	main.home.refresh()
 	await tap_at(await spot(int(sim.state.home.plants[1].uid)))
 	var at := await wait_for_token("rest")
 	check(main.arrange._named(), "the first time it says what it does")
@@ -138,6 +141,7 @@ func case_one_touch_tends_the_rest() -> void:
 	await tap_at(at)
 	await until(func() -> bool: return dry() == 0, "then all of them are watered", 60.0)
 	check(token("rest").is_empty(), "and it isn't offered again")
+	check(sim.has_gift(flower, main.clock.now()), "and the flower nobody touched is still there")
 
 
 func case_a_touch_elsewhere_ends_the_rest() -> void:

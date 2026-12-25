@@ -216,6 +216,7 @@ func _set_up(main: Node, shot: String) -> void:
 		main.sim.state.creatures = {"water_dragon": {"step": "settled", "since_utc": now, "home_uid": null}, "flying_fox": {"step": "settled", "since_utc": now, "home_uid": null}}
 		main.home.refresh()
 		main.home.show_animals()
+	main.hud.labels_on = "names" in parts  # "beach_names_ashore_day".
 	if "land" in parts and Land.map(main.sim).is_empty():
 		lay_all(main)
 	# Choices and finds, named in the shot: "caves_push_ashore", "grass_found_ashore".
@@ -539,5 +540,8 @@ func _wet_circle(main: Node, spread: bool) -> void:
 		sim.state.bag.seeds[id] = 1
 		Fields.put_in(sim, "dunes", b, "seed", id, now - 9.0e6)
 	Fields.let_in(sim, now)
+	for each: Dictionary in Wildlife.all().values():  # Known, so that they are about.
+		if each.where.any(func(w: Dictionary) -> bool: return w.place == "dunes"):
+			Wildlife.meet(sim, each.id, 0, now - 9.0e5)
 	Swamp.ensure(sim)
 	sim.state.swamp.visits = Swamp.VISITS if spread else 0

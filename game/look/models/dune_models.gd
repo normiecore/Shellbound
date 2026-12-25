@@ -51,15 +51,39 @@ static func fence(m: MeshKit, points: Array, floor_at: Callable, high := 0.72, g
 			m.stick(tops[i], tops[i + 1], 0.011, Color("8c7a66"), 4)
 
 
-## A bed for planting: a shallow scoop with a soft rim of darker, damper sand.
+const EARTH := Color("7c5f45")
+
+
+## "You can plant here", the same wherever it is said: dark earth, turned over and raked into rows, in a rim of what was
+## thrown out. Only what somebody planted, or could, has it. A trowel() stands in the next one that is empty.
 static func bed(m: MeshKit, p: Vector3) -> void:
 	var o := m.rng.randf() * TAU
-	m.surf(16, 5, func(u: float, v: float) -> Vector3:
+	m.stuff_at = func(_u: float, v: float, _q: Vector3) -> String: return "sand" if v < 0.5 else "soil"
+	m.surf(18, 3, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
-		var i := roundi(v * 5.0)
-		var r: float = [0.52, 0.45, 0.37, 0.28, 0.15, 0.0][i] * (1.0 + 0.07 * sin(a * 3.0 + o) + 0.04 * sin(a * 7.0 + o))
-		return p + Vector3(cos(a) * r, [-0.02, 0.045, 0.075, 0.035, 0.012, 0.010][i], sin(a) * r * 0.92),
-		func(_u: float, v: float, _q: Vector3) -> Color: return SAND.lerp(Color("9c7a55"), smoothstep(0.35, 0.75, v)), true)
+		var i := roundi(v * 3.0)
+		var r: float = [0.55, 0.49, 0.42, 0.0][i] * (1.0 + 0.05 * sin(a * 3.0 + o) + 0.03 * sin(a * 7.0 + o))
+		return p + Vector3(cos(a) * r, [-0.02, 0.055, 0.030, 0.022][i], sin(a) * r * 0.92),
+		func(_u: float, v: float, _q: Vector3) -> Color: return SAND.lerp(EARTH, smoothstep(0.1, 0.6, v)), true)
+	m.stuff_at = Callable()
+	m.stuff = "soil"
+	for row in 3:
+		var z := (row - 1) * 0.235
+		var half := sqrt(0.42 * 0.42 - z * z)
+		var path := []
+		for k in 4:
+			var x := lerpf(-half, half, k / 3.0)
+			path.append(p + Vector3(x, 0.030, z + 0.014 * sin(x * 9.0 + o)))
+		m.tube(path, [0.045, 0.092, 0.092, 0.045], m.vary(EARTH, 0.05), 7, 4)
+	m.stuff = ""
+
+
+## Left standing in an empty bed, ready to hand: a wooden handle and a blade half in the earth.
+static func trowel(m: MeshKit, p: Vector3) -> void:
+	var foot := p + Vector3(0.17, 0.04, -0.04)
+	m.ball(foot + Vector3(0, 0.055, 0), Vector3(0.062, 0.115, 0.018), Color("9fb0b0"), 10, 6)
+	m.stick(foot + Vector3(0, 0.15, 0), foot + Vector3(0.02, 0.24, 0), 0.014, Color("7d8c8d"), 6)
+	m.tube([foot + Vector3(0.018, 0.22, 0), foot + Vector3(0.026, 0.28, 0), foot + Vector3(0.038, 0.38, 0), foot + Vector3(0.042, 0.41, 0)], [0.024, 0.032, 0.034, 0.016], Color("c8432f"), 8, 3)
 
 
 ## Where water stands when there is any: a floor of clay that cracks as it dries. `wet` runs from 0, dry, to 1, damp.
@@ -85,13 +109,13 @@ static func pan(m: MeshKit, p: Vector3, half: Vector2, wet: float) -> void:
 
 
 ## Clear water over that floor. `full` is how much of it is covered.
-static func water(m: MeshKit, p: Vector3, half: Vector2, full: float) -> void:
+static func water(m: MeshKit, p: Vector3, half: Vector2, full: float, deep := Color("2a8791"), edge := Color("9fdccb")) -> void:
 	m.glow = -0.30
 	m.surf(28, 5, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var r := (1.0 + 0.10 * sin(a * 2.0 + 0.6) + 0.06 * sin(a * 5.0)) * v * full
 		return p + Vector3(cos(a) * r * half.x, 0.075, sin(a) * r * half.y),
-		func(_u: float, v: float, _q: Vector3) -> Color: return Color("2a8791").lerp(Color("9fdccb"), smoothstep(0.35, 0.95, v)), true, false)
+		func(_u: float, v: float, _q: Vector3) -> Color: return deep.lerp(edge, smoothstep(0.35, 0.95, v)), true, false)
 	m.glow = 0.0
 
 

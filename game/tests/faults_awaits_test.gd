@@ -346,8 +346,8 @@ func case_two_touches_on_one_answer() -> void:
 func case_turning_for_home_while_one_comes_out() -> void:
 	await meeting(0.5)
 	main.hud.labels_on = true
-	await wait(0.1)
-	await tap_at(main.hud._labels["Back to the crab"].get_global_rect().get_center())
+	await wait(0.5)
+	await tap_at(main.hud.way_home.get_global_rect().get_center())
 	await until(func() -> bool: return main.hud.is_open(), "it comes out")
 	check(main.mode == main.Mode.SHORE, "they are still on the beach")
 	await press("Bring it home")
@@ -412,3 +412,51 @@ func case_lifting_the_seat_they_are_walking_to() -> void:
 	touch(from + Vector2(90, 0), false)
 	await wait(1.0)
 	check(not main.walker._seated and main.person.position.y == main.home.tile_middle(main.walker.tile).y, "they stand on the ground: %s" % main.person.position)
+
+
+## "Back to the crab" was a name pinned to the giant crab. As the view turned it slid down the side of the screen, and touches
+## meant for the sand under it sent the player home.
+func case_the_way_home_keeps_its_place() -> void:
+	await open_home(garden([]))
+	await go_ashore()
+	main.hud.labels_on = true
+	await wait(0.5)
+	var way: WayHome = main.hud.way_home
+	check(way.visible and not way.covers().intersects(main.hud.cog.get_global_rect()), "it is there, clear of Settings")
+	var first := way.covers()
+	for i in 8:
+		main.view.spin(Vector2(90, 0))
+		await wait(0.4)
+		check(way.covers() == first, "it is where it was after turn %d: %s and %s" % [i + 1, way.covers(), first])
+		for y: float in [330.0, 420.0, 510.0]:
+			for x: float in [24.0, 366.0]:
+				check(not way.has(Vector2(x, y)) and main.hud.label_at(Vector2(x, y)) == "", "nothing lies at %s to be touched by mistake" % Vector2(x, y))
+	for over: Vector2 in [Vector2(first.position.x - 12.0, first.get_center().y), Vector2(first.get_center().x, first.end.y + 12.0)]:
+		check(not way.has(over), "a touch beside it at %s is not on it" % over)
+	main.view.recentre()
+	await wait(1.0)
+	await tap_at(first.get_center())
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "it leads home", 60.0)
+	await wait(0.5)
+	check(not way.visible, "and is gone up there")
+	main.hud.labels_on = false
+
+
+## The crab's name and "Go ashore" may lie over the garden, where a touch is for the garden.
+func case_names_over_the_garden_lead_nowhere() -> void:
+	await open_home(Homes.full(sim.content))
+	main.hud.labels_on = true
+	var over := 0
+	for i in 12:
+		main.view.spin(Vector2(70, 0))
+		await wait(0.5)
+		for text: String in ["Go ashore", main.crab_name()]:
+			var on: Vector2 = main.hud.label_rect(text).get_center()
+			if not main.hud.label_rect(text).has_area() or main.home.tile_under(main.view.project_ray_origin(on), main.view.project_ray_normal(on)) == null:
+				continue
+			over += 1
+			await tap_at(on)
+			await wait(0.3)
+			check(main.mode == main.Mode.HOME and not main.travel.busy, "a touch on the garden through \"%s\" stays at home" % text)
+	check(over > 0, "a name did lie over the garden")
+	main.hud.labels_on = false

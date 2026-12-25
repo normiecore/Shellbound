@@ -28,6 +28,7 @@ func _init(main: Node) -> void:
 
 func build() -> void:
 	asks.append(game.islanders.about)
+	asks.append(func() -> Array: return [{"node": game.nipper.body, "new": game.nipper.has_news(), "touch": game.nipper.ask, "last": true}])  # Nobody has to look elsewhere for him.
 	game.hud.lay_over_cloth(marks)
 	marks.get_parent().move_child(marks, 0)
 
@@ -65,7 +66,7 @@ func _look_round() -> void:
 		for each: Dictionary in ask.call():
 			if each.new and is_instance_valid(each.node) and each.node.is_visible_in_tree() and each.node.global_position.distance_to(me) < NEAR:
 				_here.append(each)
-	_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.node.global_position.distance_squared_to(me) < b.node.global_position.distance_squared_to(me))
+	_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return b.has("last") if a.has("last") != b.has("last") else a.node.global_position.distance_squared_to(me) < b.node.global_position.distance_squared_to(me))
 	_here = _here.slice(0, MOST)
 	for each: Dictionary in _here:
 		var id: int = each.node.get_instance_id()
@@ -101,7 +102,7 @@ func tap(at: Vector2) -> bool:
 		if spot != Vector2.INF and gap < near:
 			near = gap
 			who = each
-	if who.is_empty() or _lying(at, near) <= near:
+	if who.is_empty() or _lying(at, near, who.has("last")) <= near:
 		return false
 	game.sound.play("tap")
 	who.touch.call()
@@ -110,12 +111,15 @@ func tap(at: Vector2) -> bool:
 
 ## How far a touch is from the nearest thing that may be meant instead. A bubble may hang right in front of one. A plant that
 ## is ready for something counts as twice as near: it wants one touch and is content, and the bubble stays. Whatever else
-## stands behind the paper itself, such as a lantern, can wait: the bubble goes once it has been touched.
-func _lying(at: Vector2, gap: float) -> float:
+## stands behind the paper itself, such as a lantern, can wait: the bubble goes once it has been touched. Nipper is always about
+## and often has some small thing to tell, so his never takes a touch that is on a thing itself (`gives_way`).
+func _lying(at: Vector2, gap: float, gives_way := false) -> float:
 	if game.shore == null:
 		var thing: Dictionary = game.hands.thing_at(at)
 		if game._is_ready(thing):
 			return game.hands.gap_to_thing * 0.5
+		if gives_way:
+			return 0.0 if game.hands.is_on_it() else game.hands.gap_to_thing
 		return INF if gap < BeckonMarks.SIZE.y * 0.5 else game.hands.gap_to_thing
 	var near: float = game.tides.gap(at)
 	if is_instance_valid(game.crabs.shell) and game.crabs.shell.visible:

@@ -52,7 +52,7 @@ func _initialize() -> void:
 			main.ashore.go_down()
 			while main.mode != main.Mode.SHORE:
 				await process_frame
-			main.walker.enter({"keith": Vector2i(12, 9), "step": Vector2i(6, 8), "turtle": Vector2i(11, 11), "tracks": Vector2i(12, 10), "row": Vector2i(3, 12)}.get(name_, Vector2i(3, 11)), main.shore.at, main.shore.can_walk)
+			main.walker.enter({"keith": Vector2i(12, 9), "step": Vector2i(6, 8), "turtle": Vector2i(11, 11), "tracks": Vector2i(12, 10), "row": Vector2i(4, 12)}.get(name_, Vector2i(3, 11)), main.shore.at, main.shore.can_walk)
 		else:
 			for id: String in Named.all():
 				Named._kept(sim, id).told["met"] = 5.0

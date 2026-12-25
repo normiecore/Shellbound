@@ -850,9 +850,8 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 		_get_off(p)
 		if p.rides:
 			return false
-	if went.is_valid():
-		went.call(p, to, next)
 	if not p.perch.is_empty():
+		_say_where(p, to, next)
 		p.next = next
 		get_down(p)
 		return true
@@ -861,6 +860,7 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 	p.then.clear()
 	p.next = next
 	if to == p.tile:
+		_say_where(p, to, next)
 		_arrive(p)
 		return true
 	var way: Array[Vector2i] = _find.call(p.tile, {to: true}, _now.ahead.merged(tiles(p)).merged(_now.taken))
@@ -876,8 +876,14 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 		p.next = {}
 		p.wait = 2.0
 		return false
+	_say_where(p, to, next)  # Not before: friends would see it walk off to where it can't go.
 	p.path = _round_the_feet(p.tile, way) if _now.get("action", "") == "floor" else way
 	return true
+
+
+func _say_where(p: Pal, to: Vector2i, next: Dictionary) -> void:
+	if went.is_valid():
+		went.call(p, to, next)
 
 
 ## The same way, but never across a corner of the player's own tile, where the legs of somebody on the ground may be.

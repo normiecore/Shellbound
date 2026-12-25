@@ -171,6 +171,11 @@ func thing_at(at: Vector2) -> Dictionary:
 	return best
 
 
+## Whether the last touch asked about was on a thing itself, and not only near one.
+func is_on_it() -> bool:
+	return not _met.is_empty()
+
+
 ## Whether the thing that was touched last stands in front of somewhere, and so hides it.
 func hides(place: Vector3) -> bool:
 	var eye: Vector3 = game.view.global_position
@@ -767,7 +772,7 @@ func _move(job: Dictionary) -> bool:
 ## Whoever stands where a thing has just come to be steps off it. If it lies on the way to what they are doing, they find
 ## another way.
 func _make_room() -> void:
-	if not game.walker.is_way_open():
+	if not game.walker.is_way_open() and not game.walker.sidle():
 		game.chores.step_aside(game.free_tile_near(game.walker.next_tile()))
 
 

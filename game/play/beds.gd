@@ -113,11 +113,12 @@ func act(thing: Dictionary) -> void:
 	game.hud.hush()
 	if not _is_here() or not Revive.put_in(game.sim, PLACE, _spot, thing.kind, thing.id, game.clock.now()):
 		return
-	_do("sow", "scoop")
+	busy_with("sow", "scoop")
 	_after()
 
 
-func _do(what: String, heard: String) -> void:
+## A moment of digging, watering or picking, and its sound.
+func busy_with(what: String, heard: String) -> void:
 	game.person.action = what
 	if game.sound.has(heard):
 		game.sound.effect(heard, 1.0, 0.8)
@@ -128,14 +129,14 @@ func _do(what: String, heard: String) -> void:
 
 func _water(spot: String) -> void:
 	if Revive.water(game.sim, PLACE, spot, game.clock.now()):
-		_do("water", "water")
+		busy_with("water", "water")
 		_after()
 
 
 func _pick(spot: String) -> void:
 	var from := _middle(spot)
 	var got := Revive.pick(game.sim, PLACE, spot, game.clock.now())
-	_do("pick", "pick")
+	busy_with("pick", "pick")
 	var flying := Node3D.new()
 	game.add_child(flying)
 	game.look.put_mesh(PlantModels.gift(got.gift), flying)
@@ -151,7 +152,7 @@ func _dig(spot: String) -> void:
 	var id := Revive.dig_up(game.sim, PLACE, spot, game.clock.now())
 	if id == "":
 		return
-	_do("sow", "scoop")
+	busy_with("sow", "scoop")
 	game.hud.bump()
 	_after()
 

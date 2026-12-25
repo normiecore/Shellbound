@@ -9,6 +9,8 @@ const TILES := [[7, 8], [8, 8], [9, 8], [10, 8], [6, 9], [7, 9], [8, 9], [9, 9],
 const REEDS := [0.1, 0.5, 2.5, 2.8, 3.1, 3.6, 4.2, 5.6, 5.9]  ## Which way from the middle they stand, on the edge.
 const PADS := [[-0.9, 0.35, 0.30], [-0.4, 0.75, 0.22], [0.8, 0.45, 0.32], [1.4, 0.0, 0.24], [0.2, -0.55, 0.26], [-1.4, -0.2, 0.22]]
 const LILIES := [[-0.75, 0.42], [0.95, 0.40], [0.25, -0.50]]
+const DEEP := Color("1d5a55")  ## Darker and greener than the small pool, over mud.
+const EDGE := Color("7fae7e")
 const PINK := Color("f29ac4")
 const REED := 0.62
 const TIP := 1.36  ## How high a reed is that somebody sits on, before it is made smaller.
@@ -61,7 +63,7 @@ static func _draw(s: Shore, to: int) -> MeshInstance3D:
 			n.put("reeds", mid + Vector3(p[0], 0, p[1]), p[0] * 5.0, REED, Nature.SINKS, Color.WHITE, FINE)
 	else:
 		_bed(n.tall, mid)
-		DuneModels.water(n.tall, mid + Vector3(0, FLOOR - 0.075, 0), HALF, 0.98)
+		DuneModels.water(n.tall, mid + Vector3(0, FLOOR - 0.075, 0), HALF, 0.98, DEEP, EDGE)
 		for a: float in REEDS:
 			n.put("reeds", mid + _edge(a), a, REED + 0.12 * sin(a * 7.0), Nature.SINKS, Color.WHITE, FINE)
 		for p: Array in PADS:
@@ -79,9 +81,9 @@ static func _edge(a: float) -> Vector3:
 static func _bed(m: MeshKit, mid: Vector3) -> void:
 	m.surf(32, 4, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
-		var r := (1.0 + 0.08 * sin(a * 2.0 + 0.6) + 0.05 * sin(a * 5.0)) * lerpf(1.14, 0.9, v)
-		return mid + Vector3(cos(a) * r * HALF.x, [0.0, 0.10, 0.14, 0.11, 0.04][roundi(v * 4.0)], sin(a) * r * HALF.y),
-		func(_u: float, _v: float, _q: Vector3) -> Color: return Color("6d5a3c"), true)
+		var r := (1.0 + 0.08 * sin(a * 2.0 + 0.6) + 0.05 * sin(a * 5.0)) * lerpf(1.24, 0.9, v)
+		return mid + Vector3(cos(a) * r * HALF.x, [-0.02, 0.07, 0.125, 0.11, 0.04][roundi(v * 4.0)], sin(a) * r * HALF.y),
+		func(_u: float, v: float, _q: Vector3) -> Color: return Color("6f8a3e").lerp(Color("5f5436"), smoothstep(0.1, 0.55, v)), true)
 
 
 # --- For the animals ----------------------------------------------------------------------------------------------------

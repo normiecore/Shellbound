@@ -112,6 +112,7 @@ func _furnish(now: float) -> void:
 	Fields.ensure(self)
 	Swamp.ensure(self)
 	Unfold.ensure(self)
+	Wild.ensure(self)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
 	Named.ensure(self)

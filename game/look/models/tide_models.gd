@@ -16,7 +16,19 @@ static func width(id: String) -> float:
 
 
 static func find(id: String) -> ArrayMesh:
+	if Wares.opened_by(id) != "":
+		return _piece(id)
 	return _keep("find:" + id, 60 + FINDS.find(id), func(m: MeshKit) -> void: _find(m, id))
+
+
+## Half a bowl of a kind of pottery (core/wares.gd), broken long ago and lying in the sand with the inside showing.
+static func _piece(id: String) -> ArrayMesh:
+	if not _made.has(id):
+		var m := MeshKit.new(97)
+		_mound(m, Vector3(0, -0.02, 0.02), Vector3(0.42, 0.045, 0.34))
+		var lies := Transform3D(Basis(Vector3.UP, PI + 0.4) * Basis(Vector3.RIGHT, -0.30), Vector3(0.05, -0.02, 0.10))
+		_made[id] = ClothesModels.joined([m.mesh(), WareModels.broken(Wares.opened_by(id), lies)])
+	return _made[id]
 
 
 static func other(id: String) -> ArrayMesh:
@@ -36,7 +48,7 @@ static func _keep(key: String, seed_value: int, draw: Callable) -> ArrayMesh:
 
 
 static func make_all(look: Look) -> void:
-	for id: String in FINDS:
+	for id: String in FINDS + Wares.pieces():
 		find(id)
 	for id: String in OTHERS:
 		other(id)
