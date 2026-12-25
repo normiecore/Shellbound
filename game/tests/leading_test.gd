@@ -155,7 +155,9 @@ func case_the_line_leads_there() -> void:
 	check(main.walker.is_walking() and not main.hud.note.open, "a touch on the line sets off")
 	await picture("walking")
 	await until(func() -> bool: return not main.walker.is_walking(), "and gets there")
-	check(off(to) <= 1, "beside it: %s from %s" % [main.walker.tile, to])
+	var prints: Pastime = main.pastimes.named("prints")
+	check(main.walker.tile == prints.stands_at() and off(to) <= 2, "beside them: %s from %s" % [main.walker.tile, to])
+	check(not prints.is_on_them(main.walker.tile) and not prints.is_on_them(main.nipper._tile), "and neither of them stands on what there is to see")
 	await wait(1.5)
 	await picture("there")
 	main.hud.hush()
@@ -165,6 +167,27 @@ func case_the_line_leads_there() -> void:
 	await tap_at(on_line())
 	await wait(0.4)
 	check(main.hud.toast_text().contains(main.words.guide.prints.stuck.left(20)), "there already, he says how: %s" % main.hud.toast_text())
+
+
+## Somebody stood next to the small shell and right in front of it. Touching the line said to look, and moved nobody.
+func case_the_player_steps_out_of_the_way() -> void:
+	await with_prints()
+	main.crabs._put_shell(main.shore.spot("entry") + Vector2i(1, -5))
+	var shell: Vector2i = main.crabs.waiting_tile()
+	var front := Vector2i.MAX
+	for d in CrabPlay.PLACES:
+		if main.shore.can_walk(shell + d):
+			main.walker.enter(shell + d, main.shore.at, main.shore.can_walk)
+			main.view.recentre()
+			await wait(1.5)
+			if main.walker.is_hiding(shell):
+				front = shell + d
+				break
+	check(front != Vector2i.MAX, "there is a place in front of it")
+	main.nipper.idea = {"id": "shell", "at": "shell", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
+	check(main.nipper._walk_there(), "they set off")
+	await until(func() -> bool: return not main.walker.is_walking(), "and get there", 10.0)
+	check(not main.walker.is_hiding(shell) and off(shell) == 1, "beside it, and not in front")
 
 
 ## What is about a page opens that page, where it matters. The sign does what its words do.
@@ -233,6 +256,50 @@ func case_up_the_river() -> void:
 	await line_is("pool")
 	await tap_at(on_line())
 	await until(func() -> bool: return sim.walked_in == "green_pool", "the player is up at the pool", 60.0)
+
+
+## What is chosen on In mind from up at home is still what they came for once they are down there, and nothing lies over it.
+## The tray of ideas that the page was opened from used to stay out, with the footprints and all Nipper said behind it.
+func case_what_was_chosen_on_the_page_is_what_they_came_for() -> void:
+	await with_prints(Callable(), false)
+	main.arrivals.know_all()
+	main.nipper._rethink()
+	main.hud.note.unroll(main.nipper.rows(), true)
+	await wait(0.6)
+	await tap_at(main.hud.note._all.get_center())
+	await wait(0.6)
+	check(is_instance_valid(main.hopes.page) and main.hopes.page.visible, "See everything opens the page")
+	main.hopes.page._unrolled = "ring"
+	main.hopes.page.show_kinds()
+	await press("Go to Long Sand")
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "down they go", 40.0)
+	check(not main.hud.note.open, "the tray has gone")
+	await line_is("prints")
+	main.hopes.open_page()
+	main.hopes.page._unrolled = "ring"
+	main.hopes.page.show_kinds()
+	await press("Show me")
+	check(main.hud.toast_text() != "" and not main.hud.is_open() and not main.hud.note.open, "and what is shown can be seen")
+	check(main.nipper.idea.id == "prints", "it is about the footprints: %s" % main.nipper.idea.id)
+	await picture("shown")
+
+
+## One near the foot of the page opened with its answer out of sight, so that nothing seemed to be there to touch.
+func case_the_answer_comes_into_view() -> void:
+	await with_prints(Callable(), false)
+	main.hopes.open_page()
+	await wait(0.4)
+	var page: HopePage = main.hopes.page
+	var frame: ScrollContainer = page._list.get_parent()
+	var named: Array = Tasks.open(sim, main.words).map(func(t: Dictionary) -> String: return t.title)
+	var rows := buttons(page).filter(func(b: Button) -> bool: return b.get_meta("says", "") in named and frame.get_global_rect().has_point(b.get_global_rect().get_center()))
+	check(not rows.is_empty(), "there is something on the page")
+	await tap_at((rows[-1] as Button).get_global_rect().get_center())
+	await wait(0.4)
+	frame = page._list.get_parent()
+	check(page._steps_shown != null and frame.get_global_rect().grow(1.0).encloses(page._steps_shown.get_global_rect()), "the steps of the last one that shows are all in view: %s in %s" % [page._steps_shown.get_global_rect(), frame.get_global_rect()])
+	await picture("steps")
+	main.crabs.close_book()
 
 
 func case_down_to_the_beach() -> void:

@@ -21,6 +21,8 @@ static func gift(kind: String) -> Mesh:
 ## Where the star goes over it.
 static func high(kind: String) -> float:
 	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72}
+	if Favours.is_lost(kind):
+		return 0.55
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
 
 
@@ -33,7 +35,9 @@ static func make_all() -> void:
 static func _part(kind: String, part: String) -> Mesh:
 	var key := kind + part
 	if not _made.has(key):
-		if kind in OURS:
+		if Favours.is_lost(kind):
+			_made[key] = LostModels.draw(kind).mesh()
+		elif kind in OURS:
 			_made[key] = {"driftwoodstem": _driftwood_stem, "driftwoodgift": _driftwood_gift, "fibrestem": _fibre_stem, "fibregift": _fibre_gift,
 				"shellsstem": _shells_stem, "shellsgift": _shells_gift, "claystem": _clay_stem, "claygift": _clay_gift,
 				"glassstem": _glass_stem, "glassgift": _glass_gift, "copperstem": _copper_stem, "coppergift": _copper_gift,

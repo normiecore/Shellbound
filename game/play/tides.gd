@@ -144,9 +144,12 @@ func _look_over_beach() -> void:
 	if id == "hatchlings":
 		for i in 5:
 			var one: Node3D = game.look.put_mesh(TideModels.find(id), _find, Vector3([0.0, 0.34, -0.36, 0.16, -0.20][i], 0, [0.0, 0.18, 0.12, -0.34, -0.30][i]))
+			Gather.edge(one, game.look)
 			one.rotation.y = i * 1.3
 	else:
-		game.look.put_mesh(TideModels.find(id), _find)
+		var laid: MeshInstance3D = game.look.put_mesh(TideModels.find(id), _find)
+		if id not in TideModels.DRAWN:
+			Gather.edge(laid, game.look)
 		_find.rotation.y = 0.5 * sin(hash(stop) % 100)
 	var star := Shore._star()
 	star.position = Vector3(0, 0.42, 0)
@@ -198,7 +201,9 @@ func _catch_light() -> void:
 	var star: Node3D = _find.get_node("star")
 	var s := (fposmod(game.time() + 1.7, 3.4) - 1.1) / 0.85
 	star.visible = s > 0.0 and s < 1.0 and not _busy and Tides.waiting(game.sim, "find") != ""
-	if star.visible:
+	if game.nipper.asks_for("tide") and not _busy and Tides.waiting(game.sim, "find") != "":
+		game.nipper.shine(star)
+	elif star.visible:
 		star.scale = Vector3.ONE * maxf(0.01, sin(s * PI))
 	if _find_id == "hatchlings" and not _busy:
 		for i in 5:

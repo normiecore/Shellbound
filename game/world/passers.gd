@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Where a visitor stands on each beach, and which way they face.
 const SPOT := {"long_sand": [Vector2i(8, 11), 0.5], "river_mouth": [Vector2i(2, 10), 0.3], "grass_shoulder": [Vector2i(7, 10), -0.2], "sounding_caves": [Vector2i(9, 11), 0.4]}
+## And at the far end of Long Sand.
+const FAR := {"choir_low": [FarSand.HUMS, 0.3], "holiday": [FarSand.CHAIR, -0.5]}
 ## In Washing Cove everybody has a place of their own.
 const HOME := {"baker": [Vector2i(3, 7), 0.4], "choir_low": [Vector2i(4, 9), 0.5], "choir_high": [Vector2i(5, 10), 0.1], "gardener": [Vector2i(11, 7), -0.4],
 	"postie": [Vector2i(9, 12), -0.2], "boat_child": [Vector2i(10, 12), 0.2], "bartle": [Vector2i(12, 9), -0.8]}
@@ -20,7 +22,7 @@ static func life(s: Shore, sim: Sim) -> void:
 		s.people.erase(who)
 		s.stands.erase(who)
 	for who: String in Folk.guests_at(sim, s.place):
-		var at: Array = HOME[who] if s.place == "washing_cove" else SPOT.get(s.place, [])
+		var at: Array = HOME[who] if s.place == "washing_cove" else FAR[who] if Folk.is_far(sim, who) else SPOT.get(s.place, [])
 		if at.is_empty() or s.people.has(who):
 			continue
 		var p := FolkModels.today(FolkModels.make(s._look, who), who, sim)

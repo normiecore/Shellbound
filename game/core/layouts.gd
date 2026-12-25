@@ -302,6 +302,15 @@ static func _find(list: Array, thing: Dictionary) -> int:
 	return list.find_custom(func(t: Dictionary) -> bool: return is_same(t, thing))  # Two may be just alike, so this very one.
 
 
+## What was just put in the satchel came out of it as `thing`, and is that very one again. Steps from before it came out
+## look for it by that, and Undo would end there.
+static func _same_again(list: Array, thing: Dictionary) -> void:
+	var kept: Dictionary = list.pop_back()
+	thing.clear()
+	thing.merge(kept)
+	list.append(thing)
+
+
 ## Into the satchel, a pot after the plants in it.
 static func _stow(sim: Sim, thing: Dictionary, now: float, emptied: Callable, gone: Array) -> void:
 	if thing.has("stage"):
@@ -355,6 +364,7 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 		return false
 	for thing: Dictionary in back:
 		_stow(sim, thing, now, emptied, [])
+		_same_again(sim.state.bag.potted if thing.has("stage") else sim.state.bag.stored_items, thing)
 	# Each as it was, plants in pots too, which are among them.
 	for m: Dictionary in moves:
 		var was: Dictionary = step.was[int(m.thing.uid)]

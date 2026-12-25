@@ -52,9 +52,12 @@ func begin() -> void:
 		know_all()
 
 
-## Everything there is to do has been seen, on the page or before.
-func know_all() -> void:
+## Everything there is to do has been seen, on the page or before. A look at the page isn't being told about an animal,
+## though: one that Nipper hasn't spoken of yet still arrives, and asks for nothing until then.
+func know_all(on_page := false) -> void:
 	for task: Dictionary in Tasks.open(game.sim, game.words):
+		if on_page and task.id.begins_with("animal_"):
+			continue
 		game.sim.mark_seen(_name_of(task))
 		for step: Dictionary in task.steps:
 			if step.idea != "" and not step.done:
@@ -218,4 +221,4 @@ func _listen() -> void:
 
 
 func _is_asked(task: Dictionary) -> bool:
-	return task.pin.begins_with("favour:") or ASKED.any(func(p: String) -> bool: return task.id.begins_with(p))
+	return task.pin.begins_with("favour:") and not Favours.is_lost(task.id) or ASKED.any(func(p: String) -> bool: return task.id.begins_with(p))

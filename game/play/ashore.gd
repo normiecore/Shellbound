@@ -3,6 +3,7 @@ extends Node
 ## Going down to the beach and back. The crab turns, wades in, and lowers its small claw as a step. The beach is
 ## always there to see from the garden, so nothing has to be hidden while it happens.
 
+const PAT := 30.0  ## Seconds in which a second touch on it goes up. Slow hands and slow readers need more than a few.
 const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's middle.
 const CLAW_Z := 13.2
 const HIGH := Vector3(-6.6, 7.3, 5.8)  ## The claw held up to the front of the garden, in metres, as the crab faces.
@@ -117,8 +118,10 @@ func _finish(shore: Shore) -> void:
 func _lay_out(shore: Shore) -> void:
 	var now: float = game.clock.now()
 	var growing := {}
-	for id: String in Patches.of(game.sim, shore.place):
-		growing[id] = [Patches.AT[shore.place][id], Patches.is_ready(game.sim, shore.place, id, now)]
+	var there := Patches.at_tide(game.sim, shore.place, now)
+	for id: String in there:
+		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now)]
+	shore.goes_far = game.sim.seen("made")
 	shore.show_pickups(game.sim.pickups(shore.place, now), growing)
 
 
@@ -126,6 +129,10 @@ func _lay_out(shore: Shore) -> void:
 func _grow_back() -> void:
 	var now: float = game.clock.now()
 	for shore: Shore in land().parts():
+		FarSand.show_tide(shore, Wildlife.tide(now))
+		var there := Patches.at_tide(game.sim, shore.place, now)
+		if game.mode == game.Mode.SHORE and _to_dress.is_empty() and not game.walker.is_walking() and shore.patches.keys().any(func(id: String) -> bool: return shore.patches[id].kind != there.get(id, "")):
+			_lay_out(shore)  # The tide has turned, and left something else.
 		for id: String in shore.patches:
 			shore.set_patch(id, Patches.is_ready(game.sim, shore.place, id, now))
 	var here := part()
@@ -156,7 +163,8 @@ func step(dt: float) -> void:
 			_grow_in = 1.0
 			_grow_back()
 		_left = left
-		var busy: bool = game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
+		# While one certain thing is asked for, only that shines. See asks_for in play/nipper.gd.
+		var busy: bool = game.nipper.asks_for("shell") or game.nipper.asks_for("tide") or game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
 			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
@@ -770,7 +778,7 @@ func _look_in(area: Shore, pool: Vector3) -> bool:
 	var best := Vector2i.ZERO
 	var near := INF
 	for y in range(area.first_row(), Shore.SIZE):
-		for x in Shore.SIZE:
+		for x in Shore.wide(area.place):
 			var gap := area.at(Vector2i(x, y)).distance_to(pool)
 			if gap < near and area.can_walk(Vector2i(x, y)):
 				near = gap
@@ -840,7 +848,7 @@ func _look_at_animal(area: Shore, id: String) -> bool:
 ## second does. When going up is what Nipper has just suggested, one is enough.
 func _touch_crab(at: Vector2) -> void:
 	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up"] and game.ideas_on
-	if sure or game.time() - _patted < 8.0:
+	if sure or game.time() - _patted < PAT:
 		_patted = -99.0
 		go_up()
 		return
@@ -855,7 +863,7 @@ func _touch_crab(at: Vector2) -> void:
 func _standing_at(at: Vector2) -> Variant:
 	var best := 30.0
 	var found: Variant = null
-	for part: Shore in game.shore.parts():
+	for part: Shore in game.shore.grounds():
 		for tile: Vector2i in part.kinds:
 			var foot: Vector3 = game.shore.global_transform * game.shore.at(tile) + Vector3(0, 0.3, 0)
 			var top: Vector3 = foot + Vector3(0, 0.3 if part.kinds[tile] in ["rock", "log"] else 2.6, 0)
@@ -895,7 +903,7 @@ func _look_at(tile: Vector2i) -> void:
 		_sit_on_log(tile)
 	if game.shore == null or game.hud.toast_text() != "":
 		return
-	for part: Shore in game.shore.parts():
+	for part: Shore in game.shore.grounds():
 		var lines: Array = game.words.steps.look_at.get(part.kinds.get(tile, ""), [])
 		if not lines.is_empty():
 			game.hud.say(lines[_looked % lines.size()])
@@ -908,7 +916,7 @@ func _look_at(tile: Vector2i) -> void:
 func _bit_under(at: Vector2, ground: float, origin: Vector3) -> Array:
 	var best := BIT
 	var found := []
-	for area: Shore in game.shore.parts():
+	for area: Shore in game.shore.grounds():
 		for bit: Array in area.bits:
 			var there: Vector3 = area.global_transform * (bit[1] as Vector3)
 			var gap: float = game.screen_gap(there, at)
@@ -944,7 +952,7 @@ func _walk_towards(at: Vector2) -> void:
 	var best := Vector2i.ZERO
 	var near := INF
 	for y in range(shore.first_row(), Shore.SIZE):
-		for x in Shore.SIZE:
+		for x in Shore.wide(shore.place):
 			var t := Vector2i(x, y)
 			if shore.can_walk(t):
 				var gap: float = game.screen_gap(shore.global_transform * shore.at(t), at)
@@ -1051,7 +1059,7 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	if d.y >= 0.0:
 		return [null, INF]
 	for y in range(shore.first_row(), Shore.SIZE):
-		for x in Shore.SIZE:
+		for x in Shore.wide(shore.place):
 			var h := Shore.tile_height(shore.place, Vector2i(x, y))
 			if h < 0.0:
 				continue
@@ -1099,7 +1107,10 @@ func _take_patch(area: Shore, id: String) -> void:
 	game.into_satchel(flies, flies.queue_free)
 	game.sound.play("pick")
 	_lying = 0.0
-	if game.content.plants.has(got.kind):
+	if Favours.is_lost(got.kind):
+		game.hud.say(Favours.all()[got.kind].find, 6.0)
+		game.save()
+	elif game.content.plants.has(got.kind):
 		var gift_name: String = game.content.plants[got.kind].gift
 		game.hud.got("%s%s" % [gift_name.left(1).to_upper() + gift_name.substr(1), ", and a seed" if got.seed else ""])
 	else:
@@ -1123,7 +1134,7 @@ func _still_growing(area: Shore, id: String) -> void:
 	if game.shore == null or not is_instance_valid(area) or game.walker.tile != from or game.hud.toast_text() != "" or not area.patches.has(id):
 		return
 	var said: Dictionary = game.words.steps.patch
-	var lines: Array = said.get(area.patches[id].kind, said.plant)
+	var lines: Array = said.get("boat" if id == "patch_boat" else area.patches[id].kind, said.plant)
 	game.hud.say(lines[0])
 
 

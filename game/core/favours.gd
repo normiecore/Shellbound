@@ -9,6 +9,7 @@ extends RefCounted
 ## was asked, and `owed` is what was handed over before this version of the game knew it.
 
 const MOST_OPEN := 3
+const BETWEEN := 40.0 * 3600.0  ## From one lost thing to the next, in seconds.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/favours.json"))
 static var _all := {}
@@ -18,6 +19,8 @@ static func all() -> Dictionary:
 	if _all.is_empty():
 		for f: Dictionary in _data.favours:
 			_all[f.id] = f
+		for f: Dictionary in _data.found:
+			_all[f.id] = f.merged({"who": f.to})
 	return _all
 
 
@@ -67,11 +70,11 @@ static func is_open(sim: Sim, id: String) -> bool:
 
 ## What this person would ask for now, or "". One new thing a visit, whoever asks, so it never comes to a list of jobs.
 static func next_from(sim: Sim, who: String) -> String:
-	var open_now := open_ids(sim)
+	var open_now := open_ids(sim).filter(func(id: String) -> bool: return not is_lost(id))  # What was found takes nobody's turn.
 	if int(of(sim).visit) == int(sim.state.visit.number) or open_now.size() >= MOST_OPEN or open_now.any(func(id: String) -> bool: return all()[id].who == who):
 		return ""
 	for id: String in all():
-		if all()[id].who == who and not of(sim).asked.has(id) and Deeds.met(sim, all()[id].get("after", [])):
+		if all()[id].who == who and not is_lost(id) and not of(sim).asked.has(id) and Deeds.met(sim, all()[id].get("after", [])):
 			return id
 	return ""
 
@@ -79,6 +82,28 @@ static func next_from(sim: Sim, who: String) -> String:
 static func ask(sim: Sim, id: String, now: float) -> void:
 	of(sim).asked[id] = now
 	of(sim).visit = int(sim.state.visit.number)
+	sim.dirty = true
+
+
+## Something somebody lost, which the sea brings back.
+static func is_lost(id: String) -> bool:
+	return all().get(id, {}).has("find")
+
+
+## What the tide has left in the old boat for somebody the player knows, or "". Now and then, one at a time, and it lies
+## there until it is taken. What was taken goes back to them whenever the player likes.
+static func adrift(sim: Sim, now: float) -> String:
+	for f: Dictionary in _data.found:
+		if is_open(sim, f.id) or absf(now - float(of(sim).asked.get(f.id, -INF))) < BETWEEN:
+			return ""
+	for f: Dictionary in _data.found:
+		if not of(sim).asked.has(f.id) and Folk.is_known(sim, f.to) and Deeds.met(sim, f.after):
+			return f.id
+	return ""
+
+
+static func find(sim: Sim, id: String, now: float) -> void:
+	of(sim).asked[id] = now
 	sim.dirty = true
 
 

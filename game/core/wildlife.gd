@@ -51,6 +51,16 @@ static func tide(now: float) -> float:
 	return 0.5 + 0.5 * cos(now / MOON * 2.0 * TAU)
 
 
+## How many times the water has been at its highest, for telling one tide from the next.
+static func tides_since(now: float) -> int:
+	return floori(now / MOON * 2.0)
+
+
+## When it is next at its highest.
+static func next_tide(now: float) -> float:
+	return (tides_since(now) + 1) * MOON / 2.0
+
+
 # --- Who has been met ---------------------------------------------------------------------------------------------
 
 

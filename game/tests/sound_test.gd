@@ -362,6 +362,8 @@ func own_sounds() -> void:
 	var nature := sound.nature
 	var known := {}
 	for place: String in Shore.LAYOUTS.keys() + ["sea", "iceberg"]:
+		if Shore.BESIDE.has(place):  # The rest of a long beach, and it sounds like that beach.
+			continue
 		check(nature._places.has(place), "%s has a sound of its own" % place)
 		var here := "%s" % nature._places.get(place, {})
 		check(not known.has(here), "%s doesn't sound like %s" % [place, known.get(here, "")])

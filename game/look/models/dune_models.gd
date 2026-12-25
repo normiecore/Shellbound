@@ -7,6 +7,17 @@ const SAND := Color("d8c096")
 const SILVER := Color("c3b49a")
 
 
+## A gatepost with nothing left to hold but a red rag, which says from down on the beach that people go through here.
+static func gatepost(m: MeshKit, foot: Vector3, lean: float) -> void:
+	var top := foot + Vector3(lean, 1.45, 0.04)
+	m.tube([foot - Vector3(0, 0.2, 0), top], [0.095, 0.080], SILVER.darkened(0.42), 9, 1)
+	var knot := foot.lerp(top, 0.84)
+	var red := Color("c8432f")
+	m.tube([knot - Vector3(0, 0.055, 0), knot + Vector3(0, 0.055, 0)], [0.108, 0.106], red, 9, 1)
+	for tail: Array in [[Vector3(0.10, -0.38, 0.16), 0.10], [Vector3(-0.05, -0.30, 0.18), 0.085]]:
+		m.blade(knot + Vector3(0, 0, 0.09), tail[0], tail[1], red, red.lightened(0.12), 0.2, 0.02)
+
+
 ## An old fence of thin slats on wire, put up to hold the sand and half buried since. It runs through `points` (x and z)
 ## and stands on whatever `floor_at` says. Slats lean, and some are missing. `gap` leaves out what is nearer than that to x = -0.5.
 static func fence(m: MeshKit, points: Array, floor_at: Callable, high := 0.72, gap := Vector2(-1, -1)) -> void:
