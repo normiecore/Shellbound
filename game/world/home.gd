@@ -452,8 +452,8 @@ func refresh() -> void:
 		if things.has(uid) and House.is_house(thing):  # HouseView has drawn it, and nothing here moves.
 			continue
 		var plant := thing.has("stage")
-		var fits: float = soils.get(Sim.tile_of(thing), Vector2.ONE).y if plant else 1.0  # Smaller in a small pot.
-		var state: String = thing.id + " " + (_how_it_grows(thing, now, fits) if plant else _what_is_on(thing))
+		var fits: float = soils.get(Sim.tile_of(thing), Vector2.ONE).y if plant else House.scale_under(sim, thing)  # Smaller in a small pot, or under a low roof.
+		var state: String = thing.id + " " + (_how_it_grows(thing, now, fits) if plant else _what_is_on(thing) + (" %.2f" % fits if fits < 1.0 else ""))
 		var still: bool = not stirred and not moved and _shown.get(uid) == state and _rests.get(uid) == things[uid].transform  # Nothing has moved, and nor has this.
 		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
 		if _shown.get(uid) != state and not in_hand and not (loose.has(uid) and Joins.joins(thing.id)):  # What grows in the hand shows it once it is down.
@@ -462,6 +462,7 @@ func refresh() -> void:
 			moved = true
 			for part: Node3D in things[uid].get_children() if fits < 1.0 else []:
 				part.scale *= fits
+				part.position *= fits
 			if fresh and thing.id == Friends.BLANKET:
 				_sew_on(thing)
 			elif fresh and sim.content.layer_of(thing.id) not in [Content.LAND, Content.SURFACE, Content.HOUSE]:  # The ground stays where it is under what stands on it.
@@ -711,6 +712,7 @@ func lamps() -> Array[Vector4]:
 			_lamp_points[item.id] = ObjectModels.lamp_point(item.id)
 		var p: Vector3 = _lamp_points[item.id]
 		if p != Vector3.INF and sim.is_on(item) and things.has(int(item.uid)) and not rising.has(int(item.uid)):
+			p *= House.scale_under(sim, item)
 			var beam: Node3D = things[int(item.uid)].get_node_or_null("beam")
 			if beam and beam.visible:  # What a lighthouse lights goes round with its beam.
 				p = beam.transform * Vector3(0, -1.6, 2.3)

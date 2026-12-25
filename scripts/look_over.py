@@ -26,7 +26,7 @@ from test import ROOT, godot  # noqa: E402
 
 # Width and height as the game measures them, and what is kept clear at the top and the bottom.
 PHONES = {"notch": (390, 844, "62,34"), "se": (474, 844, "25,0")}
-WORDS = {"normal": 1.0, "largest": 1.45}
+WORDS = {"small": 0.74, "normal": 0.85, "large": 1.02, "largest": 1.45}
 PAGES = re.findall(r'^\t"(\w+)": func\(\)', (ROOT / "game/tests/look_over.gd").read_text(), re.M)
 PLACES = [f"{p}_{light}" for p in [
     "home", "built", "garden", "third", "home_berg", "prow", "beach_ashore", "beach_ashore_x6y4", "beach_ashore_mid", "beach_berg_ashore", "dunes_1", "dunes_3_planted", "middle",
@@ -79,7 +79,7 @@ def main() -> int:
     ask.add_argument("--only", nargs="+")
     ask.add_argument("--places", action="store_true")
     ask.add_argument("--phones", nargs="+", choices=PHONES, default=list(PHONES))
-    ask.add_argument("--words", nargs="+", choices=WORDS, default=list(WORDS))
+    ask.add_argument("--words", nargs="+", choices=WORDS, default=["normal", "largest"])
     ask.add_argument("--light", default="day", choices=["dawn", "day", "dusk", "night"])
     ask.add_argument("--tide", choices=["low", "high"], help="the first such water after the time the other pictures have")
     ask.add_argument("--season", default="", choices=SEASONS, help="otherwise the time of year is late December")

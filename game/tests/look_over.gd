@@ -109,6 +109,11 @@ var PAGES := {
 		main.build.show_tab(3),
 	"said": func() -> void: main.nipper.say("We've stopped at a beach. Touch the sand and {crab} will help you down.", 60.0),
 	"said_wide": func() -> void: main.hud.say("A place this full has something to look at wherever you turn, and nobody has to do anything about any of it.", 60.0),
+	"said_over": func() -> void: main.hud.say(Sayings.TOLD + "Catches the light and puts it on the wall.", 60.0, "Bottle crab", false, [], func() -> Vector2: return main.view.unproject_position(main.person.global_position + Vector3(0.5, 0.3, 0.3))),
+	"told": func() -> void:
+		var bubble: Bubble = main.hud.open_bubble("Nipper", func() -> Vector2: return main.view.unproject_position(main.nipper.body.position + Vector3(0, 0.9, 0)))
+		bubble.put("We've stopped at a beach. Touch the sand and I will help you down.")
+		bubble.remind(),
 	"question": func() -> void: main.hud.open_choice("Would you send us how smoothly Teacup Tide runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]]),
 }
 var _is_home := false
@@ -175,7 +180,7 @@ func _loaded() -> void:
 func _as_on_a_phone() -> void:
 	var clear := OS.get_environment("NOTCH").split(",") if OS.has_environment("NOTCH") else PackedStringArray(["62", "34"])
 	main.hud.notch = Vector2(float(clear[0]), maxf(0.01, float(clear[1])))
-	main.sim.state.get_or_add("options", {}).text = float(OS.get_environment("TEXT")) if OS.has_environment("TEXT") else 1.0
+	main.sim.state.get_or_add("options", {}).text = float(OS.get_environment("TEXT")) if OS.has_environment("TEXT") else Paper.NORMAL
 	main.apply_wishes()
 	main.hud._layout()
 

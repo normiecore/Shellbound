@@ -1,7 +1,7 @@
 extends SceneTree
 ## Somebody who builds for three hours without a break, by the game's own rules: down to the beach, everything picked up,
-## as much made as there is wood for, and on to the next place. There must be something to take on every beach, whether
-## they go round the island or stay where they are. Also what grows back (core/patches.gd). Draws nothing. Run with:
+## as much made as there is wood for, and on to the next place. There must be something to take on every beach for whoever
+## goes round the island. A beach picked bare stays bare for half an hour, and then the next one along is full. Also what grows back (core/patches.gd). Draws nothing. Run with:
 ## godot --headless --path game -s res://tests/builder_test.gd
 
 const START := 1_798_000_000.0
@@ -17,7 +17,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	for test: String in ["round_the_island", "one_beach", "patches", "older_home"]:
+	for test: String in ["round_the_island", "one_beach", "last_thing", "patches", "older_home"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -38,7 +38,7 @@ func gather(sim: Sim, now: float) -> int:
 	var place := sim.here()
 	var took := 0
 	for i in sim.pickups(place, now).size():
-		took += int(sim.take(place, i) != "")
+		took += int(sim.take(place, i, now) != "")
 	for id: String in Patches.of(sim, place):
 		took += int(not Patches.take(sim, place, id, now).is_empty())
 	return took
@@ -69,6 +69,7 @@ func test_round_the_island() -> void:
 	var made := 0
 	var idle := 0
 	var got := {"driftwood": 0, "stone": 0, "fibre": 0}
+	var came := {}
 	while now < START + 180 * MIN:
 		sim.tick(now)
 		check(sim.go_ashore(now), "the crab has stopped")
@@ -86,8 +87,10 @@ func test_round_the_island() -> void:
 		for kind: String in got:
 			got[kind] -= int(sim.state.bag.materials.get(kind, 0))
 		idle += int(some == 0)
+		came[sim.state.crab.place] = now
 		var near: Array = content.neighbours(sim.state.crab.place)
-		near.sort_custom(func(a: String, b: String) -> bool: return sim._more_at(a, "stone", now) < sim._more_at(b, "stone", now) or not sim.state.places.has(a) and sim.state.places.has(b))
+		near.sort_custom(func(a: String, b: String) -> bool: return came.get(a, 0.0) < came.get(b, 0.0))
+		check(sim.full_nearby(now + 4 * MIN) == near[0], "Nipper names the way they are going: %s" % near[0])
 		check(sim.go_to(near[0], now + 4 * MIN), "off to the next place")
 		now += 4 * MIN
 		for i in 200:
@@ -101,22 +104,44 @@ func test_round_the_island() -> void:
 	check(idle <= 1, "there is something to make after nearly every stop (%d without)" % idle)
 
 
+## Staying put isn't rewarded with a beach that fills up as fast as it is emptied, and there is always somewhere better to be.
 func test_one_beach() -> void:
+	var wait: float = content.rules.gathering.beach_back_minutes
+	check(wait >= 25.0 and wait <= 35.0, "about half an hour, as was asked for")
 	for place: String in content.landings():
 		var sim := home()
 		sim.state.crab.place = place
 		sim.state.crab.leaves_utc = START + 99 * 3600.0
-		var bare := 0.0
-		var longest := 0.0
+		var last := START
+		var fills := 0
 		for minute in 180:
 			var now := START + minute * MIN
 			sim.go_ashore(now)
-			bare = 0.0 if gather(sim, now) > 0 else bare + 1.0
-			longest = maxf(longest, bare)
+			if gather(sim, now) > 0:
+				check(minute == 0 or now - last >= wait * MIN - 1.0, "%s isn't full again after %d minutes" % [place, (now - last) / MIN])
+				last = now
+				fills += 1
+			else:
+				check(now - last < wait * MIN, "%s is full again after half an hour" % place)
+				var line: Array = Guide.ideas(sim, now).filter(func(i: Dictionary) -> bool: return i.id == "bare")
+				check(line.size() == 1 and "plenty at" in line[0].words.when, "and until then Nipper says where there is more: %s" % [line])
 			sim.come_home(now)
 			sim.state.crab.leaves_utc = START + 99 * 3600.0
-			build(sim)
-		check(longest <= 8.0, "%s has something again within minutes (%d)" % [place, longest])
+		check(fills == 6, "%s filled up %d times in three hours" % [place, fills])
+
+
+## One thing taken puts it off, whatever is left, and somebody who only looks finds it as it was.
+func test_last_thing() -> void:
+	var sim := home()
+	sim.go_ashore(START)
+	var first := float(sim.state.places.long_sand.refills_utc)
+	sim.take("long_sand", 0, START + 10 * MIN)
+	check(is_equal_approx(float(sim.state.places.long_sand.refills_utc), first + 10 * MIN), "the wait is counted from the last thing taken")
+	check(sim.take("long_sand", 0, START + 20 * MIN) == "" and is_equal_approx(float(sim.state.places.long_sand.refills_utc), first + 10 * MIN), "and not from a touch that takes nothing")
+	sim.pickups("long_sand", first + 5 * MIN)
+	check(sim.state.places.long_sand.spots[0].taken, "so it isn't laid out afresh before then")
+	sim.pickups("long_sand", first + 10 * MIN)
+	check(not sim.state.places.long_sand.spots[0].taken, "but it is then")
 
 
 func test_patches() -> void:
@@ -162,5 +187,9 @@ func test_older_home() -> void:
 			for id: String in Patches.of(sim, place):
 				check(Patches.is_ready(sim, place, id, now), "%s at %s is ready in an older home" % [id, place])
 				check(not Patches.take(sim, place, id, now).is_empty(), "and can be taken")
+		sim.state.places.long_sand.refills_utc = now + 12 * 60 * MIN
+		sim.pickups("long_sand", now)
+		sim.pickups("long_sand", now + 31 * MIN)
+		check(Guide.left_lying(sim, "long_sand") >= 8 and float(sim.state.places.long_sand.refills_utc) > now + 60 * MIN, "a beach an early build left bare for half a day is full in half an hour")
 		sim.resume(SaveFile.decode(SaveFile.encode(sim.state)), now + 10.0)
 		check(sim.state.places.keys().all(func(p: String) -> bool: return Patches.of(sim, p).keys().all(func(id: String) -> bool: return not Patches.is_ready(sim, p, id, now + 10.0))), "what was picked is saved")

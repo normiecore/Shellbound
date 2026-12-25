@@ -681,9 +681,9 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 
 
 ## Whether the place itself would have such a thing, whatever stands there now: no pond, no stairs, and no
-## roof too low for it.
+## house inside a house.
 func takes(id: String, tile: Vector2i) -> bool:
-	return not Groundwork.is_wet(self, tile) and not House.is_stair(self, tile) and (House.at(self, tile).is_empty() or not House.is_too_tall(id))
+	return not Groundwork.is_wet(self, tile) and not House.is_stair(self, tile) and (House.at(self, tile).is_empty() or not House.is_too_big(id))
 
 
 ## Whether nothing stands or grows here and it is dry. Rugs and paths don't count.
@@ -1124,9 +1124,12 @@ func _check_terraces(now: float) -> void:
 ## What is lying about at a place right now: a list of {kind, taken}, where kind is a material or "seed:ID".
 func pickups(place: String, now: float) -> Array:
 	var here: Dictionary = state.places.get(place, {})
+	var full_by: float = now + content.rules.gathering.beach_back_minutes * 60.0
+	if not here.is_empty():
+		here.refills_utc = minf(here.refills_utc, full_by)  # The first builds kept a beach bare for half a day.
 	if here.is_empty() or now >= here.refills_utc:
 		var first := here.is_empty()
-		here = {"refills_utc": now + content.rules.gathering.beach_back_minutes * 60.0, "spots": [], "visits": here.get("visits", 0), "picked": here.get("picked", {})}
+		here = {"refills_utc": full_by, "spots": [], "visits": here.get("visits", 0), "picked": here.get("picked", {})}
 		state.places[place] = here
 		for kind: String in content.places[place].spots:
 			for i in int(content.places[place].spots[kind]):
@@ -1205,11 +1208,14 @@ static func heap(spot: Dictionary) -> int:
 	return int(spot.get("n", 1))
 
 
-func take(place: String, index: int) -> String:
+## With `now`, the wait for more begins afresh, so that a beach picked bare is never full again on the way back up.
+func take(place: String, index: int, now := -1.0) -> String:
 	var spot: Dictionary = state.places[place].spots[index]
 	if spot.taken:
 		return ""
 	spot.taken = true
+	if now >= 0.0:
+		state.places[place].refills_utc = now + content.rules.gathering.beach_back_minutes * 60.0
 	dirty = true
 	var bag: Dictionary = state.bag
 	if spot.kind.begins_with("seed:"):
@@ -1266,6 +1272,13 @@ func where_is(kind: String, now: float) -> Dictionary:
 		if (_washes_up(place, kind) or Patches.giving(self, place, kind) != "") and (best == "" or _more_at(place, kind, now) < _more_at(best, kind, now)):
 			best = place
 	return {"how": "later", "place": best, "when": Guide.in_words((_more_at(best, kind, now) - now) / HOUR, GameClock.hour_of(now))}
+
+
+## The next landing with a beach full of things to pick up, or "": the one the player has been away from longest.
+func full_nearby(now: float) -> String:
+	var full := content.neighbours(state.crab.place).filter(func(p: String) -> bool: return now >= float(state.places.get(p, {}).get("refills_utc", 0.0)) or Guide.left_lying(self, p) >= Guide.ENOUGH)
+	full.sort_custom(func(a: String, b: String) -> bool: return float(state.places.get(a, {}).get("refills_utc", 0.0)) < float(state.places.get(b, {}).get("refills_utc", 0.0)))
+	return "" if full.is_empty() else full[0]
 
 
 ## When there will be more of a material at a place.

@@ -112,7 +112,23 @@ func test_furnished() -> void:
 	check(sim.item_at(House.up(ROOM[3])).id == "table" and sim.is_bare(ROOM[3]), "a table upstairs is not downstairs")
 	check(Groundwork.change(sim, House.REMOVE, House.up(ROOM[3]), START) == "full", "and its floor stays under it")
 	check(not sim.can_place("bench", House.up(ROOM[1]), 0), "nothing hangs over the edge")
-	check(not sim.can_place("hut", House.up(ROOM[1]), 0), "nor is as tall as the roof")
+	check(not sim.can_place("hut", House.up(ROOM[1]), 0), "nor is there a house in a house")
+	draw(sim, House.BALCONY, above([ROOM[2]]))
+	put(sim, "flag", House.up(ROOM[2]))
+	check(House.scale_under(sim, sim.item_at(House.up(ROOM[2]))) == 1.0, "on a balcony a flag has the sky over it")
+	check(House.scale_under(sim, put_low(sim)) < 0.9, "and under a roof it is a smaller one")
+	draw(sim, House.REMOVE, ROOM.slice(1, 2))
+	check(sim.can_place("log_edging", House.up(ROOM[3]), 1), "edging can lie up there")
+	sim.state.bag.stored_items.append({"id": "log_edging", "from_place": "long_sand", "skin": null})
+	check(not sim.place_stored("log_edging", House.up(ROOM[3]), 1, START).is_empty(), "and does")
+	sim.put_away(sim.item_at(House.up(ROOM[3])))
+	check(Groundwork.change(sim, House.REMOVE, House.up(ROOM[3]), START) == "full", "and keeps its floor as well")
+
+
+## A flag in the room below.
+func put_low(sim: Sim) -> Dictionary:
+	sim.state.bag.stored_items.append({"id": "flag", "from_place": "long_sand", "skin": null})
+	return sim.place_stored("flag", ROOM[1], 0, START)
 
 
 func test_not_up_there() -> void:
@@ -123,7 +139,6 @@ func test_not_up_there() -> void:
 	for ground: String in ["sand", "water", "boards", "moss"]:
 		check(Groundwork.change(sim, ground, tile, START) != "", "no %s up there" % ground)
 	check(not sim.can_plant(tile) and not sim.can_plant(ROOM[0]), "nothing grows in a floor, or through the stairs")
-	check(not Rims.fits(sim, tile, 0), "no edging")
 
 
 func reopened(sim: Sim) -> Sim:

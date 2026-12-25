@@ -225,7 +225,7 @@ func _draw() -> void:
 
 ## A free place: a thin cream ring. The next to be filled is full of glaze and has a plus, so that it differs in more than colour.
 func _ring(at: Vector2, next: bool) -> void:
-	var r := RING * (1.0 + 0.35 * (Paper.text - 1.0)) * (1.0 + (0.04 * sin(_time * 2.6) if next and not game.view.still else 0.0))
+	var r := RING * (1.0 + 0.35 * maxf(0.0, Paper.text - 1.0)) * (1.0 + (0.04 * sin(_time * 2.6) if next and not game.view.still else 0.0))
 	_layer.draw_circle(at + Vector2(0, 1.5), r, Color(0.02, 0.06, 0.10, 0.22 * _shown), true, -1.0, true)
 	_layer.draw_circle(at, r, Color(Tray.LIT, (0.92 if next else 0.30) * _shown), true, -1.0, true)
 	_layer.draw_arc(at, r, 0.0, TAU, 40, Color(Tray.RIM, (1.0 if next else 0.75) * _shown), 2.6 if next else 1.8, true)
