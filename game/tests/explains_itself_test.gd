@@ -93,6 +93,48 @@ func case_what_is_touched_says_its_name() -> void:
 		check(not named(id), "and it goes by itself")
 
 
+## A path, a rug and edging lie where somebody only wants to walk, so they are left out most easily.
+func case_what_lies_on_the_ground_says_its_name() -> void:
+	for id: String in ["path", "rug", "patchwork", "log_edging"]:
+		await quiet_home([[id, 2, 2]])
+		main.nipper.body.visible = false
+		await tap_at(on_it(id))
+		await wait(0.2)
+		check(named(id), "a touched %s has its name over it" % id)
+	await wait(main.NAMED + 0.5)
+	await tap_at(on_it("log_edging"))
+	await wait(0.2)
+	check(named("log_edging") and main.hud.toast_text() != "", "beside the edging, another touch says something about it")
+	await quiet_home([["path", 2, 2]])
+	main.nipper.body.visible = false
+	sim.mark_seen("named:path")
+	await tap_at(on_it("path"))
+	await wait(0.2)
+	check(not named("path"), "but a path that is known is only walked on")
+
+
+func case_what_is_touched_indoors_says_its_name() -> void:
+	await quiet_home([["hut", 2, 2]])
+	main.rooms.enter(thing("hut"))
+	await until(func() -> bool: return main.rooms.on() and main.mode == main.Mode.HOME, "in through the door")
+	for id: String in ["lantern", "bench"]:
+		sim.state.bag.stored_items.append({"id": id, "from_place": "river_mouth", "skin": null})
+		for tile: Vector2i in sim.tiles_of("room_hut"):
+			if thing(id).is_empty() and main.walker.tile not in sim.cells(id, tile, 0) and sim.can_place(id, tile, 0):
+				sim.place_stored(id, tile, 0, main.clock.now())
+	main.home.refresh()
+	await wait(1.0)
+	main.hud.hush()
+	for id: String in ["lantern", "bench"]:
+		check(not named(id), "%s isn't named before it is touched" % id)
+		await tap_at(on_it(id))
+		await wait(0.2)
+		check(named(id), "a touched %s has its name over it in a room" % id)
+	main.rooms.out_now()
+	await wait(0.3)
+	check(not named("bench"), "and the name stays behind the door")
+
+
 func case_what_is_refused_says_where_it_goes() -> void:
 	var dish: String = Kitchen.dishes().keys()[0]
 	await quiet_home([["lantern", 2, 2], ["table", 0, 3], ["flower_stand", 4, 3], ["feeder", 5, 0]])

@@ -90,6 +90,7 @@ func _put_up(uid: int, n: int) -> void:
 	game.person.rotation.y = -PI * 0.5
 	game.hud.set_goal("")
 	game.hud.cog_wants = 0.0
+	game._called = {}
 	game.hud.show_labels({})
 	game.view.recentre()
 	game.view.cut()
@@ -121,6 +122,7 @@ func out_now() -> void:
 	game.hud.cloth.open = false
 	game.walker.stop()
 	game.person.action = ""
+	game._called = {}
 	Rooms.leave(game.sim)
 	game.home = _garden
 	_garden.visible = true
@@ -219,6 +221,7 @@ func step(dt: float) -> void:
 	game.hud.dark = game.look.night
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)
+	game.hud.show_labels(game.label_called(dt))
 	game.sound.set_scene("sea", light, false)
 
 
@@ -226,12 +229,14 @@ func step(dt: float) -> void:
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	game._called = {}
 	if game.arrange.tapped(at) or game.stories.tap_sock(at):
 		return
 	var sim: Sim = game.sim
 	var thing: Dictionary = game.hands.thing_at(at)
 	var near: float = game.hands.gap_to_thing
 	if not thing.is_empty() and game.chores.help(int(thing.uid)):
+		game._call(thing)
 		return
 	var tile: Variant = room.tile_under(origin, ray)
 	if tile != null:
@@ -251,6 +256,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	var ground: bool = game.content.is_ground(thing.get("id", ""))
 	if tile != null and ground and ObjectModels.is_seat(thing.id) and game.open_at_home(tile):
+		game._call(thing)
 		game.uses.sit(thing, Callable(), tile)
 		return
 	if thing.has("stage"):
@@ -258,6 +264,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif not thing.is_empty() and not (ground and game.walker.tile != tile):
 		game._touch_thing(thing)
 	elif tile != null:
+		if not thing.is_empty():
+			game._call_once(thing)
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)
 	elif room.window_near(at, game.view) < 40.0:
