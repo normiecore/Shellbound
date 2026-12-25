@@ -206,3 +206,20 @@ func case_somebody_answers_from_head_to_foot() -> void:
 	await bring(func() -> Vector2: return on_screen(nell.global_position + Vector3(0, 0.8, 0)))
 	for high: float in [0.4, 0.9, 1.4]:
 		check(main.ashore._gap_to_person(nell, on_screen(nell.global_position + Vector3(0, high, 0))) < main.REACH, "a touch %.1f up is on her" % high)
+
+
+## Whoever had looked out to sea before going up found the trees behind the beach gone from the garden's view.
+func case_the_trees_are_there_from_home() -> void:
+	for beach: String in ["long_sand", "river_mouth"]:
+		await home_at(beach)
+		await down()
+		await wait(1.0)
+		var land: Shore = main.ashore.land()
+		var trees := []
+		for part: Shore in land.parts():
+			trees.append_array([part._trees, part._more_trees].filter(func(t: Variant) -> bool: return t != null))
+		await until(func() -> bool:
+			main.view.turn = 0.0  # Straight out to sea, whatever else there is to see.
+			return trees.any(func(t: MeshInstance3D) -> bool: return not t.visible), "%s: they aren't drawn while nobody looks that way" % beach, 10.0)
+		await up()
+		check(land.is_far and trees.all(func(t: MeshInstance3D) -> bool: return t.visible), "%s: they are there again from home" % beach)
