@@ -36,7 +36,9 @@ func every_day() -> void:
 		for light: String in ["dawn", "day", "dusk", "night"]:
 			check(hours.get(light, 0.0) >= 2.4, "%s has its hours on every day" % light)
 		check(absf(Season.warmth(at) - Season.warmth(at + 86400.0)) < 0.02, "nobody sees the year move in a day")
-	check(GameClock.light_at(Season.light_hour(18.8, Season.NEW_YEAR + 20.0 * 86400.0)) == "dusk", "it is still light on a summer evening")
+	for d in range(0, 366, 5):
+		check(GameClock.light_at(Season.light_hour(17.5, Season.NEW_YEAR + d * 86400.0)) == "dusk", "whoever comes at dusk is there from five")
+	check(GameClock.light_at(Season.light_hour(20.8, Season.NEW_YEAR + 20.0 * 86400.0)) == "dusk", "it is still light on a summer evening")
 	check(GameClock.light_at(Season.light_hour(19.0, Season.NEW_YEAR + 200.0 * 86400.0)) == "night", "it is dark early on a winter evening")
 
 

@@ -232,7 +232,7 @@ func _start(begin_again := false) -> void:
 	elif "water" not in saved.steps_seen:
 		sim.sleep_on(saved, now)
 	else:
-		_set_dark(GameClock.light_at(clock.light_hour()))
+		_set_dark()
 		var away: float = now - saved.last_seen_utc  # Resuming puts it to now.
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
@@ -655,8 +655,10 @@ func set_light(next: String) -> void:
 
 
 ## Told to the rules, which have no clock of their own.
-func _set_dark(light: String) -> void:
-	sim.by_night = light == "night"
+func _set_dark() -> void:
+	var light := GameClock.light_at(clock.light_hour())
+	# A long summer evening is still an evening after eight, so nobody who comes then has to wait for winter to hear a story.
+	sim.by_night = light == "night" or GameClock.light_at(clock.local_hour()) == "night"
 	sim.by_dusk = light == "dusk"
 
 
@@ -683,7 +685,7 @@ func _tick() -> void:
 	if now - sim.state.last_seen_utc > 120.0:
 		_come_back(now)
 		return
-	_set_dark(GameClock.light_at(clock.light_hour()))
+	_set_dark()
 	sim.tick(now)
 	home.refresh()
 	cooking.tick()
@@ -714,7 +716,7 @@ func _come_back(now: float) -> void:
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
 	hud.hush()
 	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
-	_set_dark(GameClock.light_at(clock.light_hour()))
+	_set_dark()
 	moods.opened(now - state.last_seen_utc)
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()

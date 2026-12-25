@@ -55,12 +55,13 @@ static func favours(utc: float, animal: Dictionary) -> float:
 
 
 ## The hour the light goes by when the clock says `hour`: summer evenings are long, and winter nights come early.
-## Every light still has its hours on every day of the year.
+## Every light still has its hours on every day of the year, and dusk never begins later than five, because some animals wait
+## for it.
 static func light_hour(hour: float, utc: float) -> float:
 	var w := warmth(utc)
 	var late := w * 1.25
 	var early := w * 0.5
-	var clock := [0.0, 5.0 - early, 8.0 - early, 12.5, 17.0 + late, 20.0 + late, 24.0]
+	var clock := [0.0, 5.0 - early, 8.0 - early, 12.5, 17.0 + minf(late, 0.0), 20.0 + late, 24.0]
 	var light := [0.0, 5.0, 8.0, 12.5, 17.0, 20.0, 24.0]
 	for i in 6:
 		if hour < clock[i + 1]:
