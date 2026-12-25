@@ -206,6 +206,8 @@
   "seat": "Up here you can see along the coast. Drag to look, touch a place and {crab} takes you there.",
   "stand": "Touch yourself, or the grass behind you, to stand up again.",
   "go_down": "Go down to the beach",
+  "go_home": "Go home",
+  "climb_up": "Climb up",
   "stay": "Ask {crab} to stay here a while",
   "pools": ["A starfish, and a very small fish that thinks you can't see it. You put a hand in, and take it out again.", "The water is warm at the top and cold underneath. Everybody in here lives here, so you only look.", "Something shut its shell when your shadow went over. It opens again once you keep still."],
   "about_the_sea": ["Seeing who's in the sea? There's a rod at home for that, with a cup on it. I'll have it out at the edge of the garden by the time you're up from the beach.", "Seeing who's in the sea? There's a cup on a rod for that, up at the edge of the garden. Touch it and let it down."],

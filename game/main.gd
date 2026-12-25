@@ -1080,7 +1080,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_for = 0.0
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or arrivals.has(event.position) \
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or arrivals.has(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
@@ -1224,6 +1224,13 @@ func _tap(at: Vector2) -> void:
 		sound.effect("tap", 1.0, 0.5)
 		open_settings()
 		return
+	if mode in [Mode.SHORE, Mode.VISITING] and hud.way_home.has(at):
+		sound.effect("tap", 1.0, 0.5)
+		if together.away.on():
+			together.away.go_up()
+		else:
+			ashore.go_up()
+		return
 	if rooms.on():
 		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
 		return
@@ -1254,6 +1261,11 @@ func _tap(at: Vector2) -> void:
 	var label := hud.label_at(at)
 	if _called_at().has(label):  # The name of a thing leads nowhere. What is under it is wanted.
 		label = ""
+	if label in ["Go ashore", crab_name()] and (mode == Mode.SHORE or here_home().tile_under(origin, ray) != null or not hands.thing_at(at).is_empty()):
+		label = ""  # These two lie wherever the view puts them. In front of the garden, the garden is meant.
+	if label in ["Go ashore", crab_name()] and hud.is_aside(label):
+		turn_towards(ashore.beach_middle() if label == "Go ashore" else crab.eyes_position())
+		return
 	match label:
 		"":
 			pass
@@ -1262,12 +1274,6 @@ func _tap(at: Vector2) -> void:
 				together.away.go_down()
 			else:
 				ashore.go_down()
-			return
-		"Back to the crab":
-			if together.away.on():
-				together.away.go_up()
-			else:
-				ashore.go_up()
 			return
 		"Satchel":
 			if hud.satchel_shown():
@@ -2164,12 +2170,9 @@ func _label_things(dt: float) -> void:
 		if build.is_shown():
 			at["Build"] = build.middle() - Vector2(0, 34)
 	elif hud.labels_on and mode == Mode.SHORE:
-		var to := crab.position + Vector3(0, 8, 0)
-		var behind := view.is_position_behind(to)
-		var p := view.unproject_position(to)
-		at["Back to the crab"] = Vector2(9999.0 if (p.x > 195.0) != behind else -9999.0, 420.0) if behind else p
 		at["Satchel"] = hud.satchel.position + Vector2(46, 4)
 	hud.show_labels(at, _does())
+	hud.way_home.says = words.steps.go_home if mode == Mode.SHORE else ""
 
 
 # --- Settings, saving and the web page ------------------------------------------------------------------------
