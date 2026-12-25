@@ -8,10 +8,10 @@ on:
       step:
         description: What to do
         type: choice
-        options: [report, prepare, send, withdraw, open, close]
+        options: [report, prepare, send, withdraw, tell, open, close]
         default: report
       value:
-        description: For send and withdraw, the build number. For open, how many people may join (50 if empty).
+        description: For send, withdraw and tell, the build number. For open, how many people may join (50 if empty).
         type: string
         default: ""
 

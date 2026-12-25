@@ -18,14 +18,31 @@ const AT := {
 	"washing_cove": {"patch_wood": "driftwood", "patch_flower": "sea_daisy", "patch_found": "glass"},
 }
 
+## The old boat at the far end of Long Sand: each tide leaves something else in it, so there is always something
+## there. All of it has a place of its own too, so it is a find and never the only way to anything.
+const TIDES := {"long_sand": {"patch_boat": ["glass", "driftwood", "shells", "fibre", "copper"]}}
+
 
 ## What there is at a place: {id: a material or a plant}. The first evening is measured out by hand, and has none.
 static func of(sim: Sim, place: String) -> Dictionary:
 	return AT.get(place, {}) if sim.seen("made") else {}
 
 
+## The same, with what the tide has left there now.
+static func at_tide(sim: Sim, place: String, now: float) -> Dictionary:
+	var out := of(sim, place).duplicate()
+	if sim.seen("made"):
+		for id: String in TIDES.get(place, {}):
+			var kinds: Array = TIDES[place][id]
+			out[id] = kinds[posmod(Wildlife.tides_since(now), kinds.size())]
+			var lost := Favours.adrift(sim, now) if sim.state.places.get(place, {}).get("picked", {}).has(id) else ""  # Not before the boat has been seen for what it is.
+			if lost != "":
+				out[id] = lost
+	return out
+
+
 static func is_ready(sim: Sim, place: String, id: String, now: float) -> bool:
-	return of(sim, place).has(id) and now >= back_at(sim, place, id)
+	return at_tide(sim, place, now).has(id) and now >= back_at(sim, place, id)
 
 
 static func back_at(sim: Sim, place: String, id: String) -> float:
@@ -42,10 +59,12 @@ static func back(sim: Sim) -> float:
 static func take(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 	if not is_ready(sim, place, id, now):
 		return {}
-	var kind: String = AT[place][id]
+	var kind: String = at_tide(sim, place, now)[id]
 	var bag: Dictionary = sim.state.bag
 	var out := {"kind": kind, "n": 1, "seed": false}
-	if sim.content.plants.has(kind):
+	if Favours.is_lost(kind):
+		Favours.find(sim, kind, now)
+	elif sim.content.plants.has(kind):
 		bag.gifts[kind] = int(bag.gifts.get(kind, 0)) + 1
 		out.seed = int(bag.seeds.get(kind, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
 		if out.seed:
@@ -57,7 +76,7 @@ static func take(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 		bag.materials[kind] = int(bag.materials.get(kind, 0)) + int(out.n)
 		bag.material_sources[kind] = place
 	var here: Dictionary = sim.state.places[place]
-	here.get_or_add("picked", {})[id] = now + back(sim)
+	here.get_or_add("picked", {})[id] = Wildlife.next_tide(now) if TIDES.get(place, {}).has(id) else now + back(sim)
 	sim.dirty = true
 	return out
 

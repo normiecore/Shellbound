@@ -54,10 +54,12 @@ func _start(home: Dictionary) -> Dictionary:
 		out.frames += 1
 		_look_at(main, out)
 		out.held = out.held and (main.mode != main.Mode.LOADING or main.cover._paint == null or not main.can_process())
-	while not main.ashore.is_dressed():  # What lies on the beach is put out in the first frames of play.
+	while not main.ashore.is_dressed():  # What lies on the beach is put out in the first frames of play, while the picture fades.
 		await process_frame
+		_look_at(main, out)
 	for i in 3:
 		await process_frame
+		_look_at(main, out)
 	out.parts = _count(main)
 	while main.cover.visible:  # It goes on moving while it fades.
 		await process_frame

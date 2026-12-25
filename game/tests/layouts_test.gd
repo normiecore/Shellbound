@@ -8,7 +8,7 @@ const FULL := 6  ## Full gardens tried at random.
 
 func _initialize() -> void:
 	for test: String in ["a_group_moves", "edging_and_plants_go_along", "a_group_turns", "a_group_at_random", "there_and_back", "what_came_since", "what_is_gone", "the_ground_has_changed",
-			"a_pot_takes_its_plant", "contents_come_back", "edging_beside_what_was_away", "somebodys_own_stays", "undo_refuses", "undo_after_undo", "a_room_of_its_own", "a_damaged_layout", "full_gardens", "it_stays_small"]:
+			"a_pot_takes_its_plant", "contents_come_back", "edging_beside_what_was_away", "somebodys_own_stays", "undo_refuses", "undo_after_undo", "undo_goes_on_past_a_layout", "a_room_of_its_own", "a_damaged_layout", "full_gardens", "it_stays_small"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -324,6 +324,25 @@ func test_undo_after_undo() -> void:
 	check(not undo.is_of_things(sim) and not undo.back(sim).is_empty(), "then the path that was drawn")
 	var now := home_of(sim)
 	check(sorted(now) == sorted(was), "and all is as it was: %s, %s" % [was, now])
+
+
+## Moved, put away, had back from a layout: Undo goes all the way, and not only to where they were put away.
+func test_undo_goes_on_past_a_layout() -> void:
+	var sim := rich()
+	var undo := BuildUndo.new()
+	var all := arrange(sim)
+	var had := owned(sim)
+	Layouts.keep(sim, 1.0)
+	var first := where(sim)
+	undo.add(sim, Layouts.carry_out(sim, {"moves": [{"thing": all[2], "tile": Vector2i(1, 5), "turn": 0}]}, 1.0))
+	var second := where(sim)
+	undo.add(sim, Layouts.carry_out(sim, {"stow": [all[0], all[2], all[3]]}, 1.0))
+	go_to(sim, 0, undo)
+	for i in 2:
+		check(undo.is_of_things(sim) and undo.things_back(sim, 1.0), "step %d" % i)
+	check(where(sim) == second and owned(sim) == had, "back to before they were put away: %s, %s" % [where(sim), second])
+	check(undo.is_of_things(sim) and undo.things_back(sim, 1.0) and where(sim) == first, "and to before they were moved")
+	stands(sim, "after Undo")
 
 
 ## Things come back at the end of the list, which nobody can see.

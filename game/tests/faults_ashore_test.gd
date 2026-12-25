@@ -163,7 +163,7 @@ func case_a_rock_pool_answers_and_says_where_catching_is() -> void:
 	sim.mark_seen("nipper")
 	var land: Shore = main.ashore.land()
 	var pools: Array = main.ashore._pools(land)
-	check(pools.size() == 3, "Long Sand has its three rock pools (%d)" % pools.size())
+	check(pools.size() == 5, "Long Sand has its five rock pools (%d)" % pools.size())
 	for pool: Vector3 in pools.slice(0, 2):
 		await until(func() -> bool: return main.hud.toast_text() == "", "it is quiet", 30.0)
 		var at := func() -> Vector2: return on_screen(land.global_transform * pool)
