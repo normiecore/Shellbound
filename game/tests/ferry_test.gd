@@ -14,6 +14,8 @@ func play() -> void:
 	main.hud.hush()
 	if wants("lamps"):
 		await the_lamps()
+	if wants("closed"):
+		await closed_as_the_last_one_turned()
 	if wants("inside"):
 		await inside()
 
@@ -38,6 +40,20 @@ func the_lamps() -> void:
 	await until(func() -> bool: return lamps.is_open() and not lamps._busy, "the door opens", 12.0)
 	await wait(1.0)
 	await picture("open")
+
+
+## The side a lamp shows is kept at once, and the door only heard of it when the turn was over.
+func closed_as_the_last_one_turned() -> void:
+	sim.state.quiet.lamps = {"aims": [0.0, 1.0, 1.0]}
+	lamps.begin()
+	main.walker.enter(lamps.STAND[2], river.at, river.can_walk)
+	await wait(1.0)
+	check(not lamps.is_open(), "with two of them right it is shut")
+	lamps._turn(2)
+	await wait(0.2)
+	check(lamps.is_right(2) and not lamps.is_open(), "the third is on its way round")
+	await through_file()
+	await until(func() -> bool: return lamps.is_open() and not lamps._busy, "the door opens all the same", 12.0)
 
 
 func in_room(at: Vector3) -> Vector2:
