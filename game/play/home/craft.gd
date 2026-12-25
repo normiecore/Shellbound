@@ -535,7 +535,7 @@ func _to_loom(loom: Dictionary) -> void:
 	var along: Vector2i = own_cells[1] - own_cells[0]
 	var ends: Array[Vector2i] = []
 	for tile: Vector2i in [own_cells[0] - along, own_cells[1] + along]:
-		if game.open_at_home(tile) and game.sim.terrace_of(tile) == game.sim.terrace_of(own_cells[0]):
+		if game.open_at_home(tile) and game.home.can_cross(tile, along if tile == own_cells[0] - along else -along) and game.sim.terrace_of(tile) == game.sim.terrace_of(own_cells[0]):
 			ends.append(tile)
 	var at_loom := func() -> void:
 		var node := node_of(loom)
