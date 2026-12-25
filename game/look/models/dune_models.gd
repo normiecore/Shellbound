@@ -55,16 +55,17 @@ const EARTH := Color("7c5f45")
 
 
 ## "You can plant here", the same wherever it is said: dark earth, turned over and raked into rows, in a rim of what was
-## thrown out. Only what somebody planted, or could, has it. A trowel() stands in the next one that is empty.
-static func bed(m: MeshKit, p: Vector3) -> void:
+## thrown out: sand, or `on_earth` more of the same. Only what somebody planted, or could, has it. A trowel() stands in the next one that is empty.
+static func bed(m: MeshKit, p: Vector3, on_earth := false) -> void:
 	var o := m.rng.randf() * TAU
-	m.stuff_at = func(_u: float, v: float, _q: Vector3) -> String: return "sand" if v < 0.5 else "soil"
+	var rim := EARTH.lightened(0.16) if on_earth else SAND
+	m.stuff_at = func(_u: float, v: float, _q: Vector3) -> String: return "sand" if v < 0.5 and not on_earth else "soil"
 	m.surf(18, 3, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var i := roundi(v * 3.0)
 		var r: float = [0.55, 0.49, 0.42, 0.0][i] * (1.0 + 0.05 * sin(a * 3.0 + o) + 0.03 * sin(a * 7.0 + o))
 		return p + Vector3(cos(a) * r, [-0.02, 0.055, 0.030, 0.022][i], sin(a) * r * 0.92),
-		func(_u: float, v: float, _q: Vector3) -> Color: return SAND.lerp(EARTH, smoothstep(0.1, 0.6, v)), true)
+		func(_u: float, v: float, _q: Vector3) -> Color: return rim.lerp(EARTH, smoothstep(0.1, 0.6, v)), true)
 	m.stuff_at = Callable()
 	m.stuff = "soil"
 	for row in 3:
