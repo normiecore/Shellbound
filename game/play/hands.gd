@@ -171,6 +171,11 @@ func thing_at(at: Vector2) -> Dictionary:
 	return best
 
 
+## Whether the last touch asked about was on a thing itself, and not only near one.
+func is_on_it() -> bool:
+	return not _met.is_empty()
+
+
 ## Whether the thing that was touched last stands in front of somewhere, and so hides it.
 func hides(place: Vector3) -> bool:
 	var eye: Vector3 = game.view.global_position

@@ -102,7 +102,7 @@ func tap(at: Vector2) -> bool:
 		if spot != Vector2.INF and gap < near:
 			near = gap
 			who = each
-	if who.is_empty() or _lying(at, near) <= near:
+	if who.is_empty() or _lying(at, near, who.has("last")) <= near:
 		return false
 	game.sound.play("tap")
 	who.touch.call()
@@ -111,12 +111,15 @@ func tap(at: Vector2) -> bool:
 
 ## How far a touch is from the nearest thing that may be meant instead. A bubble may hang right in front of one. A plant that
 ## is ready for something counts as twice as near: it wants one touch and is content, and the bubble stays. Whatever else
-## stands behind the paper itself, such as a lantern, can wait: the bubble goes once it has been touched.
-func _lying(at: Vector2, gap: float) -> float:
+## stands behind the paper itself, such as a lantern, can wait: the bubble goes once it has been touched. Nipper is always about
+## and often has some small thing to tell, so his never takes a touch that is on a thing itself (`gives_way`).
+func _lying(at: Vector2, gap: float, gives_way := false) -> float:
 	if game.shore == null:
 		var thing: Dictionary = game.hands.thing_at(at)
 		if game._is_ready(thing):
 			return game.hands.gap_to_thing * 0.5
+		if gives_way:
+			return 0.0 if game.hands.is_on_it() else game.hands.gap_to_thing
 		return INF if gap < BeckonMarks.SIZE.y * 0.5 else game.hands.gap_to_thing
 	var near: float = game.tides.gap(at)
 	if is_instance_valid(game.crabs.shell) and game.crabs.shell.visible:
