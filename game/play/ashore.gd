@@ -731,13 +731,16 @@ func _gap_to(there: Vector3, at: Vector2) -> float:
 	return game.screen_gap(there, at) if there.distance_to(game.person.global_position) < CloseUp.FAR else INF
 
 
-## The same from the whole of somebody. Close by they are as tall as a hand, and a touch on a face is a touch on them.
+## The same from the whole of somebody. Close by they are as tall as a hand, and a touch on a face is a touch on them. Away
+## from their middle, something small right under the finger goes first: a jug held beside somebody is a touch on the jug.
 func _gap_to_person(who: Node3D, at: Vector2) -> float:
+	var middle := _gap_to(who.global_position + Vector3(0, 0.8, 0), at)
 	var foot: Vector3 = who.global_position + Vector3(0, 0.3, 0)
 	var top: Vector3 = who.global_position + Vector3(0, 1.45, 0)
-	if _gap_to(foot, at) == INF or game.view.is_position_behind(foot) or game.view.is_position_behind(top):
-		return INF
-	return at.distance_to(Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(foot), game.view.unproject_position(top)))
+	if middle == INF or game.view.is_position_behind(foot) or game.view.is_position_behind(top):
+		return middle
+	var body := at.distance_to(Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(foot), game.view.unproject_position(top)))
+	return minf(middle, maxf(body, game.REACH * 0.75))
 
 
 ## The middles of the rock pools on this beach. The one with a plug in it has more to it, and answers for itself.

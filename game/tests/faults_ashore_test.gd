@@ -205,4 +205,4 @@ func case_somebody_answers_from_head_to_foot() -> void:
 	var nell: Node3D = main.shore.people.nell
 	await bring(func() -> Vector2: return on_screen(nell.global_position + Vector3(0, 0.8, 0)))
 	for high: float in [0.4, 0.9, 1.4]:
-		check(main.ashore._gap_to_person(nell, on_screen(nell.global_position + Vector3(0, high, 0))) < 6.0, "a touch %.1f up is on her" % high)
+		check(main.ashore._gap_to_person(nell, on_screen(nell.global_position + Vector3(0, high, 0))) < main.REACH, "a touch %.1f up is on her" % high)
