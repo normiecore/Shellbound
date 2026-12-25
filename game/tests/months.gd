@@ -44,7 +44,7 @@ const LISTENS := {"listen": "shell", "wind": "string", "plug": "plug"}
 const DONE_AT := {"button:splint": "green_pool", "button:sat": "green_pool", "walter:warm": "green_pool", "monty:plank": "green_pool", "pearl:song": "sounding_caves", "doris:dug": "burrows", "monty:rope": "green_pool"}
 const SHELTERS := {"nest_door": "reed_nest", "hollow_door": "bark_hollow", "bank_door": "sandstone_bank"}  ## The door is there when the shelter is.
 const MOST_OF_ONE := 3  ## Of one thing, before somebody makes something else instead.
-const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest"]  ## Used too often for anybody to pack them away.
+const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest", "storehouse", "saw_bench", "kiln"]  ## Used too often for anybody to pack them away.
 const BEDS := 30  ## Plants in a garden.
 const FULLEST := 400  ## Things standing in the fullest garden, which is more than there is room for.
 const LONG_OPEN := 60  ## Visits a task may stand on the page without a step forward before it is worth a word.
@@ -774,6 +774,7 @@ func craft(busy: float) -> void:
 		if not made.is_empty() and r.randf() < 0.6:
 			Wardrobe.wear(sim, int(made.uid), t)
 	workshop(busy)
+	yard()
 	var goes := roundi(busy * r.randf_range(0.0, 3.0))
 	var can: Array = content.objects.keys().filter(func(id: String) -> bool: return sim.can_make(id) and owned(id) < MOST_OF_ONE)
 	shuffle(can)
@@ -790,6 +791,16 @@ func craft(busy: float) -> void:
 	var packed: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id not in Crabs.SHELLS)
 	for i in mini(2, packed.size()):
 		place(sim, pick(packed).id, t, r, true)
+
+
+## What the machines have made is taken, and they are filled again while there is plenty.
+func yard() -> void:
+	for machine: Dictionary in Rooms.items(sim).filter(func(i: Dictionary) -> bool: return Refine.is_machine(i.id)):
+		var about: Dictionary = Refine.MACHINES[machine.id]
+		if Refine.collect(sim, machine, t) > 0:
+			sim.mark_seen("made:" + about.to)
+		if int(sim.state.bag.materials.get(about.to, 0)) < 16 and Refine.fill(sim, machine, r.randi_range(1, 6), t) > 0:
+			sim.mark_seen("used:" + machine.id)
 
 
 ## Something from the workbench now and then, and the feeders seen to.
