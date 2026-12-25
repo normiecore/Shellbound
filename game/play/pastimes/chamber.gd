@@ -1,4 +1,4 @@
-extends Pastime
+extends RoomPastime
 ## The quiet chamber under the Sounding Caves, down the steps behind the slab. A dark pool, a roof full of glow worms and a
 ## bell that somebody lived in. A touch on the water sends out a ring of light. Each stroke of the bell has the worms draw
 ## what it saw. Nothing in here can run out or go wrong, and the story waits where it was left.
@@ -14,8 +14,6 @@ const NOTES := [0, 3, 5, 7, 10, 12]
 const HOLD := 40.0  ## Seconds a picture stays before the worms wander off.
 const SPEED := 2.3  ## Of a ring, in metres a second.
 
-var words: Dictionary
-var _root: Node3D
 var _bell: Node3D
 var _bell_seen: Node3D  ## The same in the water.
 var _rock := []
@@ -27,8 +25,6 @@ var _walk: Tween
 var _shown_for := 0.0
 var _swing := 0.0
 var _swing_t := 0.0
-var _leaving := false  ## While the page turns on the way up.
-var _busy := false
 var _floats := false
 var _float_t := 0.0
 var _ray_t := -1.0
@@ -36,10 +32,10 @@ var _ray_in := 0.0
 var _touches := 0
 var _nodded := 0
 var _pressed := Vector2.INF
-var _run := 0  ## Goes up each time they come or go, so that what was under way knows to stop.
 
 
 func build() -> void:
+	seen_as = "below"
 	words = game.words.chamber
 
 
@@ -156,33 +152,6 @@ func _flip() -> Transform3D:
 # --- Down and up --------------------------------------------------------------------------------------------------------
 
 
-## From the slab in the caves. The page turns, and they are at the foot of the steps.
-func enter(shore: Shore) -> void:
-	if on or not may_begin(shore):
-		return
-	_run += 1
-	var run := _run
-	game.hud.close()
-	game.hud.hush()
-	game.sound.play("step")
-	game.set_mode(game.Mode.MOVING)
-	await game._turn_page(func() -> void:
-		if run == _run and game.mode == game.Mode.MOVING and game.shore == shore:
-			start())
-	if run != _run:
-		return
-	if not on:
-		if game.mode == game.Mode.MOVING and game.shore == shore:
-			game.set_mode(game.Mode.SHORE)
-		return
-	await pause(0.9)
-	if run != _run:
-		return
-	var first: bool = not game.sim.seen("below")
-	game.sim.mark_seen("below")
-	say(words.first if first else (words.again if _told() < 3 else words.after), 5.5)
-
-
 func began() -> void:
 	_make()
 	_root.global_transform = game.shore.global_transform.translated(Vector3(0, UP, 0))
@@ -207,43 +176,24 @@ func _look(how: Dictionary) -> void:
 	look_from.at = _root.global_transform * Vector3(0, 0.9, -0.4)
 
 
-## Up the steps again, with the page turning.
-func back() -> void:
-	if not on or _leaving:
-		return
-	_leaving = true
-	_busy = true  # Nothing down there answers a hand any more, and nothing that was coming is said on the way up.
-	_run += 1
-	var run := _run
-	game.sound.play("step")
-	await game._turn_page(func() -> void:
-		if run == _run and on:
-			leave())
-
-
-func ended() -> void:
-	_run += 1
+func _count() -> void:
 	_count_it(game.words.nipper.below)
-	_busy = false
-	_leaving = false
+
+
+func _let_go() -> void:
 	_floats = false
 	if _walk:
 		_walk.kill()
-	game.walker.stop()
-	game.person.action = ""
-	var shore: Shore = game.shore
-	game.person.reparent(shore if shore else game.home, false)
-	if shore:
-		game.walker.enter(shore.spot("marks") + Vector2i(-1, 1), shore.at, shore.can_walk)
-		game.person.rotation.y = -PI * 0.5
-	game.look.show_outside(true)
-	game.weather.visible = true
-	if is_instance_valid(_root):
-		_root.queue_free()
-	_root = null
+
+
+func _step_out(shore: Shore) -> void:
+	game.walker.enter(shore.spot("marks") + Vector2i(-1, 1), shore.at, shore.can_walk)
+	game.person.rotation.y = -PI * 0.5
+
+
+func _forget() -> void:
 	_bell = null
 	_bell_seen = null
-	game.view.cut()
 
 
 # --- Every frame --------------------------------------------------------------------------------------------------------

@@ -168,7 +168,7 @@ func host_name() -> String:
 
 
 func _start_name(text: String) -> String:
-	return text.left(1).to_upper() + text.substr(1)
+	return Sayings.capital(text)
 
 
 func say(what: String, fill := {}, seconds := 4.0) -> void:
@@ -1247,7 +1247,7 @@ func is_building_on_any(tiles: Array) -> bool:
 
 
 func _site_cells() -> Array[Vector2i]:
-	return game.here_sim().cells(site.id, Vector2i(int(site.tile[0]), int(site.tile[1])), int(site.turn))
+	return game.here_sim().cells(site.id, Sim.tile_of(site), int(site.turn))
 
 
 ## The host has picked something. It is set out on the nearest clear ground.
@@ -1291,7 +1291,7 @@ func _set_site(to: Dictionary) -> void:
 		_site_node = BuildingSite.new()
 		game.here_home().add_child(_site_node)
 		_site_node.build(game.look, site)
-		_site_node.position = game.here_home().thing_middle(site.id, Vector2i(int(site.tile[0]), int(site.tile[1])), 0, false)
+		_site_node.position = game.here_home().thing_middle(site.id, Sim.tile_of(site), 0, false)
 		if not hosting():
 			game.hud.say(known.say + " " + Friends.say("build_go"), 5.0)
 	else:

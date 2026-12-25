@@ -326,7 +326,7 @@ func _pick(place: String, row: int) -> void:
 	var said := PackedStringArray()
 	for id: String in n:
 		var gift: String = game.content.plants[id].gift
-		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else gift.left(1).to_upper() + gift.substr(1)) + (game.words.fields.and_seed if seeds.has(id) else ""))
+		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + (game.words.fields.and_seed if seeds.has(id) else ""))
 	game.hud.got("\n".join(said))
 	_after(place)
 

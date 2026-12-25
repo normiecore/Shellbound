@@ -164,7 +164,7 @@ func in_words(hour: float) -> String:
 	var called: String = words.hours[(near / 60 + int(next)) % 12]
 	var out: String = words.minutes[str(past)].format({"hour": called})
 	out = (words.after if minute > near else words.before).format({"time": out}) if minute != near else out
-	return out.left(1).to_upper() + out.substr(1) + "."
+	return Sayings.capital(out) + "."
 
 
 # --- Pictures -----------------------------------------------------------------------------------------------------

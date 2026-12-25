@@ -188,7 +188,7 @@ func stop_tune() -> void:
 ## What to call it, for people. Nothing while there is no music.
 func tune_name() -> String:
 	var words: String = _pieces.get(_piece, {}).get("name", _piece.replace("_", " "))
-	return words.left(1).to_upper() + words.substr(1)
+	return Sayings.capital(words)
 
 
 ## High, scattered notes that climb, for something quietly wonderful. They suit whatever piece is being played.

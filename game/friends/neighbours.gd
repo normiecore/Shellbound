@@ -661,7 +661,7 @@ func _show_prints(now: float) -> void:
 	for p: Dictionary in all:
 		var tile := Vector2i(2, 4)
 		if p.tile is Array and p.tile.size() == 2 and p.tile.all(func(n: Variant) -> bool: return n is int or n is float):
-			tile = Vector2i(int(p.tile[0]), int(p.tile[1]))
+			tile = Sim.tile_of(p)
 		tile = game.free_tile_near(tile)
 		if game.sim.terrace_of(tile) == "":
 			continue

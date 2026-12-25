@@ -31,3 +31,8 @@ static func _in_turn(sim: Sim, key: String, lines: Array) -> String:
 	said[key] = times + 1
 	sim.dirty = true
 	return lines[times % lines.size()]
+
+
+## The same with a capital in front, for the start of a sentence.
+static func capital(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)

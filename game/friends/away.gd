@@ -144,7 +144,7 @@ func show_pals() -> void:
 		if p and not c.get("placed", false):
 			c.placed = true
 			pals.put_down(p)
-			p.tile = Vector2i(int(c.tile[0]), int(c.tile[1])) if c.has("tile") else pals.free_near(Vector2i(3, 4), p)
+			p.tile = Sim.tile_of(c) if c.has("tile") else pals.free_near(Vector2i(3, 4), p)
 			p.node.position = home.tile_middle(p.tile)
 
 
@@ -154,7 +154,7 @@ func _gather_pals() -> void:
 		var on := int(p.c.get("on", -1))
 		if not p.path.is_empty() or not p.hop.is_empty() or int(p.perch.get("uid", -1)) == on and on >= 0 or not p.c.has("tile"):
 			continue
-		var to := Vector2i(int(p.c.tile[0]), int(p.c.tile[1]))
+		var to := Sim.tile_of(p.c)
 		if not p.perch.is_empty():
 			pals.get_down(p)
 		elif home.things.has(on) and (to == p.tile or not game.open_at_home(to)):

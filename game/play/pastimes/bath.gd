@@ -1,4 +1,4 @@
-extends Pastime
+extends RoomPastime
 ## The old bath house behind the Green Pool, in at the arch once the water is down. A frog over a tin bath, a tap, and a
 ## wall of tiles with nothing on them. Hot water steams them up, and under the steam they turn over; a finger wipes them
 ## clear. Three pictures, and then the tin bath can go home. The warm bath in the floor is there to sit in.
@@ -14,8 +14,6 @@ const BRUSH := 0.36  ## How wide a finger wipes, in metres.
 const ENOUGH := 0.42  ## Of the wall. The rest runs clear by itself.
 const NOTES := [0, 2, 4, 7, 9, 12]
 
-var words: Dictionary
-var _root: Node3D
 var _paints: Array[ShaderMaterial] = []  ## All that know whether it is day.
 var _water := ShaderMaterial.new()
 var _tiles := ShaderMaterial.new()
@@ -40,9 +38,6 @@ var _spin := 0.0
 var _beam := 1.0
 var _side := 0  ## The picture that is up, or 0 for the plain side.
 var _rings := []
-var _touches := 0
-var _busy := false
-var _leaving := false
 var _sits := false
 var _sits_t := 0.0
 var _day := 1.0
@@ -51,10 +46,10 @@ var _wiped_at := Vector2.INF
 var _squeak := 0.0
 var _idle := 0.0
 var _asked_to_wipe := false
-var _run := 0  ## Goes up each time they come or go, so that what was under way knows to stop.
 
 
 func build() -> void:
+	seen_as = "bath"
 	words = game.words.bath
 
 
@@ -167,32 +162,6 @@ func _plain(mesh: Mesh, paint: ShaderMaterial) -> MeshInstance3D:
 # --- In and out ---------------------------------------------------------------------------------------------------------
 
 
-func enter(shore: Shore) -> void:
-	if on or not may_begin(shore):
-		return
-	_run += 1
-	var run := _run
-	game.hud.close()
-	game.hud.hush()
-	game.sound.play("step")
-	game.set_mode(game.Mode.MOVING)
-	await game._turn_page(func() -> void:
-		if run == _run and game.mode == game.Mode.MOVING and game.shore == shore:
-			start())
-	if run != _run:
-		return
-	if not on:
-		if game.mode == game.Mode.MOVING and game.shore == shore:
-			game.set_mode(game.Mode.SHORE)
-		return
-	await pause(0.9)
-	if run != _run:
-		return
-	var first: bool = not game.sim.seen("bath")
-	game.sim.mark_seen("bath")
-	say(words.first if first else (words.again if _told() < 3 else words.after), 5.5)
-
-
 func began() -> void:
 	_day = 0.0 if game.light_now() in ["dusk", "night"] else 1.0
 	_make()
@@ -207,7 +176,6 @@ func began() -> void:
 	_busy = false
 	_wiping = false
 	_sits = false
-	_touches = 0
 	_idle = 0.0
 	_look(VIEW, Vector3(0, 0.9, -0.4))
 	game.view.cut()
@@ -218,45 +186,31 @@ func _look(how: Dictionary, at: Vector3) -> void:
 	look_from.at = _root.global_transform * at
 
 
-func back() -> void:
-	if not on or _leaving:
-		return
+func _back_from_something() -> bool:
 	if _wiping:  # First back from the wall.
 		_step_back()
-		return
-	_leaving = true
-	_busy = true
-	_run += 1
-	var run := _run
-	game.sound.play("step")
-	await game._turn_page(func() -> void:
-		if run == _run and on:
-			leave())
+		return true
+	return false
 
 
-func ended() -> void:
-	_run += 1
+func _count() -> void:
 	if _told() == 3:
 		count_told("told:bath", game.words.nipper.bath)
-	_busy = false
-	_leaving = false
+
+
+func _let_go() -> void:
 	_wiping = false
 	_sits = false
-	game.walker.stop()
-	game.person.action = ""
-	var shore: Shore = game.shore
-	game.person.reparent(shore if shore else game.home, false)
-	if shore:
-		game.pastimes.named("frogs").out_of_the_door()
-	game.look.show_outside(true)
-	game.weather.visible = true
-	if is_instance_valid(_root):
-		_root.queue_free()
-	_root = null
+
+
+func _step_out(_shore: Shore) -> void:
+	game.pastimes.named("frogs").out_of_the_door()
+
+
+func _forget() -> void:
 	_tin = null
 	_tin_water = null
 	_stream = null
-	game.view.cut()
 
 
 # --- Every frame --------------------------------------------------------------------------------------------------------
@@ -466,14 +420,12 @@ func _touch_wall(at: Vector2) -> void:
 	sound("clink", 0.5, randf_range(0.9, 1.2))
 	game.buzz(0.12)
 	say(words.dry, 5.0)
-	_touches += int(at.x > 0.5)
 
 
 func _touch_water(at: Vector2, strong: float) -> bool:
 	var hit := _under(at, BathModels.WATER)
 	if not hit.is_finite() or not BathModels.in_bath(hit.x, hit.z, -0.03):
 		return false
-	_touches += 1
 	_ring(hit, strong)
 	sound("drip", 0.6 * strong + 0.15, randf_range(0.95, 1.2))
 	game.buzz(0.1 * strong)

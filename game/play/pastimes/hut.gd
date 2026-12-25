@@ -1,4 +1,4 @@
-extends Pastime
+extends RoomPastime
 ## Inside the hut under the sand on Long Sand. Somebody has left a candle, a sheet on the wall, and three things made of
 ## shells and driftwood hanging from a rail. A finger turns the one before the flame. From one side only, its shadow is a
 ## picture: how somebody small kept a crab in a teapot, and what came of it. It stays as it is left, and no side is wrong.
@@ -13,8 +13,6 @@ const HIGH := 2.02  ## How far up the ones that wait hang.
 const ASIDE := [-0.62, 0.05, 0.70]
 const NOTES := [0, 4, 7, 12, 16]
 
-var words: Dictionary
-var _root: Node3D
 var _walls := ShaderMaterial.new()
 var _hung: Array[Node3D] = []
 var _moves: Array[Node3D] = []
@@ -34,14 +32,13 @@ var _click := 0
 var _t := 0.0
 var _idle := 0.0
 var _day := 1.0
-var _busy := false
-var _leaving := false
 var _pressed := Vector2.INF
 var _held := false
-var _run := 0
 
 
 func build() -> void:
+	seen_as = "hut"
+	words_for = 6.0
 	words = game.words.hut
 
 
@@ -120,32 +117,6 @@ func _make() -> void:
 # --- In and out ---------------------------------------------------------------------------------------------------------
 
 
-func enter(shore: Shore) -> void:
-	if on or not may_begin(shore):
-		return
-	_run += 1
-	var run := _run
-	game.hud.close()
-	game.hud.hush()
-	sound("wood", 0.6, 0.8)
-	game.set_mode(game.Mode.MOVING)
-	await game._turn_page(func() -> void:
-		if run == _run and game.mode == game.Mode.MOVING and game.shore == shore:
-			start())
-	if run != _run:
-		return
-	if not on:
-		if game.mode == game.Mode.MOVING and game.shore == shore:
-			game.set_mode(game.Mode.SHORE)
-		return
-	await pause(0.9)
-	if run != _run:
-		return
-	var first: bool = not game.sim.seen("hut")
-	game.sim.mark_seen("hut")
-	say(words.first if first else (words.again if told() < 3 else words.after), 6.0)
-
-
 func began() -> void:
 	_day = 0.0 if game.light_now() in ["dusk", "night"] else 1.0
 	_which = told() % 3
@@ -180,41 +151,34 @@ func _begin_turn() -> void:
 	_click = roundi(_turn / STEP)
 
 
-func back() -> void:
-	if not on or _leaving:
-		return
-	_leaving = true
-	_busy = true
-	_run += 1
-	var run := _run
-	sound("wood", 0.6, 0.9)
-	await game._turn_page(func() -> void:
-		if run == _run and on:
-			leave())
+func _door_sound(out: bool) -> void:
+	if out:
+		sound("wood", 0.6, 0.9)
+	else:
+		sound("wood", 0.6, 0.8)
 
 
-func ended() -> void:
-	_run += 1
+func _count() -> void:
 	if told() == 3:
 		count_told("told:hut", game.words.nipper.hut)
-	_busy = false
-	_leaving = false
+
+
+func _let_go() -> void:
 	_held = false
-	game.walker.stop()
-	game.person.action = ""
-	var shore: Shore = game.shore
-	game.person.reparent(shore if shore else game.home, false)
-	if shore:
-		game.pastimes.named("prints").out_of_the_hatch()
-	game.look.show_outside(true)
-	game.weather.visible = true
-	if is_instance_valid(_root):
-		_root.queue_free()
-	_root = null
+
+
+func _step_out(_shore: Shore) -> void:
+	game.pastimes.named("prints").out_of_the_hatch()
+
+
+func _forget() -> void:
 	_hung.clear()
 	_moves.clear()
 	_shade.clear()
-	game.view.cut()
+
+
+func _told() -> int:
+	return told()
 
 
 # --- Every frame --------------------------------------------------------------------------------------------------------

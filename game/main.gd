@@ -498,7 +498,7 @@ func where_from(kind: String) -> String:
 
 ## The same, for the start of a sentence.
 func sentence_name() -> String:
-	return crab_name().left(1).to_upper() + crab_name().substr(1)
+	return Sayings.capital(crab_name())
 
 
 func version_text() -> String:
@@ -1884,7 +1884,7 @@ func take_ripe(plant: Dictionary) -> bool:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), ["", "", words.links.twice, words.links.thrice][clampi(int(got.n), 0, 3)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
+	hud.got("%s%s%s" % [Sayings.capital(gift), ["", "", words.links.twice, words.links.thrice][clampi(int(got.n), 0, 3)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
 	return true
 
 
@@ -1926,7 +1926,7 @@ func _touch_thing(thing: Dictionary) -> void:
 	elif content.objects.has(thing.id):
 		var cost: Dictionary = content.objects[thing.id].cost
 		var stuff: String = "it came" if cost.is_empty() else words.home.stuff_where.what[cost.keys()[0]]
-		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % [stuff.left(1).to_upper() + stuff.substr(1), content.place_in(thing.from_place), date]]
+		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % [Sayings.capital(stuff), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":
 			lines[1] = "It was here before you were."
 		if thing.get("memory") == "first_whale":

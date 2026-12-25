@@ -436,10 +436,6 @@ func set_name_at(id: String, at: Vector2, want: float, dt: float, on_land := fal
 		l.position = (at - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(14, _safe.x + 50), limit - l.size - Vector2(14, 200))
 
 
-func name_shown(id: String) -> bool:
-	return _names[id].modulate.a > 0.5
-
-
 ## Names of the things that can be tapped, if the player has asked for them. `at` is text to a point on the screen.
 ## `does` is a line to go under one of them.
 func show_labels(at: Dictionary, does := {}) -> void:

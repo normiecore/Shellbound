@@ -58,7 +58,7 @@ func take(item: Dictionary) -> void:
 
 func _fill(text: String) -> String:
 	var out := text.replace("{crab}", game.crab_name())
-	return out.left(1).to_upper() + out.substr(1)
+	return Sayings.capital(out)
 
 
 # --- Up on the claw ---------------------------------------------------------------------------------------------------

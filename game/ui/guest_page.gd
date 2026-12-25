@@ -89,7 +89,7 @@ func _about(page: Dictionary) -> String:
 		if what in GuestBook.DID:
 			things.append(Friends.say_in("guest_book", "did_" + what))
 	var text := Content.listed(things)
-	return text.left(1).to_upper() + text.substr(1) + "." if text != "" else ""
+	return Sayings.capital(text) + "." if text != "" else ""
 
 
 func _card(page: Dictionary, crab: Texture2D, action: Callable) -> Control:

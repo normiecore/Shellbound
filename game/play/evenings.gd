@@ -30,4 +30,4 @@ static func heard(game: Node, who: Array, what: String) -> void:
 	var key: String = what + ("_asleep" if not who[0].free else "_two" if who.size() > 1 else "")
 	var line: String = Sayings._in_turn(game.sim, "evening " + key, game.content.said.indoors[key])
 	line = line.format({"name": who[0].name, "other": who[-1].name})
-	game.hud.say(line.left(1).to_upper() + line.substr(1), 5.0)
+	game.hud.say(Sayings.capital(line), 5.0)

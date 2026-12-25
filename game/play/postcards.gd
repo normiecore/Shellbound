@@ -194,7 +194,7 @@ func _next_words() -> void:
 static func _filled(lines: Array, words: Dictionary) -> Array:
 	return lines.map(func(l: String) -> String:
 		var line := l.format(words)
-		return line.left(1).to_upper() + line.substr(1))
+		return Sayings.capital(line))
 
 
 ## Where and when, or who and when.
