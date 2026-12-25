@@ -32,7 +32,10 @@ var PAGES := {
 	"known": func() -> void: main.known.open_page(),
 	"known_one": func() -> void:
 		main.known.open_page()
-		main.known.page.show_one(Known.all(main.sim)[0]),
+		main.known.page.show_one(Known.all(main.sim, main.words)[0]),
+	"known_told": func() -> void:
+		main.known.open_page()
+		main.known.page.show_told(Known.all(main.sim, main.words)[0]),
 	"crabs_kinds": func() -> void: main.crabs.open_book("kinds"),
 	"crabs_mine": func() -> void: main.crabs.open_book("mine"),
 	"crabs_kind": func() -> void:

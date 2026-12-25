@@ -41,16 +41,10 @@ func _draw() -> void:
 	if _there <= 0.0:
 		return
 	var paper := Bubble.PAPER.lerp(Bubble.NIGHT_PAPER, dark)
-	for at: Vector2 in _at:
-		for layer: Array in [[3.0, Color(0.02, 0.08, 0.12, 0.16), 2.0], [1.6, Bubble.RIM, 0.0], [0.0, paper, 0.0]]:
-			var grown: float = layer[0]
-			var s := StyleBoxFlat.new()
-			s.bg_color = layer[1]
-			s.set_corner_radius_all(13 + int(grown))
-			var off := Vector2(0, layer[2])
-			draw_style_box(s, Rect2(at + MIDDLE - SIZE * 0.5 + off, SIZE).grow(grown))
-			draw_colored_polygon(PackedVector2Array([at + off + Vector2(-6 - grown, -12), at + off + Vector2(6 + grown, -12), at + off + Vector2(0, -2 + grown)]), layer[1])
+	for at: Vector2 in _at:  # All of them from one picture, so that they cost one drawing however many there are.
+		Glyphs.put(self, "beckon:rim", at + MIDDLE)
+		Glyphs.put(self, "beckon:paper", at + MIDDLE, 1.0, paper)
 		for i in 3:
 			var t := fposmod(_time, PAUSE) - i * 0.14
 			var up := 3.5 * sin(t / 0.42 * PI) if t > 0.0 and t < 0.42 and not still else 0.0
-			draw_circle(at + MIDDLE + Vector2((i - 1) * 9.5, -up), 2.8, Bubble.INK, true, -1.0, true)
+			Glyphs.put(self, "beckon:dot", at + MIDDLE + Vector2((i - 1) * 9.5, -up), 1.0, Bubble.INK)
