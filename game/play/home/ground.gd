@@ -31,7 +31,7 @@ func touch_ground(thing: Dictionary, tile: Vector2i, at: Vector2) -> bool:
 	match thing.id:
 		"mosaic":
 			var away: Vector2i = (game.walker.tile - tile).abs()
-			if maxi(away.x, away.y) <= 1 and not game.walker.is_walking():
+			if game.hands.warm_thing().get("uid") == thing.uid or maxi(away.x, away.y) <= 1 and not game.walker.is_walking():
 				_turn(thing)
 				return true
 		"picnic_blanket":

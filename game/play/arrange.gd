@@ -24,7 +24,6 @@ var _out := 0.0  ## 0 is gone, 1 is there.
 var _side := ""
 var _gone := -1  ## They were sent away, and stay away until something else is set down.
 var _held := {}  ## A finger on a token: {finger, i, from}.
-var _naming := false  ## They are here for the first time, so they say what they are.
 var _look_in := 0.0
 var _undo := []  ## Where things were before the last move: {uid, tile, turn}.
 var _undo_of := -1
@@ -65,10 +64,11 @@ func step(dt: float) -> void:
 		_uid = want
 		_colours = false
 		_side = ""
-		_naming = not game.sim.seen("tended_rest" if _is_tending(want) else ("dug" if game.sim.by_uid(want).has("stage") else "tokens"))
 		_look_in = 0.0
 		_fill()
 		here = not tokens.is_empty()
+		if not game.sim.by_uid(want).has("stage") and game.called_uid() != want:  # Not what was touched to get them.
+			game.introduce(game.sim.by_uid(want))
 	if here:
 		_look_in -= dt
 		if _look_in <= 0.0 and _held.is_empty():
@@ -82,7 +82,7 @@ func step(dt: float) -> void:
 	_out = move_toward(_out, float(here), dt * (5.0 if here else 4.0))
 	for token in tokens:
 		token.age += dt
-	if _naming and _out >= 1.0 and not tokens.is_empty() and tokens[0].age > 2.0 and not game.sim.by_uid(_uid).has("stage"):
+	if _out >= 1.0 and not game.sim.seen("tokens") and not tokens.is_empty() and tokens[0].age > 2.0 and not game.sim.by_uid(_uid).has("stage"):
 		game.sim.mark_seen("tokens")
 	if _out <= 0.0 and not here:
 		_uid = -1
@@ -194,7 +194,7 @@ func radius() -> float:
 
 
 func _named() -> bool:
-	return (_naming or game.hud.labels_on) and not _colours
+	return not _colours
 
 
 ## What a thing takes up on the screen, or nothing if it is behind.
@@ -254,12 +254,12 @@ func _find_room() -> bool:
 		others.append(game.view.unproject_position(game.nipper.head()))
 	var best := ""
 	var least := INF
-	for side: String in ["below", "right", "left", "above"] if tokens.size() <= 4 and not _named() else ["below", "above"]:
+	for side: String in ["below", "right", "left", "above"] if tokens.size() <= 4 else ["below", "above"]:
 		for off: int in [0, 36, 76, 120]:
 			var spots := _spots(rect, side, off)
 			if not _is_free(spots, keep):
 				continue
-			var cost: float = off * 0.5 + {"below": 0.0, "right": 25.0, "left": 30.0, "above": 40.0}[side] - (35.0 if _side == "%s %d" % [side, off] else 0.0)
+			var cost: float = off * 0.5 + {"below": 0.0, "right": 25.0, "left": 30.0, "above": 40.0}[side] + (60.0 if _named() and side in ["right", "left"] else 0.0) - (35.0 if _side == "%s %d" % [side, off] else 0.0)
 			for spot in spots:
 				for other in others:
 					cost += 22.0 if spot.distance_to(other) < radius() + 4.0 else 0.0
@@ -294,14 +294,14 @@ func _spots(rect: Rect2, side: String, off: float) -> Array[Vector2]:
 	if _named():
 		under = Paper.pt(17)
 		for token in tokens:
-			gap = maxf(gap, _bold.get_string_size(SAYS[token.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
+			gap = maxf(gap, _bold.get_string_size(SAYS.get(token.kind, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
 		side_room = maxf(r, gap * 0.5 - 4.0)  # The words are wider than the tokens, and stay on the screen too.
 		gap = minf(gap, (room.size.x - side_room * 2.0) / maxf(1.0, tokens.size() - 1.0))
 	if side in ["right", "left"]:
 		var way := 1.0 if side == "right" else -1.0
-		var x := (rect.end.x if way > 0.0 else rect.position.x) + way * (r + 10.0 + off)
+		var x := (rect.end.x if way > 0.0 else rect.position.x) + way * (side_room + 10.0 + off)
 		var tall := gap * (tokens.size() - 1)
-		var y := clampf(rect.get_center().y - tall * 0.5, room.position.y + r, maxf(room.position.y + r, room.end.y - r - tall))
+		var y := clampf(rect.get_center().y - tall * 0.5, room.position.y + r, maxf(room.position.y + r, room.end.y - r - under - tall))
 		for i in tokens.size():
 			var k := (i - (tokens.size() - 1) * 0.5) / maxf(0.5, (tokens.size() - 1) * 0.5)
 			out.append(Vector2(x + way * 9.0 * (1.0 - k * k), y + gap * i))

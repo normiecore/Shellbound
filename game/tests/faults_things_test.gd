@@ -113,7 +113,7 @@ func case_a_thing_of_metal_lands_too() -> void:
 		main.hands.take_out("stored", id)
 		await wait(0.4)
 		main.hands.let_go()
-		check(main.home.falling.size() == lands + 1 and main.hands.is_warm(thing(id)), "the %s falls, and a touch turns it" % id)
+		check(main.home.falling.size() == lands + 1 and main.hands.warm_thing() == thing(id), "the %s falls, and can be turned" % id)
 		await wait(0.8)
 		check(main.home.falling.size() == lands, "the %s has landed" % id)
 
@@ -178,7 +178,7 @@ func case_nobody_is_left_standing_inside_a_thing_that_was_turned() -> void:
 	var beside := Sim.tile_of(line) + Vector2i(0, 1)
 	main.walker.go([beside] as Array[Vector2i], false)
 	await until(func() -> bool: return main.walker.tile == beside and not main.walker.is_walking(), "they stand beside it", 5.0)
-	await tap_at(await spot(int(line.uid)))
+	main.hands.turn(line)
 	await wait(1.5)
 	check(int(line.turn) == 1, "the line has turned")
 	check(main.open_at_home(main.walker.tile), "nobody stands in the line")

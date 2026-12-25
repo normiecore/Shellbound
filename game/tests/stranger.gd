@@ -77,7 +77,11 @@ func case_toddler() -> void:
 		check(not thing(id).is_empty(), "%s can stand in a garden" % id)
 		if thing(id).is_empty():
 			continue
+		var turn: int = thing(id).turn
+		main.hands.keep_warm(int(thing(id).uid))  # As if it had just been put down.
 		await tap_at(on_it(id))
+		await wait(0.1)
+		check(id == "mosaic" or thing(id).is_empty() or int(thing(id).turn) == turn, "a touch uses the %s, and doesn't turn it" % id)
 		var answered := false
 		for i in 15:
 			await wait(0.2)
