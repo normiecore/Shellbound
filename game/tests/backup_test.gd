@@ -187,6 +187,47 @@ func rules() -> void:
 	check(kept.writer == b.writer and kept.known.size() == b.known.size(), "notes come back the same")
 	check(copy.at == t, "times are whole seconds")
 
+	# A home from a newer game waits until this phone has it too, whatever else is answered meanwhile.
+	shelf = {}
+	var e := _copies()
+	var newer := _copies().wrap(_home(t + 100), "iPad")
+	newer.save_version = 99
+	shelf[HomeCopies.key_of(newer)] = JSON.stringify(newer)
+	e.found(shelf)
+	check(e.to_ask(t).is_empty() and e.wait_for_update(t) and not e.wait_for_update(t), "a home from a newer game is noted once and not asked about")
+	e.stayed(_put(shelf, _copies(), t + 50))
+	newer.save_version = 1
+	shelf[HomeCopies.key_of(newer)] = JSON.stringify(newer)
+	e.found(shelf)
+	check(e.to_ask(t + DAY).get("writer") == newer.writer, "after the update it is")
+	e.began_again()
+	check(e.to_ask(0).is_empty(), "and not once the player starts again")
+
+	# A copy that iCloud doesn't show yet.
+	shelf = {}
+	var g := _copies()
+	_put(shelf, g, t)
+	check(not g.is_missing(), "a copy that is there is not missing")
+	g.known[g.writer] = t
+	var own := g.writer
+	g.found({})
+	check(g.is_missing(), "one that isn't shown is")
+	g.went_missing()
+	g.found(shelf)
+	check(g.to_ask(t + DAY).is_empty() and g.to_ask(0).is_empty(), "when it comes as this phone left it, nothing is asked")
+	var ahead := HomeCopies.new()
+	ahead.from_notes({"writer": own})
+	_put(shelf, ahead, t + 3600)
+	g.found({})
+	g.stayed(newer)
+	g.found(shelf)
+	check(g.to_ask(t + DAY).get("writer") == own, "when it is newer it is asked about, however late")
+	for i in 60:
+		g.known[g.writer] = t
+		g.found({})
+		g.went_missing()
+	check(g.waiting.size() <= HomeCopies.TOP + 1 and g.known.size() <= HomeCopies.TOP + 2, "what is remembered of such copies stays short")
+
 
 # --- The real game ------------------------------------------------------------------------------------------------
 
@@ -597,15 +638,16 @@ func _file(phone: String, text: String) -> void:
 	FileAccess.open("%s/%s.json" % [folder, phone], FileAccess.WRITE).store_string(text)
 
 
-func _open(phone: String, on := false) -> Node:
+func _open(phone: String, dark := false, anew := true) -> Node:
 	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("%s/%s.json" % [folder, phone])
 	var apple := Pretend.new()
 	apple.cloud = cloud
 	apple.mine = cloud.duplicate()
 	main.backup.apple = apple
-	if on:
-		FileAccess.open("%s/%s_backup.json" % [folder, phone], FileAccess.WRITE).store_string('{"on": true}')
+	if dark:  # iCloud has said nothing yet.
+		if anew:
+			FileAccess.open("%s/%s_backup.json" % [folder, phone], FileAccess.WRITE).store_string('{"on": true}')
 		apple.line = false
 		apple.mine = {}
 	root.add_child(main)

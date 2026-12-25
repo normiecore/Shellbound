@@ -235,7 +235,7 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 	if today < LINES:
 		var line := _line_for(sim, who, around)
 		if not line.is_empty():
-			return _saying(sim, "line", _name(who, line), line.say)
+			return _saying(sim, "line", _name(who, line), line.say).merged({"level": _level(sim, who, around, line)})
 	var enough: Array = a.get("enough_aboard", a.enough) if where == "aboard" else a.enough
 	return _saying(sim, "enough", "", [enough[(int(of(sim).visit) + today) % enough.size()]])
 
@@ -287,6 +287,7 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 						seat.erase("landed")
 				return Favours.hand_over(sim, moments()[what.id].get("gives", {}), who, now)
 		"line", "choice", "again", "ride":
+			f.said[what.id] = maxi(int(f.said.get(what.id, 0)), int(what.get("level", 0)))
 			_say(sim, what.id)
 	return {}
 
@@ -373,6 +374,21 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 			least = worth
 			best = line
 	return best
+
+
+## How often the others that could be said now have been. A line that is new after months of them starts from there, or it
+## would be said on every visit until it had caught up.
+static func _level(sim: Sim, who: String, around: Array, but: Dictionary) -> int:
+	var said: Dictionary = of(sim).said
+	var least := -1
+	for line: Variant in _data.lines.get(who, []):
+		if not line is Dictionary:
+			line = {"say": line}
+		if str(line.say) == str(but.say) or not _is_here(line, around) or not Deeds.met(sim, line.get("after", [])):
+			continue
+		var times := int(said.get(_name(who, line), 0))
+		least = times if least < 0 else mini(least, times)
+	return maxi(least, 0)
 
 
 # --- Coming along for a walk --------------------------------------------------------------------------------------------

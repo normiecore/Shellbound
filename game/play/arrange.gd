@@ -646,7 +646,7 @@ func put_back() -> void:
 		was[uid] = game.home.things[uid].position
 	var done := false
 	if things.all(func(t: Dictionary) -> bool: return not t.is_empty()):
-		if things[0].has("stage") or game.content.layer_of(things[0].id) in [Content.LAND, Content.RIM]:
+		if things.size() == 1 and (things[0].has("stage") or game.content.layer_of(things[0].id) in [Content.LAND, Content.RIM]):
 			done = sim.move_thing(things[0], moves[0].tile, moves[0].turn)
 		elif Groups.fits(sim, Groups.in_the_way(sim, things), moves):
 			Groups.move(sim, moves)
@@ -892,6 +892,12 @@ func _draw() -> void:
 		_layer.draw_set_transform(token.at, 0.0, Vector2.ONE * pop * r / 25.0)
 		if token.kind == "dab":
 			var own: bool = token.id == FurnitureModels.dye_of(thing)
+			var flower: Texture2D = game.hud.thumbs.get("gift:" + token.id)
+			if flower:  # The flower it comes from, on its colour: two colours can look the same to somebody.
+				_disc(Color(Wardrobe.dyes()[token.id]), clear, 3.0 if own else 0.0)
+				_blob(Vector2(0, -0.5), 14.0, Color(Pottery.behind_flower(token.id), clear))
+				_layer.draw_texture_rect(flower, Rect2(-15.0, -16.0, 30.0, 30.0), false, Color(1, 1, 1, clear))
+				continue
 			_disc(Color("e7c98c") if own else Color("f7ecd2"), clear, 3.0 if own else 0.0)
 			_dab(token.id, ObjectModels.paint(thing.id) if token.id == "" else Color(Wardrobe.dyes()[token.id]), clear)
 			continue

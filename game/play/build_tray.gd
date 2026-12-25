@@ -2,7 +2,8 @@ class_name BuildTray
 extends Node
 ## The Build button beside the satchel, and the tray it opens: choose a ground, a wall or a roof, then draw it with a
 ## finger. Doors and windows go where a wall is touched. What it costs goes along with the finger and is paid when that lets go. Remove takes ground away again and
-## hands everything back. The rules are in core/groundwork.gd and core/house.gd. Things, plants and crabs are still moved by hand, without this.
+## hands everything back. The rules are in core/groundwork.gd and core/house.gd. One thing, plant or crab is still moved by hand, without this. Several at once, and
+## layouts to go back to, are on the last tab, in play/things_tab.gd.
 
 const R := 27.0  ## Half as wide as the button, in points.
 const CHIP := 64.0  ## From one kind of ground to the next.
@@ -16,7 +17,8 @@ const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
 const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
 	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood"}
-const TABS := ["Ground", "Walls", "Roof", "Doors"]
+const TABS := ["Ground", "Walls", "Roof", "Doors", "Things"]
+const THINGS := 4  ## The tab for what stands about, and the only one in a room.
 const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
 const TAB := 36.0  ## How high a tab is.
 const NEAR := 46.0  ## Points from a finger to the wall it means.
@@ -25,14 +27,15 @@ var game: Node
 var on := false  ## The tray is out.
 var what := "boards"  ## Chosen: one of what is on this tab, or what takes away.
 var tab := 0  ## One of TABS.
+var _indoors := false  ## Whether that was in a hut or a cottage.
 var high := false  ## Walls and doors are drawn on the floor above.
 var roof := "shingle"  ## The roof chosen last, for new rooms.
-var _had := ["boards", "wall_timber", "roof_shingle", "side_door"]  ## What was chosen last on each tab.
+var _had := ["boards", "wall_timber", "roof_shingle", "side_door", ""]  ## What was chosen last on each tab.
 var stroke: Groundwork.Stroke  ## What the finger is drawing now, or null.
 var _finger := -1
 var _at := Vector2.ZERO
 var _last := Vector2.ZERO
-var _pressed := ""  ## What on the tray the finger is on, or "sides" while it is on walls.
+var _pressed := ""  ## What on the tray the finger is on, "sides" while it is on walls, or "things".
 var _line := Vector3i.MAX  ## The wall it changed last.
 var _from := Vector2.ZERO
 var _slid := false
@@ -43,6 +46,7 @@ var _out := 0.0  ## How far out the tray is, from 0 to 1.
 var _here := 0.0  ## And how clearly the button shows.
 var _bump := 0.0
 var _was_zoom := -1.0
+var things: ThingsTab
 var _zooming: Tween  ## Brings the view closer, or back.
 var undo := BuildUndo.new()  ## What was drawn, to go back over.
 var _ghosts := {}  ## Tile to a pale square of what is being drawn there.
@@ -54,6 +58,7 @@ var _plain: Font
 
 func _init(main: Node) -> void:
 	game = main
+	things = ThingsTab.new(main, self)
 
 
 func _ready() -> void:
@@ -77,6 +82,7 @@ func _ready() -> void:
 func step(dt: float) -> void:
 	if on and not _may():
 		close()
+	things.step()
 	_here = move_toward(_here, float(is_shown()), dt * 6.0)
 	_button.visible = _here > 0.0
 	_button.modulate.a = _here
@@ -96,13 +102,13 @@ func step(dt: float) -> void:
 
 
 func _may() -> bool:
-	return game.mode == game.Mode.HOME and not game.rooms.on() and not game.together.away.on() and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing \
+	return game.mode == game.Mode.HOME and not game.together.away.on() and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing \
 			and not game.travel.seated and not game.travel.busy and not game.crabs.busy()
 
 
 ## Whether the button is there to be touched.
 func is_shown() -> bool:
-	return not on and game.hud.satchel_shown() and _may() and not game.hands.busy() and Groundwork.is_known(game.sim)
+	return not on and game.hud.satchel_shown() and _may() and not game.hands.busy() and (Groundwork.is_known(game.sim) or game.rooms.on() and game.sim.seen("made"))
 
 
 func middle() -> Vector2:
@@ -121,6 +127,9 @@ func open() -> void:
 	if on or not _may() or game.hands.busy():
 		return
 	on = true
+	if game.rooms.on() != _indoors:  # It opens as it was left, as far as that goes.
+		_indoors = game.rooms.on()
+		tab = tabs()[0]
 	game.hud.building = true
 	game.hud.hush()
 	game.arrange.clear()
@@ -128,14 +137,27 @@ func open() -> void:
 	high = House.is_up(game.walker.tile) and has_floors()
 	if not _stop_zoom():  # Still on its way back from last time, and then that is where it belongs.
 		_was_zoom = game.view.zoom
-	if game.view.zoom > CLOSER:
+	if game.view.zoom > CLOSER and not game.rooms.on():  # All of a room is in view as it is.
 		_zooming = game.create_tween()
 		_zooming.tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
 	game.sound.effect("page", 1.1, 0.7)
-	if what not in choices():
-		what = choices()[0]
+	_settle()
 	_mark_out()
 	_tell_how()
+
+
+## Which tabs there are. Nothing is drawn inside a hut or a cottage.
+func tabs() -> Array:
+	return [THINGS] if game.rooms.on() else range(TABS.size())
+
+
+## Something of this tab is chosen, except where touching a choice does it at once.
+func _settle() -> void:
+	if tab == THINGS:
+		what = ""
+		things.look()
+	elif what not in choices():
+		what = choices()[0]
 
 
 ## What there is to choose from on this tab.
@@ -147,24 +169,28 @@ func choices() -> Array:
 				walls.insert(4, House.BALCONY)
 			return walls
 		2: return House.ROOFS.map(func(id: String) -> String: return "roof_" + id)
+		THINGS: return things.choices()
 		3: return House.SIDES.map(func(id: String) -> String: return "side_" + id) + (["stairs"] if not House.plan(game.sim).stairs.is_empty() else [])
 	return Groundwork.choices(game.sim)
 
 
 ## What takes away again what this tab puts there, or "".
 func remover() -> String:
+	if tab == THINGS:
+		return things.remover()
 	return "" if tab == 3 else (Groundwork.REMOVE if tab == 0 else House.REMOVE)
 
 
 func is_removing() -> bool:
-	return what in [Groundwork.REMOVE, House.REMOVE]
+	return what in [Groundwork.REMOVE, House.REMOVE, ThingsTab.FORGET]
 
 
 func show_tab(i: int) -> void:
 	if not is_removing():
 		_had[tab] = what
 	tab = i
-	what = _had[i] if _had[i] in choices() else choices()[0]
+	what = _had[i]
+	_settle()
 	_slide = 0.0
 	_mark_out()
 	_tell_how()
@@ -176,13 +202,13 @@ func has_floors() -> bool:
 
 
 func is_high() -> bool:
-	return high and tab in [1, 3] and has_floors()
+	return high and tab in [1, 3, THINGS] and has_floors()
 
 
 func set_high(up: bool) -> void:
 	high = up
-	if what not in choices():
-		what = choices()[0]
+	things.clear()
+	_settle()
 	_slide = minf(_slide, _widest())
 	game.sound.effect("page", 1.25 if up else 1.0, 0.5)
 	_mark_out()
@@ -190,7 +216,7 @@ func set_high(up: bool) -> void:
 
 ## How houses are shown meanwhile.
 func house_view() -> int:
-	return [HouseView.PLAN, HouseView.PLAN, HouseView.WHOLE, HouseView.WALLS][tab]
+	return [HouseView.PLAN, HouseView.PLAN, HouseView.WHOLE, HouseView.WALLS, HouseView.PLAN][tab]
 
 
 ## What the rules are asked for.
@@ -265,6 +291,8 @@ func takes(event: InputEvent) -> bool:
 			_go_on()
 		elif _pressed == "sides":
 			_set_side()
+		elif _pressed == "things":
+			_over_things()
 		elif _pressed != "":
 			_pull()
 		return true
@@ -276,6 +304,10 @@ func takes(event: InputEvent) -> bool:
 		_pressed = ""
 		if _line == Vector3i.MAX:
 			game.hud.say(game.words.hints.house_no_wall if House.map(game.sim).is_empty() else game.words.hints.house_side, 4.0)
+	elif _pressed == "things":
+		_pressed = ""
+		if not _slid:
+			things.let_go()
 	elif _pressed != "":
 		var what_on := _pressed
 		_pressed = ""
@@ -312,6 +344,12 @@ func _touch(event: InputEventScreenTouch) -> bool:
 	_off = -1
 	_finger = event.index
 	_last = event.position
+	if tab == THINGS:
+		_pressed = "things"
+		_from = event.position
+		_slid = false
+		things.touch(event.position)
+		return true
 	if tab == 3:
 		_pressed = "sides"
 		_line = Vector3i.MAX
@@ -326,6 +364,18 @@ func lose_finger() -> void:
 	_drop_stroke()
 	_finger = -1
 	_pressed = ""
+
+
+## A finger on its way over what stands about. Once that is in the hand, the finger is the hand's.
+func _over_things() -> void:
+	if not _slid and _at.distance_to(_from) <= SLIP:
+		return
+	_slid = true
+	things.slide(_last, _at)
+	_last = _at
+	if game.hands.busy():
+		_finger = -1
+		_pressed = ""
 
 
 ## The wall under the finger, one of a house's lines, becomes a door or a window.
@@ -504,6 +554,11 @@ func _finish() -> void:
 
 ## The last thing drawn is as it was before, and what it took or gave with it.
 func go_back() -> void:
+	if undo.is_of_things(game.sim):
+		if not things.go_back():
+			game.sound.effect("tap", 0.7, 0.7)
+			game.hud.say(game.words.hints.undo_not, 4.0)
+		return
 	var tiles := undo.back(game.sim)
 	if tiles.is_empty():
 		game.sound.effect("tap", 0.7, 0.7)
@@ -518,8 +573,8 @@ func go_back() -> void:
 	game.sound.effect("pick", 0.9, 0.7)
 	game.buzz(0.3)
 	game.hands._make_room()
-	if what not in choices() and not is_removing():
-		what = choices()[0]
+	if not is_removing():
+		_settle()
 	_mark_out()
 
 
@@ -543,6 +598,8 @@ func _why() -> String:
 ## What to do with what is chosen, in one line.
 func _how() -> String:
 	var how: Dictionary = game.words.hints.build_how
+	if tab == THINGS:
+		return game.words.things.which if is_removing() else how.Things
 	if is_removing():
 		return how.remove if tab == 0 else how.remove_house
 	if tab in [2, 3] and House.map(game.sim).is_empty():
@@ -556,7 +613,9 @@ func _say_how() -> void:
 
 ## Said by itself until something has been drawn from this part of the tray.
 func _tell_how() -> void:
-	if is_removing() or not game.sim.seen(_step()):
+	if tab == THINGS and is_removing():  # The tray says that itself.
+		game.hud.hush()
+	elif is_removing() or not game.sim.seen(_step()):
 		_say_how()
 	else:
 		game.hud.hush()
@@ -584,6 +643,9 @@ func _choose(spot: String) -> void:
 	if spot.begins_with("tab"):
 		show_tab(int(spot.trim_prefix("tab")))
 		game.sound.effect("page", 1.2, 0.4)
+		return
+	if tab == THINGS and spot != remover():
+		things.act(spot)
 		return
 	if spot == remover() and what == spot:
 		what = _had[tab]
@@ -662,13 +724,13 @@ func _chip_box(i: int) -> Rect2:
 
 func _tab_box(i: int) -> Rect2:
 	var b := _box()
-	var wide := (b.size.x - Tray.PAD * 2.0 + 6.0) / TABS.size()
-	return Rect2(Tray.PAD + i * wide, b.position.y + Tray.LIP + 2.0, wide - 6.0, TAB)
+	var wide := (b.size.x - Tray.PAD * 2.0 + 6.0) / tabs().size()
+	return Rect2(Tray.PAD + tabs().find(i) * wide, b.position.y + Tray.LIP + 2.0, wide - 6.0, TAB)
 
 
 ## The button above the tray that changes floors, or nothing where there is only one to draw on.
 func _floor_box() -> Rect2:
-	if tab not in [1, 3] or not has_floors() or tab == 3 and House.floors(game.sim).is_empty():
+	if tab not in [1, 3, THINGS] or not has_floors() or tab != 1 and House.floors(game.sim).is_empty():
 		return Rect2()
 	var wide := _bold.get_string_size(FLOORS[0], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17)).x + 44.0
 	var high := maxf(Tray.CLOSER * 2.0, Paper.pt(17) + 18.0)
@@ -694,7 +756,7 @@ func _spot(at: Vector2) -> String:
 		return "floor"
 	if _undo_box().has_area() and _undo_box().grow(4.0).has_point(at):
 		return "undo"
-	for i in TABS.size():
+	for i: int in tabs():
 		if _tab_box(i).grow_individual(3, 6, 3, 2).has_point(at):
 			return "tab%d" % i
 	if _done_box().grow(4.0).has_point(at):
@@ -716,10 +778,11 @@ func _draw_tray() -> void:
 	var b := _box()
 	var pictures: Dictionary = game.hud.thumbs
 	Tray.lay(_layer, b)
-	for i in TABS.size():
+	for i: int in tabs():
 		var box := _tab_box(i)
+		var points := _fitting(TABS[i], mini(Paper.pt(16), 20), box.size.x - 8.0)
 		Tray.well(_layer, box, i == tab, _pressed == "tab%d" % i)
-		_text(_bold, Vector2(box.position.x, box.get_center().y + mini(Paper.pt(16), 20) * 0.33), TABS[i], mini(Paper.pt(16), 20), Cloth.CREAM, box.size.x)
+		_text(_bold, Vector2(box.position.x, box.get_center().y + points * 0.33), TABS[i], points, Cloth.CREAM, box.size.x)
 	var other := _floor_box()
 	if other.has_area():
 		Tray.well(_layer, other, true, _pressed == "floor")
@@ -745,6 +808,10 @@ func _draw_tray() -> void:
 	var x := Tray.PAD - 3.0
 	var y := b.position.y + Tray.LIP + TAB + 4.0 + _purse_high() * 0.5
 	var side := 34.0
+	if tab == THINGS:
+		var room := (_remove_box().position.x if remover() != "" else b.size.x) - Tray.PAD * 2.0
+		var size := _fitting(things.line(), Paper.pt(16), room)
+		_text(_bold, Vector2(Tray.PAD + 2.0, y + size * 0.35), things.line(), size, Cloth.CREAM)
 	for m: String in _purse():
 		if pictures.get(m):
 			var tall := side * Tray.size_of(m)
@@ -764,6 +831,9 @@ func _draw_tray() -> void:
 			continue
 		if id == what:
 			Tray.well(_layer, box.grow_individual(-2, 2, -2, -1), true)
+		if tab == THINGS:
+			_draw_thing_chip(id, box)
+			continue
 		var picture: Texture2D = _picture(id)
 		if picture:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
@@ -785,9 +855,26 @@ func _draw_tray() -> void:
 		_draw_pill()
 
 
+## The size at which these words are no wider than this.
+func _fitting(words: String, points: int, wide: float) -> int:
+	while points > 11 and _bold.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > wide:
+		points -= 1
+	return points
+
+
+func _draw_thing_chip(id: String, box: Rect2) -> void:
+	if things.is_lit(id) or _pressed == id:
+		Tray.well(_layer, box.grow_individual(-2, 2, -2, -1), things.is_lit(id), _pressed == id)
+	things.draw_picture(_layer, id, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE))
+	var called := things.name_of(id)
+	_text(_bold, Vector2(box.position.x, box.position.y + PICTURE + Paper.pt(14) + 1.0), called, _fitting(called, Paper.pt(15), box.size.x - 8.0), Cloth.CREAM, box.size.x)
+
+
 ## What is counted at the top: what this is made of if that is found at one place only, and otherwise the plain three. There is
 ## no room for all of them beside the buttons.
 func _purse() -> Array:
+	if tab == THINGS:
+		return []
 	if not House.is_ours(what) or is_removing():
 		return Materials.PLAIN
 	var kinds := House.cost_of(_brush()).keys()

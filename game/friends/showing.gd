@@ -98,7 +98,7 @@ func _add_plant(out: Array[String], plant: String, place: String, day: String) -
 func _day(at: Variant) -> String:
 	if Friends.moment(at) < 1.0:
 		return ""
-	var day := Time.get_date_dict_from_unix_time(int(Friends.moment(at)) + int(Time.get_time_zone_from_system().bias) * 60)
+	var day := Time.get_date_dict_from_unix_time(int(Friends.moment(at) + GameClock.zone()))
 	return "%d %s" % [day.day, MONTHS[day.month - 1]]
 
 
@@ -357,7 +357,7 @@ func _look_at(mark: Dictionary) -> void:
 	if game.person.action == "":
 		_face(game.person, at)
 	_turn_view(mark, at)
-	if not mark.c and game.here_sim().by_uid(mark.u).has("by"):
+	if not mark.c and not Friends._list(game.here_sim().by_uid(mark.u).get("by")).is_empty():
 		visit.tell_builders(game.here_sim().by_uid(mark.u))
 		return
 	var words := _whole_story(mark)

@@ -12,7 +12,7 @@ const OWN := ["painting", "easel", "mending_tray"]  ## What a player has on the 
 func _initialize() -> void:
 	await set_up(["ann", "ben"])
 	build_up()
-	await play([over_there, looks_the_same, stays_the_same, touches_all, on_foot, home_again])
+	await play([over_there, looks_the_same, stays_the_same, touches_all, on_foot, from_the_satchel, home_again])
 	finish("Visit full test")
 
 
@@ -131,6 +131,39 @@ func on_foot() -> void:
 	print("%d floors walked on" % been)
 	await picture("ben", "full")
 	await picture("ann", "full")
+
+
+## Of two rugs in the satchel the one under the finger is wrapped, and a plant that can't be says why.
+func from_the_satchel() -> void:
+	var ben: Node = phones.ben.main
+	var bag: Dictionary = ben.sim.state.bag
+	bag.stored_items = [{"id": "rug", "from_place": "long_sand", "skin": "pigface"}, {"id": "rug", "from_place": "long_sand", "skin": "banksia"}]
+	bag.potted = [{"id": "taro", "stage": 2, "cared_this_stage": false, "stage_ready_utc": 100.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": 0.0}]
+	bag.gifts = {}
+	bag.seeds = {"pigface": 1, "ginger": 1, "taro": 1}
+	await open_satchel("ben")
+	var middle := func() -> Vector2: return Vector2(195, 400)
+	await carry("ben", "potted", "taro", middle)
+	check(ben.hud.toast_text() == Friends.say("satchel_potted") and MakeSpace.potted(ben.sim, "taro") == 1, "the taro stays, and it says why: " + ben.hud.toast_text())
+	await tap_cloth("ben", "potted", "taro")
+	check(ben.hud.toast_text() == Friends.say("satchel_potted"), "nor does a touch promise anything else: " + ben.hud.toast_text())
+	ben.satchel._tell({"kind": "pouch", "id": "seed"})
+	await wait(0.4)
+	var pages: Array = ben.hud.cloth.pages
+	var back := pages.find_custom(func(p: Dictionary) -> bool: return p.id == "back")
+	check(back == 0 and ben.hud.cloth.things.all(func(t: Dictionary) -> bool: return t.kind == "seed"), "an open pouch has a way back: %s" % [pages.map(func(p: Dictionary) -> String: return p.id)])
+	if back >= 0:
+		await tap_at("ben", ben.hud.cloth.middle_of_page(back))
+		await wait(0.4)
+	check(ben.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "stored"), "to all of it")
+	var pink: int = ben.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return t.get("key", "") == "rug:pigface")
+	var first: int = ben.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == "rug")
+	check(pink == first, "the older rug is the first of the two")
+	await carry("ben", "stored", "rug", middle)
+	await until(func() -> bool: return ben.sim.stored_count("rug") == 1 and ben.together._giving.is_empty(), "one rug is left as a present")
+	check(ben.sim.next_stored("rug").get("skin") == "banksia", "it is the one that was pulled out: %s stays" % ben.sim.next_stored("rug").get("skin"))
+	var parcel: Dictionary = phones.ann.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Friends.PARCEL).back()
+	check("pigface" in str(parcel), "and the one in the parcel: %s" % parcel)
 
 
 func home_again() -> void:

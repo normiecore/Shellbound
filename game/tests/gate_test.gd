@@ -11,12 +11,14 @@ func _initialize() -> void:
 	attacks()
 	losses()
 	old_builds()
+	for by_itself: Callable in [sent_home_unheard, invite_to_nobody, looks_after_goodbye, rests_behind_the_page, not_allowed, nobody_answers, called_off, host_slips_at_the_door]:
+		by_itself.call()
 	if not failures.is_empty():
 		finish("Gate test")
 		return
 	await set_up(["ann", "ben", "cat"])
 	doorman.on = false
-	await play([stranger, by_invite, sent_home, turned_away, one_too_many, long_look])
+	await play([stranger, by_invite, sent_home, turned_away, one_too_many, long_look, invited_and_left, in_the_middle])
 	finish("Gate test")
 
 
@@ -249,6 +251,184 @@ func old_builds() -> void:
 # --- Whole games --------------------------------------------------------------------------------------------------
 
 
+## Sent home while the line was down, somebody hears of it as soon as it is back.
+func sent_home_unheard() -> void:
+	var lane := Lane.new()
+	var host := lane.add("ann", true, CODE)
+	var ben := lane.add("ben", false, CODE)
+	lane.meet()
+	var gone := []
+	ben.sent_home.connect(func(who: String) -> void: gone.append(who))
+	host.gone("ben")
+	ben.gone("ann")
+	host.send_home("ben")
+	lane.run()
+	check(ben.knows("ann"), "a line that is down says nothing")
+	lane.meet()
+	lane.run(5.0)
+	check(gone == ["ann"] and not ben.knows("ann") and not host.knows("ben"), "sent home meanwhile, and told so once: %s" % [gone])
+
+
+# --- The door by itself -------------------------------------------------------------------------------------------
+
+
+## An Apple that only writes down what it is asked.
+class Notebook extends Node:
+	signal happened(event: Dictionary)
+	var asked := []
+
+	func ask(what: String, _with := {}) -> bool:
+		if what != "send":
+			asked.append(what)
+		return true
+
+	func says(what: String, with := {}) -> void:
+		happened.emit(with.merged({"e": what}))
+
+
+## Whether they may comes from the phone as a number.
+func a_door(allowed := 1.0) -> Door:
+	var d := Door.new()
+	d.attach(Notebook.new())
+	d.listen()
+	d.apple.says("signed_in", {"id": "me", "allowed": allowed})
+	d.apple.asked.clear()
+	return d
+
+
+func pass_time(d: Door, seconds: float, lost := false) -> void:
+	for i in int(seconds * 10.0):
+		d.step(0.1, lost)
+
+
+func invite_to_nobody() -> void:
+	for somebody_was_there: bool in [false, true]:
+		var d := a_door()
+		var said := []
+		d.trouble.connect(func(what: String) -> void: said.append(what))
+		d.apple.says("accepted")
+		d.apple.says("match")
+		if somebody_was_there:
+			d.apple.says("joined", {"id": "ann", "name": "Real Name"})
+			pass_time(d, 60.0, true)
+			check(said.is_empty(), "whoever stands at a door may wait for as long as the host takes")
+			d.apple.says("left", {"id": "ann"})
+		pass_time(d, Door.MEND, true)
+		check(said.is_empty(), "Apple has a moment to put it right")
+		pass_time(d, 40.0, true)
+		check(said == ["not_found"], "then an invite that leads to nobody is over: %s" % [said])
+		d.apple.free()
+
+
+## The code is shared just after the only guest has gone.
+func looks_after_goodbye() -> void:
+	var d := a_door()
+	d.open_home()
+	d.apple.says("match")
+	d.apple.asked.clear()
+	d.share()
+	pass_time(d, 1.0)
+	check(d.apple.asked == ["share"], "somebody who is just coming isn't left: %s" % [d.apple.asked])
+	d.apple.says("joined", {"id": "ben", "name": "Real Name"})
+	pass_time(d, 4.0)
+	d.apple.says("match")
+	d.apple.says("joined", {"id": "cat", "name": "Real Name"})
+	d.apple.says("left", {"id": "ben"})
+	d.apple.says("left", {"id": "cat"})
+	d.apple.asked.clear()
+	d.share()
+	pass_time(d, 8.0)
+	check(d.apple.asked == ["share", "leave", "code"], "the home is looked for afresh, not on behalf of nobody: %s" % [d.apple.asked])
+	d.apple.free()
+
+
+func rests_behind_the_page() -> void:
+	var d := a_door()
+	d.open_home()
+	d.apple.says("match")
+	d.apple.says("joined", {"id": "ben", "name": "Real Name"})
+	d.invite()
+	d.apple.asked.clear()
+	d.apple.says("left", {"id": "ben"})
+	pass_time(d, 30.0)
+	d.apple.says("joined", {"id": "ben", "name": "Real Name"})
+	pass_time(d, 30.0)
+	check(d.apple.asked.is_empty(), "nothing is asked while Apple's page is up: %s" % [d.apple.asked])
+	d.apple.says("closed")
+	pass_time(d, 2.0)
+	check(d.apple.asked == ["code"], "and the home looks on after it: %s" % [d.apple.asked])
+	d.invite()
+	d.apple.asked.clear()
+	d.page_gone()
+	pass_time(d, 2.0)
+	check(d.apple.asked == ["code"], "also when the page went without a word: %s" % [d.apple.asked])
+	d.apple.free()
+
+
+func not_allowed() -> void:
+	var d := a_door(0.0)
+	var said := []
+	d.trouble.connect(func(what: String) -> void: said.append(what))
+	d.ready_to_host.connect(func() -> void: said.append("open"))
+	d.open_home()
+	d.apple.says("signed_in", {"id": "me", "allowed": 0.0})
+	check(said == ["no_apple"], "a phone that may not play with others doesn't open a home: %s" % [said])
+	d.open_home()
+	d.apple.says("signed_in", {"id": "me", "allowed": 1.0})
+	check(said == ["no_apple", "open"], "until it may: %s" % [said])
+	d.apple.free()
+
+
+func nobody_answers() -> void:
+	var d := a_door()
+	var said := []
+	d.trouble.connect(func(what: String) -> void: said.append(what))
+	d.open_home()
+	for i in 6:
+		d.apple.says("looking_failed", {"domain": "GKErrorDomain", "code": 3})
+		check(d.is_unheard() == (i >= 2), "the home knows whether it can be found")
+		d.apple.asked.clear()
+		pass_time(d, 35.0)
+		check(d.apple.asked.has("code"), "and goes on trying")
+	check(said.count("unheard") == 1, "the host is told once: %s" % [said])
+	pass_time(d, 300.0)
+	d.apple.says("looking_failed", {"domain": "GKErrorDomain", "code": 13})
+	check(not d.is_unheard(), "a long look that found nobody isn't silence")
+	d.apple.free()
+
+
+## Apple calls off a search by itself.
+func called_off() -> void:
+	var d := a_door()
+	d.open_home()
+	d.apple.asked.clear()
+	d.apple.says("looking_failed", {"domain": "GKErrorDomain", "code": Door.CALLED_OFF})
+	pass_time(d, 8.0)
+	check(d.apple.asked.has("code"), "an open home looks again: %s" % [d.apple.asked])
+	d.leave()
+	pass_time(d, 2.0)
+	d.visit(CODE)
+	d.apple.asked.clear()
+	d.apple.says("looking_failed", {"domain": "GKErrorDomain", "code": Door.CALLED_OFF})
+	pass_time(d, 25.0, true)
+	check(d.apple.asked.has("code"), "and so does a guest: %s" % [d.apple.asked])
+	d.apple.free()
+
+
+func host_slips_at_the_door() -> void:
+	var d := a_door()
+	d.visit(CODE)
+	d.apple.says("joined", {"id": "ann", "name": "Real Name"})
+	d.apple.says("heard", {"from": "ann", "text": "@" + JSON.stringify({"k": "wait"})})
+	check(d.gate.is_expected(), "the host has been asked")
+	d.apple.says("left", {"id": "ann"})
+	check(not d.gate.is_expected(), "and isn't being asked once they have gone")
+	d.apple.asked.clear()
+	pass_time(d, Door.MEND + 6.0, true)
+	check(d.apple.asked == ["leave", "code"], "so the guest soon looks again: %s" % [d.apple.asked])
+	d.apple.free()
+
+
 func door(who: String) -> Door:
 	return phones[who].main.together.door
 
@@ -349,11 +529,13 @@ func turned_away() -> void:
 
 
 func one_too_many() -> void:
+	var counts: Callable = door("ann").gate.is_full
 	door("ann").gate.is_full = func() -> bool: return true
 	accept("ben", "ann")
 	await until(func() -> bool: return phones.ben.main.together.party == null, "there is no room for Ben")
 	check("four people" in phones.ben.main.hud.toast_text(), "and he is told so: " + phones.ben.main.hud.toast_text())
 	check(button("ann", "Let them in") == null, "without Ann being asked")
+	door("ann").gate.is_full = counts
 	await home("ben")
 
 
@@ -364,4 +546,64 @@ func long_look() -> void:
 	await picture("ben", "long_look")
 	await fits("ben", "the page while looking")
 	await press("ben", "Stop looking")
+	await home("ben")
+
+
+## Ben is asked over, and Ann says goodnight without having answered. Then Cat is sent home while her line is down.
+func invited_and_left() -> void:
+	await home("ann")
+	await open_up("ann")
+	accept("ben", "ann")
+	await until(func() -> bool: return button("ann", "Let them in") != null, "Ann is asked about Ben")
+	await home("ann")
+	await until(func() -> bool: return phones.ben.main.together.party == null, "Ben's wait has an end", 30.0)
+	check(phones.ben.main.hud.toast_text().begins_with("Nobody came to the door"), "and he is told so: " + phones.ben.main.hud.toast_text())
+	await home("ben")
+	await open_up("ann")
+	phones.cat.main.together.visit(door("ann").code)
+	await until(func() -> bool: return button("ann", "Let them in") != null, "Ann is asked about Cat", 30.0)
+	await press("ann", "Let them in")
+	await until(func() -> bool: return is_at("cat", "ann"), "Cat is there", 30.0)
+	wire.drop("cat")
+	await until(func() -> bool: return phones.ann.main.together.party.has_slipped("cat"), "her line goes")
+	phones.ann.main.together.send_home("cat")
+	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME and not phones.cat.main.together._turning, "Cat is home", 30.0)
+	check("said goodnight" in phones.cat.main.hud.toast_text(), "in the same kind words: " + phones.cat.main.hud.toast_text())
+	await home("cat")
+	await home("ann")
+
+
+## Game Center answers while the player is busy with something else, which stays as it is.
+func in_the_middle() -> void:
+	var main: Node = phones.ben.main
+	var t: Together = main.together
+	var hud: Hud = main.hud
+	for answer: String in ["sign_in_failed", "signed_in"]:
+		t.door._signed_in = false
+		t.door._want = "host"
+		main.crabs.open_book("mine")
+		var book: CrabBook = main.crabs.book
+		book._name_it(1)
+		check(not book.visible and hud.is_open(), "Ben is choosing a name")
+		var sheet: Control = hud._sheet
+		phones.ben.apple.happened.emit({"e": answer, "id": "ben", "allowed": true})
+		await wait(1.0)
+		check(is_instance_valid(sheet) and hud._sheet == sheet, "the names are still there after " + answer)
+		hud.close()
+		await wait(0.3)
+		check(book.visible, "the book comes back, however the names were closed")
+		check(button("ben", "Say goodnight") == null, "and nothing lies over it")
+		main.crabs.close_book()
+		if answer == "signed_in":
+			await until(func() -> bool: return button("ben", "Say goodnight") != null, "the page of the open home comes after it")
+			check(t.hosting(), "the home is open")
+		else:
+			await until(func() -> bool: return hud.toast_text().begins_with("Game Center isn't answering"), "what happened is said after it")
+	hud.close()
+	for i in 3:
+		phones.ben.apple.happened.emit({"e": "looking_failed", "domain": "GKErrorDomain", "code": 3})
+	await until(func() -> bool: return "nobody can find it yet" in hud.toast_text(), "Ben hears that nobody can find the home")
+	t.open_page()
+	check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return "nobody can find it yet" in l.text), "and his page says the same")
+	await fits("ben", "that page")
 	await home("ben")

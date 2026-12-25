@@ -3,7 +3,8 @@ extends RefCounted
 ## Going back over what was drawn with the Build button, one stroke at a time. Each step keeps only what that stroke changed:
 ## the squares, and what it took from the satchel or handed back. So whatever else has happened since, such as plants that
 ## grew or something that was given, stays. A step that no longer fits the garden is refused as a whole and nothing changes,
-## which is why nothing can be lost or come twice. It is never saved.
+## which is why nothing can be lost or come twice. It is never saved. Things that were moved together, put away or arranged as
+## in a kept layout are steps too, worked out in core/layouts.gd. Those have `things`, or `layouts` for the list as it was.
 
 const MOST := 30  ## Steps.
 
@@ -43,6 +44,32 @@ func keep(sim: Sim, before: Dictionary) -> void:
 	_steps.append(step)
 	if _steps.size() > MOST:
 		_steps.pop_front()
+
+
+## A step that core/layouts.gd made.
+func add(sim: Sim, step: Dictionary) -> void:
+	_belongs(sim)
+	_steps.append(step)
+	if _steps.size() > MOST:
+		_steps.pop_front()
+
+
+## Whether the last step is one of those, and not something drawn.
+func is_of_things(sim: Sim) -> bool:
+	return can(sim) and (_steps[-1].has("things") or _steps[-1].has("layouts"))
+
+
+## Takes that one back. False if it no longer can, and then the ones before it are forgotten too.
+func things_back(sim: Sim, now: float, emptied := Callable()) -> bool:
+	var step: Dictionary = _steps.pop_back()
+	if step.has("layouts"):
+		sim.state.layouts[step.where] = step.layouts
+		sim.dirty = true
+		return true
+	if Layouts.undo(sim, step, now, emptied):
+		return true
+	_steps.clear()
+	return false
 
 
 func can(sim: Sim) -> bool:
