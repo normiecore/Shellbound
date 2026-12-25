@@ -111,7 +111,7 @@ static func rag() -> MeshKit:
 ## What has collected in it, on the low side: glass floats in a net, a crate, a coil of rope.
 static func washed_in() -> MeshKit:
 	var m := MeshKit.new(79)
-	m.stuff = "glass"
+	m.stuff = "smooth"
 	for f: Array in [[Vector3(-0.95, 0.17, 0.05), 0.19, "4fb9a8"], [Vector3(-0.66, 0.13, 0.20), 0.14, "3f7fb8"], [Vector3(-0.74, 0.12, -0.18), 0.13, "8fd0a0"]]:
 		m.ball(f[0], Vector3.ONE * float(f[1]), Color(f[2]), 14, 10)
 	m.stuff = "rope"

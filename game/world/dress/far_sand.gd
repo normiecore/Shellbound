@@ -78,6 +78,8 @@ static func _rocks(shore: Shore, nature: Nature) -> void:
 
 
 static func _palms(shore: Shore, nature: Nature) -> void:
+	for t: Vector2i in [Vector2i(16, 9), Vector2i(16, 12), Vector2i(16, 13)]:  # Under the two that lean over from the rest of the beach.
+		_solid(shore, t, "palm")
 	for p: Array in [[Vector2(10.5, -1.5), Vector3(1.5, 5.0, 1.2)], [Vector2(12.5, -4.5), Vector3(0.6, 6.0, -0.5)], [Vector2(21.5, -3.5), Vector3(-1.6, 4.9, 1.0)], [Vector2(22.5, -4.5), Vector3(0.7, 5.6, -0.4)]]:
 		var foot := Vector3(p[0].x, shore.floor_at(p[0].x, p[0].y), p[0].y)
 		Near._palm(nature, foot, p[1])
