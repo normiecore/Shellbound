@@ -16,7 +16,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	for test: String in ["nothing_yet", "firsts", "how_many", "right_now", "dates", "older_home", "patterns", "data_files"]:
+	for test: String in ["nothing_yet", "firsts", "how_many", "right_now", "dates", "older_home", "short_ways", "patterns", "data_files"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -128,6 +128,29 @@ func test_older_home() -> void:
 
 
 ## Something that is learnt later can't be made before, says so once, and is never forgotten.
+## One thing at a time is asked about by a shorter way than writing down everything there is. Both say the same, in a home with
+## everything, a new one and one from the first build.
+func test_short_ways() -> void:
+	var homes := preload("res://tests/homes.gd")
+	for state: Dictionary in [homes.full(content), homes.new_home(content), homes.early()]:
+		var sim := Sim.new(content, 7)
+		sim.resume(state, GameClock.time())
+		for id: String in Named.all():  # Half of everybody's story, some of it told today.
+			for i in Named.chapters(id).size() / 2:
+				Named._kept(sim, id).told[Named.chapters(id)[i].id] = GameClock.time() - DAY * (i % 3)
+		sim.state.get_or_add("favours", {}).get_or_add("told", {})["m_case"] = GameClock.time()
+		sim.state.favours.told["m_page"] = GameClock.time() - 3 * DAY
+		for kind: String in Deeds.LISTS:
+			var done := Deeds._dates(sim, kind)
+			for id: String in Deeds._known(content, kind) + done.keys() + ["nobody", "nobody:nothing"]:
+				check(Deeds._is_done(sim, kind, id) == done.has(id), "%s %s is %s" % [kind, id, done.has(id)])
+		for animal: String in content.creatures:
+			for want: Dictionary in content.creatures[animal].needs:
+				var here: Array = sim.state.home.items + sim.state.home.plants
+				check(Guide.how_many(sim, want) == here.filter(func(t: Dictionary) -> bool: return Names.fits(content, t.id, want)).size(), "as many as there are for the %s" % animal)
+				check(content.that_suit(want).keys() == (content.plants.keys() + content.objects.keys()).filter(func(id: String) -> bool: return Names.fits(content, id, want)), "all that suit the %s" % animal)
+
+
 func test_patterns() -> void:
 	var mine := Content.new()
 	mine.objects.arbour.after = [{"favour": "nells_kettle"}]

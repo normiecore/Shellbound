@@ -14,6 +14,7 @@ func play() -> void:
 	await comes_running()
 	await its_page()
 	await frog()
+	await packed()
 
 
 func one() -> Critters.One:
@@ -152,3 +153,30 @@ func frog() -> void:
 	await until(func() -> bool: return Kin.settled(sim, "tree_frog").name == "Zed", "instead of " + had)
 	await wait(1.0)
 	await picture("frog")
+
+
+## A garden with something on every tile. Whoever is boxed in there looks for a way out now and then, not at every moment.
+func packed() -> void:
+	if main.crabs.book:
+		main.crabs.close_book()
+		await wait(0.5)
+	await until(func() -> bool: return one().spot == "ground" and one().path.is_empty() and one().flight.is_empty(), "it stands still")
+	check(main.kin._roomy(one().tile) != one().tile, "nobody is put down on top of somebody")
+	var out: Critters = main.kin.out
+	var had: Callable = out._open
+	var asked := [0]
+	out._open = func(_tile: Vector2i) -> bool:
+		asked[0] += 1
+		return false
+	main.kin._look_in = 99.0
+	for each in out.ones:
+		each.range_ = {each.tile: true}
+	for x in range(-20, 20):
+		for y in range(-20, 20):
+			out.shut[Vector2i(x, y)] = true
+	await wait(5.0)
+	check(asked[0] > 0 and asked[0] < 2000, "it looked round a few times, asking %d times" % asked[0])
+	out._open = had
+	out._opens.clear()
+	main.kin._look_in = 0.0
+	await until(func() -> bool: return not out.shut.has(one().tile), "and it gets out when there is room")
