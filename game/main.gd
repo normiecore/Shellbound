@@ -2232,7 +2232,9 @@ func start_again() -> void:
 		hud.say(words.backup.no_room)
 		return
 	backup.began_again()
+	var reported := Friends.reported(sim)
 	swap_home(0.0, true)
+	Friends.hide_too(sim, reported)
 
 
 ## Opens whatever is in the save file now, or a new home, in place of the home on the screen. Nothing of the one being left

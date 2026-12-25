@@ -63,18 +63,22 @@ func can() -> bool:
 func opened(state: Dictionary) -> void:
 	if not can():
 		return
+	if game.keeper.holding and not state.is_empty():  # Back from another app, and the player hasn't answered yet.
+		return
 	_read_notes()
 	_before = _notes.merged(copies.to_notes(), true).duplicate(true) if game.keeper.holding else {}
 	if state.is_empty() and not _on_purpose:
 		copies.known.erase(copies.writer)  # Its own copies are the ones to offer.
+		copies.all.clear()  # What was found for the last try is no answer to this one. _look finds it again.
 		copies.began_again()
 		copies.fresh = true
 	elif "water" in state.get("steps_seen", []) and float(state.last_seen_utc) - float(state.get("created_utc", 0.0)) > SETTLED:
 		copies.fresh = false
+	_since = HomeCopies.played_at(state) if not state.is_empty() else int(GameClock.time()) if _on_purpose else 0
 	_on_purpose = false
 	if game.save_file.went == SaveFile.Went.BACK:  # The last copy in iCloud may be newer than the home that could be opened here.
 		copies.fell_behind()
-	_since = 0 if state.is_empty() else HomeCopies.played_at(state)
+		game.save_file.went = SaveFile.Went.WELL  # Once is enough. This is asked again each time the game comes back.
 	_ask = {}
 	_asked = GameClock.time() < float(_notes.get("quiet_until", 0.0))
 	_open_for = 0.0
@@ -142,15 +146,21 @@ func _on_apple(event: Dictionary) -> void:
 
 ## A copy worth asking about is remembered, so that closing the game without answering doesn't lose the question.
 func _think() -> void:
-	_ask = {} if _asked else copies.to_ask(_since)
-	if not _ask.is_empty() and copies.waiting.get(_ask.writer) != _ask.at:
-		copies.waiting[_ask.writer] = _ask.at
+	var ask := copies.to_ask(_since)
+	var more := copies.wait_for_update(_since)
+	if not ask.is_empty() and copies.waiting.get(ask.writer) != ask.at:
+		copies.waiting[ask.writer] = ask.at
+		more = true
+	if more:
 		_write_notes()
+	_ask = {} if _asked else ask
 
 
 func _keep() -> void:
 	if not on or not can() or not _looked or game.mode == game.Mode.LOADING or not game.sim.seen("water"):
 		return
+	if copies.is_missing():
+		copies.went_missing()
 	var copy := copies.wrap(Rooms.whole(game.sim), _this_phone())
 	var text := JSON.stringify(copy)
 	var remove: Variant = copies.to_remove(copy, text.length())
@@ -166,7 +176,7 @@ func _keep() -> void:
 	copy.size = text.length()
 	copies.all[key] = copy
 	last_kept = copy.at
-	copies.known[copy.writer] = copy.at
+	copies.known[copy.writer] = copies.newest()[copy.writer].at  # Later than this one if the clock was ahead for a while.
 	_changed = false
 	_next = EVERY
 	_write_notes()
@@ -214,12 +224,14 @@ func _ask_about(copy: Dictionary) -> void:
 
 
 func _later() -> void:
+	_asked = true
 	_notes.quiet_until = GameClock.time() + QUIET
 	_write_notes()
 	game.hud.close()
 
 
 func _stay(copy: Dictionary) -> void:
+	_asked = true
 	copies.stayed(copy)
 	_write_notes()
 	game.hud.close()
@@ -238,6 +250,8 @@ func take(copy: Dictionary) -> void:
 	var state := HomeCopies.open(copy)
 	game.hud.close()
 	if state.is_empty():
+		copies.is_broken(copy)
+		_write_notes()
 		game.hud.say(game.words.backup.broken)
 		return
 	game.save()
@@ -246,6 +260,8 @@ func take(copy: Dictionary) -> void:
 		return
 	if game.sim.seen("water"):
 		_keep()
+	_keep_wishes(state)
+	var reported := Friends.reported(game.sim)
 	var was := copies.to_notes().duplicate(true)
 	var before := _before
 	_before = {}
@@ -257,8 +273,16 @@ func take(copy: Dictionary) -> void:
 		game.hud.say(game.words.backup.no_room)
 		return
 	game.swap_home(float(state.get("test_skip_seconds", 0.0)))
+	Friends.hide_too(game.sim, reported)
 	_asked = true
 	game.hud.say(game.words.backup.opened % _name_of(copy), 6.0)
+
+
+## What was chosen in Settings on this phone still holds in the home about to be opened.
+func _keep_wishes(state: Dictionary) -> void:
+	var chosen: Dictionary = game.sim.state.get("options", {})
+	if not chosen.is_empty():
+		state.options = (state.options if state.get("options") is Dictionary else {}).merged(chosen, true)
 
 
 # --- Homes that were swapped out ----------------------------------------------------------------------------------
