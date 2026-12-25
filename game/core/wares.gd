@@ -64,6 +64,11 @@ static func newest(sim: Sim) -> String:
 	return out
 
 
+## Whether anything of a kind has come off the wheel here.
+static func is_tried(sim: Sim, id: String) -> bool:
+	return sim.seen("ware_" + id)
+
+
 ## The kinds this home can make. Whoever has found a piece keeps what it taught them.
 static func known(sim: Sim) -> Array:
 	return kinds().filter(func(k: Dictionary) -> bool: return not k.has("piece") or Tides.of(sim).seen_utc.has(k.piece))

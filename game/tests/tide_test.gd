@@ -44,7 +44,7 @@ func brings(id: String) -> void:
 		if want.has("made"):
 			sim._event(Deeds.EVENTS.made, want.made, 1.0)
 		if want.has("tide"):
-			sim.state.tides.seen_utc[want.tide] = 1.0
+			sim.state.tides.seen_utc[want.tide] = 1.0  # Long ago.
 	sim.state.tides.merge({"now": id, "drawn_utc": main.clock.now() + randf(), "done": false}, true)
 	var when: String = Tides.all()[id].get("when", "")
 	main.light_override = "night" if when == "night" else "day"

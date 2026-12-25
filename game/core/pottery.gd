@@ -291,6 +291,8 @@ static func fire(sim: Sim, look: Dictionary, makes := "pot") -> Dictionary:
 		pot = tidy(pot.merged({"rings": fit(pot.rings, makes)}, true))
 	var item := {"id": becomes(pot) if makes == "pot" else MAKES[makes], "from_place": sim.state.bag.material_sources.get("stone", sim.state.crab.place), "skin": null, "look": pot}
 	sim.state.bag.stored_items.append(item)
+	if Wares.kind_of(pot.get("ware", "")) != "":
+		sim.mark_seen("ware_" + Wares.kind_of(pot.ware))
 	sim.dirty = true
 	return item
 

@@ -96,12 +96,14 @@ func test_plates() -> void:
 ## Each kind opens with its piece, and is drawn as something.
 func test_wares() -> void:
 	var sim := Sim.new(Content.new(), START)
+	sim.start_new(START)
 	check(Wares.known(sim).map(func(k: Dictionary) -> String: return k.id) == ["japan"], "Japan is there from the start")
 	for id: String in Wares.pieces():
 		check(Tides.all().has(id), "%s can wash up" % id)
 		Tides.of(sim).seen_utc[id] = START + Tides.of(sim).seen_utc.size()
 		check(Wares.newest(sim) == Wares.opened_by(id), "and what it opens is laid out first")
 	check(Wares.known(sim).size() == Wares.kinds().size(), "all of them can be found")
+	test_pieces()
 	var ids := {}
 	for id: String in Wares.all().keys() + [Wares.PLAIN]:
 		check(not ids.has(id), "there is one %s" % id)
@@ -113,6 +115,31 @@ func test_wares() -> void:
 		for what: String in ["clay_pot", "clay_bowl", "clay_plate", "clay_nest"]:
 			check(PotteryModels.made(what, look).get_surface_count() > 0, "a %s of %s is drawn" % [what, id])
 	check(not Pottery.tidy({"ware": "nonsense"}).has("ware") and not Pottery.tidy({"ware": 3}).has("ware") and not Pottery.tidy({"ware": Wares.PLAIN}).has("ware"), "what isn't a ware is left out")
+
+
+## The pieces wash up one at a time: not in the first days, not before there is a wheel, and not while the last kind is still new.
+func test_pieces() -> void:
+	var sim := Sim.new(Content.new(), START)
+	sim.start_new(START)
+	var first: String = Wares.pieces()[0]
+	var next: String = Wares.pieces()[1]
+	sim.state.last_seen_utc = START + 9 * 86400.0
+	check(not Tides.fits(sim, first), "nobody without a wheel finds a piece")
+	sim._event("made", "potters_wheel", START)
+	check(Tides.fits(sim, first) and not Tides.fits(sim, next), "then the first comes, and no other")
+	sim.state.last_seen_utc = START + 4 * 86400.0
+	check(not Tides.fits(sim, first), "though not in the first days")
+	Tides.of(sim).seen_utc[first] = START + 10 * 86400.0
+	sim.state.last_seen_utc = START + 14 * 86400.0
+	check(not Tides.fits(sim, next), "the next waits while the last hasn't been tried")
+	sim.state.bag.materials.stone = 3
+	Pottery.fire(sim, {"ware": Wares.kind(Wares.opened_by(first)).wares[0].id, "glaze": "white"})
+	check(Tides.fits(sim, next), "and comes once it has")
+	sim.state.last_seen_utc = START + 11 * 86400.0
+	check(not Tides.fits(sim, next), "but not the day after")
+	sim.state.steps_seen = []
+	sim.state.last_seen_utc = START + 18 * 86400.0
+	check(Tides.fits(sim, next), "after a week it comes anyway")
 
 
 ## The clay goes where the finger goes, and mostly there.
