@@ -50,8 +50,14 @@ static func form(makes: String, kind := "") -> Array:
 
 ## Whether nobody has shaped it: it is still a lump, or just as some kind of pottery begins.
 static func is_unworked(rings: Array, makes: String) -> bool:
-	var now := str(tidy({"rings": rings}).rings)
-	return now == str(tidy({}).rings) or ([{"id": ""}] + Wares.kinds()).any(func(k: Dictionary) -> bool: return now == str(tidy({"rings": form(makes, k.id)}).rings))
+	return alike(rings, lump()) or ([{"id": ""}] + Wares.kinds()).any(func(k: Dictionary) -> bool: return alike(rings, form(makes, k.id)))
+
+
+## Whether two shapes can't be told apart. Settling one again, as opening the game does, moves it by a hair.
+static func alike(one: Array, other: Array) -> bool:
+	one = tidy({"rings": one}).rings
+	other = tidy({"rings": other}).rings
+	return range(RINGS).all(func(i: int) -> bool: return absf(one[i][0] - other[i][0]) < 0.002 and absf(one[i][1] - other[i][1]) < 0.002)
 
 
 ## Part of the way from one shape to another.

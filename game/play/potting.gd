@@ -161,7 +161,7 @@ func make(what: String) -> void:
 	if what not in could:
 		return
 	var now: Array = clay().rings
-	if what == makes and now != Pottery.tidy({}).rings:
+	if what == makes and not Pottery.alike(now, Pottery.lump()):
 		return
 	if not Pottery.is_unworked(now, makes):
 		shapes[makes] = now
@@ -343,7 +343,7 @@ func put_on(what: String, colour := "") -> void:
 	var now: Array = clay().rings
 	if shown != "" and Pottery.is_unworked(now, makes):
 		var own := Pottery.form(makes, shown)
-		if str(Pottery.tidy({"rings": own}).rings) != str(now):
+		if not Pottery.alike(own, now):
 			_turn_to(own)
 	changed.emit()
 

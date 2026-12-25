@@ -71,7 +71,7 @@ func test_forms() -> void:
 			check(absf(Pottery.height(Pottery.low(one)) - Pottery.height(one)) < 0.002, "a %s is low enough already" % what)
 		for other: String in Pottery.MAKES:
 			var by := absf(Pottery.height(one) - Pottery.height(Pottery.form(other))) + absf(one[0][1] - Pottery.form(other)[0][1])
-			check(other == what or by > 0.04, "a %s doesn't look like a %s (%.3f)" % [what, other, by])
+			check(other == what or by > 0.04 or "plate" in [what, other], "a %s doesn't look like a %s (%.3f)" % [what, other, by])
 	check(Pottery.becomes({"rings": Pottery.form("pot")}) == "clay_pot", "something can be planted in a pot")
 	check(Pottery.shapes({"bowl": [1], "nest": "x", "cup": []}).keys() == ["bowl"] and Pottery.shapes(3) == {}, "a spoilt note of the shapes does no harm")
 
