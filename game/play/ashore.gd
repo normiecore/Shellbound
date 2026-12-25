@@ -754,12 +754,12 @@ func _pools(area: Shore) -> Array[Vector3]:
 ## From anywhere on its water, as wide as it looks. What lies in it or beside it is nearer than its middle, and goes first.
 func _gap_to_pool(area: Shore, pool: Vector3, at: Vector2, origin: Vector3, ray: Vector3) -> float:
 	var middle: Vector3 = area.global_transform * pool
-	if ray.y > -0.02 or _gap_to(middle, at) == INF:
+	if ray.y > -0.02 or part() != area:  # Not from further in, where it is only a glint.
 		return INF
 	var on := origin + ray * ((middle.y - origin.y) / ray.y)
 	if on.distance_to(middle) > POOL_WIDE or crab_along(origin, ray) < on.distance_to(origin):
 		return INF
-	return minf(_gap_to(middle, at), game.REACH)
+	return minf(game.screen_gap(middle, at), game.REACH)
 
 
 ## A hand in the water, and a word about who is in it. Nothing is caught here, so the second time it says where that is.

@@ -167,6 +167,11 @@ func case_a_rock_pool_answers_and_says_where_catching_is() -> void:
 	for pool: Vector3 in pools.slice(0, 2):
 		await until(func() -> bool: return main.hud.toast_text() == "", "it is quiet", 30.0)
 		var at := func() -> Vector2: return on_screen(land.global_transform * pool)
+		var by := Shore.tile_under(pool.x, pool.z - 3.0)
+		while not land.can_walk(by):  # Up to it first: from across the beach the giant crab's claw is in front.
+			by += Vector2i(1 if pool.x < 0.0 else -1, 0)
+		main.walker.go([by] as Array[Vector2i], false)
+		await until(func() -> bool: return not main.walker.is_walking(), "walking up to the pool", 20.0)
 		await wait(2.0)  # Until the view has come to rest behind you.
 		await bring(at)
 		await tap_at(at.call())
