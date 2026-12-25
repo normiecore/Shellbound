@@ -10,8 +10,8 @@ extends RefCounted
 const PLACE := "dunes"
 const WET := "forest"  ## Where plants come from that like their feet wet.
 const PLANTS := 2  ## With so many of them grown
-const QUICKER := 3  ## one time there counts for so many,
-const VISITS := 6  ## of which it takes this many.
+const QUICKER := 2  ## one time there counts for so many,
+const VISITS := 4  ## of which it takes this many.
 const APART := 5.0 * 60.0  ## Seconds between two that count.
 
 
