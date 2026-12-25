@@ -515,7 +515,7 @@ func _name_of(copy: Dictionary) -> String:
 
 
 func _when(at: int) -> String:
-	var zone := int(Time.get_time_zone_from_system().bias) * 60
+	var zone := int(GameClock.zone())
 	var then := at + zone
 	var today := floori((GameClock.time() + zone) / 86400.0)
 	var ago := today - floori(then / 86400.0)

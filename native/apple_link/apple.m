@@ -74,6 +74,12 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	}
 	GKLocalPlayer.localPlayer.authenticateHandler = ^(UIViewController *page, NSError *error) {
 		if (page) {
+			// Apple may hand over the same page again while it is still up, as after a while in another app. UIKit ends the
+			// app if a page is put up twice.
+			if (page.presentingViewController || page.beingPresented) {
+				me.page = page;
+				return;
+			}
 			UIViewController *under = front();
 			if (!under) {
 				[me noSignIn:@{@"why": @"There was nowhere to show Apple's sign-in page."}];
@@ -120,7 +126,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 		self.listening = YES;
 		[player registerListener:self];
 	}
-	tell(@"signed_in", @{@"id": player.gamePlayerID, @"name": player.displayName ?: @"",
+	tell(@"signed_in", @{@"id": player.gamePlayerID ?: @"", @"name": player.displayName ?: @"",
 		@"allowed": @(!player.isMultiplayerGamingRestricted),
 		@"most": @([GKMatchRequest maxPlayersAllowedForMatchOfType:GKMatchTypePeerToPeer])});
 }
@@ -200,7 +206,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 }
 
 - (void)joined:(GKPlayer *)player {
-	tell(@"joined", @{@"id": player.gamePlayerID, @"name": player.displayName ?: @""});
+	tell(@"joined", @{@"id": player.gamePlayerID ?: @"", @"name": player.displayName ?: @""});
 }
 
 - (void)leave {
@@ -256,13 +262,13 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 - (void)match:(GKMatch *)match player:(GKPlayer *)player didChangeConnectionState:(GKPlayerConnectionState)state {
 	if (match != self.match) return;
 	if (state == GKPlayerStateConnected) [self joined:player];
-	else if (state == GKPlayerStateDisconnected) tell(@"left", @{@"id": player.gamePlayerID});
+	else if (state == GKPlayerStateDisconnected) tell(@"left", @{@"id": player.gamePlayerID ?: @""});
 }
 
 - (void)match:(GKMatch *)match didReceiveData:(NSData *)data fromRemotePlayer:(GKPlayer *)player {
 	if (match != self.match) return;
 	NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-	if (text) tell(@"heard", @{@"from": player.gamePlayerID, @"text": text});
+	if (text) tell(@"heard", @{@"from": player.gamePlayerID ?: @"", @"text": text});
 }
 
 - (void)match:(GKMatch *)match didFailWithError:(NSError *)error {
@@ -383,6 +389,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 
 - (void)keep:(NSDictionary *)with {
 	[self listenToKept];
+	if (![with[@"text"] isKindOfClass:NSString.class] || ![with[@"key"] isKindOfClass:NSString.class]) return;
 	NSUbiquitousKeyValueStore *store = NSUbiquitousKeyValueStore.defaultStore;
 	[store setString:with[@"text"] forKey:with[@"key"]];
 	tell(@"keeping", @{@"key": with[@"key"], @"ok": @([store synchronize])});
@@ -483,7 +490,7 @@ bool link_ask(const char *what, const char *with) {
 	});
 	NSString *name = @(what);
 	NSData *text = [@(with) dataUsingEncoding:NSUTF8StringEncoding];
-	NSDictionary *more = [NSJSONSerialization JSONObjectWithData:text options:0 error:nil];
+	NSDictionary *more = text ? [NSJSONSerialization JSONObjectWithData:text options:0 error:nil] : nil;  // Text that isn't whole gives none.
 	if (![more isKindOfClass:NSDictionary.class]) return false;
 	NSDictionary<NSString *, void (^)(void)> *all = @{
 		@"start": ^{ [side start]; },
@@ -524,7 +531,7 @@ char *link_take(void) {
 		if (next) [happened removeObjectAtIndex:0];
 	}
 	if (!next) return NULL;
-	NSData *data = [NSJSONSerialization dataWithJSONObject:next options:0 error:nil];
+	NSData *data = [NSJSONSerialization isValidJSONObject:next] ? [NSJSONSerialization dataWithJSONObject:next options:0 error:nil] : nil;
 	NSString *text = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"{\"e\":\"failed\"}";
 	return strdup(text.UTF8String);
 }

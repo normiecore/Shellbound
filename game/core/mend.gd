@@ -485,7 +485,7 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 		away.lock = {}
 	elif not lock.is_empty() and "friends.away.code" in said:  # The code goes with the lock.
 		away.code = Visits.code_for(lock.shut)
-	for key: String in ["let_go", "prints", "paired", "gone"]:
+	for key: String in ["let_go", "prints", "paired", "gone", "given_up"]:
 		_only(away.get(key, []), "friends.away." + key, said, func(v: Variant) -> bool:
 			return v is String if key != "prints" else v is Dictionary and ["from", "t", "until_utc"].all(func(k: String) -> bool: return is_number(v.get(k))))
 	for p: Dictionary in away.get("prints", []):

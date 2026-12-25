@@ -691,7 +691,7 @@ func _day(t: float) -> String:
 
 
 static func _midnight(t: float) -> float:
-	return floorf((t + Time.get_time_zone_from_system().bias * 60.0) / 86400.0) * 86400.0
+	return floorf((t + GameClock.zone()) / 86400.0) * 86400.0
 
 
 # --- Pages ----------------------------------------------------------------------------------------------------------------------

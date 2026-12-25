@@ -778,3 +778,16 @@ func test_wanted_and_skipped() -> void:
 		check(sim.is_walking(), "it still walks the last of it")
 		sim.tick(now + 14.0)
 		check(not sim.is_walking() and sim.state.crab.place == "long_sand", "and is there")
+
+
+## The engine's own answer is an hour out where the zone is some hours and a half behind. The clock's is right everywhere.
+func test_one_time_zone() -> void:
+	var folders := ["res://"]
+	while not folders.is_empty():
+		var at: String = folders.pop_back()
+		for folder in DirAccess.get_directories_at(at):
+			if folder != "tests" and not folder.begins_with("."):
+				folders.append(at.path_join(folder))
+		for file in DirAccess.get_files_at(at):
+			if file.ends_with(".gd"):
+				check("get_time_zone_from_system" not in FileAccess.get_file_as_string(at.path_join(file)), "%s asks GameClock.zone() how far the phone is from UTC" % file)

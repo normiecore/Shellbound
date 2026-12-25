@@ -98,7 +98,7 @@ func _add_plant(out: Array[String], plant: String, place: String, day: String) -
 func _day(at: Variant) -> String:
 	if Friends.moment(at) < 1.0:
 		return ""
-	var day := Time.get_date_dict_from_unix_time(int(Friends.moment(at)) + int(Time.get_time_zone_from_system().bias) * 60)
+	var day := Time.get_date_dict_from_unix_time(int(Friends.moment(at) + GameClock.zone()))
 	return "%d %s" % [day.day, MONTHS[day.month - 1]]
 
 

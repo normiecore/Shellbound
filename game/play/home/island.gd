@@ -279,7 +279,7 @@ func _in_words(event: Dictionary) -> String:
 
 
 func _day_of(t: float) -> String:
-	var zone: float = Time.get_time_zone_from_system().bias * 60.0
+	var zone: float = GameClock.zone()
 	var days := int(floor((game.clock.now() + zone) / 86400.0) - floor((t + zone) / 86400.0))
 	if days < 2:
 		return "Today." if days < 1 else "Yesterday."
