@@ -1,6 +1,7 @@
 extends "res://tests/look_over.gd"
 ## Every page fits: no words cut off or over each other, and nothing to touch under the notch or the home bar, on both
-## shapes of iPhone, with small, normal and largest words. See tests/look_over.gd, and scripts/look_over.py for the pictures.
+## shapes of iPhone, with small, normal and largest words. The ways out are where they are on every other page, Back goes to
+## the page before and Close to the world. See tests/look_over.gd, and scripts/look_over.py for the pictures.
 ## Also run with: PHONE=se
 
 var failures := PackedStringArray()
@@ -27,6 +28,16 @@ func _initialize() -> void:
 				failures.append("%s never opened" % page)
 			for wrong: String in look_at(root):
 				failures.append("%s, words %s: %s" % [page, words, wrong])
+			for wrong: String in ways_out(page):
+				failures.append("%s, words %s: %s" % [page, words, wrong])
+	OS.set_environment("TEXT", "0.85")
+	for page: String in PAGES:
+		for text: String in ["Back", "Close"]:
+			await _turn_to(page)
+			for i in 10:
+				await process_frame
+			if not await does_as_it_says(text):
+				failures.append("%s: %s doesn't do what it says" % [page, text])
 	if not small:
 		await _keeps_clear()
 	for dye: String in Wardrobe.dyes():  # A colour without its flower could only be told by the colour.

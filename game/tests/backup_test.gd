@@ -249,6 +249,7 @@ func phones() -> void:
 	await _press(one, "Homes")
 	await _picture("off")
 	await _press(one, "Back")
+	await _press(one, "Back")  # Homes is behind More, so that is where it goes first.
 	await _press(one, "Save to iCloud: off")
 	check(one.backup.on and one.hud._sheet is SettingsFold, "one touch on the first page of Settings turns it on")
 	await _press(one, "Save to iCloud: on")
