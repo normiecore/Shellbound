@@ -31,8 +31,9 @@ static func glaze(down: float) -> Color:
 	return TOP.lerp(DEEP, smoothstep(0.0, RUNS, down))
 
 
-## The tray from `box.position.y` downwards. Its foot is off the screen.
-static func lay(on: CanvasItem, box: Rect2) -> void:
+## The tray from `box.position.y` downwards. Its foot is off the screen. One that has to be answered can't be pulled down,
+## and has nothing to pull it by.
+static func lay(on: CanvasItem, box: Rect2, pulls := true) -> void:
 	for i in 4:
 		on.draw_style_box(_plain(Color(0.02, 0.06, 0.10, 0.07), CORNER + 4 + i * 3), box.grow_individual(4, 3.0 + i * 3.0, 4, 20))
 	on.draw_style_box(_plain(CLAY, CORNER + 3), box.grow_individual(2, 1.0, 2, 20))
@@ -47,7 +48,8 @@ static func lay(on: CanvasItem, box: Rect2) -> void:
 		var below := _run(b, from)
 		on.draw_polygon([Vector2(box.position.x + 2, a), Vector2(box.end.x - 2, a), Vector2(box.end.x - 2, b), Vector2(box.position.x + 2, b)], [above, above, below, below])
 	on.draw_arc(box.position + Vector2(CORNER + 4, CORNER + 5), CORNER - 7.0, PI * 1.10, PI * 1.42, 12, Color(1, 1, 1, 0.34), 2.0, true)  # It has caught the light.
-	on.draw_style_box(_plain(Color(RIM, 0.45), 2), Rect2(box.get_center().x - 17.0, box.position.y + 7.0, 34.0, 3.5))  # Where a finger pulls it down.
+	if pulls:
+		on.draw_style_box(_plain(Color(RIM, 0.45), 2), Rect2(box.get_center().x - 17.0, box.position.y + 7.0, 34.0, 3.5))  # Where a finger pulls it down.
 
 
 static func _run(y: float, from: float) -> Color:
@@ -104,10 +106,10 @@ static func closer_at(wide: float, top: float) -> Vector2:
 	return Vector2(PAD + CLOSER if left else wide - PAD - CLOSER, top - 10.0 - CLOSER)
 
 
-## An answer on a tray, in place of bare words.
-static func dress(b: Button) -> void:
+## An answer on a tray, in place of bare words. `lit` for the one that is chosen, or does what comes next.
+static func dress(b: Button, lit := false) -> void:
 	for state: String in ["normal", "hover", "focus", "disabled"]:
-		b.add_theme_stylebox_override(state, _well(false, false))
+		b.add_theme_stylebox_override(state, _well(lit, false))
 	for state: String in ["pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(state, _well(true, true))
 	for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_disabled_color"]:
