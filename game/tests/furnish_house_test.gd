@@ -75,6 +75,9 @@ func everything_goes_in() -> void:
 		if House.is_too_big(id) or Hanging.is_hung(id) or main.content.layer_of(id) in [Content.LAND, Content.SURFACE]:
 			continue
 		var there := await carry_in("stored", id, Vector2i(31, 2))
+		if id in Hanging.OVER:  # The windows in there have their own.
+			check(there.is_empty() and main.hud.toast_text() == main.content.said.parlour.own_window, "%s stay out of the cottage, and it says why" % id)
+			continue
 		check(not there.is_empty() and sim.terrace_of(Sim.tile_of(there)) == "room_cottage", "%s goes into the cottage: %s" % [id, main.hud.toast_text()])
 		if not there.is_empty():
 			away(there)

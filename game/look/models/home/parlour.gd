@@ -123,8 +123,8 @@ static func _sofa(m: MeshKit) -> void:
 		m.ball(Vector3(s * 0.83, 0.45, 0.425), Vector3(0.028, 0.028, 0.014), HomeKit.GOLD, 8, 5)
 	m.part(4, "hang")
 	for s: float in [-1.0, 1.0]:
-		HomeKit.cushion(m, Vector3(s * 0.36, 0.33, 0.08), Vector3(0.70, 0.14, 0.66), HomeKit.CREAM, HomeKit.GOLD)
-	HomeKit.cushion(m, Vector3(-0.56, 0.47, -0.10), Vector3(0.34, 0.30, 0.14), HomeKit.CORAL, HomeKit.CREAM, 0.3)
+		HomeKit.cushion(m, Vector3(s * 0.36, 0.315, 0.08), Vector3(0.70, 0.13, 0.66), HomeKit.CREAM, HomeKit.GOLD)
+	HomeKit.cushion(m, Vector3(0, 0.48, -0.12), Vector3(0.26, 0.26, 0.12), HomeKit.CORAL, HomeKit.CREAM, 0.0)  # Between the two who sit there.
 	for x: float in [-0.45, 0.0, 0.45]:
 		m.ball(Vector3(x, 0.74, -0.178), Vector3(0.022, 0.022, 0.014), HomeKit.GOLD, 7, 5)
 
@@ -164,9 +164,9 @@ static func _curtains_shut(m: MeshKit) -> void:
 static func _curtain(m: MeshKit, wide: float) -> void:
 	var cloth: Color = PAINT.curtains
 	m.part(1, "hang")
-	m.tube([Vector3(-0.50, 1.97, BACK + 0.08), Vector3(0.50, 1.97, BACK + 0.08)], [0.018, 0.018], HomeKit.PALE_WOOD, 7, 1)
+	m.tube([Vector3(-0.47, 1.97, BACK + 0.08), Vector3(0.47, 1.97, BACK + 0.08)], [0.018, 0.018], HomeKit.PALE_WOOD, 7, 1)
 	for s: float in [-1.0, 1.0]:
-		m.ball(Vector3(s * 0.485, 1.97, BACK + 0.08), 0.032, HomeKit.BRASS, 8, 5)
+		m.ball(Vector3(s * 0.47, 1.97, BACK + 0.08), 0.030, HomeKit.BRASS, 8, 5)
 	m.part(2, "drape")
 	m.stuff = "cloth"
 	for s: float in [-1.0, 1.0]:
