@@ -447,9 +447,18 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 				if each != null and not _is_one(each):
 					said.append("%s.look.on[%d]" % [item.id, i])
 					look.on[i] = null
-				elif each != null and not is_number(each.get("t")):
-					said.append("%s.look.on[%d].t" % [item.id, i])
-					each.t = 0.0
+				elif each != null:
+					if not is_number(each.get("t")):
+						said.append("%s.look.on[%d].t" % [item.id, i])
+						each.t = 0.0
+					if each.has("done") and not is_number(each.done):
+						said.append("%s.look.on[%d].done" % [item.id, i])
+						each.erase("done")
+					if each.kind == "thing" and not (each.get("item") is Dictionary and each.item.get("id") is String):
+						said.append("%s.look.on[%d].item" % [item.id, i])
+						each.item = {"id": each.id, "from_place": "long_sand", "skin": null}
+					elif each.kind == "thing":
+						_thing(each.item, said)
 	if item.id == "picnic_blanket" and look.has("dishes"):
 		if look.dishes is Array:
 			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)

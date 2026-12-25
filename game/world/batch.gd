@@ -98,9 +98,14 @@ func step(dt: float, things: Dictionary) -> bool:
 	return _groups.any(func(g: Dictionary) -> bool: return not g.done)
 
 
+## What has a picture painted on it can't be joined with what has only colours, so it is always drawn by itself.
+static func _has_own_paint(part: MeshInstance3D) -> bool:
+	return part.mesh != null and part.mesh.has_meta("paint")
+
+
 func _show_parts(thing: Node3D, on: bool) -> void:
 	for part in thing.get_children():
-		if part is MeshInstance3D:
+		if part is MeshInstance3D and not _has_own_paint(part):
 			part.layers = 1 if on else 0
 
 
@@ -112,7 +117,7 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 			continue
 		g.parts.append(things[uid])
 		for part in things[uid].get_children():
-			if part is MeshInstance3D and part.mesh and part.mesh.get_surface_count() > 0:
+			if part is MeshInstance3D and part.mesh and part.mesh.get_surface_count() > 0 and not _has_own_paint(part):
 				# Reading the improved copies from their files can wait for the other thread. Anything else has to be asked for here.
 				from.append([part.mesh if part.mesh.has_meta("from") else Better.parts_of(part.mesh), things[uid].transform * part.transform, part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
 	if from.is_empty():

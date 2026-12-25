@@ -413,7 +413,7 @@ func _lived_in() -> Dictionary:
 	var corner := Content.rect_of("room_hut").position
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.layouts = {"garden": [{"t": now - 90.0, "line": Layouts.line(rules)}], "1": [{"t": now - 80.0, "line": "bed_roll,%d,%d,0,8000,;" % [corner.x, corner.y]}]}
-	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8001, "style": 0}
+	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8001, "style": 0, "curtains": true}
 	h.bag.stored_items.append({"id": "feeder", "from_place": "long_sand", "skin": null, "look": {"of": "clay", "paint": "pigface", "mark": "dots", "food": ["taro", "taro"], "left": ["ginger"], "eats_utc": now + 900.0, "n": 3}})
 	h.bag.stored_items.append({"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.low(Pottery.lump()), "glaze": "", "bands": []}, "egg": true})
 	h.bag.stored_items.append({"id": "clay_plate", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("plate", "japan"), "glaze": "white", "ware": "tobikanna"})})
@@ -457,18 +457,20 @@ func _lived_in() -> Dictionary:
 	h.friends.on_way = [{"kind": "stored", "id": "stool", "item": {"id": "stool", "from_place": "long_sand", "skin": "pigface"}}, {"kind": "seed", "id": "taro"}]
 	h.friends.away = _with_friends(now)
 	h.patterns_new = ["log_stool"]
-	h.quiet = {"brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
+	h.quiet = {"mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
 		if item.id == "table":
 			item.holds = {"kind": "gift", "id": "pigface"}
-	for id: String in ["pantry", "picnic_blanket", "lantern"]:
+	for id: String in ["pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
 		if not h.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
 			h.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
 	for item: Dictionary in h.home.items + h.bag.stored_items:
 		match item.id:
 			"pantry": item.look = {"on": [{"kind": "dish", "id": "honey", "t": now - 50.0}, null]}
+			"dining_table": item.look = {"on": [{"kind": "dish", "id": "honey", "t": now - 50.0, "ware": [3, 0]}, null, {"kind": "dish", "id": "honey", "t": now, "done": 1}, null]}
+			"dish_cupboard": item.look = {"on": [{"kind": "keepsake", "id": "plate:wave:4", "t": now}, {"kind": "thing", "id": "clay_bowl", "t": now, "item": {"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({})}}]}
 			"picnic_blanket": item.look = {"dishes": ["honey"]}
 			"lantern": item.on = false
 	return h
@@ -505,7 +507,7 @@ func case_damaged_things_friends_and_quiet_things() -> void:
 		var had := {}
 		for i: int in home[inside[0]][inside[1]].size():
 			var item: Dictionary = home[inside[0]][inside[1]][i]
-			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern"]:
+			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
 				continue
 			had[item.id] = true
 			for key: String in ["holds", "shows", "spots", "look", "on"]:
@@ -557,6 +559,12 @@ func _ask_all(s: Sim, now: float) -> void:
 		for each: Variant in Holds.on(item):
 			if each != null:
 				Holds.is_dry(each, now)
+				Meals.tidy(each)
+				Meals.ware_of(s, each)
+		if item.id in [Meals.TABLE, Meals.CUPBOARD]:
+			FurnitureModels.state(item, s)
+	Meals.sweep(s)
+	Plates.at_tray(s)
 	for c: Dictionary in Kin.mine(s):
 		Young.of(s, c)
 	Calm.moved(s, "long_sand 1")

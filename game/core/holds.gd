@@ -3,8 +3,8 @@ extends RefCounted
 ## Dishes and picked things kept on furniture, each in a place of its own: a pantry, a drying rack. Saved on the thing
 ## itself as look.on, a list as long as there are places, with null or {kind, id, t} in each. Keepsakes are in core/shelf.gd.
 
-const ROOM := {"pantry": 6, "kitchen_counter": 2, "drying_rack": 4, "flower_boots": 3}
-const KINDS := {"pantry": ["dish"], "kitchen_counter": ["dish", "gift"], "drying_rack": ["gift"], "flower_boots": ["gift"]}
+const ROOM := {"pantry": 6, "kitchen_counter": 2, "drying_rack": 4, "flower_boots": 3, "dining_table": 4, "dish_cupboard": 6}
+const KINDS := {"pantry": ["dish"], "kitchen_counter": ["dish", "gift"], "drying_rack": ["gift"], "flower_boots": ["gift"], "dining_table": ["dish"], "dish_cupboard": ["keepsake", "thing"]}
 ## What has a stem to hang it by or stand it up on.
 const STEMS := ["pigface", "sea_spinach", "beach_glory", "sea_daisy", "moonflower", "nest_fern", "ginger", "silver_grass", "paper_daisy", "coast_rosemary", "banksia", "grass_tree",
 	"coral_daisy", "blue_glory", "blush_moonflower", "plum_ginger", "sky_daisy", "lagoon_daisy", "midnight_glory"]
@@ -24,19 +24,35 @@ static func count(item: Dictionary) -> int:
 
 
 static func fits(item: Dictionary, kind: String, id: String) -> bool:
-	return kind in KINDS.get(item.get("id", ""), []) and (item.id not in ["drying_rack", "flower_boots"] or id in STEMS)
+	return kind in KINDS.get(item.get("id", ""), []) and (item.id not in ["drying_rack", "flower_boots"] or id in STEMS) and (item.id != Meals.CUPBOARD or Meals.is_ware(kind, id))
 
 
-## Out of the satchel and into place `slot`, or the first that is free. Returns where it is now, or -1.
+## Out of the satchel and into place `slot`, or the first that is free. Returns where it is now, or -1. A "thing" is one of
+## the bowls from the wheel, by its id or by the key of its look, and lies there whole as `item`.
 static func put(sim: Sim, item: Dictionary, kind: String, id: String, now: float, slot := -1) -> int:
 	var all := on(item)
 	if slot < 0 or slot >= all.size() or all[slot] != null:
 		slot = all.find(null)
-	if slot < 0 or not fits(item, kind, id):
+	if slot < 0 or not fits(item, kind, id.get_slice(":", 0) if kind == "thing" else id):
 		return -1
-	if not (Kitchen.take_bowl(sim, id) if kind == "dish" else sim.give_away(id)):
-		return -1
-	all[slot] = {"kind": kind, "id": id, "t": now}
+	var each := {"kind": kind, "id": id, "t": now}
+	match kind:
+		"dish":
+			if not Kitchen.take_bowl(sim, id):
+				return -1
+		"keepsake":
+			if id not in sim.state.bag.keepsakes:
+				return -1
+			sim.state.bag.keepsakes.erase(id)
+		"thing":
+			each.item = Meals.take_stored(sim, id)
+			if each.item.is_empty():
+				return -1
+			each.id = each.item.id
+		_:
+			if not sim.give_away(id):
+				return -1
+	all[slot] = each
 	_keep(sim, item, all)
 	return slot
 
@@ -48,10 +64,13 @@ static func take(sim: Sim, item: Dictionary, slot: int) -> Dictionary:
 		return {}
 	var was: Dictionary = all[slot]
 	all[slot] = null
-	if was.kind == "dish":
-		Kitchen.give_bowl(sim, was.id)
-	else:
-		sim.state.bag.gifts[was.id] = int(sim.state.bag.gifts.get(was.id, 0)) + 1
+	match was.kind:
+		"dish":
+			if not was.has("done"):  # Eaten already. Only the bowl is left.
+				Kitchen.give_bowl(sim, was.id)
+		"keepsake": sim.state.bag.keepsakes.append(was.id)
+		"thing": sim.state.bag.stored_items.append(was.item if was.get("item") is Dictionary else {"id": was.id, "from_place": "long_sand", "skin": null})
+		_: sim.state.bag.gifts[was.id] = int(sim.state.bag.gifts.get(was.id, 0)) + 1
 	_keep(sim, item, all)
 	return was
 

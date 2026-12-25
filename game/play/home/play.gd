@@ -438,12 +438,23 @@ func _next_record(gramophone: Dictionary) -> void:
 		return
 	game.sound.effect("page", 0.7, 0.4)
 	game.sound.effect("tap", 1.1, 0.6)
+	_listeners(gramophone)
 	if game.sound.can_tune():  # Music written for the game, rather than these little ones.
 		_song = {"uid": int(gramophone.uid), "notes": [], "at": 0.0, "until": 600.0, "theirs": true, "named": false}
 		game.sound.next_tune()
 		return
 	_play(gramophone, RECORDS[_record], 2 if _record == 0 else 3, 0.6)
 	say("record_%d" % _record, 3.5)
+
+
+## Whoever is in the room comes to hear it, and says so once it has got going.
+func _listeners(gramophone: Dictionary) -> void:
+	var with := Evenings.gather(game, gramophone)
+	var record := _record
+	if not with.is_empty():
+		get_tree().create_timer(9.0).timeout.connect(func() -> void:
+			if playing() == int(gramophone.uid) and _record == record:
+				Evenings.heard(game, with, "record"))
 
 
 func _wind_up(box: Dictionary) -> void:

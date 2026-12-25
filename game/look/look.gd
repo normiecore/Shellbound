@@ -290,6 +290,9 @@ func put_mesh(mesh: Mesh, parent: Node3D, at := Vector3.ZERO, shadow := true) ->
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = paint
+	if mesh and mesh.has_meta("paint"):  # A mended plate has a painting of its own, and is too thin for its shadow to be missed.
+		node.material_override = mesh.get_meta("paint")
+		shadow = false
 	node.position = at
 	if not shadow:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

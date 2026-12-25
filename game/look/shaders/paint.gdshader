@@ -25,8 +25,8 @@ uniform float wet_below = 0.0;  // Where the water stands. Lower than the sea be
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 
 uniform sampler2DArray stuffs : repeat_enable, filter_linear_mipmap;
-uniform vec4 stuff_how[64];  // How strong the relief is, how much glaze gathers, how shiny, and which picture.
-uniform vec4 stuff_ink[64];  // Colour of the ink, and how strong.
+uniform vec4 stuff_how[96];  // How strong the relief is, how much glaze gathers, how shiny, and which picture.
+uniform vec4 stuff_ink[96];  // Colour of the ink, and how strong.
 #ifdef SKIN
 uniform sampler2D skin : repeat_disable, filter_linear_mipmap;  // A picture of its own: colour, and stored light in alpha.
 #endif

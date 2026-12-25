@@ -204,7 +204,8 @@ static func _since(before: Dictionary, after: Dictionary) -> Dictionary:
 ## What it held goes back to where it was on it, if all of that is still in the satchel.
 static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 	var have := _small_things(sim)
-	if was.held.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]):
+	var bowls := Meals.bowls_in(was.full)
+	if was.held.is_empty() and bowls.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls):
 		return
 	for what: Array in was.held:
 		for i in was.held[what]:
