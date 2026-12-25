@@ -19,6 +19,15 @@ func _initialize() -> void:
 	while main.mode == main.Mode.LOADING:
 		await process_frame
 
+	var dunes: Shore = main.ashore.shores.long_sand.parts().filter(func(s: Shore) -> bool: return s.place == Dunes.PLACE)[0]
+	check(dunes.still_to_grow() > 0, "the dunes are not made while the game loads")
+	main.sim.state.crab.place = "long_sand"
+	for i in 60:
+		var had := dunes.still_to_grow()
+		await process_frame
+		check(had - dunes.still_to_grow() <= 1, "one sheet of the dunes is made in one frame, not %d" % (had - dunes.still_to_grow()))
+	check(dunes.still_to_grow() == 0 and main.ashore.is_dressed() and dunes.extras.has("step"), "and soon all of them are there")
+
 	var read := Animal._codes.size()
 	check(main.wildlife.going_by.able().size() > 5, "several animals could pass by")
 	check(Animal._codes.size() == read, "asking who could pass by reads nobody's file")

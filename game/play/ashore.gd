@@ -17,7 +17,7 @@ var riding := false
 var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
 var _moves := {}  ## What is being eased somewhere now, by name. A new move stops the last one of its kind.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
-var _to_dress: Array[Shore] = []  ## Parts of the beach that are still to be laid out, one each frame.
+var _to_dress: Array[Callable] = []  ## What is still to be done to lay out the beach, one piece of work each frame.
 var _dressed := ""
 var _left := 0  ## Things still lying about.
 var _patted := -99.0  ## When the giant crab was last touched from down here.
@@ -79,14 +79,30 @@ func dress() -> void:
 ## The same, over the next frames: people, shells and the way across are too much for one.
 func _begin_dressing() -> void:
 	_dressed = game.sim.state.crab.place
-	_to_dress.assign(land().parts())
+	_to_dress.clear()
+	for shore: Shore in land().parts():
+		_to_dress.append(_lay_out.bind(shore))
+		_to_dress.append(_bring_life.bind(shore))
+		for i in shore.still_to_grow():
+			_to_dress.append(shore.grow_next)
+		_to_dress.append(_finish.bind(shore))
 	land().set_far(game.shore == null)
 
 
 func _dress_next() -> void:
-	var shore: Shore = _to_dress.pop_front()
-	_lay_out(shore)
+	(_to_dress.pop_front() as Callable).call()
+
+
+## Whether the beach is as it should be, or some of it is still to come.
+func is_dressed() -> bool:
+	return _to_dress.is_empty()
+
+
+func _bring_life(shore: Shore) -> void:
 	shore.show_life(game.sim)
+
+
+func _finish(shore: Shore) -> void:
 	shore.show_revive(game.sim, game.clock.now())
 	if land().is_far:  # What has just been put there is as far off as the rest, and throws no shadow that anyone sees.
 		shore.set_far(true)
@@ -119,6 +135,8 @@ func step(dt: float) -> void:
 		shores[id].visible = Island.landing(id).origin.distance_to(at) < SEEN_FROM
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
 		_begin_dressing()
+	while game.mode == game.Mode.SHORE and not _to_dress.is_empty():  # Nobody walks about on half a beach.
+		_dress_next()
 	if not _to_dress.is_empty() and game.take_turn():
 		_dress_next()
 	if land().visible:
