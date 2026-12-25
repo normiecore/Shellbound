@@ -12,12 +12,8 @@ var sim: Sim
 var things := {}  ## uid to node
 var animals := {}
 var bartle: PersonModel
-var _basking := -1  ## The flat stone the water dragon has taken.
 var _look: Look
-var _penguin_out := false  ## Away from here with its neighbours.
 var dusk := false  ## Whether it is only getting dark, for whoever is somewhere else just then.
-var _ask_in := 0.0  ## Seconds until it is asked again.
-var _asked_when := []  ## What was so then.
 var _shown := {}
 var _stood := 0  ## What House went by when this home was last looked at.
 var _hung := []  ## What hangs on walls.
@@ -31,9 +27,6 @@ var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
 var _grounds := {}
 var _covered := {}  ## Tiles with something flat on them.
 var _tufts := {}  ## By terrace: the tufts where its tiles meet, and the corners that are covered, as text.
-var _fringes := {}  ## By terrace: the long grass along its edge, and what has been laid against that, as text.
-var _frost: MeshInstance3D
-var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
 var _drink_for := 0.0
 var sitter: Node3D  ## Whoever has settled down here and sits quite still, or null.
 var still_for := 0.0  ## And for how many seconds.
@@ -42,11 +35,12 @@ var rising := {}  ## Things still being put together. Held, but standing on the 
 var _stakes: MeshInstance3D  ## Where boards could be laid, while some are in the hand.
 var _tweens := {}
 var _batch: Batch
-static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
 static var _lamp_points := {}  ## Where the light of each kind of thing is, or INF. Asked of everything here on every frame.
 var _contact := Contact.new()
 var houses := HouseView.new()  ## The rooms drawn with the Build button.
 var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
+var company := HomeCompany.new(self)  ## The animals who live here.
+var ground := HomeGround.new(self)  ## The terraces and their edges.
 
 
 func _init() -> void:
@@ -243,15 +237,6 @@ static func _bounds(id: String) -> Rect2:
 	return Rect2(r.position.x - 3.3, r.position.y - 6.0 + FRONT, r.size.x, r.size.y)
 
 
-func _show_terrace(id: String) -> void:
-	if not _lawns.has(id):
-		_lawns[id] = _draw_terrace(id)
-	_grounds[id] = _look.put_mesh(_lawns[id], self)
-	Look.lighten_shadow(_grounds[id])
-	_show_fringe(id)
-	_show_tufts(id)
-
-
 ## The outline of a terrace, from its middle, a little ragged.
 static func _edge(a: float, id: String) -> Vector2:
 	var b := _bounds(id)
@@ -261,20 +246,6 @@ static func _edge(a: float, id: String) -> Vector2:
 	var k := pow(pow(absf(x), 7.0) + pow(absf(z), 7.0), -1.0 / 7.0) * (1.0 + 0.012 * sin(a * 9.0) + 0.012 * sin(a * 17.0 + 1.0))
 	var e := Vector2(x * half.x, z * half.y) * k
 	return e if id == "terrace_1" else Vector2(e.x, minf(e.y, b.size.y * 0.5))  # Not over the garden in front.
-
-
-## The long grass along the outline, but for where more ground has been laid against it.
-func _show_fringe(id: String) -> void:
-	var laid := Land.map(sim).keys().filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id)
-	laid.sort()
-	var now := str(laid)
-	if _fringes.has(id):
-		if _fringes[id][1] == now:
-			return
-		_fringes[id][0].queue_free()
-	var part := _look.put_mesh(_draw_fringe(id, laid), self)
-	Look.lighten_shadow(part)
-	_fringes[id] = [part, now]
 
 
 static func _draw_fringe(id: String, laid: Array) -> ArrayMesh:
@@ -328,164 +299,6 @@ static func _draw_terrace(id: String) -> ArrayMesh:
 	m.stuff_at = Callable()
 	m.ground = NAN
 	return m.mesh()
-
-
-## Small tufts where tiles meet, so the grid can be felt without being drawn. None comes up through a rug or a floor.
-func _show_tufts(id: String) -> void:
-	var from: Vector2i = Content.rect_of(id).position
-	var b := _bounds(id)
-	var covered := {}
-	for x in int(b.size.x) + 1:
-		for y in int(b.size.y) + 1:
-			var tile := from + Vector2i(x, y)
-			if [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return _covered.has(t)):
-				covered[Vector2i(x, y)] = true
-	var now := str(covered.keys())
-	if _tufts.has(id):
-		if _tufts[id][1] == now:
-			return
-		_tufts[id][0].queue_free()
-	var m := MeshKit.new(hash(id) % 100 + 7)
-	for x in int(b.size.x) + 1:
-		for y in int(b.size.y) + 1:
-			if m.rng.randf() < 0.6:
-				var p := Vector3(b.position.x + x, TOP[id], b.position.y + y) + Vector3(m.rng.randf_range(-0.06, 0.06), 0, m.rng.randf_range(-0.06, 0.06))
-				var tip := m.vary(Color("bfd484"))
-				var flower := m.rng.randf() < 0.25
-				var luck := m.rng.state
-				if not covered.has(Vector2i(x, y)):
-					m.tuft(p, 4, 0.17, Color("6b9450"), tip, 0.03)
-					if flower:
-						m.daisy(p + Vector3(0.05, 0.12, 0), 0.05, Color("fbf6e6"), Color("f6d36b"), 6)
-				m.rng.state = luck  # So that the others stay as they are.
-	_tufts[id] = [_look.put(m, self), now]
-
-
-## Old shell crust over a terrace that has not opened yet.
-func _show_crust(id: String) -> void:
-	var b := _bounds(id)
-	var c := b.get_center()
-	var top: float = TOP[id]
-	var m := MeshKit.new(hash(id) % 50)
-	m.stuff = "crab_shell"
-	m.surf(26, 12, func(u: float, v: float) -> Vector3:
-		var a := u * TAU
-		var r := sin(v * PI * 0.5)
-		var bump := 0.18 * sin(a * 5.0 + v * 6.0) + 0.12 * sin(a * 9.0 - v * 9.0)
-		return Vector3(c.x + cos(a) * r * (b.size.x * 0.5 + 0.2), top - 2.4 + cos(v * PI * 0.5) * 2.7 + bump * r, minf(c.y + sin(a) * r * (b.size.y * 0.5 + 0.2), b.end.y - 0.02 - 0.05 * bump)),  # Not over the garden in front.
-		func(u: float, v: float, p: Vector3) -> Color:
-			var band := 0.5 + 0.5 * sin(v * 22.0 + sin(u * TAU * 3.0))
-			return m.vary(Color("e3cba9").lerp(Color("bd7f68"), smoothstep(0.5, 0.9, band) * 0.7).lerp(Color("7f9f86"), 0.4 * smoothstep(0.2, 0.9, sin(p.x * 2.0) * sin(p.z * 3.0))), 0.02), true)
-	for i in 26:
-		var a := m.rng.randf() * TAU
-		var r := sqrt(m.rng.randf()) * 0.85
-		var p := Vector3(c.x + cos(a) * r * b.size.x * 0.5, top - 2.45 + sqrt(1.0 - r * r) * 2.7, minf(c.y + sin(a) * r * b.size.y * 0.5, b.end.y - 0.2))
-		m.ball(p, m.rng.randf_range(0.09, 0.22), m.vary(Color("e6dfcc")), 7, 5, 0.1)
-	_crusts[id] = _look.put(m, self)
-	Look.lighten_shadow(_crusts[id])
-
-
-## Grass comes up through the crust that is next to go: the fuller the garden, the more of it. So anyone can see that there
-## is garden under there, and that it wants out.
-func _show_sprouts() -> void:
-	var id := Guide.next_terrace(sim)
-	if not _crusts.has(id):
-		return
-	var need := float(sim.content.terraces[id].opens.things_placed)
-	var count := roundi(6.0 + 22.0 * clampf(sim.things_placed() / need, 0.0, 1.0))
-	if _sprouts.get("id") == id and _sprouts.count == count:
-		return
-	if is_instance_valid(_sprouts.get("node")):
-		_sprouts.node.queue_free()
-	var b := _bounds(id)
-	var c := b.get_center()
-	var m := MeshKit.new(hash(id) % 50 + 3)
-	for i in count:
-		var a := lerpf(0.12, 0.88, fposmod(i * 0.618, 1.0)) * PI  # On the side towards the garden.
-		var v := lerpf(0.10, 0.62, fposmod(i * 0.414 + 0.2, 1.0))
-		var r := sin(v * PI * 0.5)
-		var bump := 0.18 * sin(a * 5.0 + v * 6.0) + 0.12 * sin(a * 9.0 - v * 9.0)
-		var p := Vector3(c.x + cos(a) * r * (b.size.x * 0.5 + 0.2), TOP[id] - 2.4 + cos(v * PI * 0.5) * 2.7 + bump * r - 0.03, minf(c.y + sin(a) * r * (b.size.y * 0.5 + 0.2), b.end.y - 0.02 - 0.05 * bump))
-		m.ball(p, Vector3(0.15, 0.035, 0.12), Color("6a4a3c"), 7, 4, 0.1)
-		m.tuft(p, 5, m.rng.randf_range(0.16, 0.30), Color("6b9450"), m.vary(Color("bfd484")), 0.04)
-		if i % 6 == 5:
-			m.daisy(p + Vector3(0.03, 0.22, 0.02), 0.07, Color("fbf6e6"), Color("f6d36b"), 7)
-	_sprouts = {"id": id, "count": count, "node": _look.put(m, _crusts[id], Vector3.ZERO, false)}
-
-
-## The crust a ray meets, or "".
-func crust_under(origin: Vector3, direction: Vector3) -> String:
-	for id: String in _crusts:
-		var skin: Array[MeshInstance3D] = [_crusts[id]]
-		if Ashore.along(skin, origin, direction) < INF:
-			return id
-	return ""
-
-
-## It gives a little, and settles again.
-func rattle(id: String) -> void:
-	var crust: MeshInstance3D = _crusts[id]
-	var t := crust.create_tween()
-	for i in 6:
-		t.tween_property(crust, "position", Vector3(0.05 * (1 if i % 2 else -1), 0.03, 0) * (1.0 - i / 6.0), 0.06)
-	t.tween_property(crust, "position", Vector3.ZERO, 0.08)
-
-
-## The crust falls away and there is a terrace under it.
-func open_terrace(id: String) -> void:
-	_show_terrace(id)
-	if _crusts.has(id):
-		var crust: MeshInstance3D = _crusts[id]
-		_crusts.erase(id)
-		_show_sprouts()
-		var tween := create_tween()
-		for i in 8:
-			tween.tween_property(crust, "position:x", 0.06 * (1 if i % 2 else -1), 0.07)
-		tween.tween_property(crust, "position:y", -5.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tween.parallel().tween_property(crust, "scale", Vector3(1.05, 0.9, 1.05), 1.6)
-		tween.tween_callback(crust.queue_free)
-
-
-## Frost along the edges, while an iceberg is near.
-func show_frost(on: bool) -> void:
-	if on == (_frost != null):
-		return
-	if not on:
-		_frost.queue_free()
-		_frost = null
-		return
-	var b := _bounds("terrace_1")
-	_frost = _look.put_mesh(IceModels.frost(Vector3(b.get_center().x, TOP.terrace_1 - 0.02, b.get_center().y), b.size * 0.5 + Vector2.ONE * (MARGIN - 0.08)), self, Vector3.ZERO, false)
-
-
-func _build_ladder() -> void:
-	var m := MeshKit.new(12)
-	for z: float in [-0.34, 0.34]:
-		m.stick(LADDER + Vector3(z, -0.3, 0.42), LADDER + Vector3(z, 0.85, 0.46), 0.05, Color("8a6a52"))
-		m.tube([LADDER + Vector3(z, 0.7, 0.46), LADDER + Vector3(z, 0.1, 0.80), LADDER + Vector3(z, -2.0, 0.85), LADDER + Vector3(z, -6.0, 0.9)], [0.03, 0.03, 0.03, 0.03], Color("e2cfa4"), 5, 10)
-	for i in 12:
-		m.box(LADDER + Vector3(0, -0.15 - i * 0.45, 0.84), Vector3(0.72, 0.06, 0.08), Color("a98a66"))
-	m.tube([LADDER + Vector3(-0.34, 0.62, 0.45), LADDER + Vector3(0, 0.50, 0.47), LADDER + Vector3(0.34, 0.62, 0.45)], [0.02, 0.02, 0.02], Color("d9694a"), 5, 6)
-	_look.put(m, self)
-
-
-## Pegs and string round every square where the boards in the hand could go, or nothing.
-func stake_out(tiles: Array) -> void:
-	if is_instance_valid(_stakes):
-		_stakes.queue_free()
-	_stakes = null
-	if tiles.is_empty():
-		return
-	var m := MeshKit.new(5)
-	for tile: Vector2i in tiles:
-		var middle := tile_middle(tile)
-		var corners := [Vector3(-0.42, 0, -0.42), Vector3(0.42, 0, -0.42), Vector3(0.42, 0, 0.42), Vector3(-0.42, 0, 0.42)]
-		for i in 4:
-			var p: Vector3 = middle + corners[i]
-			var q: Vector3 = middle + corners[(i + 1) % 4]
-			m.stick(p - Vector3(0, 0.10, 0), p + Vector3(0, 0.16, 0), 0.028, Color("d8cbb0"), 6)
-			m.tube([p + Vector3(0, 0.12, 0), (p + q) * 0.5 + Vector3(0, 0.09, 0), q + Vector3(0, 0.12, 0)], [0.014, 0.014, 0.014], Color("f4ede0"), 4, 4)
-	_stakes = _look.put(m, self, Vector3.ZERO, false)
 
 
 # --- Things ---------------------------------------------------------------------------------------------------
@@ -811,223 +624,12 @@ func roof_over(at: Vector3, sim: Sim) -> bool:
 	return false
 
 
-func show_animals() -> void:
-	var line := crablets()
-	for node: Node3D in animals.values():
-		if node != line:
-			node.queue_free()
-	animals.clear()
-	for id: String in sim.content.creatures:
-		if id == Residents.CRABLETS:
-			if Residents.are_here(sim):
-				if line == null:
-					line = Crablets.new(_look)
-					line.home = self
-					add_child(line)
-					for part: GeometryInstance3D in line.find_children("*", "GeometryInstance3D", true, false):
-						part.visibility_range_end = 42.0
-				animals[id] = line
-			elif line:
-				line.queue_free()
-			continue
-		var step := sim.creature_step(id)
-		# On its first look round it is only here for that one visit.
-		if step == "" or (step == "passing" and sim.state.creatures[id].since_utc < sim.state.visit.started_utc):
-			continue
-		var count: int = {"passing": 1, "visiting": 2, "settled": 4}[step]
-		var node := Node3D.new()
-		add_child(node)
-		match id:
-			"tree_frog":
-				node.add_child(Regulars.make(_look, "tree_frog"))
-			"hawk_moths":
-				for i in mini(count, 3):
-					node.add_child(Regulars.make(_look, "hawk_moth", i))
-			"water_dragon":
-				node.add_child(Regulars.make(_look, "water_dragon"))
-			"flying_fox":
-				node.add_child(Regulars.make(_look, "flying_fox"))
-			"gull":
-				node.add_child(Regulars.make(_look, "gull"))
-			"honeyeater":
-				node.add_child(Regulars.pair(_look))
-				if count == 1:
-					node.get_child(0).get_child(1).visible = false
-			"penguin":
-				node.add_child(Regulars.make(_look, "little_penguin"))
-		for part: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
-			part.visibility_range_end = 42.0  # From far along a beach they would be specks.
-			if part is Animal and not Kin.settled(sim, id).is_empty():
-				part.nature = Kin.nature_of(Kin.settled(sim, id))
-		animals[id] = node
-	if bartle:
-		bartle.queue_free()
-		bartle = null
-	if Shore.bartle_is_visiting(sim):
-		bartle = FolkModels.make(_look, "bartle")
-		add_child(bartle)
-		bartle.position = Vector3(-2.2, 9.35, FRONT + 0.3)
-		bartle.action = "sit"
-
-
 var _sits_on := -1  ## The thing that whoever is being placed has its place on. On a floor that is hidden, it is out of sight with it.
-
-
-func _find(tag: String, plant_id := "") -> Vector3:
-	for item: Dictionary in sim.state.home.items:
-		if tag != "" and tag in sim.content.objects.get(item.id, {}).get("tags", []) and things.has(int(item.uid)):
-			_sits_on = int(item.uid)
-			return things[_sits_on].position
-	for plant: Dictionary in sim.state.home.plants:
-		if plant.id == plant_id and things.has(int(plant.uid)):
-			return things[int(plant.uid)].position
-	return Vector3(0, TOP.terrace_1, 2)
-
-
-## Whether any of these things is there, or one with this tag. Whoever has its place on one is elsewhere meanwhile.
-func _has(tag: String) -> bool:
-	return sim.state.home.items.any(func(i: Dictionary) -> bool: return tag in sim.content.objects.get(i.id, {}).get("tags", []) and things.has(int(i.uid)))
-
-
-## How high the water is that _find() finds: a frog in a bird bath sits up there, too.
-func _pool() -> float:
-	for item: Dictionary in sim.state.home.items:
-		if "water" in sim.content.objects.get(item.id, {}).get("tags", []) and things.has(int(item.uid)):
-			var high: Variant = FurnitureModels.fact("WATER", item.id)
-			return SharedModels.WATER.get(item.id, 0.17) if high == null else high
-	return 0.17
-
-
-func call_to_drink(bowl: Vector2i, seconds: float) -> void:
-	_drink_at = bowl
-	_drink_for = seconds
-
-
-## The four crablets, or null while they aren't here.
-func crablets() -> Crablets:
-	return animals.get(Residents.CRABLETS) as Crablets if is_instance_valid(animals.get(Residents.CRABLETS)) else null
 
 
 ## The middle of where they stand, which stays the same until they go somewhere else.
 var parade_tile: Vector2i:
 	get: return crablets().middle if crablets() else Vector2i(-99, 0)
-
-
-## The tiles that are theirs.
-func crablet_tiles() -> Dictionary:
-	var line := crablets()
-	return line.tiles() if line and line.visible else {}
-
-
-## What the crablets stand near: a bowl somebody has just splashed in, or else the pigface. They don't climb stairs.
-func _parade() -> Vector2i:
-	if _drink_for > 0.0 and not House.is_up(_drink_at) and sim.item_at(_drink_at).get("id") in ["water_bowl", "tin_bath"]:
-		return _drink_at
-	for plant: Dictionary in sim.state.home.plants:
-		if plant.id == "pigface" and not House.is_up(Sim.tile_of(plant)):
-			return Sim.tile_of(plant)
-	return Vector2i(3, 3)
-
-
-## The crablets come up the ladder, one behind the other.
-func bring_crablets() -> void:
-	if crablets():
-		crablets().climb_in(_top_of_ladder(), _parade())
-
-
-## The free tile nearest to where the ladder ends.
-func _top_of_ladder() -> Vector2i:
-	var best := Vector2i(5, 5)
-	var near := INF
-	for t: Vector2i in sim.tiles_of("terrace_1"):
-		var gap := (tile_middle(t) - LADDER).length()
-		if gap < near and sim.is_bare(t):
-			near = gap
-			best = t
-	return best
-
-
-## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it. It waits for the
-## only stone while somebody is on it.
-func _bask(node: Node3D, watcher: Vector3) -> void:
-	if not is_basking_on(_basking) or not things.has(_basking):
-		var far := -1.0
-		_basking = -1
-		for item: Dictionary in sim.state.home.items:
-			if item.id == "flat_stone" and things.has(int(item.uid)) and not _batch.held.has(int(item.uid)):
-				var gap := rest_of(item).origin.distance_to(watcher)
-				if gap > far and gap > 0.62:
-					far = gap
-					_basking = int(item.uid)
-	node.visible = _basking >= 0
-	if _basking < 0:
-		return
-	_sits_on = _basking
-	var tile := Sim.tile_of(sim.by_uid(_basking))
-	node.position = things[_basking].position + Vector3(0, 0.17, 0)
-	for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
-		var tail := tile + d
-		if sim.terrace_of(tail) == sim.terrace_of(tile) and sim.is_bare(tail):
-			node.rotation.y = atan2(-d.x, -d.y)
-			return
-
-
-func is_basking_on(uid: int) -> bool:
-	return uid >= 0 and uid == _basking and animals.has("water_dragon")
-
-
-## A perch post if there is one, otherwise the end of the washing line.
-func _perch() -> Vector3:
-	for id: String in ["perch_post", "washing_line"]:
-		for item: Dictionary in sim.state.home.items:
-			if item.id == id and things.has(int(item.uid)):
-				_sits_on = int(item.uid)
-				return things[int(item.uid)].transform * (Vector3(0, 1.225, 0) if id == "perch_post" else Vector3(-1.38, 1.77, 0))
-	return _find("perch") + Vector3(0, 1.20, 0)
-
-
-func _lantern() -> Dictionary:
-	for item: Dictionary in sim.state.home.items:
-		if item.id == "lantern" and things.has(int(item.uid)):
-			return item
-	return {}
-
-
-## In the first nectar plant there is, both talking at once.
-func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
-	node.visible = false
-	for plant: Dictionary in sim.state.home.plants:
-		if sim.is_grown(plant) and "nectar" in sim.content.plants.get(plant.id, {}).get("tags", []) and things.has(int(plant.uid)):
-			node.visible = true
-			_sits_on = int(plant.uid)
-			node.position = things[int(plant.uid)].position + Vector3(0, ShorePlants.PERCH.get(Crosses.like(plant.id), 1.0), 0)
-			break
-	for i in 2:
-		Regulars.live(node.get_child(0).get_child(i), dt, _seen_from(node, watcher), not night)
-
-
-## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
-func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
-	var about := [sim.state.crab.place, sim.is_walking(), sim.ashore, night, dusk]
-	_ask_in -= dt
-	if _ask_in <= 0.0 or about != _asked_when:  # That goes through a good part of the stories, so not on every frame.
-		_ask_in = 0.5
-		_asked_when = about
-		_penguin_out = Whereabouts.is_out(sim, "penguin", "dusk" if night and dusk else "night" if night else "day")
-	node.visible = _has("burrow") and not _penguin_out
-	for item: Dictionary in sim.state.home.items:
-		if item.id != "burrow_box" or not things.has(int(item.uid)):
-			continue
-		_sits_on = int(item.uid)
-		var turned := Basis(Vector3.UP, -int(item.turn) * PI * 0.5)
-		var front := Sim.tile_of(item) + Vector2i(roundi((turned * Vector3.BACK).x), roundi((turned * Vector3.BACK).z))
-		var room := sim.terrace_of(front) == sim.terrace_of(Sim.tile_of(item)) and sim.is_bare(front)
-		var goal: Vector3 = things[int(item.uid)].position + turned * Vector3(0, 0, 0.86 if night and room else 0.40)
-		goal = Shore.out_of_the_way(goal, watcher) if night else goal
-		node.position = goal if node.position == Vector3.ZERO or _moved_house(node, goal) else node.position.move_toward(goal, 0.02)
-		node.rotation.y = turned.get_euler().y
-		Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
-		return
 
 
 static func _seen_from(node: Node3D, watcher: Vector3) -> Vector3:
@@ -1037,31 +639,6 @@ static func _seen_from(node: Node3D, watcher: Vector3) -> Vector3:
 ## Whether it has been picked up and put somewhere else altogether, rather than having walked.
 static func _moved_house(node: Node3D, goal: Vector3) -> bool:
 	return node.position.distance_to(goal) > 1.6
-
-
-## Where the flying fox holds on: the end of the bar at one end of the washing line.
-func _roost() -> Transform3D:
-	for item: Dictionary in sim.state.home.items:
-		if item.id == "washing_line" and things.has(int(item.uid)):
-			_sits_on = int(item.uid)
-			var line: Node3D = things[int(item.uid)]
-			return line.transform * Transform3D(Basis(), Vector3(1.38, 1.557, 0.21))
-	for item: Dictionary in sim.state.home.items:
-		if item.id == "arbour" and things.has(int(item.uid)):
-			_sits_on = int(item.uid)
-			return things[int(item.uid)].transform * Transform3D(Basis(), Vector3(0.72, 1.93, 0.28))
-	return Transform3D(Basis(), Vector3(0, -99, 0))
-
-
-func animal_middle(id: String) -> Vector3:
-	var node: Node3D = animals[id]
-	if id == "flying_fox":
-		return node.global_transform * Vector3(0, -0.4, 0)
-	if id == "honeyeater":
-		return node.global_transform * Vector3(0, 0.12, 0)
-	if id == "crablets":
-		return (node as Crablets).one("bo").global_transform * Vector3(0, 0.25, 0)
-	return node.global_transform * (Vector3(0, 0.3, 0) if node.get_child_count() == 1 else node.get_child(0).position)
 
 
 func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_moving: bool) -> void:
@@ -1114,3 +691,121 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 	if bartle:
 		FolkHabits.live(bartle, "bartle", time, dt, to_global(watcher))
 		bartle.step(dt, false)
+
+
+# --- In world/home_company.gd ---------------------------------------------------------------------------------
+
+
+func show_animals() -> void:
+	company.show_animals()
+
+
+func _find(tag: String, plant_id := "") -> Vector3:
+	return company._find(tag, plant_id)
+
+
+func _has(tag: String) -> bool:
+	return company._has(tag)
+
+
+func _pool() -> float:
+	return company._pool()
+
+
+func call_to_drink(bowl: Vector2i, seconds: float) -> void:
+	company.call_to_drink(bowl, seconds)
+
+
+func crablets() -> Crablets:
+	return company.crablets()
+
+
+func crablet_tiles() -> Dictionary:
+	return company.crablet_tiles()
+
+
+func _parade() -> Vector2i:
+	return company._parade()
+
+
+func bring_crablets() -> void:
+	company.bring_crablets()
+
+
+func _bask(node: Node3D, watcher: Vector3) -> void:
+	company._bask(node, watcher)
+
+
+func is_basking_on(uid: int) -> bool:
+	return company.is_basking_on(uid)
+
+
+func _perch() -> Vector3:
+	return company._perch()
+
+
+func _lantern() -> Dictionary:
+	return company._lantern()
+
+
+func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
+	company._sing_in(node, dt, watcher, night)
+
+
+func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
+	company._commute(node, dt, watcher, night)
+
+
+func _roost() -> Transform3D:
+	return company._roost()
+
+
+func animal_middle(id: String) -> Vector3:
+	return company.animal_middle(id)
+
+
+# --- In world/home_ground.gd ----------------------------------------------------------------------------------
+
+
+func _show_terrace(id: String) -> void:
+	ground._show_terrace(id)
+
+
+func _show_fringe(id: String) -> void:
+	ground._show_fringe(id)
+
+
+func _show_tufts(id: String) -> void:
+	ground._show_tufts(id)
+
+
+func _show_crust(id: String) -> void:
+	ground._show_crust(id)
+
+
+func _show_sprouts() -> void:
+	ground._show_sprouts()
+
+
+func crust_under(origin: Vector3, direction: Vector3) -> String:
+	return ground.crust_under(origin, direction)
+
+
+func rattle(id: String) -> void:
+	ground.rattle(id)
+
+
+func open_terrace(id: String) -> void:
+	ground.open_terrace(id)
+
+
+func show_frost(on: bool) -> void:
+	ground.show_frost(on)
+
+
+func _build_ladder() -> void:
+	ground._build_ladder()
+
+
+func stake_out(tiles: Array) -> void:
+	ground.stake_out(tiles)
