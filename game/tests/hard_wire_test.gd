@@ -2,6 +2,8 @@ extends "res://tests/together_test.gd"
 ## Four whole games on the worst lines there are: slow, dropping, out of order, one-way for a while. However bad it gets,
 ## once it is over every phone must show the same home, people, small crabs, building site and hands.
 ##   godot --headless --path game -s res://tests/hard_wire_test.gd
+## In two halves, because together they take nearly as long as a test may.
+## Also run with: HALF=2
 
 const ALL := ["ann", "ben", "cat", "dan"]
 
@@ -29,7 +31,7 @@ class Rough extends Wire:
 func _initialize() -> void:
 	wire = Rough.new()
 	await set_up(ALL)
-	await play([join, traffic, busy, rough, in_between, one_way, silence, asleep, blips, returns])
+	await play([join, blips, returns] if OS.get_environment("HALF") == "2" else [join, traffic, busy, rough, in_between, one_way, silence, asleep])
 	finish("Hard wire test")
 
 
