@@ -28,6 +28,7 @@ var _pressed := {}  ## The pill a finger went down on. The one that is there whe
 var _did := {}  ## What people have done lately: "who what" to when.
 var _soon := []  ## A gesture to make as soon as I stand still, because nobody can while walking: [what, to whom].
 var _late := {}  ## Others' gestures that wait for them to stand still here: who to [what, to whom, until when].
+var _joined := {}  ## Who has begun to dance here with somebody whose own dance is still waiting like that.
 var _facing := {}  ## People turning: who to [towards whom, seconds left].
 var _site := ""  ## The building site that has been told of.
 var _blankets := {}  ## Unfinished blankets that have been told of.
@@ -104,6 +105,7 @@ func _forget() -> void:
 	_did.clear()
 	_facing.clear()
 	_late.clear()
+	_joined.clear()
 	_soon = []
 	_blankets.clear()
 	_site = ""
@@ -271,6 +273,8 @@ func _together(id: String, whom: String, what: String) -> void:
 		_facing[id] = [whom, 0.7]
 		_facing[whom] = [id, 0.7]
 	if what == "dance" and _now - _did.get(whom + " dance", -99.0) < FOR_DANCE:
+		if _late.has(whom) and _late[whom][0] == "dance":
+			_joined[whom] = id  # They aren't dancing here yet. See _catch_up.
 		_in_step(visit.company.body(id), visit.company.body(whom), _is_still(whom))
 
 
@@ -280,10 +284,15 @@ func _catch_up() -> void:
 		var late: Array = _late[id]
 		if _now > late[2] or not visit.company.people.has(id):
 			_late.erase(id)
+			_joined.erase(id)
 		elif _is_still(id):
 			_late.erase(id)
 			visit.company.gesture(id, late[0])
 			_together(id, late[1], late[0])
+			var second: String = _joined.get(id, "")
+			if late[0] == "dance" and (second == "me" or visit.company.people.has(second)) and visit.company.body(second).gesture == "dance":
+				_in_step(visit.company.body(second), visit.company.body(id), true)
+			_joined.erase(id)
 
 
 ## The first dancer goes on for another round, and the second comes in on the next sway.
