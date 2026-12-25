@@ -21,7 +21,11 @@ class Records extends Node:
 
 class Cloud extends "res://tests/together_test.gd".Pretend:
 	var shelf: Records
+	var account := ""  ## Whose Apple Account it is, if another phone has the same.
 	var said := ""  ## What was last put in the share sheet.
+
+	func by() -> String:
+		return account if account != "" else who
 
 	func ask(what: String, with := {}) -> bool:
 		if what == "share":
@@ -39,10 +43,10 @@ class Cloud extends "res://tests/together_test.gd".Pretend:
 			e = {"e": "cloud_failed", "about": what, "id": id, "code": 3}
 		elif what == "visit":
 			e = {"e": "visited", "id": id, "found": not had.is_empty(), "text": had.get("text", ""), "saved": had.get("saved", 0.0)}
-		elif not had.is_empty() and had.by != who:
+		elif not had.is_empty() and had.by != by():
 			e = {"e": "cloud_failed", "about": what, "id": id, "code": 10}
 		elif what == "publish":
-			shelf.records[id] = {"by": who, "text": with.text, "saved": shelf.clock.call()}
+			shelf.records[id] = {"by": by(), "text": with.text, "saved": shelf.clock.call()}
 			e = {"e": "published", "id": id}
 		else:
 			shelf.records.erase(id)

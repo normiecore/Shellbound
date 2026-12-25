@@ -457,7 +457,7 @@ func twelve() -> void:
 	await begin()
 	var ann: Sim = phones.ann.sim
 	var text: String = shelf.records[Visits.copy_record(Visits.of(phones.ben.sim).key)].text  # As older games keep it, with no gate.
-	for i in range(1, 13):
+	for i in range(1, 16):  # More notes than there may be friends.
 		var lock := PretendLock.new_lock()
 		var other := Visits.code_for(lock.shut)
 		shelf.records[Visits.home_record(other)] = {"by": "p%d" % i, "text": JSON.stringify(JSON.parse_string(text).merged({"shut": lock.shut})) if i != 5 else "{\"v\":2,\"home\":\"new\"}", "saved": phones.ann.main.clock.now()}
@@ -465,9 +465,9 @@ func twelve() -> void:
 			"text": JSON.stringify({"v": 1 if i != 6 else 2, "from": other, "shut": lock.shut, "name": "n_pip", "crab": "moss", "acts": [{"n": 100.0, "do": "gift", "gift": {"kind": "seed", "id": "ginger"}, "tile": [2, 2]}]})}
 	var parcels_before := parcels("ann")
 	await round_of("ann")
-	check(Visits.pals(ann).size() == 11, "everybody whose note could be read is a friend: %d" % Visits.pals(ann).size())
+	check(Visits.pals(ann).size() == Visits.PLACES, "everybody whose note could be read is a friend, up to the most there may be: %d" % Visits.pals(ann).size())
 	check(parcels("ann") - parcels_before <= Friends.MOST_PARCELS and parcels("ann") > parcels_before, "and there are parcels")
-	check(near("ann").copies.size() == 10, "their homes are known, but for the one from another game: %d" % near("ann").copies.size())
+	check(near("ann").copies.size() == Visits.PLACES - 1, "their homes are known, but for the one from another game: %d" % near("ann").copies.size())
 	var had := parcels("ann")
 	await round_of("ann")
 	check(parcels("ann") == had, "none comes twice")
@@ -700,7 +700,7 @@ func signed_out() -> void:
 func no_place_left() -> void:
 	await begin(false)
 	await round_of("ann")
-	for i in Visits.PLACES:
+	for i in Visits.SLOTS:
 		shelf.records[Visits.door_record(code("ann"), i)] = {"by": "p%d" % i, "saved": 5.0, "text": "{}"}
 	near("ben").open_page()
 	near("ben").use_code(code("ann"))

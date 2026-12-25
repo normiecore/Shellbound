@@ -488,8 +488,10 @@ func _with_friends(now: float) -> Dictionary:
 	var code := Visits.code_for(shut)
 	var others := range(4).map(func(i: int) -> String: return Visits.code_for("t%d" % i))
 	return {"code": code, "lock": {"open": "o", "shut": shut}, "key": Visits.new_code(Visits.KEY_LONG), "door": {"0": {"code": others[0], "n": 4}}, "let_go": [others[3]], "next_uid": 3,
+		"invites": [{"code": Visits.new_code(Visits.INVITE_LONG), "until_utc": now - 5.0, "over": true}, {"code": Visits.new_code(Visits.INVITE_LONG), "until_utc": now + 5000.0}],
+		"turn": 3, "own": {"key": "k", "text": "t"}, "kept": true,
 		"pals": [{"uid": 1, "code": others[0], "name": "n_fern", "since_utc": now - 9000.0, "slot": 2, "n": 5, "sent": 5, "tried": 5, "seen_utc": now - 90.0, "visited_utc": now - 80.0,
-				"key": "k", "has": "h", "shut": shut, "yes": {"key": "a", "text": "b"},
+				"key": "k", "has": "h", "shut": shut, "inv": "i", "yes": {"key": "a", "text": "b"},
 				"acts": [{"n": 4, "do": "gift", "gift": {"kind": "stored", "id": "bench"}, "tile": [2, 3]}, {"n": 5, "do": "water", "uid": 7, "stage": 1}]},
 			{"uid": 2, "code": others[1], "name": "n_wren", "since_utc": now - 900.0, "slot": -1, "n": 1, "sent": 0, "tried": 0, "acts": [], "seen_utc": null, "visited_utc": null, "wait": true}],
 		"knocks": [{"code": others[2], "name": "n_pip", "slot": 3, "shut": shut}], "prints": [{"tile": [2, 4], "from": 1, "crab": "", "t": now - 50.0, "until_utc": now + 5000.0}], "paired": [others[0]], "gone": ["door-x-1"],

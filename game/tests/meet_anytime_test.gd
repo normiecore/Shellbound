@@ -9,7 +9,7 @@ func _initialize() -> void:
 	root.add_child(shelf)
 	shelf.clock = func() -> float: return phones.values()[0].main.clock.now()
 	await set_up(["ann", "ben"])
-	await play([inviting, coming_in, ann_comes_home, side_by_side, she_goes, and_back, sent_home, in_a_room, gone_for_good, two_guests, left_open])
+	await play([inviting, coming_in, ann_comes_home, side_by_side, she_goes, and_back, cut_short, sent_home, in_a_room, gone_for_good, two_guests, left_open])
 	finish("Meet any time test")
 
 
@@ -161,6 +161,22 @@ func and_back() -> void:
 	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "up in the garden they see each other", 60.0)
 	check(main.shore == null and away("ben").pal.is_empty(), "with no beach in the way")
 	check(GuestBook.pages(phones.ann.sim).size() == 1, "still one page: %s" % [GuestBook.pages(phones.ann.sim).size()])
+	await wait(2.0)
+
+
+## Ann's line goes just as the two have found each other.
+func cut_short() -> void:
+	var main: Node = phones.ben.main
+	out("ann")
+	await until(func() -> bool: return not away("ben").pal.is_empty() and party("ben") == null, "Ann has gone", 90.0)
+	out("ann", false)
+	await until(func() -> bool: return party("ben") != null, "they find each other", 90.0)
+	check(not away("ben").pal.is_empty(), "though her home hasn't come yet")
+	out("ann")
+	await until(func() -> bool: return party("ben") == null, "that comes to nothing", 90.0)
+	check(main.mode == main.Mode.VISITING and not away("ben").pal.is_empty() and "lost" not in toast("ben"), "and Ben never knew: " + toast("ben"))
+	out("ann", false)
+	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "the next time it does", 120.0)
 	await wait(2.0)
 
 
