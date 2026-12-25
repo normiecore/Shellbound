@@ -185,9 +185,10 @@ func fill() -> void:
 		_back_page()
 	if game.sim.seen("made"):
 		_page("make", "Make")
-	if game.hopes.is_ready():
+	var in_mind: Dictionary = game.hopes.about()
+	if in_mind.ready:
 		_page("hopes", "In mind")
-		cloth.pages[-1].new = game.hopes.has_new()
+		cloth.pages[-1].new = in_mind.new
 	if Friends.on() or Visits.on():
 		_page("friends", "Friends")
 	if not shelf().is_empty():

@@ -19,12 +19,18 @@ func _ready() -> void:
 
 ## Whether there is a page to open yet: somebody has mentioned something, and it is one's own home.
 func is_ready() -> bool:
-	return game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in() and not Tasks.all(game.sim, game.words).is_empty()
+	return not _on_it().is_empty()
 
 
-## Whether something on it has never been looked at.
-func has_new() -> bool:
-	return Tasks.open(game.sim, game.words).any(func(t: Dictionary) -> bool: return Tasks.is_new(game.sim, t))
+## The same, with whether something on it has never been looked at: {ready, new}. For whoever shows both, because working it
+## all out takes a moment in a home that has much on its mind.
+func about() -> Dictionary:
+	var all := _on_it()
+	return {"ready": not all.is_empty(), "new": all.any(func(t: Dictionary) -> bool: return not t.done and Tasks.is_new(game.sim, t))}
+
+
+func _on_it() -> Array:
+	return Tasks.all(game.sim, game.words) if game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in() else []
 
 
 func open_page() -> void:

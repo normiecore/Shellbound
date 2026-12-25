@@ -771,7 +771,8 @@ static func creature_parts(sim: Sim, id: String) -> Array:
 
 ## How many things and plants at home are of the kind an animal wants.
 static func how_many(sim: Sim, want: Dictionary) -> int:
-	return (sim.state.home.items + sim.state.home.plants).filter(func(thing: Dictionary) -> bool: return Names.fits(sim.content, thing.id, want)).size()
+	var good := sim.content.that_suit(want)
+	return (sim.state.home.items + sim.state.home.plants).filter(func(thing: Dictionary) -> bool: return good.has(thing.id)).size()
 
 
 ## The next thing that will happen by itself, so there is something to look forward to.
