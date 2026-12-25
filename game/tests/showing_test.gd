@@ -9,7 +9,7 @@ var ears := preload("res://tests/hard_hostile_test.gd").Ears.new()  ## A mistake
 func _initialize() -> void:
 	OS.add_logger(ears)
 	await set_up(["ann", "ben", "cat"])
-	await play([arrive, point, go_and_see, ground_only, guest_points, a_crab, castle, stories, limits, ashore, leaving])
+	await play([arrive, point, go_and_see, ground_only, guest_points, from_a_neighbour, a_crab, castle, stories, limits, ashore, leaving])
 	check(ears.mistakes.is_empty(), "the code makes no mistakes: %s" % [ears.mistakes.slice(0, 3)])
 	finish("Showing test")
 
@@ -130,6 +130,20 @@ func guest_points() -> void:
 	pills("ann")[-1].do.call()
 	await until(func() -> bool: return beside("ann", 3) and phones.ann.main.hud.toast_text() == "You put this here on 22 December. Driftwood from Long Sand.", "Ann goes to see her own lantern: " + phones.ann.main.hud.toast_text())
 	await picture("ann", "own")
+
+
+## A neighbour's present has their name on it in one word, and a story like any other thing.
+func from_a_neighbour() -> void:
+	var basket := put("peg_basket")
+	basket.merge({"by": "nell", "memory": "given"}, true)
+	await until(func() -> bool: return away("cat").home.things.has(int(basket.uid)), "the basket stands there")
+	phones.ann.main.hud.hush()
+	showing("ann")._look_at({"u": int(basket.uid), "c": false})
+	check(phones.ann.main.hud.toast_text().begins_with("You put this here on"), "Ann hears its story: " + phones.ann.main.hud.toast_text())
+	phones.ann.main.together.tell_builders(basket)
+	check(phones.ann.main.hud.toast_text() == phones.ann.main.words.objects.peg_basket, "and what it is")
+	phones.ann.sim.put_away(basket)
+	phones.ann.main.home.refresh()
 
 
 func a_crab() -> void:

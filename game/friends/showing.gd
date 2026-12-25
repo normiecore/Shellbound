@@ -357,7 +357,7 @@ func _look_at(mark: Dictionary) -> void:
 	if game.person.action == "":
 		_face(game.person, at)
 	_turn_view(mark, at)
-	if not mark.c and game.here_sim().by_uid(mark.u).has("by"):
+	if not mark.c and not Friends._list(game.here_sim().by_uid(mark.u).get("by")).is_empty():
 		visit.tell_builders(game.here_sim().by_uid(mark.u))
 		return
 	var words := _whole_story(mark)

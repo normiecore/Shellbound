@@ -1349,10 +1349,11 @@ func _celebrate(id: String, names: Array) -> void:
 ## Who made this, and when.
 func tell_builders(thing: Dictionary) -> void:
 	var words: String = game.words.objects.get(thing.id, "")
-	if not thing.get("by", []).is_empty():
+	var by := Friends._list(thing.get("by"))  # A neighbour's present says whose it was, in one word.
+	if not by.is_empty():
 		var day := Time.get_date_dict_from_unix_time(int(float(thing.get("built_utc", 0.0)) + Time.get_time_zone_from_system().bias * 60))
 		var date := "%d %s" % [day.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][day.month]]
-		words = Friends.say("built_by", {"names": Friends.listed(thing.by.map(Friends.name_of)), "date": date}) + " " + words
+		words = Friends.say("built_by", {"names": Friends.listed(by.map(Friends.name_of)), "date": date}) + " " + words
 	game.hud.say(words, 5.0)
 
 

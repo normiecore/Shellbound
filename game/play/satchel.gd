@@ -189,6 +189,8 @@ func _lay_out() -> void:
 				cloth.things[-1].paint = one.id + ":" + FurnitureModels.dye_of(one)
 	if game.together.away.on():  # Nothing is made at somebody else's home, and the books are on the shelf at one's own.
 		_gather(cloth)
+		if only != "":
+			_back_page()
 		_page("friends", "Friends")
 		_page("postcard", "Postcard")
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
@@ -720,6 +722,12 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		_tell(thing)
 		return
 	if game.together.away.on():
+		if thing.kind == "potted":
+			game.hud.cloth.refuse(index)
+			_tell(thing)
+			return
+		if thing.has("key"):
+			game.sim.pick_stored(thing.key)
 		_touching = false
 		game.together.leave_gift(thing, index)
 		return
@@ -743,7 +751,7 @@ func _tell(thing: Dictionary) -> void:
 		_lay_out_pocket()
 		return
 	if game.together.away.on() and thing.kind in ["gift", "seed", "potted", "stored"]:
-		game.hud.say(Friends.say("satchel"), 4.0)
+		game.hud.say(Friends.say("satchel_potted" if thing.kind == "potted" else "satchel"), 4.0)
 		return
 	if game.mode == game.Mode.SHORE and thing.kind in ["gift", "seed", "potted", "stored", "made", "keepsake"]:
 		game.hud.say(game.words.keepsakes.get(thing.id, "") if thing.kind == "keepsake" else game.words.hints.only_home % game.crab_name(), 4.0)
