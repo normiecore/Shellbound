@@ -323,7 +323,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		_faced_from = game.view.turn if _faced_from == INF else _faced_from
 		game.view.swing(FACE_ON, 0.7)
 	if job.how == "move":
-		puff(game.home.to_global(node.position + _up(job.on_wall)), 0.55)
+		puff(game.home.to_global(node.position + _up(job.get("on_wall", false))), 0.55)
 		game.sim.mark_seen("lifted")
 
 
@@ -941,7 +941,7 @@ func _put_back(job: Dictionary) -> void:
 
 ## Why nothing in the hand fits anywhere, and what would help.
 func _why_not(job: Dictionary) -> String:
-	if job.on_wall:
+	if job.get("on_wall", false):
 		return game.on_walls.why_not()
 	if Inner.is_wall(job.id):
 		return game.content.said.inner.no_house

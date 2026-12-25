@@ -427,7 +427,7 @@ static func owned(state: Dictionary) -> Dictionary:
 	for h: Dictionary in homes:
 		things += h.items
 	for i: Dictionary in things:
-		add.call(i.id)
+		add.call(Hanging.of(i.id))
 		for id: String in i.get("shows", []):
 			add.call("keepsake " + id)
 		if i.get("holds") != null:
