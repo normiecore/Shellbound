@@ -190,7 +190,7 @@ static func _work_out(sim: Sim) -> Dictionary:
 					if rims.has(Rims.line(t, side)) or _goes_through(t, side):
 						kind = "open"  # A bench half out of the room, or a fence that was there first.
 					elif kind == "" and hung.has([t, side]):
-						kind = "wall"
+						kind = hung[[t, side]]
 					lines.append([t, side, kind])
 		if not lines.any(func(l: Array) -> bool: return l[2] in ["door", "open"] and is_way_out(sim, l[0], l[1])):
 			var way := _best_way_out(sim, lines, room)
@@ -214,6 +214,12 @@ static func _with_inner(out: Dictionary, inner: Dictionary) -> void:
 	for line: Vector3i in inner:
 		if inner[line] == "wall":
 			out.stops[line] = true
+
+
+## Whether there is nothing but the floor that a room comes with on this tile: no ground was drawn there and nothing grows.
+static func is_bare(sim: Sim, tile: Vector2i) -> bool:
+	return not is_up(tile) and at(sim, tile).get("wall", "") != "" and Groundwork.at(sim, tile).is_empty() and Land.at(sim, tile).get("id") != Land.BOARDS \
+			and (sim.plant_at(tile).is_empty() or not sim.item_at(tile).is_empty())
 
 
 ## Whether a wall that nobody has chosen anything for has a window on this tile.

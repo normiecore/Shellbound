@@ -1947,6 +1947,7 @@ func _get_up(to_light: String) -> void:
 		walker.enter(walker.tile, home.tile_middle, open_at_home)
 		home.show_animals())
 	set_mode(Mode.HOME)
+	furniture.sets.parlour.slept()
 
 
 func _turn_page(change: Callable) -> void:

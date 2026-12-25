@@ -18,6 +18,7 @@ const ROOF := {"shingle": ["boards", ["8fa9a6", "7b9794", "a3b9b4"]], "tile": ["
 const PANES := ["8fd0c8", "a9dcc0", "dff0e6", "7fbcd0", "8fcbb0"]  ## Sea glass.
 const FAR := 0.12  ## How far off the plain copy of a closed house says it is, in metres.
 const TRIM := Color("fffaf0")
+const FLOOR: Array[Color] = [Color("cda06a"), Color("c4965f"), Color("d3a873"), Color("c99c66"), Color("bf9059")]
 
 enum { WHOLE, INSIDE, PLAN, WALLS, HIDDEN }  ## How a floor is shown: closed; open towards the eye; the same for all, for drawing; with every wall but no roof; and not at all.
 
@@ -37,7 +38,7 @@ func refresh(sim: Sim, with: Look) -> void:
 	for tiles: Array in plan.roofs + House._joined(sim, House.floors(sim).keys()):
 		var about := []
 		for t: Vector2i in tiles:
-			about.append([t, plan.tiles[t].wall, plan.tiles[t].roof, plan.stairs.has(t), not House.is_up(t) and plan.tiles.has(House.up(t))])
+			about.append([t, plan.tiles[t].wall, plan.tiles[t].roof, plan.stairs.has(t), House.is_bare(sim, t), not House.is_up(t) and plan.tiles.has(House.up(t))])
 			for side in 4:
 				var line: Array = plan.sides.get(Rims.line(t, side), [])
 				if not line.is_empty() and line[0] == t:
@@ -211,6 +212,7 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 		_floor(posts, tiles, plan, func(t: Vector2i) -> Vector3: return Home.at(t, sim.terrace_of(t)))
 	else:
 		_posts(posts, sim, tiles, plan)
+		_boards(posts, sim, tiles)
 		for t: Vector2i in tiles:
 			if plan.stairs.has(t):
 				_stairs(posts, Home.at(t, sim.terrace_of(t)))
@@ -391,6 +393,18 @@ static func _low(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: bo
 	m.stuff = "wood"
 	for x: float in [-0.5, 0.5] if ends else [-0.5]:
 		m.box(xf * Vector3(x, LOW * 0.6, -0.5), Vector3(0.13, LOW * 1.2, 0.17), Color(about[2]), turn, 0.0)
+	m.stuff = ""
+
+
+## A room comes with a floor. Any ground drawn there takes its place.
+static func _boards(m: MeshKit, sim: Sim, tiles: Array) -> void:
+	m.stuff = "wood"
+	m.glow = -1.75  # Scrubbed, so that the sky doesn't shine in it.
+	for t: Vector2i in tiles:
+		if House.is_bare(sim, t):
+			for i in 4:
+				m.box(Home.at(t, sim.terrace_of(t)) + Vector3(0, -0.012, -0.375 + i * 0.25), Vector3(0.995, 0.06, 0.238), FLOOR[(i + t.y * 3 + t.x) % FLOOR.size()], Vector3.ZERO, 0.0)
+	m.glow = 0.0
 	m.stuff = ""
 
 

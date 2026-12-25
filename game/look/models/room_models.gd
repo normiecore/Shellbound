@@ -40,9 +40,10 @@ static func window_at(side: String, long: float) -> Vector3:
 # --- The floor --------------------------------------------------------------------------------------------------------
 
 
-static func ground(size: Vector2, style: String) -> ArrayMesh:
-	return _keep("ground %s %s" % [size, style], func(m: MeshKit) -> void:
-		var wood: Color = {"boards": HONEY, "shells": Color("e6dcc6"), "cabin": Color("b87a48")}[style]
+## The floor in one look, and the stone and the sill round it in that of the walls.
+static func ground(size: Vector2, style: String, below: String) -> ArrayMesh:
+	return _keep("ground %s %s %s" % [size, style, below], func(m: MeshKit) -> void:
+		var wood: Color = {"boards": HONEY, "shells": Color("e6dcc6"), "cabin": Color("b87a48")}[below]
 		var foot: Color = {"boards": Color("b8b2a6"), "shells": Color("d9c3a2"), "cabin": Color("5b4238")}[style]
 		m.box(Vector3(0, -0.21, 0), Vector3(size.x + 0.34, 0.34, size.y + 0.34), foot, Vector3.ZERO, 0.01)
 		m.box(Vector3(0, -0.045, 0), Vector3(size.x + 0.24, 0.05, size.y + 0.24), wood.darkened(0.34), Vector3.ZERO, 0.004)
@@ -120,6 +121,8 @@ static func wall(side: String, long: float, door: float, style: String) -> Array
 
 ## A piece of wall and floor in one look, for its picture.
 static func sample(style: String) -> ArrayMesh:
+	if style.begins_with("floor_"):
+		return _floor_sample(style.trim_prefix("floor_"))
 	return _keep("sample " + style, func(m: MeshKit) -> void:
 		var wood: Color = {"boards": HONEY, "shells": Color("e6dcc6"), "cabin": Color("b87a48")}[style]
 		m.glow = -2.0
@@ -129,6 +132,15 @@ static func sample(style: String) -> ArrayMesh:
 			"cabin": _cabin(m, 2.0, [] as Array[Rect2])
 		for i in 4:
 			m.box(Vector3(0, -0.03, 0.13 + i * 0.25), Vector3(2.0, 0.06, 0.236), m.vary(wood, 0.035), Vector3.ZERO, 0.002))
+
+
+static func _floor_sample(below: String) -> ArrayMesh:
+	return _keep("floor " + below, func(m: MeshKit) -> void:
+		var wood: Color = {"boards": HONEY, "shells": Color("e6dcc6"), "cabin": Color("b87a48")}[below]
+		m.glow = -2.0
+		for i in 8:
+			for half: Array in [[-1.0, -0.35 + 0.35 * (i % 3)], [-0.35 + 0.35 * (i % 3), 1.0]]:
+				m.box(Vector3((half[0] + half[1]) * 0.5, 0.0, -0.75 + i * 0.25), Vector3(half[1] - half[0] - 0.014, 0.08, 0.236), m.vary(wood, 0.045), Vector3.ZERO, 0.002))
 
 
 ## Boards standing or lying side by side, cut round the holes. `upright` ones go up.

@@ -23,6 +23,7 @@ var _bath := -1
 var _puffs: Array[MeshInstance3D] = []
 var _time := 0.0
 var _warm_in := 0.0
+var _soaked := 0  ## Seconds in the bath this time.
 
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
@@ -168,6 +169,7 @@ func _bathe(bath: Dictionary) -> void:
 		_take(bath)
 		_bath = int(bath.uid)
 		_warm_in = 0.6
+		_soaked = 0
 		await get_tree().create_timer(0.3).timeout
 		if riding(bath) and node_of(bath):
 			_splash(bath, 7))
@@ -219,5 +221,8 @@ func _steam(dt: float) -> void:
 	_warm_in -= dt
 	if _warm_in <= 0.0:
 		_warm_in = 1.0
-		Kitchen.warm_up(game.sim, game.clock.now())
+		Kitchen.warm_up(game.sim, game.clock.now(), Purpose.warmth(game.sim, game.walker.tile))
 		_tell("bath")
+		_soaked += 1
+		if _soaked == 7:  # What was said first has been read by then.
+			game.furniture.sets.parlour.tell_room()

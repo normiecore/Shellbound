@@ -130,7 +130,7 @@ static func fits(sim: Sim, way: Dictionary, moves: Array) -> bool:
 				return false
 			continue
 		if sim.content.layer_of(m.get("id", m.thing.id)) == Content.WALL:
-			if Hanging.wall_at(sim, m.tile, m.turn) != "wall" or way.wall.has([m.tile, posmod(m.turn, 4)]):
+			if Hanging.wall_at(sim, m.tile, m.turn) != Hanging.wants(m.get("id", m.thing.id)) or way.wall.has([m.tile, posmod(m.turn, 4)]):
 				return false
 			continue
 		var layer: Dictionary = way.ground if sim.content.is_ground(m.thing.id) else way.solid

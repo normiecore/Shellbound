@@ -6,8 +6,8 @@ extends RefCounted
 ## A table has one place for a dish, a flower or a find (`holds`, see Sim.set_on) and these for finds beside it.
 
 const ROOM := 4
-const ROOMS := {"keepsake_shelf": ROOM, "cabinet": 8, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "hung_keepsake_shelf": ROOM}
-const CHOSEN := ["keepsake_shelf", "cabinet", "table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
+const ROOMS := {"keepsake_shelf": ROOM, "cabinet": 8, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "low_table": 3, "hung_keepsake_shelf": ROOM}
+const CHOSEN := ["keepsake_shelf", "cabinet", "table", "low_table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
 
 
 ## How many finds a thing has places for. None, for most things.

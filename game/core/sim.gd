@@ -665,7 +665,7 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 		Content.RIM: return Inner.fits(self, tile, turn, ignore_uid) if Inner.is_wall(id) else Rims.fits(self, tile, turn, ignore_uid)
 		Content.SURFACE: return Groundwork.fits(self, id, tile, ignore_uid)
 		Content.HOUSE: return House.fits(self, tile, ignore_uid)
-		Content.WALL: return Hanging.fits(self, tile, turn, ignore_uid)
+		Content.WALL: return Hanging.fits(self, tile, turn, ignore_uid, id)
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
 	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:

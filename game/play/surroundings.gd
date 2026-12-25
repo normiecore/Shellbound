@@ -90,7 +90,7 @@ static func at_home(sim: Sim, tile: Vector2i, inside: bool) -> String:
 		return OF[Hands.matter(lies.id)]
 	if inside or not House.at(sim, tile).is_empty():
 		return "step_wood"
-	return LAID.get(Groundwork.what_is(sim, tile), "step_shell")
+	return LAID.get("boards" if House.is_bare(sim, tile) else Groundwork.what_is(sim, tile), "step_shell")
 
 
 static func ashore(place: String, tile: Vector2i, green: bool) -> String:

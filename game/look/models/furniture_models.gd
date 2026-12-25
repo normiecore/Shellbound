@@ -36,6 +36,7 @@ const SETS := {
 	"workshop": preload("res://look/models/home/workshop.gd"),
 	"walls": preload("res://look/models/home/walls.gd"),
 	"inner": preload("res://look/models/home/inner.gd"),
+	"parlour": preload("res://look/models/home/parlour.gd"),
 }
 
 static var _with_state := {}  ## Which of them have a state(), and a drawn(): asked for everything in the garden, every time it is looked over.

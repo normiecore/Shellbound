@@ -393,7 +393,7 @@ func _places_for(job: Dictionary) -> Array:
 	job.whole = {}
 	job.across = {}
 	if job.get("hangs", false) or job.get("on_wall", false):
-		job.walls = game.on_walls.places(int(job.uid))
+		job.walls = game.on_walls.places(int(job.uid), job.id)
 		if not job.has("hangs"):
 			job.rims = job.walls
 			return job.walls.map(func(p: Array) -> Vector2i: return p[0])
@@ -942,7 +942,7 @@ func _put_back(job: Dictionary) -> void:
 ## Why nothing in the hand fits anywhere, and what would help.
 func _why_not(job: Dictionary) -> String:
 	if job.get("on_wall", false):
-		return game.on_walls.why_not()
+		return game.on_walls.why_not(job.id)
 	if Inner.is_wall(job.id):
 		return game.content.said.inner.no_house
 	var hints: Dictionary = game.words.hints

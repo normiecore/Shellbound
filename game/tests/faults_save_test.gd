@@ -417,12 +417,14 @@ func _lived_in() -> Dictionary:
 	h.layouts = {"garden": [{"t": now - 90.0, "line": Layouts.line(rules)}], "1": [{"t": now - 80.0, "line": "bed_roll,%d,%d,0,8000,;" % [corner.x, corner.y]}]}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0},
 		{"id": "hung_painting", "from_place": "long_sand", "skin": null, "look": {"painting": "p1"}, "uid": 8003, "tile": [corner.x, corner.y], "turn": 3},
-		{"id": "wall_hanging", "from_place": "long_sand", "skin": "pigface", "look": {"woven": "sun"}, "uid": 8004, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8005, "style": 0}
+		{"id": "wall_hanging", "from_place": "long_sand", "skin": "pigface", "look": {"woven": "sun"}, "uid": 8004, "tile": [corner.x, corner.y], "turn": 0},
+		{"id": "sofa", "from_place": "long_sand", "skin": "pigface", "uid": 8005, "tile": [corner.x + 1, corner.y + 2], "turn": 0},
+		{"id": "inner_wall", "from_place": "long_sand", "skin": null, "look": {"door": true}, "uid": 8006, "tile": [corner.x + 1, corner.y + 1], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8007, "style": 0, "floor": 1}
 	h.bag.stored_items.append({"id": "feeder", "from_place": "long_sand", "skin": null, "look": {"of": "clay", "paint": "pigface", "mark": "dots", "food": ["taro", "taro"], "left": ["ginger"], "eats_utc": now + 900.0, "n": 3}})
 	h.bag.stored_items.append({"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.low(Pottery.lump()), "glaze": "", "bands": []}, "egg": true})
 	h.bag.stored_items.append({"id": "potters_wheel", "from_place": "long_sand", "skin": null, "look": {"clay": Pottery.tidy({}), "makes": "bowl", "shapes": {"pot": Pottery.form("pot")}, "open": 1.0}})
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
-	h.home.next_uid = 8006
+	h.home.next_uid = 8008
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
 	h.links = {"found": {"bees": now - 100.0}, "seed": {"id": "taro", "tile": [2, 2]}, "seed_utc": now - 50.0, "clouds": 1, "rain": false, "room": {"long_sand": 2}, "shells_utc": now - 10.0}

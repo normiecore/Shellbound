@@ -31,9 +31,9 @@ func lifted(job: Dictionary) -> void:
 
 
 ## The places on walls on the floor of the house that is looked into.
-func places(uid: int) -> Array:
+func places(uid: int, id := "") -> Array:
 	var sim: Sim = game.sim
-	return Hanging.places(sim, uid).filter(func(p: Array) -> bool:
+	return Hanging.places(sim, uid, id).filter(func(p: Array) -> bool:
 		if House.is_up(p[0]) != game.hands.is_high():
 			return false
 		var there := sim.item_at(p[0])
@@ -169,7 +169,9 @@ func _say(what: String) -> void:
 
 
 ## Why nothing in the hand can be hung anywhere, and what would help.
-func why_not() -> String:
+func why_not(id := "") -> String:
+	if Hanging.wants(id) == "window":
+		return game.content.said.parlour.no_window
 	var say: Dictionary = game.content.said.walls
 	if game.rooms.on():
 		return say.no_wall_room

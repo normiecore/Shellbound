@@ -113,4 +113,4 @@ func _look_about() -> void:
 			_beams.append(int(item.uid))
 		elif item.id == "fire_bowl" and game.sim.is_on(item) and game.shore == null and not game.travel.seated and game.home.things.has(int(item.uid)) \
 				and node_of(item).position.distance_to(game.person.position) < NEAR:
-			Kitchen.warm_up(game.sim, game.clock.now())
+			Kitchen.warm_up(game.sim, game.clock.now(), Purpose.warmth(game.sim, game.walker.tile))

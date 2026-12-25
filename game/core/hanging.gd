@@ -10,7 +10,8 @@ extends RefCounted
 
 const MARK := "hung_"
 const CAN := ["painting", "picture_frame", "harbour_clock", "mirror", "keepsake_shelf"]  ## What stands on a floor and can hang as well.
-const ONLY := ["wall_hanging", "wall_lamp"]  ## What never does anything else.
+const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains"]  ## What never does anything else.
+const OVER := ["curtains"]  ## What hangs over a window, and nowhere else.
 const WIDE := 0.92  ## How much of a wall one takes.
 const EYE := 1.38  ## How high the middle of most of them is.
 
@@ -95,11 +96,19 @@ static func wall_at(sim: Sim, tile: Vector2i, turn: int) -> String:
 	return line[2] if not line.is_empty() and line[0] == tile else ""  # Nothing hangs on the outside.
 
 
-static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
+## What kind of wall this hangs on.
+static func wants(id: String) -> String:
+	return "window" if id in OVER else "wall"
+
+
+static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1, id := "") -> bool:
 	if House.is_stair(sim, tile):
 		return false
 	var kind := wall_at(sim, tile, turn)
-	if kind == "door" and Inner.kind_at(sim, tile, turn) != "":  # The same for a doorway inside.
+	if wants(id) == "window":
+		if kind != "window":
+			return false
+	elif kind == "door" and Inner.kind_at(sim, tile, turn) != "":  # The same for a doorway inside.
 		var piece: Dictionary = Rims.all(sim)[Rims.line(tile, turn)]
 		if piece.get("look") is Dictionary and piece.look.get("door", false):
 			return false
@@ -114,7 +123,7 @@ static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 
 
 ## Every free place on a wall, as [tile, side].
-static func places(sim: Sim, ignore_uid := -1) -> Array:
+static func places(sim: Sim, ignore_uid := -1, id := "") -> Array:
 	var tiles := []
 	if Content.ROOM_RECTS.has(sim.state.home.terraces[0]):
 		tiles = sim.tiles_of(sim.state.home.terraces[0])
@@ -124,20 +133,20 @@ static func places(sim: Sim, ignore_uid := -1) -> Array:
 	var out := []
 	for tile: Vector2i in tiles:
 		for turn in 4:
-			if wall_at(sim, tile, turn) == "wall" and fits(sim, tile, turn, ignore_uid):
+			if wall_at(sim, tile, turn) == wants(id) and fits(sim, tile, turn, ignore_uid, id):
 				out.append([tile, turn])
 	return out
 
 
-## The sides of tiles that something hangs on, {[tile, side]: true}. Such a wall doesn't get a door by itself (core/house.gd).
+## The sides of tiles that something hangs on, {[tile, side]: what kind of wall it wants}. Such a wall doesn't get a door by itself (core/house.gd).
 static func all(sim: Sim) -> Dictionary:
 	var out := {}
 	for item: Dictionary in sim.state.home.items:
 		if item.has("tile") and sim.content.layer_of(item.id) == Content.WALL:
-			out[[Sim.tile_of(item), posmod(int(item.turn), 4)]] = true
+			out[[Sim.tile_of(item), posmod(int(item.turn), 4)]] = wants(item.id)
 	return out
 
 
 ## Whatever hangs where there is no wall any more.
 static func astray(sim: Sim) -> Array:
-	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return sim.content.layer_of(i.id) == Content.WALL and (wall_at(sim, Sim.tile_of(i), int(i.turn)) != "wall" or House.is_stair(sim, Sim.tile_of(i))))
+	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return sim.content.layer_of(i.id) == Content.WALL and (wall_at(sim, Sim.tile_of(i), int(i.turn)) != wants(i.id) or House.is_stair(sim, Sim.tile_of(i))))

@@ -7,6 +7,7 @@ const DOOR_ROW := {"room_hut": 2, "room_cottage": 3}  ## How far down the right-
 
 var level := ""
 var style := "boards"
+var below := "boards"  ## The look of the floor, one of the same.
 var middle := Vector3.ZERO  ## Of the floor.
 var _walls := {}
 var _panes := {}
@@ -39,7 +40,8 @@ func dress() -> void:
 	_light = ""
 	var b := _bounds(level)
 	style = Rooms.STYLES[clampi(int(sim.state.home.get("style", 0)), 0, Rooms.STYLES.size() - 1)]
-	_finish.append(_look.put_mesh(RoomModels.ground(b.size, style), self, middle))
+	below = Rooms.STYLES[Rooms.floor_of(sim.state.home)]
+	_finish.append(_look.put_mesh(RoomModels.ground(b.size, style, below), self, middle))
 	_finish.append(_look.put_mesh(RoomModels.mat(), self, tile_middle(door_tile()) + Vector3(0.26, 0, 0), false))
 	_spill = _look.put_mesh(null, self, middle, false)
 	_finish.append(_spill)
@@ -139,7 +141,7 @@ func light_up(light: String) -> void:
 	_light = light
 	for side: String in _panes:
 		_panes[side].mesh = RoomModels.pane(side, _long(side), light)
-	_spill.mesh = RoomModels.spill(_bounds(level).size, style, light)
+	_spill.mesh = RoomModels.spill(_bounds(level).size, below, light)
 
 
 ## After dark there is always a little warmth in here, even without a lamp.

@@ -284,16 +284,23 @@ func _look_at_walls() -> void:
 	room.look_from(eye)
 
 
-## Does up the room in another look. It costs nothing, and the last one can always come back.
-func dress(n: int) -> void:
-	if not on() or int(game.sim.state.home.get("style", 0)) == n:
+## Does up the walls or the floor in another look, and leaves the other as it is. It costs nothing, and the last one can always
+## come back.
+func dress(n: int, floor_too := false) -> void:
+	if not on():
 		return
-	game.sim.state.home.style = n
+	var home: Dictionary = game.sim.state.home
+	if (Rooms.floor_of(home) if floor_too else int(home.get("style", 0))) == n:
+		return
+	home.floor = n if floor_too else Rooms.floor_of(home)
+	if not floor_too:
+		home.style = n
 	game.sim.dirty = true
 	room.dress()
 	room.light_up(game.light_now())
 	_look_at_walls()
-	room.raise_walls()
+	if not floor_too:
+		room.raise_walls()
 	for i in 3:
 		get_tree().create_timer(i * 0.12).timeout.connect(func() -> void: game.sound.effect("wood", [0.75, 0.84, 1.0][i], 0.7))
 

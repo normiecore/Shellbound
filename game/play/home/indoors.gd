@@ -81,9 +81,13 @@ func fill(cloth: Cloth) -> void:
 	if not game.rooms.on():
 		return
 	var now := int(game.sim.state.home.get("style", 0))
+	var below := Rooms.floor_of(game.sim.state.home)
 	for i in Rooms.STYLES.size():
 		var look: String = Rooms.STYLES[i]
 		cloth.things.append({"kind": "look", "id": look, "picture": _sample(look), "name": line(look), "under": "how it is now" if i == now else line(look + "_under")})
+	for i in Rooms.STYLES.size():
+		var look: String = "floor_" + Rooms.STYLES[i]
+		cloth.things.append({"kind": "look", "id": look, "picture": _sample(look), "name": line(look), "under": "how it is now" if i == below else line("floor_under")})
 
 
 func _sample(look: String) -> Texture2D:
@@ -104,4 +108,4 @@ func _paint(look: String) -> void:
 func act(choice: Dictionary) -> void:
 	if choice.kind == "look":
 		game.hud.cloth.open = false
-		game.rooms.dress(Rooms.STYLES.find(choice.id))
+		game.rooms.dress(Rooms.STYLES.find(choice.id.trim_prefix("floor_")), choice.id.begins_with("floor_"))
