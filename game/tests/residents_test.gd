@@ -17,6 +17,7 @@ func _initialize() -> void:
 	if failures.is_empty():
 		await they_come()
 		await nobody_in_the_way()
+		await the_paper_is_touched()
 		await hello("here")
 		await afterwards()
 		await a_hat_for_pim()
@@ -130,6 +131,37 @@ func nobody_in_the_way() -> void:
 		await wait(1.0)
 		main.hud.hush()
 	check(tried > 0, "some plant wanted something")
+	line.settle(line.middle)
+	await wait(1.0)
+
+
+## The lantern behind the small bubble lit up instead of Pim saying hello, and of two bubbles that overlap the wrong one answered.
+func the_paper_is_touched() -> void:
+	var line: Crablets = main.home.crablets()
+	var pim: Dictionary = main.residents.about().filter(func(a: Dictionary) -> bool: return a.new)[0]
+	var at := func() -> Vector2: return main.beckon._spot(pim) + BeckonMarks.MIDDLE
+	await until(func() -> bool: return main.beckon._here.any(func(e: Dictionary) -> bool: return e.node == pim.node), "her bubble is out")
+	pim.up = main.beckon._here.filter(func(e: Dictionary) -> bool: return e.node == pim.node)[0].get("up", 0.0)
+	var behind := {}
+	for item: Dictionary in sim.state.home.items:
+		if main.content.is_ground(item.id) or not behind.is_empty():
+			continue
+		for i in 60:  # Walked about until her bubble hangs in front of it.
+			line.position = main.home.tile_middle(Sim.tile_of(item)) + Vector3((i % 10 - 5) * 0.25 - line._spot(0).x, 0, (i / 10 - 1) * 0.4)
+			await process_frame
+			var there: Dictionary = main.hands.thing_at(at.call())
+			if in_view(at.call()) and there == item and main.hands.gap_to_thing < 3.0:
+				behind = there
+				break
+	check(not behind.is_empty(), "something stands behind it")
+	var before := hash(sim.state.home.items)
+	touch(at.call(), true)
+	await process_frame
+	touch(at.call(), false)
+	await wait(0.6)
+	check(main.close.is_on() and hash(sim.state.home.items) == before, "a touch on the bubble in front of the %s is for Pim" % behind.get("id", ""))
+	main.hud.close()  # She says it again to whoever comes back.
+	await wait(1.0)
 	line.settle(line.middle)
 	await wait(1.0)
 

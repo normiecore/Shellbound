@@ -30,6 +30,57 @@ func water() -> void:
 	await until(func() -> bool: return sim.seen("water"), "the seedling is watered")
 
 
+## Turned until it was behind the shelter, or slid out of the picture, the seedling was asked for again and again and never
+## seen, and there is nothing else to do in the first scene.
+func case_the_seedling_comes_back_into_sight() -> void:
+	await open_home()
+	await wake()
+	var tile := Sim.tile_of(sim.state.home.plants[0])
+	var hidden := func() -> bool: return main.nipper._is_hidden(tile, main.home.to_local(main.view.global_position))
+	for i in 16:
+		if hidden.call():
+			break
+		main.view.turn += 0.4
+		await wait(0.2)
+	check(hidden.call(), "it can be turned out of sight")
+	await until(func() -> bool: return main.hud.toast_text() == main.words.nipper.nudge, "Nipper asks again", 30.0)
+	await wait(1.5)
+	check(not hidden.call(), "and it is in sight again")
+	main.view.slide = Vector3(6, 0, 6)
+	main.view.zoom = 0.6
+	main.hud.hush()
+	await wait(1.0)
+	check(not in_view(seedling()), "it can be slid away")
+	await until(func() -> bool: return in_view(seedling()), "that is put right as well", 30.0)
+	await wait(1.5)
+	var turned: float = main.view.turn
+	await until(func() -> bool: return main.home.things[int(sim.state.home.plants[0].uid)].scale.y > 1.15, "it stirs when he asks", 30.0)
+	check(is_equal_approx(main.view.turn, turned), "and the view is left alone while it can be seen")
+	await tap_at(seedling())
+	await until(func() -> bool: return sim.seen("water"), "the seedling is watered")
+
+
+## Nipper sent somebody to Settings three seconds before the crab reached the first beach, and both were talked about at once.
+func case_nothing_new_just_before_the_beach() -> void:
+	for looks: bool in [false, true]:
+		await open_home()
+		await water()
+		await until(func() -> bool: return button("You choose") != null, "the crab asks for a name")
+		await press("You choose")
+		await until(func() -> bool: return main.nipper.idea.get("id", "") == "look", "first a look round")
+		if looks:
+			await until(func() -> bool: return main.coming_in_for() < Nipper.TIME_TO_TRY - 1.0, "some of the way goes by", 30.0)
+			sim.mark_seen("turned")
+		var heard := {}
+		while main.is_coming_in():
+			await wait(0.3)
+			heard[main.nipper.idea.get("id", "")] = true
+		heard.erase("look")
+		heard.erase("rest")
+		check(heard.is_empty(), "nothing else is begun on the way in: %s" % [heard.keys()])
+		await until(func() -> bool: return main.nipper.idea.get("id", "") == "ashore", "then the beach", 3.0)
+
+
 ## The phone ends the game and it is started afresh, unlike close_and_open, which leaves the old one's timers running.
 func end_and_open(hours := 0.0) -> void:
 	main.save()

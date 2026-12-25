@@ -14,6 +14,8 @@ const STAYS := 40.0  ## Seconds an idea keeps its place when something newer com
 const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
+const TIME_TO_TRY := 12.0  ## Seconds of the first walk in that must be left for something new to be brought up,
+const NEARLY_IN := 3.0  ## and that are left when looking round makes way for the beach.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
@@ -259,7 +261,7 @@ func step(dt: float) -> void:
 		_look_in()
 	_talk(dt)
 	_coach(dt)
-	if SKIPS.has(idea.get("id", "")) and _since > SKIPS[idea.id] and not busy:
+	if SKIPS.has(idea.get("id", "")) and _since > SKIPS[idea.id] and not busy and not (idea.id == "look" and game.coming_in_for() > NEARLY_IN):
 		game.sim.mark_seen({"look": "turned", "sky": "sky", "wear": "dressed", "choose": "hopes"}[idea.id])
 
 
@@ -282,7 +284,8 @@ func _rethink() -> void:
 	var sim: Sim = game.sim
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
-		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "pick_some", "water_some", "rest"])
+		var time: bool = game.coming_in_for() > TIME_TO_TRY or idea.get("id", "") == "wear"  # Nothing is begun that the beach would cut short.
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "pick_some", "water_some", "rest"] or i.id == "wear" and time)
 	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
@@ -944,6 +947,12 @@ func point_out(uid: int) -> void:
 	var tile := Sim.tile_of(thing)
 	if not _is_hidden(tile, game.home.to_local(game.view.global_position)) or not _look_round_to(tile):
 		game.turn_towards(game.home.to_global(_middle(tile)), 0.6)
+
+
+## Turns the view only if something in the garden can't be seen from here.
+func point_out_if_hidden(uid: int) -> void:
+	if _is_hidden(Sim.tile_of(game.sim.by_uid(uid)), game.home.to_local(game.view.global_position)):
+		point_out(uid)
 
 
 ## Turns to the nearest side this tile can be seen from, if there is one.
