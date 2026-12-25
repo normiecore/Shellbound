@@ -381,7 +381,8 @@ func go_down() -> void:
 	crab.settling = 0.7
 	_ease("near", 0.45, 3.0, Tween.TRANS_SINE)
 	if int(game.sim.state.places[land().place].visits) == 1:
-		game.hud.say(game.words.arrive[land().place])
+		if game.travel.announced != land().place:  # Those who watched it walk in have just read this.
+			game.hud.say(game.words.arrive[land().place])
 	elif not game.ideas_on and Tides.waiting(game.sim, "find") != "":  # Nipper isn't there to say so.
 		game.hud.say(game.words.tides.find, 5.0)
 	game.save()

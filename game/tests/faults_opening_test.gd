@@ -82,6 +82,25 @@ func case_nothing_new_just_before_the_beach() -> void:
 		await until(func() -> bool: return main.nipper.idea.get("id", "") == "ashore", "then the beach", 3.0)
 
 
+## The name of the beach was read out as the crab walked in, and once more word for word on stepping down.
+func case_a_beach_is_named_once() -> void:
+	for watched: bool in [true, false]:
+		await open_home()
+		await water()
+		await until(func() -> bool: return button("You choose") != null, "the crab asks for a name")
+		await press("You choose")
+		await until(func() -> bool: return main.hud.toast_text() == main.words.arrive.long_sand, "the beach is named as they come to it", 60.0)
+		main.hud.hush()
+		if not watched:
+			main.travel.announced = ""  # As after opening the game again in between.
+		main.ashore.go_down()
+		var again := false
+		while main.mode != main.Mode.SHORE or main.ashore.near < 0.45:
+			await wait(0.1)
+			again = again or main.hud.toast_text() == main.words.arrive.long_sand
+		check(again != watched, "and on the sand %s" % ("not again" if watched else "for whoever missed it"))
+
+
 ## The phone ends the game and it is started afresh, unlike close_and_open, which leaves the old one's timers running.
 func end_and_open(hours := 0.0) -> void:
 	main.save()
