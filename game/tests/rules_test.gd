@@ -48,7 +48,7 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 
 func _initialize() -> void:
-	for test: String in ["one_time_zone", "first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "first_time_from_behind", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
+	for test: String in ["one_time_zone", "first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "first_time_from_behind", "what_will_lie_there", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
 			"clock_backwards", "saving", "unknown_ids", "tales", "everything_said", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
@@ -449,6 +449,23 @@ func test_first_time_from_behind() -> void:
 	var visits := int(sim.state.places.dunes.visits)
 	sim.walk_in(START, "middle")
 	check(not sim.walk_in(START, "dunes") and int(sim.state.places.dunes.visits) == visits, "after that the way back is only the way back")
+
+
+## A beach that has filled again since the player was there also holds what comes later. The satchel knows of it.
+func test_what_will_lie_there() -> void:
+	var now := START + 30.0 * H
+	for place: String in content.places:
+		for known: bool in [false, true]:
+			for kind: String in ["driftwood", "stone", "fibre"]:
+				var sim := fresh()
+				sim.state.places.erase(place)
+				if known:
+					sim.pickups(place, START)
+				var told := sim.has_lying(place, kind, now)
+				var ready := Patches.giving(sim, place, kind) != "" and Patches.is_ready(sim, place, Patches.giving(sim, place, kind), now)
+				var lies := ready or sim.pickups(place, now).any(func(s: Dictionary) -> bool: return s.kind == kind)
+				if known or place not in ["long_sand", "river_mouth"]:  # The very first time holds more there, laid out by hand.
+					check(told == lies, "%s, been there %s: whether there is %s is told as it will be found" % [place, known, kind])
 
 
 func test_crab_away() -> void:
