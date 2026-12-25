@@ -36,7 +36,8 @@ var portrait: Portrait
 var settle: Settle
 var sewing: Sewing
 var touches: Touches
-var parts: Array[VisitPart] = []  ## The six above. A touch goes to the first that wants it.
+var guests: GuestPages
+var parts: Array[VisitPart] = []  ## The seven above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -100,7 +101,8 @@ func build() -> void:
 	settle = Settle.new(self)
 	sewing = Sewing.new(self)
 	touches = Touches.new(self)
-	parts = [answers, showing, portrait, settle, sewing, touches]
+	guests = GuestPages.new(self)
+	parts = [answers, showing, portrait, settle, sewing, touches, guests]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -239,6 +241,7 @@ func _home_came(state: Dictionary) -> void:
 func _open_home() -> void:
 	game.rooms.out_now()
 	stop()
+	guests.set_out()  # Before the home goes out to anybody.
 	door._cut()  # Now, or the end of the last visit would cut the line of this one.
 	_new_party()
 	party.open_home(game.sim.state)
@@ -738,6 +741,7 @@ func _asked(id: String, what: String, with: Dictionary) -> void:
 			if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant) and sim.care(plant, game.clock.now()):
 				game.home.refresh()
 				game.home.pop(uid, 0.22)
+				guests.did(id, "water")
 				if game.shore == null:
 					say("watered", {"name": called(id), "plant": game.content.name_of(plant.id).to_lower()}, 3.0)
 		"pet":
@@ -1078,6 +1082,7 @@ func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
 	var parcel := Friends.leave_parcel(game.sim, gift, at, _card(from).name, game.clock.now(), _in_use())
 	if parcel.is_empty():
 		return false
+	guests.did(from, "parcel")
 	game.hands.look_again()
 	game.home.refresh()
 	game.home.pop(int(parcel.uid), 0.25)
@@ -1152,6 +1157,7 @@ func _into_pot(from: String, gift: Dictionary) -> bool:
 	if not game.home.things.has(cooking._fire):  # The one it began on has been put away.
 		cooking._fire = int(fires[0].uid)
 	_pot_shared = true
+	guests.did(from, "pot")
 	Friends.receive(game.sim, gift)
 	cooking.pot.append(gift.id)
 	cooking._toss(gift.id, cooking.pot.size(), company.people[from].person if company.people.has(from) else null)
@@ -1375,6 +1381,7 @@ func _help(id: String) -> void:
 	var item := Friends.finish(game.sim, built, names, now)
 	var copy := {"kind": "stored", "id": Friends.build(built.id).copy, "by": names, "built_utc": now}
 	for who: String in built.by:
+		guests.did(who, "build")
 		if who == "me":
 			Friends.receive(game.sim, copy)
 		elif party.people.has(who):
@@ -1725,9 +1732,11 @@ func open_page() -> void:
 			options.push_front(["Back up to the garden", away.go_up])
 		elif away.has_beach():
 			options.push_front(["Down to the beach", away.go_down])
+		if guests.can_write():
+			options.insert(options.size() - 1, [Friends.say_in("guest_book", "door"), guests.ask])
 		hud.open_choice(Friends.say("visiting_copy", {"host": host_name()}), options)
 	elif away.on():
-		hud.open_choice(Friends.say("visiting", {"host": called(party.host)}), [["Stay a while", hud.close], ["Walk home", go_home]] + ([["Report a name", report.bind(typed_names(), open_page)]] if not typed_names().is_empty() else []))
+		hud.open_choice(Friends.say("visiting", {"host": called(party.host)}), [["Stay a while", hud.close]] + ([[Friends.say_in("guest_book", "door"), guests.ask]] if guests.can_write() else []) + [["Walk home", go_home]] + ([["Report a name", report.bind(typed_names(), open_page)]] if not typed_names().is_empty() else []))
 	elif party:
 		_wait_page()
 	elif not Friends.on():

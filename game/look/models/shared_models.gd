@@ -2,7 +2,7 @@ class_name SharedModels
 extends RefCounted
 ## What friends build together, the little copies they take home, and the parcels they leave. Drawn like ObjectModels.
 
-const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5, "deep_bell": 0.95, "tin_bath": 0.40, "big_teapot": 0.80, "ferry_bucket": 1.1, "first_cup": 0.70, "door_lamp": 1.35, "door_lamp_off": 1.35, "mending_tray": 0.95,
+const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "guest_book": 0.95, "half_shell": 0.5, "deep_bell": 0.95, "tin_bath": 0.40, "big_teapot": 0.80, "ferry_bucket": 1.1, "first_cup": 0.70, "door_lamp": 1.35, "door_lamp_off": 1.35, "mending_tray": 0.95,
 	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3,
 	"patchwork": SewingModels.HEIGHT.patchwork, "patchwork_cushion": SewingModels.HEIGHT.patchwork_cushion}
 const WOOD := Color("a98a66")
@@ -10,6 +10,8 @@ const WATER := {"tin_bath": 0.298, "ferry_bucket": BucketModels.WATER}  ## How h
 const PALE := Color("c9b699")
 const DARK_WOOD := Color("7f624c")
 const ROPE := Color("e2cfa4")
+const BOOK_GLAZE := Color("2f7f86")
+const PALE_PAGE := Color("f7ead0")
 const SAND := Color("e4c891")
 const WET := Color("c9a56d")
 const PAPER := [Color("f4d58a"), Color("ef9a78"), Color("f3e6c4"), Color("9fc7b4"), Color("f0b8b0"), Color("f4d58a")]
@@ -300,3 +302,58 @@ static func _small_lantern_string_off(m: MeshKit) -> void:
 
 static func _small_feast_table(m: MeshKit) -> void:
 	_little(m, _feast_table, 0.27)
+
+
+## The guest book on a stand of driftwood. It lies open while there is something new in it, with the ribbon hanging out.
+static func _guest_book(m: MeshKit) -> void:
+	_book_stand(m)
+	for side: float in [-1.0, 1.0]:
+		m.box(Vector3(side * 0.165, 0.030, 0), Vector3(0.335, 0.022, 0.44), BOOK_GLAZE, Vector3.ZERO, 0.004)
+		m.surf(8, 6, func(u: float, v: float) -> Vector3:  # The pages rise a little from the fold and lie down again at the edge.
+			return Vector3(side * lerpf(0.004, 0.315, u), 0.045 + 0.045 * sin(minf(u * 1.25, 1.0) * PI * 0.62) * (1.0 - 0.45 * u), lerpf(-0.20, 0.20, v)), PALE_PAGE, false, side > 0.0)
+	for row in 3:
+		m.box(Vector3(0.17, 0.082 - 0.002 * row, -0.02 + row * 0.055), Vector3(0.18 - 0.05 * (row % 2), 0.004, 0.012), Color("8a7f86"), Vector3(0, 0, -0.05), 0.0)
+	m.ball(Vector3(-0.17, 0.083, -0.03), Vector3(0.075, 0.006, 0.062), Color("d9694a"), 12, 4)  # Somebody's picture.
+	for i in 3:
+		m.ball(Vector3(-0.17 + (i - 1) * 0.042, 0.089, -0.045), Vector3(0.010, 0.004, 0.038), PALE_PAGE, 6, 4)
+	m.tube([Vector3(0.01, 0.07, 0.15), Vector3(0.012, 0.055, 0.23), Vector3(0.03, -0.08, 0.27), Vector3(0.0, -0.17, 0.262)], [0.013, 0.015, 0.016, 0.012], Color("d9694a"), 5, 10)
+	m.xf = Transform3D.IDENTITY
+
+
+static func _guest_book_off(m: MeshKit) -> void:
+	_book_stand(m)
+	_shut_book(m)
+	m.xf = Transform3D.IDENTITY
+
+
+static func _shut_book(m: MeshKit) -> void:
+	m.box(Vector3(0, 0.030, 0), Vector3(0.36, 0.024, 0.46), BOOK_GLAZE.darkened(0.12), Vector3.ZERO, 0.004)
+	m.box(Vector3(0.008, 0.072, 0), Vector3(0.33, 0.070, 0.43), PALE_PAGE, Vector3.ZERO, 0.004)
+	m.box(Vector3(0, 0.116, 0), Vector3(0.36, 0.024, 0.46), BOOK_GLAZE, Vector3.ZERO, 0.004)
+	for i in 5:  # A shell on the front.
+		var a := (i - 2) * 0.42
+		m.ball(Vector3(sin(a) * 0.055, 0.132, -0.045 * cos(a) + 0.02), Vector3(0.026, 0.014, 0.060), Color("f2b8a0"), 8, 5)
+	m.ball(Vector3(0, 0.134, 0.055), Vector3(0.030, 0.014, 0.020), Color("d98a6e"), 8, 5)
+
+
+## One leg with a few stones round its foot, and a sloping board. What comes after this is drawn lying on the board.
+static func _book_stand(m: MeshKit) -> void:
+	m.part(1, "post")
+	m.tube([Vector3(0, 0, 0), Vector3(0.02, 0.35, 0.01), Vector3(0, 0.74, 0)], [0.062, 0.050, 0.058], WOOD, 9, 8)
+	m.part(2, "set")
+	for i in 5:
+		var a := i * TAU / 5.0 + 0.4
+		m.ball(Vector3(cos(a) * 0.115, 0.035, sin(a) * 0.115), Vector3(0.075, 0.055, 0.065), m.vary(Color("b8b2a6"), 0.05), 8, 5, 0.06)
+	m.part(3, "lay")
+	m.xf = Transform3D(Basis(Vector3.RIGHT, 0.42), Vector3(0, 0.76, 0))
+	m.box(Vector3(0, 0, 0), Vector3(0.76, 0.034, 0.52), PALE, Vector3.ZERO, 0.008)
+	m.box(Vector3(0, 0.028, 0.255), Vector3(0.76, 0.055, 0.030), DARK_WOOD, Vector3.ZERO, 0.004)
+	m.part(4, "hang")
+
+
+## The guest book without its stand, for the picture of its tab.
+static func book_alone() -> ArrayMesh:
+	var m := MeshKit.new(3)
+	m.xf = Transform3D(Basis(Vector3.RIGHT, 0.75).rotated(Vector3.UP, -0.35), Vector3(0, 0.14, 0))
+	_shut_book(m)
+	return m.mesh()

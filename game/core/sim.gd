@@ -1032,6 +1032,8 @@ func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 func is_on(item: Dictionary) -> bool:
 	if item.id == Visits.HALF:
 		return shells_glow
+	if item.id == GuestBook.BOOK:  # It lies open while there is something new in it.
+		return GuestBook.is_new(self)
 	return item.get("on", item.id != "fire_ring" and FurnitureModels.fact("STARTS_OFF", item.id) != true)
 
 

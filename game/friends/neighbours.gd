@@ -279,6 +279,8 @@ func _tell(news: Dictionary) -> void:
 		lines.append(Friends.say("called_water", {"name": name, "plant": _watered(news.watered)}))
 	elif news.printed:
 		lines.append(Friends.say("called_print", {"name": name}))
+	if news.wrote:
+		lines.append(Friends.say_in("guest_book", "came", {"name": name}))
 	for line: String in lines:
 		game.nipper.later(game.together._start_name(line))
 	game.home.refresh()
@@ -581,6 +583,7 @@ func go(pal: Dictionary) -> void:
 	var away: Away = together.away
 	away.set_clock(game.clock.now(), game.clock.light_hour())
 	together.put_down()
+	together.guests.over_there()
 	await game._turn_page(func() -> void:
 		away.pal = pal
 		away.tide = copy.tide
@@ -604,6 +607,7 @@ func go_home() -> void:
 	game.together._waiting_text = game.together._start_name(Friends.say("copy_left_gift" if left else "copy_left", {"name": called(pal)}))
 	if is_same(copies.get(int(pal.uid)), _over):  # Unless there is a newer one, or none any more.
 		_over.state = away.sim.state
+	game.together.guests.over_there()
 	await game.together._walk_home()
 	_next = minf(_next, 1.0)
 
@@ -747,6 +751,7 @@ func _ask_first(then: Callable) -> void:
 			say("no_cloud")
 			return
 		Visits.take_lock(sim, lock)
+		game.together.guests.set_out()
 		_next = minf(_next, 1.0)
 		then.call()], ["Not now", game.hud.close]])
 

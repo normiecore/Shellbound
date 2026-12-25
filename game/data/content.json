@@ -108,6 +108,7 @@
   {"id": "first_cup", "name": "Chipped teacup", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "tin_bath", "name": "Tin bath", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake", "water"]},
   {"id": "half_shell", "name": "Half a shell", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
+  {"id": "guest_book", "name": "Guest book", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "parcel", "name": "Parcel", "phase": "first", "found": true, "cost": {}, "tags": ["parcel"]},
   {"id": "knitting_basket", "name": "Knitting basket", "found": true, "cost": {}, "tags": ["knitting"], "phase": "first"},
   {"id": "mending_tray", "name": "Mending tray", "phase": "first", "found": true, "cost": {}, "tags": ["mending"]}

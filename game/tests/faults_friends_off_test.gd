@@ -3,7 +3,7 @@ extends "res://tests/faults.gd"
 ## and can be switched off again in project.godot. Then a player sees nothing of either: no row, card, button or word,
 ## wherever they look and whatever they touch.
 
-const ONLY_WITH_FRIENDS: Array[String] = [Visits.HALF, "patchwork", "patchwork_cushion", "parcel", "sandcastle", "driftwood_arch", "lantern_string", "feast_table",
+const ONLY_WITH_FRIENDS: Array[String] = [Visits.HALF, "patchwork", "patchwork_cushion", "parcel", GuestBook.BOOK, "sandcastle", "driftwood_arch", "lantern_string", "feast_table",
 	"small_sandcastle", "small_driftwood_arch", "small_lantern_string", "small_feast_table"]
 
 var _seen := {}  ## Every word that was on the screen, and when it was first there.
@@ -23,7 +23,7 @@ func _look() -> void:
 func _friends_words() -> Array:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json"))
 	var out := ["Friends", "Friends who are away", "Say goodnight", "Open my home", "Play with friends"]
-	for part: String in ["words", "answers", "showing", "portrait", "settle", "sewing", "touches"]:
+	for part: String in ["words", "answers", "showing", "portrait", "settle", "sewing", "touches", "guest_book"]:
 		for key: String in data[part]:
 			if data[part][key] is String and data[part][key].length() > 3 and not key.ends_with("from"):  # "{what} from {place}." could be anything.
 				out.append(data[part][key])
