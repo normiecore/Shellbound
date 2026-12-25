@@ -63,6 +63,26 @@
   "whistle": "Somebody whistles for a bird.",
   "rain": "It's coming on to rain."
  },
+ "things": {
+  "choose": "Touch things to move together",
+  "one": "1 chosen. Drag it, or add more",
+  "some": "%d chosen. Drag one to move all",
+  "which": "Touch the one to forget",
+  "nothing": "Touch something that stands here, or draw a finger over several things.",
+  "names": {"all": "Everything", "keep": "Keep this", "turn": "Turn", "stow": "Put away", "none": "Let go"},
+  "no_turn": "There is no room to turn them here. Drag them somewhere with more room first.",
+  "stays": "What is still being built, or waiting to be opened, stays where it is.",
+  "kept": "This is how it stands now. Touch it here to come back to it.",
+  "kept_already": "You have kept it just like this already.",
+  "already": "It stands like that now.",
+  "full": "Three is as many as there's room for. Remove one first.",
+  "no_layout": "There is no room to put it all back like that just now.",
+  "stowed_one": "One thing that wasn't there then is in your satchel.",
+  "stowed": "%d things that weren't there then are in your satchel.",
+  "missing_one": "The %s isn't here any more.",
+  "missing": "%d things aren't here any more.",
+  "shifted": "What had no room went as near as it could."
+ },
  "hints": {
   "wake": "Touch anywhere to wake up.",
   "show": "Drag to look along the coast. Touch a place to show it to %s.",

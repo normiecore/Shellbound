@@ -124,6 +124,7 @@ static func sweep(sim: Sim) -> void:
 		for plant: Dictionary in room.plants:
 			sim.state.bag.seeds[plant.id] = int(sim.state.bag.seeds.get(plant.id, 0)) + 1
 		sim.state.rooms.erase(n)
+		sim.state.get("layouts", {}).erase(n)  # That number goes to the next room.
 		sim.dirty = true
 
 
