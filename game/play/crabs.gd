@@ -1021,6 +1021,21 @@ func _come_home() -> void:
 			return
 
 
+## A bell has been rung, and all of ours that are out come to see. Returns how many.
+func call_all() -> int:
+	var n := 0
+	if at_home == null or game.shore or _scene:
+		return n
+	for p in at_home.pals:
+		if p.held or p.stay or p.c.has("by"):
+			continue
+		at_home.games.leave(p)
+		at_home.come(p, {"for": 5.0, "pose": "peer"})
+		at_home.look_at_person(p, 7.0)
+		n += 1
+	return n
+
+
 # --- Lifting and feeding ------------------------------------------------------------------------------------------
 
 

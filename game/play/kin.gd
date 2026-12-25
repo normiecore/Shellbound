@@ -222,6 +222,8 @@ func call_all() -> int:
 		if one.own.met and not _busy(one):
 			_send(one, "welcome")
 			n += 1
+		elif one.own.met and _errand[int(one.own.uid)].what == "welcome":  # On its way already.
+			n += 1
 	for c: Dictionary in Kin.mine(game.sim):
 		if c.from == "settled" and _home.animals.has(c.creature) and _home.animals[c.creature].visible:
 			_glad(c.creature)
