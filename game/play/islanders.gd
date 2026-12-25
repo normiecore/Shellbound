@@ -32,7 +32,9 @@ func begin() -> void:
 	for line: String in Folk.take_news(game.sim):
 		game.nipper.later(_fill(line))
 	refresh()
-	if Folk.caller(game.sim) != "" and _caller != null:
+	var today: Dictionary = Folk.of(game.sim).today
+	if Folk.caller(game.sim) != "" and _caller != null and not today.has("caller"):  # Once a visit, however often the game is put down.
+		today.caller = 1
 		game.nipper.later(Sayings.turn(game.sim, "caller").format({"who": Folk.name_of(Folk.caller(game.sim), game.sim).get_slice(",", 0).get_slice(" the ", 0)}))
 
 
