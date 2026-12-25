@@ -123,7 +123,7 @@ func begin() -> void:
 	_hop = 1.0
 	body.flying = false
 	life.stop()
-	_place(game.free_tile_near(Vector2i(3, 5)) if game.sim.seen("water") else Vector2i(2, 4))
+	_place(_beside(Vector2i(3, 5)) if game.sim.seen("water") else Vector2i(2, 4))
 
 
 func _place(tile: Vector2i) -> void:
@@ -191,7 +191,7 @@ func _busy_tiles() -> Dictionary:
 
 ## Climbs into view for the first time, up the ladder.
 func arrive() -> void:
-	_tile = game.free_tile_near(Vector2i(4, 5))
+	_tile = _beside(Vector2i(4, 5))
 	_hop_from = game.home.to_global(Home.LADDER + Vector3(0, -0.6, 0.9))
 	_hop = 0.0
 	body.wave(2.0)
@@ -1175,7 +1175,7 @@ func _stand(dt: float) -> void:
 ## A free tile near one, not the player's own. Ashore, not on the player's side of it either, or he would hide it from them.
 func _beside(tile: Vector2i, within := 3) -> Vector2i:
 	var to_player := Vector2(game.walker.tile - tile).normalized() if game.shore else Vector2.ZERO
-	for r in range(1, within + 3):
+	for r in range(1, within + 3 if tile != game.walker.tile else 14):  # Never in the player's own place, however far off the next free one is.
 		var best := Vector2i(999, 0)
 		var near := INF
 		for x in range(-r, r + 1):
