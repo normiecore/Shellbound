@@ -19,6 +19,7 @@ func play() -> void:
 	await stand_on("grass_shoulder")
 	if wants("dig"):
 		await the_digging()
+		await under_the_roof()
 	if wants("through"):
 		await the_way_through()
 	if wants("home"):
@@ -126,6 +127,25 @@ func the_digging() -> void:
 	check(not ways._digs(), "three are enough")
 
 
+## Whatever the weather does outside, nothing falls or blows about in the rooms.
+func under_the_roof() -> void:
+	var weather: Weather = main.weather
+	Weather.want = "shower"
+	weather.begin()
+	Weather.want = ""
+	weather.rain = 1.0
+	main.walker.enter(burrows().spot("doris"), main.shore.at, main.shore.can_walk)
+	await wait(1.0)
+	check(sim.here() == "burrows", "they are in the hall")
+	weather.rain = 1.0
+	await wait(3.0)
+	check(weather.rain > 0.0 and weather._open == 0.0, "no rain falls in the rooms")
+	Weather.want = "breeze"
+	weather.begin()
+	check(weather._air_wanted() == "", "and no leaves blow about in there: %s" % weather._air_wanted())
+	Weather.want = ""
+
+
 func the_way_through() -> void:
 	check(not Ways.is_open(sim, "hill"), "the way is shut before its time")
 	var part := burrows()
@@ -144,8 +164,11 @@ func the_way_through() -> void:
 	check(main.ashore.shores.grass_shoulder.get_node_or_null("ground") == null or main.ashore.shores.grass_shoulder.get_node("ground").visible, "the slope they left is drawn again")
 	await picture("middle")
 	await through_file()
+	Burrows.open_door(part, false)  # As it is when the game has just been opened, and nobody has been in there yet.
+	part.landing()._find_cut_off()
 	main.ashore.go_through("hill")
 	await until(func() -> bool: return sim.here() == "burrows" and main.mode == main.Mode.SHORE, "and back", 30.0)
+	check(main.shore.can_walk(main.walker.tile), "they come out on the floor, and not on top of the wall: %s" % main.walker.tile)
 	check(sim.state.crab.place == "grass_shoulder", "with the crab")
 	await wait(1.0)
 
@@ -164,6 +187,3 @@ func burrows_covered() -> bool:
 		if part.place == "burrows":
 			return part.extras.turf.visible and not part.extras.rooms.visible
 	return false
-	Burrows.open_door(part, false)  # As it is when the game has just been opened, and nobody has been in there yet.
-	part.landing()._find_cut_off()
-	check(main.shore.can_walk(main.walker.tile), "they come out on the floor, and not on top of the wall: %s" % main.walker.tile)
