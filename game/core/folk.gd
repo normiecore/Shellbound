@@ -145,15 +145,37 @@ static func guests_at(sim: Sim, place: String) -> Array:
 		var cove := place == "washing_cove"
 		var can: Array = people().keys().filter(func(who: String) -> bool:
 			var a := about(who)
-			return who not in elsewhere and who != caller(sim) and (is_home(sim, who) if cove else place in a.get("roams", []) and Deeds.met(sim, a.get("after", []))))
+			return who not in elsewhere and who != caller(sim) and not _is_parted(sim, who) and (is_home(sim, who) if cove else place in a.get("roams", []) and Deeds.met(sim, a.get("after", []))))
 		can.sort_custom(func(a: String, b: String) -> bool:
-			var news := [has_news(sim, a, place), has_news(sim, b, place)]
-			return news[0] if news[0] != news[1] else int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
+			var worth := [_worth(sim, a, place), _worth(sim, b, place)]
+			return worth[0] > worth[1] if worth[0] != worth[1] else int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
 		if not cove and not can.is_empty() and not has_news(sim, can[0], place) and hash([sim.state.save_id, place, f.visit]) % NOBODY == 0:
 			can = []
-		f.about[place] = can.slice(0, 2 if cove else 1)
+		var here := can.slice(0, maxi(2, can.filter(func(who: String) -> bool: return _worth(sim, who, place) > 1).size()) if cove else 1)
+		for who: String in here.duplicate():  # And whoever is in what they are about to tell.
+			for other: String in _others_in(_moment_for(sim, who, _around("beach", place))):
+				if other in can and other not in here:
+					here.append(other)
+		f.about[place] = here
 		sim.dirty = true
-	return f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who) and who != caller(sim))
+	return f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who) and who != caller(sim) and not _is_parted(sim, who))
+
+
+## Who comes first on a beach. In Washing Cove that is whoever got off the crab there this visit, then whoever the player has
+## something to tell, because both are looked for there.
+static func _worth(sim: Sim, who: String, place: String) -> int:
+	if place == "washing_cove":
+		var ride: String = about(who).get("home", "")
+		if ride != "" and rides()[ride].who == who and int(of(sim).rode.get(ride, -1)) == int(of(sim).visit):
+			return 3
+		if Favours.ready_from(sim, who) != "":
+			return 2
+	return int(has_news(sim, who, place))
+
+
+## Whether whoever they are looking for is sitting on the crab just now. The two of them meet once both have got off.
+static func _is_parted(sim: Sim, who: String) -> bool:
+	return rides().values().any(func(r: Dictionary) -> bool: return r.who == who and r.has("apart") and is_aboard(sim, r.apart))
 
 
 ## Whether somebody has more to say than the time of day.
@@ -296,9 +318,26 @@ static func _moment_for(sim: Sim, who: String, around: Array) -> Dictionary:
 	for id: String in moments():
 		var m: Dictionary = moments()[id]
 		if m.who == who and _is_here(m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
-				and Deeds.met(sim, m.get("after", [])) and not (m.has("tender") and Named.was_tender(sim, float(sim.state.last_seen_utc))):
+				and Deeds.met(sim, m.get("after", [])) and not (m.has("tender") and Named.was_tender(sim, float(sim.state.last_seen_utc))) \
+				and _others_in(m).all(func(other: String) -> bool: return _is_in_cove(sim, other)):
 			return m
 	return {}
+
+
+## Who else has words in a moment, and so has to be there for it.
+static func _others_in(m: Dictionary) -> Array:
+	return people().keys().filter(func(who: String) -> bool: return not m.is_empty() and who != m.who and '"%s: ' % who in str(m.say))
+
+
+## Whether somebody who lives in Washing Cove is there this visit or, before that is settled, would come along.
+static func _is_in_cove(sim: Sim, who: String) -> bool:
+	if who == "nell":
+		return Cove.nell_place(sim) == "washing_cove"
+	var settled: Dictionary = of(sim).about
+	if settled.has("washing_cove"):
+		return who in guests_at(sim, "washing_cove")
+	return is_home(sim, who) and not is_aboard(sim, who) and who != caller(sim) and not _is_parted(sim, who) \
+			and not settled.values().any(func(some: Array) -> bool: return who in some)
 
 
 static func _say(sim: Sim, id: String) -> void:
