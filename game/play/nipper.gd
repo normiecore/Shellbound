@@ -18,6 +18,7 @@ const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nic
 const TIME_TO_TRY := 12.0  ## Seconds of the first walk in that must be left for something new to be brought up,
 const NEARLY_IN := 3.0  ## and that are left when looking round makes way for the beach.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
+const STILL := 4.0  ## Seconds without a touch before he may turn the view.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
@@ -420,6 +421,10 @@ func _stay_with_it() -> void:
 			_picked_id = here
 		if found > 0:
 			_all.push_front(_all.pop_at(found))
+	if not same and game.sim.ashore:
+		var meant: int = _all.map(_key).find(game.hopes.came_for())
+		if meant > 0:
+			_all.push_front(_all.pop_at(meant))
 	if _all[0].id == "line_new" or not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
 		return
 	var at: int = _all.map(_key).find(_key(idea))
@@ -444,8 +449,8 @@ func points_at_crab() -> bool:
 func _fill(text: String, about: Dictionary) -> String:
 	var gaps := {"have": about.get("have", 0), "need": about.get("need", 0)}
 	gaps.merge(about.get("words", {}), true)
-	if about.get("at", "") == "pickup" and game.shore:
-		gaps.found = game.words.nipper.kinds[_nearest_spot(about).get_slice(":", 0)]
+	if about.get("at", "") == "pickup":  # Without a beach they are on the way up, and it still has to be a word.
+		gaps.found = game.words.nipper.kinds.get((_nearest_spot(about) if game.shore else str(about.get("kind", ""))).get_slice(":", 0), game.words.nipper.kinds.driftwood)
 	gaps.crab = game.crab_name()
 	gaps.Crab = game.sentence_name()
 	gaps.you = Friends.me(game.sim)
@@ -664,7 +669,10 @@ func _talk(dt: float) -> void:
 			before = game.words.nipper.where
 		_where = false
 		life.show_place()
-		say(before + _fill(Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say), idea))
+		var words: String = Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say)
+		if game.shore and idea.get("at", "") == "pickup" and _head_on_screen() == Vector2.INF:  # "By me" is no help from somebody behind the camera.
+			words = game.words.nipper.far_off
+		say(before + _fill(words, idea))
 		# The first time, the view comes round to it by itself. On a first visit it does so for the shell and the ring too.
 		if idea.id == "ashore" or (int(game.sim.state.visit.number) < 2 and idea.get("at", "") in ["shell", "secret", "line"]):
 			show_it()
@@ -726,7 +734,10 @@ func _look_in() -> void:
 		game.hud.bump()
 	elif idea.get("at", "") == "build":
 		game.build.bump()
-	show_it()
+	# The view comes round once for each idea, and never under somebody who is looking about. He has said where it is.
+	if game.travel.untouched > STILL and not _said_once.has("shown " + _key(idea)):
+		_said_once["shown " + _key(idea)] = true
+		show_it()
 
 
 ## Whether an idea is for someone sitting between the crab's eyes.
@@ -952,6 +963,7 @@ func ask(line := false, chosen := false) -> void:
 
 
 const AT_HOME := ["thing", "kin", "tile", "hook", "cup", "doorstep"]  ## What can be walked up to in the garden.
+const WAYS_ON := ["path", "spot:way_in", "spot:way_on", "spot:burrow_door"]  ## Ways to a place further in. Going there is going through.
 const PEOPLE := ["bartle", "nell", "ines", "olive"]
 
 
@@ -1013,13 +1025,13 @@ func _walk_there() -> bool:
 		return true
 	var to := _walk_goal()
 	var off: Vector2i = to - game.walker.tile
-	if maxi(absi(off.x), absi(off.y)) <= 1:
+	if maxi(absi(off.x), absi(off.y)) <= 1 and not (game.shore and at != "path" and game.walker.is_hiding(to)):  # Next to it already. In front of it, they step aside.
 		return false
 	game.sim.mark_seen("went")
 	game.sound.play("step")
 	var key := _key(idea)
 	var ground: Object = game.shore
-	game.walker.go([to] as Array[Vector2i], at != "path", func() -> void:
+	game.walker.go([to] as Array[Vector2i], at not in WAYS_ON and not at.begins_with("spot:prints"), func() -> void:
 		if game.shore == ground and _key(idea) == key and not game.hud.is_open():
 			show_it())
 	return true
@@ -1032,14 +1044,16 @@ func _walk_goal() -> Vector2i:
 			return _nearest_open(game.home.to_local(cup)) if cup != Vector3.INF else game.walker.tile
 		"hook", "doorstep":
 			return game.ashore.hook_tile() if idea.at == "hook" else _nearest_open(game.home.tile_middle(_goal_tile()))
-		"path":  # On past the end of the beach, to where the other place begins.
+		"path", "spot:way_in", "spot:way_on", "spot:burrow_door":  # On past the end of this place, to where the next one begins.
 			var from := _goal_tile()
 			for y in range(from.y, from.y - 14, -1):
 				for x: int in [0, -1, 1, -2, 2, -3, 3]:
 					var t := Vector2i(from.x + x, y)
-					if Shore.part_at(game.shore.place, y + 1) != game.shore.place and game.shore.can_walk(t):
+					if Shore.part_at(game.shore.place, y + 1) != game.sim.here() and game.shore.can_walk(t):
 						return t
 			return from
+	if idea.at.begins_with("spot:prints"):  # Beside them, or whoever came to see them would stand on them.
+		return game.pastimes.named("prints").stands_at()
 	return _goal_tile()
 
 
@@ -1194,6 +1208,7 @@ func shine(star: Node3D) -> void:
 ## A free tile near one, not the player's own. Ashore, not on the player's side of it either, or he would hide it from them.
 func _beside(tile: Vector2i, within := 3) -> Vector2i:
 	var to_player := Vector2(game.walker.tile - tile).normalized() if game.shore else Vector2.ZERO
+	var prints: Pastime = game.pastimes.named("prints")
 	var to_eye := Vector2.ZERO  # Nor does he stand between it and whoever is looking.
 	if game.shore:
 		var way: Vector3 = game.shore.global_basis.inverse() * game.view.global_basis.z
@@ -1206,7 +1221,7 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 				var t := tile + Vector2i(x, y)
 				if maxi(absi(x), absi(y)) == r and _open(t):
 					var side := Vector2(x, y).normalized()
-					var gap := Vector2(t - _tile).length() + 12.0 * maxf(0.0, maxf(side.dot(to_player), side.dot(to_eye)) - 0.3)
+					var gap := Vector2(t - _tile).length() + 12.0 * maxf(0.0, maxf(side.dot(to_player), side.dot(to_eye)) - 0.3) + 12.0 * float(prints.is_on_them(t))
 					if gap < near:
 						near = gap
 						best = t

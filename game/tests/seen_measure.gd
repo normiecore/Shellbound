@@ -24,6 +24,10 @@ func _look(main: Node, id: String, out: String) -> void:
 		if OS.has_environment("TILES"):  # Is every tile a find may be laid on open to view?
 			for near: Array in CrabPlay.free_spots(area):
 				for t: Vector2i in near:
+					if OS.has_environment("WALK"):
+						main.crabs._put_shell(t)
+						await _pair(main, out, "%s_walked%d-%d" % [place, t.x, t.y], main.crabs.shell, t)
+						continue
 					Tides.of(main.sim).merge({"now": "wool", "done": false}, true)
 					main.tides._laid = ""
 					await create_timer(0.3).timeout
@@ -55,8 +59,18 @@ func _pair(main: Node, out: String, name: String, node: Node3D, tile: Vector2i) 
 			if gap < least and main.shore.can_walk(t):
 				least = gap
 				best = t
-	main.walker.enter(best, main.shore.at, main.shore.can_walk)
+	main.walker.enter(best if not OS.has_environment("WALK") else main.shore.spot("entry"), main.shore.at, main.shore.can_walk)
 	main.view.recentre()
+	if OS.has_environment("WALK"):  # As a touch on the line at the top does it, all the way from the landing.
+		main.ideas_on = true
+		main.nipper.idea = {"id": "shell", "at": "shell", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
+		main.nipper._walk_there()
+		for i in 200:
+			await process_frame
+			if i > 8 and not main.walker.is_walking():
+				break
+		main.ideas_on = false
+		best = main.walker.tile
 	await create_timer(1.8).timeout
 	for hour: float in ([12.5] if OS.has_environment("TILES") else HOURS):
 		main.light_override = GameClock.light_at(hour)

@@ -104,6 +104,18 @@ func case_what_was_just_put_down_is_used_by_a_touch() -> void:
 	check(int(thing("workbench").turn) == turn, "and it stands as it stood")
 
 
+## The words "Touch to make things" hung in front of a lantern, and a touch on them put the lantern out.
+func case_the_words_can_be_touched_themselves() -> void:
+	for low: bool in [false, true]:
+		await quiet_home([["workbench", 2, 2], ["lantern", 2, 0]])
+		main.nipper.body.visible = false
+		main.introduce(thing("workbench"))
+		await until(func() -> bool: return main.hud._does != null and main.hud._does.visible, "it says what a touch does")
+		var words: Rect2 = main.hud._does.get_global_rect() if low else main.hud._labels[sim.content.name_of("workbench")].get_global_rect()
+		await tap_at(words.get_center())
+		await until(func() -> bool: return main.furniture.sets.craft.making != null, "a touch on the %s opens it" % ("words" if low else "name"))
+
+
 ## Whatever a touch uses says so when it is put down, and whatever it doesn't has its tokens laid out by a touch.
 func case_everything_says_what_a_touch_does() -> void:
 	for id: String in main.words.touches:
@@ -274,7 +286,7 @@ func case_what_takes_time_says_when() -> void:
 func case_what_he_points_out_ashore_says_how() -> void:
 	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|turn)")
 	for id: String in ["gather", "one_seed", "one_more", "shell", "tide", "bartle", "lamp", "lamps", "boathouse", "prints", "hut", "gap", "garden", "vanes", "old_house", "ines", "stones", "below", "stone", "flag", "nell", "boat",
-			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "extra", "hook", "wanted"]:
+			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "middle", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "extra", "hook", "wanted"]:
 		for part: String in ["say", "stuck"]:
 			var line: String = main.words.guide[id].get(part, "")
 			check(line == "" or how.search(line) != null or id in ["gather", "one_seed", "one_more"] and part == "stuck", "%s says what to do: \"%s\"" % [id, line])

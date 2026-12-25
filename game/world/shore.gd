@@ -220,13 +220,13 @@ const SPOTS := {
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
-		"entry": [5, 15], "pickups": [[3, 10], [12, 10], [3, 12], [13, 11], [8, 12]], "patch_grass": [10, 15], "patch_flower": [14, 10], "patch_found": [3, 14], "secret": [2, 8],
+		"entry": [5, 15], "pickups": [[3, 10], [12, 10], [3, 12], [13, 11], [8, 12]], "patch_grass": [10, 15], "patch_flower": [13, 12], "patch_found": [3, 14], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9], "rope": [1, 12],
 	},
 	"dunes": {
 		"entry": [7, 15], "pickups": [[3, 8], [8, 6], [12, 11], [6, 13], [10, 13], [12, 6]], "patch_grass": [11, 13], "patch_flower": [2, 9], "patch_found": [13, 13],
-		"plot_1": [6, 11], "plot_2": [10, 11], "plot_3": [4, 9], "plot_4": [12, 9], "plot_5": [6, 7], "plot_6": [10, 7],
+		"plot_1": [6, 11], "plot_2": [10, 11], "plot_3": [4, 9], "plot_4": [12, 9], "plot_5": [6, 7], "plot_6": [10, 7], "way_on": [7, 1],
 	},
 	"middle": {
 		"entry": [7, 15], "pickups": [[5, 8], [10, 9], [9, 4], [6, 11], [11, 6]], "patch_grass": [5, 10], "patch_flower": [11, 10], "patch_found": [4, 12],
@@ -234,7 +234,7 @@ const SPOTS := {
 		"rope": [3, 9],
 	},
 	"burrows": {
-		"entry": [3, 15], "pickups": [[8, 10], [2, 10], [5, 3], [3, 3]],
+		"entry": [3, 15], "pickups": [[8, 10], [3, 9], [5, 3], [3, 3]],
 		"far_door": [12, 1], "inner_door": [11, 9], "doris": [8, 8], "bedroom": [2, 8], "pantry": [4, 2], "ninth": [13, 8],
 		"dig_1": [4, 13], "dig_2": [3, 8], "dig_3": [6, 1],
 	},
@@ -255,7 +255,7 @@ const SPOTS := {
 }
 ## Tiles where something small can't be seen by somebody coming from the landing: ferns, washing or the hut's hatch stand
 ## in front. Nothing is left there for them to find.
-const OUT_OF_SIGHT := {"long_sand": [[8, 7]], "river_mouth": [[1, 5]], "sounding_caves": [[10, 8]], "washing_cove": [[6, 11], [7, 11]]}
+const OUT_OF_SIGHT := {"long_sand": [[7, 7], [8, 7]], "river_mouth": [[1, 5]], "grass_shoulder": [[3, 9]], "sounding_caves": [[10, 8]], "washing_cove": [[6, 11], [7, 11]]}
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
 ## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
 const HOOK := Vector3(5.2, 11.75, 20.6)

@@ -25,6 +25,11 @@ func local_hour() -> float:
 	return hour_of(now())
 
 
+## The same as the light goes by it, which follows the time of year. See core/season.gd.
+func light_hour() -> float:
+	return Season.light_hour(local_hour(), now())
+
+
 ## What the clock on the wall says at a moment.
 static func hour_of(at: float) -> float:
 	return fposmod((at + zone()) / 3600.0, 24.0)
@@ -37,6 +42,7 @@ static func zone() -> float:
 	return snappedf(here - Time.get_unix_time_from_system(), 900.0)
 
 
+## Takes the hour that the light goes by, light_hour() above.
 static func light_at(hour: float) -> String:
 	if hour >= 5.0 and hour < 8.0:
 		return "dawn"

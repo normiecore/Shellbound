@@ -57,10 +57,21 @@ const TENDING := ["pick", "pick_some", "water", "water_some"]
 const NOT_NOW := ["wait", "rest", "terrace", "lift", "ride"]  ## Nothing anybody could go and do.
 
 
+## It is hung out while they are on their first beach, so that somebody who came to fish can on the first evening. "The next
+## time you come back" used to mean another day, and everybody took it to mean back from the beach.
+static func cup_is_out(sim: Sim) -> bool:
+	return int(sim.state.visit.number) >= 2 or sim.seen("shore")
+
+
 ## Among the few that are shown there is always one that can be done here and now, and is not only looking after plants.
 ## The cup is always there: whatever it brings up, somebody has got in.
 static func _something_now(sim: Sim, out: Array) -> void:
-	if not sim.seen("made") or int(sim.state.visit.number) < 2:
+	if not cup_is_out(sim):
+		return
+	if sim.seen("about_the_sea") and Calm.part(sim, "cup").get("seen", []).is_empty():  # They tried the sea and were told of it.
+		_add(out, "cup", "cup")
+		return
+	if not sim.seen("made"):
 		return
 	var at := 0
 	for idea: Dictionary in out.slice(0, TOP):
@@ -128,6 +139,9 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	elif pool == "burrows":
 		if not sim.been_to(pool) and sim.seen("made") and Named.is_told(sim, "doris", "wants"):
 			_add(out, "burrows", "spot:burrow_door")
+	elif pool == "middle":
+		if not sim.been_to(pool) and sim.seen("made"):
+			_add(out, "middle", "spot:way_on")
 	elif pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	elif pool == "green_pool" and not sim.state.people.has("olive"):

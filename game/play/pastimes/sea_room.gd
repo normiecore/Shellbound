@@ -65,7 +65,7 @@ func begin() -> void:
 
 ## It has grown there for years, but nobody looks at it before there is a cup.
 func is_here() -> bool:
-	return int(game.sim.state.visit.number) >= 2
+	return Guide.cup_is_out(game.sim)
 
 
 func _grow() -> void:

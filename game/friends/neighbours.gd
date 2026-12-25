@@ -581,7 +581,7 @@ func go(pal: Dictionary) -> void:
 	_over = copy
 	var together: Together = game.together
 	var away: Away = together.away
-	away.set_clock(game.clock.now(), game.clock.local_hour())
+	away.set_clock(game.clock.now(), game.clock.light_hour())
 	together.put_down()
 	together.guests.over_there()
 	await game._turn_page(func() -> void:

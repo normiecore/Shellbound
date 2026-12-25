@@ -12,6 +12,7 @@ global uniform vec3 g_sea;
 global uniform vec3 g_deep;
 global uniform float g_night;
 global uniform float g_wet;
+global uniform float g_green;
 global uniform vec2 g_fog;
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 
@@ -97,6 +98,7 @@ void light() {
 	// The edges between colours are pushed about by the dabs and the brush, so they stay crisp close up.
 	vec2 push = (h.rg - 0.502) * 0.7 + vec2(cell.g - 0.5, sin(cell.g * 40.0) * 0.5 * step(0.001, abs(cell.g - 0.5))) * 0.5;
 	vec3 al = richer(lin(texture(picture, (world_pos.xz + push) / half_size * 0.5 + 0.5).rgb));
+	al = in_season(al, g_green);
 	al *= 1.0 + (cell.g - 0.5) * 0.13;
 	al = mix(al, vec3(0.06, 0.03, 0.02), smoothstep(0.74, 0.82, cell.r) * step(0.80, cell.g) * 0.55);
 	al = mix(al, stone * mix(vec3(0.62, 0.80, 0.38), vec3(0.85, 0.92, 0.55), step(0.5, h.b)), step(half_size, max(abs(world_pos.x), abs(world_pos.z))));  // On the far islets.
