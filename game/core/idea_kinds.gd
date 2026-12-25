@@ -5,7 +5,7 @@ extends RefCounted
 
 const OF := {
 	"go": ["ashore", "travel", "see", "see_again", "story_here", "show", "ride", "climb", "back", "bare", "bare_up", "pool", "pool_home", "dunes", "dunes_home", "burrows", "burrows_home", "new_beach", "berg", "ice", "gap", "below", "bath", "pool_again", "boathouse", "old_house", "hut", "cupboard"],
-	"find": ["gather", "wanted", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "frogs", "lamps", "vanes", "prints", "washing", "socks", "flag", "listen", "wind", "plug", "hook", "doorstep", "one_seed", "one_more", "kin_stuff"],
+	"find": ["gather", "gather_in", "kin_find", "wanted", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "frogs", "lamps", "vanes", "prints", "washing", "socks", "flag", "listen", "wind", "plug", "hook", "doorstep", "one_seed", "one_more", "kin_stuff"],
 	"meet": ["line_new", "line_late", "line_rest", "bartle", "lamp", "ines", "olive", "stone", "nell", "boat", "jetty", "friends", "postcard", "hope_favour", "kin_meet"],
 	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "build", "room", "dresser", "kin_wheel", "kin_bowl", "kin_put", "kin_nest", "young_put", "young_nest", "young_wheel", "hope_begin", "hope_build", "hope_make", "bench"],
 	"grow": ["plant", "pick", "pick_some", "water", "water_some", "garden", "beds", "beds_back", "cross"],

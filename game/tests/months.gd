@@ -712,7 +712,7 @@ func stories(place: String, busy: float) -> void:
 			elif idea.id == "garden":
 				sim.choose("c_garden", content.choices.c_garden[pick(["a", "b"])].id, t)
 			else:
-				if idea.id not in ["gather", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "back", "climb", "extra", "pool", "pool_again", "dunes", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
+				if idea.id not in ["gather", "gather_in", "kin_find", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "back", "climb", "extra", "pool", "pool_again", "dunes", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
 						"lamp", "ines", "stone", "nell", "boat", "olive"]:
 					unknown[idea.id] = int(unknown.get(idea.id, 0)) + 1
 				continue

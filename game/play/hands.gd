@@ -655,6 +655,8 @@ func _look_away(dt: float) -> void:
 
 ## Anywhere on the crab will do for a present. Only the garden on its back is something else, and what stands in it.
 func _on_crab(at: Vector2) -> bool:
+	if game.travel.seated:  # Right beside its eye, which may be out of the picture. There is nobody else up here.
+		return true
 	if game.mode != game.Mode.HOME:
 		return false
 	var origin: Vector3 = game.view.project_ray_origin(at)
