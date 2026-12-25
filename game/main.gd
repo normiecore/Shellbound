@@ -2239,9 +2239,12 @@ func start_again() -> void:
 ## is saved on the way out, or it would be written over the one about to be opened.
 func swap_home(skipped: float, begin_again := false) -> void:
 	_leaving = true
-	homes += 1
 	var kept := together.neighbours.left()
 	together.stop()
+	if together.away.on():  # Its walk home waits for the page to turn, and by then this home is gone.
+		together.company.clear()
+		together.away.close()
+	homes += 1
 	hud.close()
 	rooms.out_now()
 	_called = {}

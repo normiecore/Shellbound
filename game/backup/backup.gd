@@ -437,7 +437,14 @@ func save_to_files() -> void:
 		_filed(false)
 
 
+## A page over the game was opened at home, and a friend let the player in before it was closed.
+func _is_out() -> bool:
+	return game.together.away.on() or game.together._turning
+
+
 func _filed(done: bool) -> void:
+	if _is_out():
+		return
 	var words: Dictionary = game.words.backup
 	if done:
 		game.hud.open_choice(words.filed, [[words.check_file, open_from_files], [words.back, game.open_testing]])
@@ -450,6 +457,8 @@ func open_from_files() -> void:
 
 
 func _from_file(event: Dictionary) -> void:
+	if _is_out():
+		return
 	var words: Dictionary = game.words.backup
 	var back := [words.back, game.open_testing]
 	if not event.get("chosen", false):

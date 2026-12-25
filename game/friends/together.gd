@@ -404,6 +404,7 @@ func woke() -> void:
 func _go_over() -> void:
 	var state := _coming  # What changes there meanwhile goes into it. See _told.
 	var to := party
+	var here: int = game.homes
 	put_down()
 	await game._turn_page(func() -> void:
 		if party != to:
@@ -416,7 +417,8 @@ func _go_over() -> void:
 			_show_person(id))
 	_turning = false
 	if party != to:  # They said goodnight while the page was turning, or somebody else has asked us over.
-		_walk_home()
+		if here == game.homes:
+			_walk_home()
 		return
 	game.set_mode(game.Mode.VISITING)
 	game.sim.state.friends.visits = int(game.sim.state.friends.visits) + 1
@@ -452,14 +454,19 @@ func put_down() -> void:
 
 func _walk_home() -> void:
 	_turning = true
+	var here: int = game.homes
 	game.hud.close()
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(func() -> void:
+		if here != game.homes:  # Another home was opened on this phone, and it has begun by itself.
+			return
 		company.clear()
 		away.close()
 		game._come_back(game.clock.now())
 		game.set_mode(game.Mode.MOVING))
 	_turning = false
+	if here != game.homes:
+		return
 	game.set_mode(game.Mode.HOME)
 	if _waiting_text != "":
 		game.hud.say(_waiting_text, 6.0)
