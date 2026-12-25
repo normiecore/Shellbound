@@ -4,6 +4,10 @@ extends RefCounted
 
 const SPEED := 2.9
 const CLIMB := 1.5  ## Seconds on the stairs.
+const PLANT := 3  ## Steps that one among low plants counts as, when the way is chosen. So they go round a bed if that isn't much further.
+const POT := 5  ## The same past a pot.
+const TREE := 6  ## And past a trunk.
+const BETWEEN := {PLANT: 0.32, POT: 0.5, TREE: 0.36}  ## How far to the side of each they pass it, in metres.
 const HOP := 0.3  ## Height differences above this are jumped.
 
 var person: PersonModel
@@ -18,6 +22,7 @@ var _from := Vector3.ZERO
 var _t := 0.0
 var _middle: Callable  ## tile to Vector3
 var _open: Callable  ## tile to bool
+static var among := Callable()  ## Set by the game: a tile of the home to PLANT, POT or TREE if only that is in the way there, or 0. Nobody who grows a garden shuts themselves out of it.
 var eye := Callable()  ## Where the camera is, in the space the person moves in, so that they don't stand in front of what they came to.
 var others := Callable()  ## Tiles that an animal with a name is on. It is asked once for each walk.
 var _seated := false  ## Off the tiles, on something.
@@ -37,7 +42,7 @@ func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 	tile = at
 	_middle = middle
 	_open = open
-	person.position = middle.call(at)
+	person.position = _spot(at)
 
 
 ## Goes no further, but for the step or jump they are in the middle of.
@@ -58,7 +63,7 @@ func stop() -> void:
 ## Nobody stays between two tiles: back onto the one they are on, if they had begun to leave it.
 func _way_back() -> Array[Vector2i]:
 	var back: Array[Vector2i] = []
-	if _middle.is_valid() and _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > 0.05:
+	if _middle.is_valid() and _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > (0.05 if _among(tile) == 0 else 0.75):
 		back.append(tile)
 	return back
 
@@ -75,7 +80,7 @@ func get_up() -> void:
 	person.action = ""
 	if _seated:
 		_seated = false
-		_hop = {"from": person.position, "to": _middle.call(tile), "turn": person.rotation.y, "face": person.rotation.y, "t": 0.0, "action": ""}
+		_hop = {"from": person.position, "to": _spot(tile), "turn": person.rotation.y, "face": person.rotation.y, "t": 0.0, "action": ""}
 
 
 func _get_on_with(dt: float) -> void:
@@ -120,11 +125,75 @@ func is_way_open() -> bool:
 	var way: Array = [tile] + _path
 	for i in way.size():
 		var on_stairs := i < way.size() - 1 and _is_stair(way[i]) and (i == 0 or _other_end(way[i]) in way)  # Not where they stay, nor stairs that came up in their way.
-		if not on_stairs and not _open.call(way[i]):
+		if not on_stairs and not _open.call(way[i]) and (_among(way[i]) == 0 or way.size() == 1 and _is_on_top()):
 			return false
 		if i > 0 and (way[i] - way[i - 1]).length_squared() <= 2 and not can_cross(way[i - 1], way[i] - way[i - 1]):
 			return false
 	return true
+
+
+## What it costs to go by the plant on a tile, or 0 if there is none or something else stands there too.
+func _among(t: Vector2i) -> int:
+	if not _middle.is_valid():
+		return 0
+	var ground: Object = _middle.get_object()
+	if ground is Shore:
+		return PLANT if (ground as Shore).growing.has(t) else 0
+	return int(among.call(t)) if among.is_valid() and ground is Home else 0
+
+
+## Whether something was planted right where they stand.
+func _is_on_top() -> bool:
+	var middle: Vector3 = _middle.call(tile)
+	return Vector2(person.position.x - middle.x, person.position.z - middle.z).length() < 0.16
+
+
+## A step to one side, on the same tile, when something was planted under their feet. False if that is not what is wrong.
+func sidle() -> bool:
+	if is_walking() or _seated or not _hop.is_empty() or _among(tile) == 0 or not _is_on_top():
+		return false
+	_path = [tile]
+	_from = person.position
+	_t = 0.0
+	return true
+
+
+## Where on a tile they stand or pass: the middle, or off to one corner of what grows there. It is the same corner on every
+## tile, so along a row or across it they stay in the gap between the plants and never cross the middle of one.
+func _spot(t: Vector2i) -> Vector3:
+	var middle: Vector3 = _middle.call(t)
+	var by := _among(t)
+	if by == 0:
+		return middle
+	var off := Vector3.ZERO
+	for side: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+		if not _goes_on(t, side):  # A wall or an edge on that side.
+			side = -side
+		off += Vector3(side.x, 0, side.y) * BETWEEN[by]
+	return middle + off
+
+
+func _goes_on(t: Vector2i, side: Vector2i) -> bool:
+	return can_cross(t, side) and _is_level(t, t + side)
+
+
+func _is_level(a: Vector2i, b: Vector2i) -> bool:
+	if _middle.get_object() is not Home:
+		return absf(_middle.call(a).y - _middle.call(b).y) < 0.3
+	var sim := (_middle.get_object() as Home).sim
+	return sim.terrace_of(a) == sim.terrace_of(b)
+
+
+## Tiles with a plant on or round these, on the same level, for when there is no better place to stand.
+func _places_among(targets: Array[Vector2i], beside: bool) -> Dictionary:
+	var out := {}
+	for t in targets:
+		for x in range(-1, 2) if beside else [0]:
+			for y in range(-1, 2) if beside else [0]:
+				var near := t + Vector2i(x, y)
+				if (not beside or near not in targets) and _among(near) > 0 and _is_level(near, t) and can_cross(near, -Vector2i(x, y)):
+					out[near] = true
+	return out
 
 
 func _is_stair(t: Vector2i) -> bool:
@@ -162,6 +231,10 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 						ends[near] = true
 		elif _open.call(t):
 			ends[t] = true
+	if beside and _middle.get_object() is Home and not ends.keys().any(func(e: Vector2i) -> bool: return targets.any(_is_level.bind(e))):
+		var between := _places_among(targets, true)  # Up among them, sooner than reaching up from below.
+		if not between.is_empty():
+			ends = between
 	var total := Vector3.ZERO
 	for t in targets:
 		total += _middle.call(t)
@@ -187,6 +260,11 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 				path = way
 				ends = free
 				break
+	if path.is_empty() and not ends.has(tile):  # Nothing free beside it, or not to be reached: a full bed, for one.
+		var between := _places_among(targets, beside)
+		path = _way_to(between, beside, {})
+		if not path.is_empty() or between.has(tile):
+			ends = between
 	if path.is_empty() and not ends.has(tile):
 		# Walled in. Rather than refuse, squeeze through to the nearest place it could stand.
 		var best: Variant = null
@@ -251,32 +329,45 @@ func can_cross(from: Vector2i, d: Vector2i) -> bool:
 
 
 ## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut. `came` fills with every tile
-## that was reached on the way there. Only with `climbs` does it use stairs: up or down them and off again.
+## that was reached on the way there. Only with `climbs`, for people, does it use stairs, up or down them and off again,
+## and go among plants, where a step counts as several.
 func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climbs := false) -> Array[Vector2i]:
 	came[start] = start
-	var queue: Array[Vector2i] = [start]
+	var rings := [[start]]  # By how many steps away they are.
 	var out: Array[Vector2i] = []
 	if ends.has(start):
 		return out
 	if climbs and _is_stair(start):  # Already on them.
 		came[_other_end(start)] = start
-		queue.append(_other_end(start))
+		rings[0].append(_other_end(start))
+	var far := 0
 	var head := 0
-	while head < queue.size():
-		var here := queue[head]
+	while far < rings.size():
+		if head >= rings[far].size():
+			far += 1
+			head = 0
+			continue
+		var here: Vector2i = rings[far][head]
 		head += 1
+		if ends.has(here) and here != start:
+			return _back_along(came, here, start)
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 			var next := here + d
 			if came.has(next) or avoid.has(next):
 				continue
 			if climbs and not (d.x and d.y) and _is_stair(next) and can_cross(here, d):
-				var far := _other_end(next)
-				if not came.has(far):
+				var top := _other_end(next)
+				if not came.has(top):
 					came[next] = here
-					came[far] = next
-					queue.append(far)
+					came[top] = next
+					_put(rings, far + 1, top)
 				continue
-			if not _open.call(next) or d.x and d.y and _is_stair(here):
+			var steps := 1
+			if not _open.call(next):
+				steps = _among(next) if climbs else 0
+			elif climbs:  # Ashore a planted bed is open ground, and still gone round when that is as near.
+				steps = maxi(1, _among(next))
+			if steps == 0 or d.x and d.y and (_is_stair(here) or climbs and (steps > 1 or _among(here) > 0)):
 				continue
 			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):
 				continue
@@ -285,12 +376,23 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 			if absf(_middle.call(next).y - _middle.call(here).y) > (1.2 if d.x == 0 or d.y == 0 else HOP):
 				continue
 			came[next] = here
-			if ends.has(next):
-				while next != start:
-					out.push_front(next)
-					next = came[next]
-				return out
-			queue.append(next)
+			if steps == 1 and ends.has(next):
+				return _back_along(came, next, start)
+			_put(rings, far + steps, next)
+	return out
+
+
+static func _put(rings: Array, far: int, t: Vector2i) -> void:
+	while rings.size() <= far:
+		rings.append([])
+	rings[far].append(t)
+
+
+static func _back_along(came: Dictionary, end: Vector2i, start: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	while end != start:
+		out.push_front(end)
+		end = came[end]
 	return out
 
 
@@ -323,7 +425,7 @@ func step(dt: float) -> void:
 		if _then.is_valid():
 			_finish()
 		return
-	var to: Vector3 = _middle.call(_path[0])
+	var to := _spot(_path[0])
 	if House.is_up(tile) != House.is_up(_path[0]) and _is_stair(tile):
 		_climb(dt, to)
 		return

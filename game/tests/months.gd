@@ -44,7 +44,7 @@ const LISTENS := {"listen": "shell", "wind": "string", "plug": "plug"}
 const DONE_AT := {"button:splint": "green_pool", "button:sat": "green_pool", "walter:warm": "green_pool", "monty:plank": "green_pool", "pearl:song": "sounding_caves", "doris:dug": "burrows", "monty:rope": "green_pool"}
 const SHELTERS := {"nest_door": "reed_nest", "hollow_door": "bark_hollow", "bank_door": "sandstone_bank"}  ## The door is there when the shelter is.
 const MOST_OF_ONE := 3  ## Of one thing, before somebody makes something else instead.
-const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest"]  ## Used too often for anybody to pack them away.
+const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest", "storehouse", "saw_bench", "kiln"]  ## Used too often for anybody to pack them away.
 const BEDS := 30  ## Plants in a garden.
 const FULLEST := 400  ## Things standing in the fullest garden, which is more than there is room for.
 const LONG_OPEN := 60  ## Visits a task may stand on the page without a step forward before it is worth a word.
@@ -221,6 +221,10 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	out.never = never(log)
 	out.story = story()
 	out.closeness = Bond.days(sim)
+	var known: Dictionary = sim.state.unfold.known
+	out.parts = {}
+	for part: String in known:
+		out.parts[part] = snappedf((float(known[part].t) - began) / DAY, 0.1)
 	return out
 
 
@@ -655,6 +659,8 @@ func on_beach(place: String, light: String, busy: float) -> void:
 		animals(place, light)
 	if place == Dunes.PLACE:
 		dunes()
+	if place in Fields.TILES:
+		field(place)
 	if place == Berg.STOP and not Berg.is_at(sim, place) and not Berg.calls(sim) and (sim.seen("flag") or likes("follow") and int(sim.state.places[place].visits) > 1) and r.randf() < 0.5:
 		Berg.ask(sim)
 		sim.mark_seen("flag")
@@ -674,6 +680,28 @@ func on_beach(place: String, light: String, busy: float) -> void:
 		sim.on_ice = false
 	if likes("follow"):
 		stories(place, busy)
+
+
+## The field here: rows that bear are picked, the rest watered, an empty one sown, and now and then another ploughed.
+func field(place: String) -> void:
+	if place == "long_sand" and Unfold.knows(sim, "field") and Fields.mend_plough(sim):
+		t += 5.0
+	if Fields.can_plough(sim, place) and Fields.empty_beds(sim, place).is_empty() and r.randf() < 0.7:
+		Fields.plough(sim, place)
+		t += 6.0
+	if place == "dunes" and Unfold.knows(sim, "creek") and Fields.let_in(sim, t):
+		t += 8.0
+	for row in Fields.rows(sim, place):
+		if Fields.has_weed(sim, t) and place == "long_sand" and r.randf() < 0.5:
+			Fields.rake_in(sim, row, t)
+		Fields.pick_row(sim, place, row, t)
+		for b: String in Fields.beds(sim, place).keys():
+			if Fields.row_of(b) == row and r.randf() < 0.7:
+				Fields.water(sim, place, b, t)
+		var can: Array = sim.state.bag.seeds.keys().filter(func(id: String) -> bool: return int(sim.state.bag.seeds[id]) > 0 and Fields.suits(sim, place, id))
+		if not can.is_empty() and r.randf() < 0.7:
+			Fields.sow_row(sim, place, row, pick(can), t)
+		t += 8.0
 
 
 ## The six beds: what is grown there is picked, the rest watered, and a seed or two put in, of a kind that is still wanted.
@@ -774,6 +802,7 @@ func craft(busy: float) -> void:
 		if not made.is_empty() and r.randf() < 0.6:
 			Wardrobe.wear(sim, int(made.uid), t)
 	workshop(busy)
+	yard()
 	var goes := roundi(busy * r.randf_range(0.0, 3.0))
 	var can: Array = content.objects.keys().filter(func(id: String) -> bool: return sim.can_make(id) and owned(id) < MOST_OF_ONE)
 	shuffle(can)
@@ -790,6 +819,16 @@ func craft(busy: float) -> void:
 	var packed: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id not in Crabs.SHELLS)
 	for i in mini(2, packed.size()):
 		place(sim, pick(packed).id, t, r, true)
+
+
+## What the machines have made is taken, and they are filled again while there is plenty.
+func yard() -> void:
+	for machine: Dictionary in Rooms.items(sim).filter(func(i: Dictionary) -> bool: return Refine.is_machine(i.id)):
+		var about: Dictionary = Refine.MACHINES[machine.id]
+		if Refine.collect(sim, machine, t) > 0:
+			sim.mark_seen("made:" + about.to)
+		if int(sim.state.bag.materials.get(about.to, 0)) < 16 and Refine.fill(sim, machine, r.randi_range(1, 6), t) > 0:
+			sim.mark_seen("used:" + machine.id)
 
 
 ## Something from the workbench now and then, and the feeders seen to.
@@ -1023,6 +1062,9 @@ func ledger() -> Dictionary:
 		var name := "%s %s" % [sort, what]
 		out[name] = int(out.get(name, 0)) + n
 	for item: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
+		if Sites.is_site(item.id):  # What has gone into something half built comes back with it.
+			for key: String in item.get("given", {}):
+				add.call("stuff", key, int(item.given[key]))
 		if Sites.is_site(item.id) or item.id in [Bond.SHELL, Friends.PARCEL] or item.id in Crabs.SHELLS:  # Used up, opened or grown into.
 			continue
 		if Groundwork.is_drawn(item):
@@ -1151,7 +1193,7 @@ func piles(day: int) -> Dictionary:
 	var bag: Dictionary = sim.state.bag
 	var count := func(from: Dictionary) -> int: return from.values().reduce(func(a: int, b: Variant) -> int: return a + int(b), 0)
 	return {"day": day, "materials": bag.materials.duplicate(), "picked": count.call(bag.gifts), "seeds": count.call(bag.seeds), "stored": bag.stored_items.size(), "bowls": count.call(sim.state.kitchen.dishes),
-		"things": sim.state.home.items.size(), "plants": sim.state.home.plants.size(), "potted": bag.potted.size(), "crabs": sim.crabs.mine().size(), "events": sim.state.events.size(),
+		"things": sim.state.home.items.size(), "plants": sim.state.home.plants.size(), "potted": bag.potted.size(), "in_fields": sim.state.fields.at.values().map(func(f: Dictionary) -> int: return f.beds.size()), "crabs": sim.crabs.mine().size(), "events": sim.state.events.size(),
 		"rooms": Rooms.all(sim).values().map(func(one: Dictionary) -> int: return one.items.size()), "land": Land.map(sim).size(), "squares_of_house": House.map(sim).size(),
 		"packed_kb": SaveFile.encode(sim.state).to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP).size() / 1024,
 		"in_mind": Tasks.open(sim, words).size(), "new_patterns": Patterns.fresh(sim).size(), "save_kb": SaveFile.encode(sim.state).length() / 1024,
@@ -1214,6 +1256,7 @@ func sum_up(name: String, homes: Array) -> void:
 		for id: String in h.stood:
 			stood[id] = [int(stood.get(id, [0])[0]) + 1, h.stood[id]]
 	print("  In mind, no step forward in %d visits: %s" % [LONG_OPEN, stood])
+	print("  parts of the game that opened, and on which day: %s" % [homes.map(func(h: Dictionary) -> Dictionary: return h.parts)])
 	print("  open at the end: %s" % [homes.map(func(h: Dictionary) -> int: return h.open.size())])
 	var never := {}
 	for h: Dictionary in homes:

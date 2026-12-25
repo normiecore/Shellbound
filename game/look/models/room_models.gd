@@ -113,6 +113,7 @@ static func wall(side: String, long: float, door: float, style: String) -> Array
 			m.box(Vector3(s * (long * 0.5 + 0.02), TALL * 0.5, -0.045), Vector3(0.09, TALL, 0.10), {"boards": WHITE, "shells": Color("f1e2c4"), "cabin": Color("6b4432")}[style], Vector3.ZERO, 0.002)
 		if hole != Vector2.ZERO:
 			_frame(m, at, hole, style)
+			Curtains.rail(m, at, hole, style)
 		m.glow = 0.0
 		if side == "right":
 			_door(m, Vector3(door, 0, 0), style))
@@ -256,11 +257,13 @@ static func _door(m: MeshKit, at: Vector3, style: String) -> void:
 
 
 ## Sky and sea at this time of day, plain and without glaze, so that it looks far away.
-static func pane(side: String, long: float, light: String) -> ArrayMesh:
-	return _keep("pane %s %s %s" % [side, long, light], func(m: MeshKit) -> void:
+static func pane(side: String, long: float, light: String, grey := false) -> ArrayMesh:
+	return _keep("pane %s %s %s %s" % [side, long, light, grey], func(m: MeshKit) -> void:
 		var size := window_of(side, long)
 		var at := window_at(side, long) + Vector3(0, 0, -0.07)
 		var tones: Array = {"dawn": ["b7bfe0", "ffc9a6", "7f93bd"], "day": ["8fcbe6", "e2f3ee", "3f86b0"], "dusk": ["8a6fae", "ff9d62", "5a5590"], "night": ["27397c", "5570b4", "1f2f6b"]}[light]
+		if grey:
+			tones = {"dawn": ["8d91a3", "c4b8b4", "66758c"], "day": ["8a9ea8", "bccaca", "4f7480"], "dusk": ["6b6480", "a98a86", "4a4c6b"], "night": ["1f2947", "34436b", "18223f"]}[light]
 		m.glow = -3.0
 		var sea := 0.36
 		m.surf(1, 6, func(u: float, v: float) -> Vector3:
@@ -269,6 +272,13 @@ static func pane(side: String, long: float, light: String) -> ArrayMesh:
 			return at + Vector3((u - 0.5) * size.x, (lerpf(0.0, sea, v) - 0.5) * size.y, 0), func(_u: float, v: float, _p: Vector3) -> Color: return Color(tones[2]).lerp(Color(tones[1]), 0.30 * v))
 		var disc: Array = {"dawn": [-0.26, 0.47, 0.09, "fff0d0"], "day": [0.24, 0.80, 0.07, "fffbe8"], "dusk": [0.24, 0.44, 0.11, "ffe2a0"], "night": [0.25, 0.76, 0.09, "f6f0d6"]}[light]
 		m.glow = 0.6 if light == "dusk" else -3.0
+		if grey:  # Cloud from one side to the other, and nothing shines through it.
+			m.glow = -3.0
+			for c: Array in [[-0.30, 0.92, 0.26], [0.02, 0.86, 0.30], [0.34, 0.93, 0.22], [-0.16, 0.74, 0.20], [0.27, 0.70, 0.17]]:
+				var wide: float = minf(c[2], 0.5 - absf(c[0])) * size.x
+				m.ball(at + Vector3(c[0] * size.x, (minf(c[1], 0.90) - 0.5) * size.y, 0.002), Vector3(wide, 0.085, 0.003), Color(tones[0]).darkened(0.14 * (c[1] - 0.6)).lerp(Color(tones[1]), 0.25), 14, 4)
+			m.glow = 0.0
+			return
 		m.ball(at + Vector3(disc[0] * size.x, (disc[1] - 0.5) * size.y, 0.004), Vector3(disc[2], disc[2], 0.004), Color(disc[3]), 16, 4)
 		m.glow = -3.0
 		if light == "night":

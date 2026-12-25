@@ -251,34 +251,15 @@ func put_shell_by(area: Shore, tile: Vector2i) -> void:
 
 # --- Crowd -------------------------------------------------------------------------------------------------------------------
 
-const OPENED := ["below", "pool_low", "bath", "told:bath", "boathouse_open", "boathouse", "told:boathouse", "hut_open", "hut", "told:hut", "shell_open", "old_house", "told:shell", "cupboard_open", "cup_found", "told:cup"]
 const STANCES := 24  ## In each place.
 const SAME := 14.0  ## Points between two things that lie so close together in the picture that either may answer.
 
 
 func case_crowd() -> void:
 	for place: String in part(Shore.SPOTS.keys().filter(func(id: String) -> bool: return main.content.places.has(id) and main.content.places[id].get("walk_in_from") == null)):
-		await _everything_open(place)
+		await everything_open(place)
 		for area: Shore in main.shore.parts():
 			await _among(area)
-
-
-func _everything_open(place: String) -> void:
-	await open_home(Homes.full(main.content))
-	for each: String in main.content.places:
-		if not sim.state.places.has(each):
-			sim.state.places[each] = {"spots": [], "visits": 1, "refills_utc": 0.0, "last_utc": main.clock.now()}
-	Revive.set_step(sim, "dunes", Revive.LAST, main.clock.now())
-	for what: String in OPENED + Guide.OTHERS:
-		sim.mark_seen(what)
-	sim.state.crab.merge({"place": place, "next_place": main.content.neighbours(place)[0], "state": "resting", "leaves_utc": main.clock.now() + 48.0 * 3600.0}, true)
-	await close_and_open(24.0)
-	sim.state.crab.merge({"place": place, "next_place": main.content.neighbours(place)[0]}, true)
-	main.ideas_on = false
-	main.light_override = "day"
-	await wait(0.5)
-	await down()
-	await wait(3.0)
 
 
 func _among(area: Shore) -> void:
@@ -393,7 +374,7 @@ func case_hearing() -> void:
 		main.walker.enter(main.free_tile_near(Vector2i(4, 4)), main.home.tile_middle, main.open_at_home)
 		await _listen(id, on_it(id))
 	for place: String in part(Shore.SPOTS.keys().filter(func(id: String) -> bool: return main.content.places.has(id) and main.content.places[id].get("walk_in_from") == null)):
-		await _everything_open(place)
+		await everything_open(place)
 		for area: Shore in main.shore.parts():
 			await _hear_about(area)
 

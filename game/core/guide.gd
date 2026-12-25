@@ -53,7 +53,7 @@ static func _newcomers(sim: Sim, out: Array) -> void:
 const WAVED := 12  ## Visits. Whoever has let them wave for so long has seen them, and something else may come first.
 const GIVE_FOR := 3  ## Visits. Whoever hasn't given a present by then knows they can, and other things come first.
 const TOP := 4  ## As many as the note at the top left ever shows.
-const TENDING := ["pick", "pick_some", "water", "water_some"]
+const TENDING := ["pick", "water", "water_some"]
 const NOT_NOW := ["wait", "rest", "terrace", "lift", "ride"]  ## Nothing anybody could go and do.
 
 
@@ -150,6 +150,10 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_pool(sim, out)
 	if place == "dunes" and _can_plant_there(sim, place):
 		_add(out, "beds", "spot:" + _free_bed(sim, place))
+	if place == "long_sand" and Unfold.knows(sim, "field") and Fields.rows(sim, place) == 0:
+		_add(out, "field", "spot:plough")
+	if place == "dunes" and Unfold.knows(sim, "creek") and Fields.can_let_in(sim):
+		_add(out, "creek", "spot:gate")
 	if place == "burrows" and Named.is_told(sim, "doris", "wants") and Named.did(sim, "doris", "dug") < Burrows.DIGS.size():
 		_add(out, "earth", "spot:" + Burrows.DIGS[Named.did(sim, "doris", "dug")])
 	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
@@ -638,14 +642,20 @@ static func _family(sim: Sim, out: Array) -> void:
 		_add(out, "young_wheel", "satchel", {"name": Kin.called(parent)}, {"show": Kin.WHEEL})
 
 
-## What is ready to pick and what could do with water. Once picking is familiar this comes after anything new, and the
-## whole garden is one idea, so that a garden that grows never turns into a list of chores.
+## Whether picking still has to be shown. Whoever has picked once knows they can, and whoever has left their flowers alone
+## for some visits likes them where they are. After that nothing in the game asks for it.
+static func shows_picking(sim: Sim) -> bool:
+	return not sim.seen("picked") and int(sim.state.visit.number) <= GIVE_FOR
+
+
+## What could do with water, and until it is known, what can be picked. Once that is familiar this comes after anything new,
+## and the whole garden is one idea, so that a garden that grows never turns into a list of chores.
 static func _garden(sim: Sim, now: float, out: Array) -> void:
-	for what: String in ["pick", "water"]:
+	for what: String in ["pick", "water"] if shows_picking(sim) else ["water"]:
 		var ready: Array = sim.state.home.plants.filter(func(p: Dictionary) -> bool:
 			return sim.content.plants.has(p.id) and (sim.has_gift(p, now) if what == "pick" else sim.can_care(p)))
 		if not ready.is_empty():
-			var some := ready.size() > 1 and sim.seen("picked")
+			var some := what == "water" and ready.size() > 1 and sim.seen("picked")
 			_add(out, what + "_some" if some else what, "thing", {} if some else {"thing": sim.content.name_of(ready[0].id).to_lower()}, {"uid": int(ready[0].uid), "names": {} if some else Names.called(sim.content, ready[0].id)})
 
 

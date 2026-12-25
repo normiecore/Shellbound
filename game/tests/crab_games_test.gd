@@ -41,6 +41,7 @@ func _initialize() -> void:
 				_play(game)
 	_send()
 	_leave()
+	_shut_off()
 	_keepsakes(sim)
 	print("Crab games test passed" if failures == 0 else "Crab games test failed")
 	quit(mini(failures, 1))
@@ -165,6 +166,26 @@ func _leave() -> void:
 	for i in 40:
 		_step()
 	check(rider.rides == null and not rider.held and rider.node.position.y < 0.05 and group.games.game == "", "it gets down when it is wanted")
+
+
+## Somebody comes to stand in the only way during a game of tag. It ends, and friends are told of no walk that nobody can take.
+func _shut_off() -> void:
+	_fill()
+	for p in group.pals:
+		p.wait = 5.0
+	check(group.games.begin("tag"), "tag begins")
+	var told := []
+	group.went = func(p: SmallCrabs.Pal, to: Vector2i, _next: Dictionary) -> void:
+		if to != p.tile:
+			told.append(to)
+	var find := group._find
+	group._find = func(_from: Vector2i, _ends: Dictionary, _avoid: Dictionary) -> Array[Vector2i]: return [] as Array[Vector2i]
+	for i in 60:
+		_step()
+	check(group.games.game == "", "tag ends when nobody can be reached")
+	check(told.is_empty(), "friends don't see anybody leave: %s" % [told])
+	group._find = find
+	group.went = Callable()
 
 
 func _keepsakes(sim: Sim) -> void:

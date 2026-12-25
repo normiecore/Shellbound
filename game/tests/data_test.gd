@@ -167,7 +167,7 @@ func test_objects() -> void:
 		check(Hands.MATTER.has(id) or FurnitureModels.fact("MATTER", id) != null, "%s sounds like what it is made of when it is put down" % id)
 		check(Hands.HEAVY.has(Hands.matter(id)), "%s has a weight, or it never lands" % id)
 		for m: String in thing.cost:
-			check((m in MATERIALS or thing.get("found", false) and m in Materials.ALL) and thing.cost[m] > 0, "%s is paid for with what washes up, not %s" % [id, m])
+			check((m in MATERIALS + Materials.MADE or (thing.get("found", false) or thing.get("after", []).has({"been": Materials.home_of(m)})) and m in Materials.ALL) and thing.cost[m] > 0, "%s is paid for with what washes up, not %s" % [id, m])
 		if Groundwork.is_surface(id):
 			check(Groundwork.COST.has(id.trim_prefix("ground_")), "%s has a price in the Build tray" % id)
 		elif thing.get("found", false):
@@ -196,6 +196,9 @@ func test_can_be_made() -> void:
 				continue
 			var fault := Deeds.fault(content, group[id].get("after", []))
 			check((not Patterns.waits(group[id]) or id in comes) and fault == "", "%s can be learnt some day %s" % [id, fault])
+	for ware: String in Wares.all():
+		var fault := Deeds.fault(content, Wares.all()[ware].get("after", []))
+		check(fault == "", "%s can be made some day %s" % [ware, fault])
 	for id: String in content.objects:
 		if not content.objects[id].get("found", false):
 			var pockets: Array = content.sets.filter(func(pocket: Dictionary) -> bool: return id in pocket.things)
@@ -336,10 +339,10 @@ func test_tides() -> void:
 		check(words.tides.has(id), "%s has words" % id)
 		check(tide.kind in ["find", "sea", "home"], "%s is met somewhere" % id)
 		if tide.kind == "find":
-			check(id in TideModels.FINDS, "%s can be seen on the beach" % id)
+			check(id in TideModels.FINDS + Wares.pieces(), "%s can be seen on the beach" % id)
 		if tide.kind == "sea":
 			check(preload("res://play/tides.gd").FLOATS.has(id), "%s lasts a while" % id)
-		check(TidePage.PICTURES.has(id) or id in TideModels.FINDS or id == "pelican", "%s has a picture" % id)
+		check(TidePage.PICTURES.has(id) or id in TideModels.FINDS + Wares.pieces() or id == "pelican", "%s has a picture" % id)
 		check(not tide.has("keepsake") or words.keepsakes.has(tide.keepsake), "what %s leaves has words" % id)
 		check(not tide.has("garment") or Wardrobe.garments().has(tide.garment), "what %s leaves can be worn" % id)
 	check(read("tides").tides.all(func(t: Dictionary) -> bool: return not t.has("needs_out") or content.objects.has(t.needs_out)), "what a tide waits for can be made")

@@ -3,7 +3,7 @@ extends "res://tests/space_test.gd"
 
 
 func _initialize() -> void:
-	for test: String in ["past_the_edge", "on_the_lawn", "back_again", "older_boards", "turf_on_drawn", "turf_on_top", "roots", "pond", "purse", "together", "pieces", "limit", "kept", "damaged", "visited", "lose_nothing", "terraces"]:
+	for test: String in ["past_the_edge", "on_the_lawn", "back_again", "older_boards", "turf_on_drawn", "turf_on_top", "roots", "pond", "purse", "together", "pieces", "limit", "planks", "kept", "damaged", "visited", "lose_nothing", "terraces"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -172,7 +172,41 @@ func test_limit() -> void:
 	for level: String in sim.state.home.terraces:
 		tiles.append_array(Content.land_tiles(level))
 	var stroke := draw(sim, "moss", tiles)
-	check(Land.map(sim).size() == Land.MOST and "most" in stroke.refused.values(), "a garden is as large as it was before")
+	check(Land.map(sim).size() == Land.PLAIN and stroke.short_of() == "planks", "plain boards go as far as they did before, and then it takes planks")
+	sim.state.bag.materials.planks = 100
+	draw(sim, "moss", tiles)
+	check(Land.map(sim).size() == Land.MOST and tiles.size() == Land.MOST and not Land.can_grow(sim), "with those all of it is garden")
+	check(int(sim.state.bag.materials.planks) == 100 - 2 * (Land.MOST - Land.PLAIN), "two for each square: %d left" % sim.state.bag.materials.planks)
+
+
+func test_planks() -> void:
+	var sim := rich(200, 200, 200)
+	sim.state.home.terraces = ["terrace_1", "terrace_2"]
+	check(SaveFile.version_of(sim.state) == 1, "any build can read a small garden")
+	var tiles := Content.land_tiles("terrace_1") + Content.land_tiles("terrace_2")
+	draw(sim, "boards", tiles)
+	check(SaveFile.version_of(sim.state) == 1, "or one on plain boards")
+	var had := purse(sim)
+	var next: Vector2i = tiles.filter(func(t: Vector2i) -> bool: return Land.fits(sim, Land.BOARDS, t))[0]
+	sim.state.bag.materials.planks = 1
+	check(Groundwork.change(sim, "boards", next, START) == "short" and int(sim.state.bag.materials.planks) == 1, "one plank is too few")
+	sim.state.bag.materials.planks = 5
+	draw(sim, "boards", [next])
+	check(int(sim.state.bag.materials.planks) == 3 and purse(sim) == had, "boards there are the planks themselves")
+	check(SaveFile.version_of(sim.state) == 4, "older builds leave this home alone")
+	draw(sim, "sand", [next])
+	check(int(sim.state.bag.materials.planks) == 3 and purse(sim)[1] == had[1] - 1, "sand goes on top of them")
+	draw(sim, "grass", [next])
+	check(int(sim.state.bag.materials.planks) == 3 and purse(sim) == [had[0], had[1], had[2] - 2], "and so does lawn")
+	draw(sim, "boards", [next])
+	check(int(sim.state.bag.materials.planks) == 3 and purse(sim) == had, "bare again, for nothing")
+	var again := Sim.new(sim.content, 7)
+	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), START + 10.0)
+	check(Land.map(again).size() == Land.PLAIN + 1, "it is all there after a save")
+	Land.forget()
+	draw(sim, "sand", [next])
+	draw(sim, Groundwork.REMOVE, [next])
+	check(int(sim.state.bag.materials.planks) == 5 and purse(sim) == had and Land.map(sim).size() == Land.PLAIN, "and everything comes back")
 
 
 func test_kept() -> void:

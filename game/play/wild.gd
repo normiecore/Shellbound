@@ -1,0 +1,370 @@
+class_name WildPlay
+extends Node
+## What can be done with a plant that grows ashore by itself. A touch still picks from it. Beside it lie small buttons for a
+## few seconds, as at home (play/arrange.gd): dig it up, or clear it, with Undo afterwards. Where it stood is bare ground
+## that a touch offers to let grow again. Nothing says any of this before somebody has touched one.
+## The rules are in core/wild.gd.
+
+const STAY := 8.0  ## Seconds the buttons lie there.
+const UNDO := 9.0
+const FAR := 7.0  ## Metres from the plant at which they go.
+const GROUND := 0.75  ## Bare ground is small, and a touch beside it is for a walk.
+
+var game: Node
+var tokens: Array[Dictionary] = []  ## {kind, says, at, press}
+var _area: Shore
+var _id := ""
+var _left := 0.0
+var _out := 0.0  ## 0 is gone, 1 is there.
+var _undo := {}  ## The step that Undo takes back, while that is what lies there.
+var _held := {}  ## A finger on one: {finger, i, from}.
+var _look_in := 0.0
+var _layer := Control.new()
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func _ready() -> void:
+	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_layer.draw.connect(_draw)
+	_layer.visible = false
+	game.hud._root.add_child(_layer)
+	game.hud._root.move_child(_layer, 1)  # Words and the satchel lie over them.
+
+
+## At home a plant can't be dug up on the first visit either.
+func _may(area: Shore, id: String) -> bool:
+	return not game.sim.is_first_visit() and Wild.kind_of(game.sim, area.place, id) != ""
+
+
+# --- On the ground ------------------------------------------------------------------------------------------------
+
+
+## Bare ground and what is coming up on it, whenever a place is laid out.
+func lay_out(area: Shore) -> void:
+	for id: String in Wild.gone_at(game.sim, area.place):
+		var tile := area.spot(id)
+		var node := Node3D.new()
+		area._stands_there.add_child(node)
+		node.position = area.at(tile)
+		if not Wild.is_young(game.sim, area.place, id):
+			game.look.put_mesh(PatchModels.bare_ground(), node, Vector3.ZERO, false)
+			continue
+		var kind := Wild.kind_of(game.sim, area.place, id)
+		if kind == Wild.GRASS:
+			game.look.put_mesh(PatchModels.stem(kind), node, Vector3.ZERO, false).scale = Vector3.ONE * 0.6
+		else:
+			game.look.put_mesh(PatchModels.unplanted(PlantModels.body(kind, Wild.stage(game.sim, area.place, id, game.clock.now()))), node)
+			game.look.put_mesh(PatchModels.rough(), node, Vector3.ZERO, false)
+		area.patch_tiles[tile] = true  # Nobody walks through it.
+
+
+func _middle(area: Shore, id: String) -> Vector3:
+	return area.patch_middle(id) if area.patches.has(id) else area.to_global(area.at(area.spot(id)) + Vector3(0, 0.12, 0))
+
+
+func _under(at: Vector2) -> Array:
+	var best := ["", game.REACH * GROUND]
+	if game.shore != null and not game.sim.is_first_visit():
+		var area: Shore = game.ashore.part()
+		for id: String in Wild.gone_at(game.sim, area.place):
+			var away: float = game.ashore._gap_to(_middle(area, id), at)
+			if away < best[1]:
+				best = [id, away]
+	return best if best[0] != "" else ["", INF]
+
+
+func gap(at: Vector2) -> float:
+	return _under(at)[1]
+
+
+func tap(at: Vector2) -> bool:
+	var id: String = _under(at)[0]
+	if id == "":
+		return false
+	var area: Shore = game.ashore.part()
+	game.sound.play("step")
+	game.walker.go([area.spot(id)] as Array[Vector2i], true, _look_at.bind(area, id))
+	return true
+
+
+func _look_at(area: Shore, id: String) -> void:
+	if not _is_here(area) or not Wild.is_gone(game.sim, area.place, id):
+		return
+	var kind := Wild.kind_of(game.sim, area.place, id)
+	var said := "coming" if Wild.is_young(game.sim, area.place, id) else "bare"
+	game.hud.say(game.words.wild[said + ("_grass" if kind == Wild.GRASS else "")].format({"thing": game.content.name_of(kind).to_lower()}), 5.0)
+	touched(area, id)
+
+
+# --- The buttons --------------------------------------------------------------------------------------------------
+
+
+## The player stands beside it and has just picked from it, or seen that there is nothing to pick.
+func touched(area: Shore, id: String) -> void:
+	if not _is_here(area) or not _may(area, id):
+		return
+	_undo = {}
+	_show(area, id, STAY)
+
+
+func _show(area: Shore, id: String, seconds: float) -> void:
+	_area = area
+	_id = id
+	_left = seconds
+	_held = {}
+	tokens.clear()
+	var kinds := []
+	if not _undo.is_empty():
+		kinds = ["undo"]
+	elif Wild.is_young(game.sim, area.place, id):
+		kinds = ["clear"]
+	elif Wild.is_gone(game.sim, area.place, id):
+		kinds = ["back"] if Wild.can_put_back(game.sim, area.place, id) else ["grow"]
+	else:
+		kinds = ["clear"] if Wild.kind_of(game.sim, area.place, id) == Wild.GRASS else ["dig", "clear"]
+	for kind: String in kinds:
+		tokens.append({"kind": "back" if kind == "undo" else kind, "says": game.words.wild[kind], "at": Vector2.INF, "press": 0.0})
+
+
+func _is_here(area: Shore) -> bool:
+	return game.shore != null and is_instance_valid(area) and game.ashore.part() == area
+
+
+func _is_calm() -> bool:
+	return game.mode == game.Mode.SHORE and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not game.hands.busy() \
+			and not game.crabs.busy() and not game.close.has_view()
+
+
+func step(dt: float) -> void:
+	_look_in -= dt
+	if _look_in <= 0.0:
+		_look_in = 1.0
+		_look_after()
+	if _id == "":
+		return
+	if not is_instance_valid(_area) or not _is_here(_area):
+		_forget()
+		return
+	if _held.is_empty():
+		_left -= dt
+	var middle := _middle(_area, _id)
+	var here: bool = _left > 0.0 and _is_calm() and middle.distance_to(game.person.global_position) < FAR and not game.view.is_position_behind(middle) and _place(dt)
+	_out = move_toward(_out, float(here), dt * (5.0 if here else 4.0))
+	_layer.visible = _out > 0.0
+	if _out <= 0.0 and _left <= 0.0:
+		_forget()
+	_layer.queue_redraw()
+
+
+func _forget() -> void:
+	_id = ""
+	_area = null
+	_undo = {}
+	_held = {}
+	_out = 0.0
+	tokens.clear()
+	_layer.visible = false
+
+
+## What has grown up again is a plant like any other from then on.
+func _look_after() -> void:
+	if game.shore == null or not game.ashore.is_dressed() or game.walker.is_walking():
+		if game.mode == game.Mode.HOME and not game.sim.is_walking():
+			return
+	for place: String in Wild.look_after(game.sim, game.clock.now()):
+		for area: Shore in game.ashore.land().parts():
+			if area.place == place:
+				game.ashore._lay_out(area)
+
+
+func _what_stands() -> Rect2:
+	var foot := _area.to_global(_area.at(_area.spot(_id)))
+	var kind := Wild.kind_of(game.sim, _area.place, _id)
+	var high: float = PatchModels.high(kind) if _area.patches.has(_id) else 0.35
+	var a: Vector2 = game.view.unproject_position(foot)
+	var b: Vector2 = game.view.unproject_position(foot + Vector3(0, high, 0))
+	return Rect2(a, Vector2.ZERO).expand(b).grow_individual(26, 0, 26, 8)
+
+
+## Under it, or over it, or low on the screen, and rather not over the player.
+func _place(dt: float) -> bool:
+	var rect := _what_stands()
+	var room: Rect2 = game.arrange._room()
+	if not room.intersects(rect):
+		return false
+	var r: float = Arrange.SIZE * game.arrange._scale()
+	var wide := 0.0
+	for token in tokens:
+		wide = maxf(wide, game.arrange._bold.get_string_size(token.says, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
+	wide = maxf(wide, Arrange.GAP * game.arrange._scale())
+	var under := float(Paper.pt(17))
+	var person: Vector2 = game.view.unproject_position(game.person.global_position + Vector3(0, 0.8, 0))
+	var half := wide * tokens.size() * 0.5
+	var best := Vector2.INF
+	var least := INF
+	for each: Array in [[Vector2(rect.get_center().x, rect.end.y + r + 8.0), 0.0], [Vector2(rect.end.x + half + 6.0, rect.get_center().y), 25.0],
+			[Vector2(rect.position.x - half - 6.0, rect.get_center().y), 30.0], [Vector2(rect.get_center().x, rect.position.y - r - under - Paper.pt(40)), 45.0]]:
+		var at := Vector2(clampf(each[0].x, room.position.x + half, room.end.x - half), clampf(each[0].y, room.position.y + r, room.end.y - r - under))
+		var takes := Rect2(at - Vector2(half, r), Vector2(half * 2.0, r * 2.0 + under))
+		var cost: float = each[1] + at.distance_to(each[0]) + (60.0 if takes.grow(12.0).has_point(person) else 0.0) + (80.0 if takes.intersects(rect.grow(-6.0)) else 0.0)
+		if cost < least:
+			least = cost
+			best = at
+	for i in tokens.size():
+		var to := best + Vector2(wide * (i - (tokens.size() - 1) * 0.5), 0)
+		tokens[i].at = to if tokens[i].at == Vector2.INF or _out <= 0.0 else tokens[i].at.lerp(to, 1.0 - exp(-dt * 12.0))
+		tokens[i].press = move_toward(tokens[i].press, 0.0, dt * 5.0) if _held.get("i", -1) != i else 1.0
+	return true
+
+
+func _draw() -> void:
+	var words := []
+	if _undo.is_empty() and (_area.patches.has(_id) or Wild.is_young(game.sim, _area.place, _id)):  # Whose it is: nobody's.
+		var kind := Wild.kind_of(game.sim, _area.place, _id)
+		var rect := _what_stands()
+		var top := Vector2(rect.get_center().x, maxf(rect.position.y - Paper.pt(40), game.arrange._room().position.y - 20.0))
+		words = [[top, game.words.wild.grass if kind == Wild.GRASS else game.content.name_of(kind), 18],
+			[top + Vector2(0, Paper.pt(19)), game.words.wild.wild if _area.patches.has(_id) else game.words.wild.young, 15]]
+	game.arrange.draw_for(_layer, tokens.filter(func(t: Dictionary) -> bool: return t.at != Vector2.INF), words, _out)
+
+
+# --- Touch --------------------------------------------------------------------------------------------------------
+
+
+func token_at(at: Vector2) -> int:
+	if _out > 0.5:
+		for i in tokens.size():
+			if tokens[i].at != Vector2.INF and tokens[i].at.distance_to(at) <= Arrange.SIZE * game.arrange._scale() + 1.0:
+				return i
+	return -1
+
+
+## Whether a touch belongs to a button. One that slides was meant for the view and is handed on.
+func takes(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch and event.pressed:
+		if not _held.is_empty():
+			_hand_on()
+			return false
+		if _id == "" or game.fingers_down() > 0 or not _is_calm() or token_at(event.position) < 0:
+			return false
+		_held = {"finger": event.index, "i": token_at(event.position), "from": event.position}
+		return true
+	if _held.get("finger") != event.index:
+		return false
+	if event is InputEventScreenDrag:
+		if event.position.distance_to(_held.from) > Arrange.SLIP:
+			_hand_on()
+			return false
+		return true
+	var i: int = _held.i
+	_held = {}
+	if i < tokens.size():
+		_act(tokens[i].kind)
+	return true
+
+
+func _hand_on() -> void:
+	game._touches[_held.finger] = _held.from
+	game._touch_from = _held.from
+	game.forget_tap()
+	_held = {}
+
+
+func lose_finger() -> void:
+	_held = {}
+
+
+func _act(kind: String) -> void:
+	var area := _area
+	var id := _id
+	var now: float = game.clock.now()
+	var sim: Sim = game.sim
+	game.hud.hush()
+	if not _undo.is_empty():
+		var step_ := _undo
+		_undo = {}
+		if _is_on(area, id):
+			_step_off(area, id)
+		if Wild.undo(sim, step_):
+			game.beds.busy_with("sow", "pick")
+			_again(area, id)
+		else:
+			game.hud.say(game.words.wild.undo_not, 4.0)
+			_forget()
+		return
+	match kind:
+		"dig", "clear":
+			_take(area, id, kind)
+		"grow", "back":
+			_step_off(area, id)
+			var done := Wild.put_back(sim, area.place, id, now) if kind == "back" else Wild.let_grow(sim, area.place, id, now)
+			if done:
+				game.beds.busy_with("sow", "scoop")
+				_again(area, id)
+
+
+## It is standing there again, or beginning to.
+func _again(area: Shore, id: String) -> void:
+	game.hands.puff(_middle(area, id), 0.5)
+	game.ashore._lay_out(area)
+	game.save()
+	_show(area, id, STAY * 0.5)
+
+
+## It goes into the satchel, whole or as what is left of it.
+func _take(area: Shore, id: String, how: String) -> void:
+	var sim: Sim = game.sim
+	var now: float = game.clock.now()
+	var kind := Wild.kind_of(sim, area.place, id)
+	var from := _middle(area, id)
+	var step_ := Wild.dig_up(sim, area.place, id, now) if how == "dig" else Wild.clear(sim, area.place, id, now)
+	if step_.is_empty():
+		_forget()
+		return
+	var called: String = game.content.name_of(kind)
+	var got: Dictionary = step_.get("got", {})
+	if how == "dig" or not got.is_empty():
+		var flying := Node3D.new()
+		game.add_child(flying)
+		game.look.put_mesh(PlantModels.body(kind, 2) if how == "dig" else (PatchModels.gift(kind) if got.has("materials") or got.has("gifts") else Scenery.pickup("seed").mesh()), flying)
+		flying.global_position = from
+		game.into_satchel(flying, flying.queue_free)
+	game.hands.puff(from, 0.7)
+	game.beds.busy_with("sow" if how == "dig" else "pick", "scoop" if how == "dig" else "pick")
+	game.buzz(0.4)
+	if how == "dig":
+		if sim.seen("dug"):
+			game.hud.got(called)
+		else:
+			game.hud.say(game.words.hints.dug % called.to_lower(), 5.0)
+		sim.mark_seen("dug")
+	elif got.has("materials"):
+		game.hud.got(Satchel.list({kind: got.materials}))
+	elif got.has("gifts"):
+		var gift: String = game.content.plants[kind].gift
+		game.hud.got("%s, and a seed" % (gift.left(1).to_upper() + gift.substr(1)))
+	elif got.has("seeds"):
+		game.hud.got("%s seed" % called)
+	game.ashore._lay_out(area)
+	game.save()
+	_undo = step_
+	_show(area, id, UNDO)
+
+
+func _is_on(area: Shore, id: String) -> bool:
+	return game.walker.tile == area.spot(id)
+
+
+## Nobody stands where a plant is about to.
+func _step_off(area: Shore, id: String) -> void:
+	if not _is_on(area, id):
+		return
+	var on: Vector2i = area.spot(id)
+	for off: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
+		if game.shore.can_walk(on + off):
+			game.walker.go([on + off] as Array[Vector2i], false)
+			return

@@ -361,7 +361,7 @@ func _look_at_ground() -> void:
 		if Wildlife.has_met(game.sim, who.id) and not game.sim.seen("came_" + ground):  # Somebody new comes without a word.
 			game.sim.mark_seen("came_" + ground)
 			var words: Dictionary = Wildlife._data.words
-			game.nipper.later_here((words.came as String).format({"name": Wildlife.all()[who.id].name, "ground": words.short[ground]}))
+			game.nipper.sometime((words.came as String).format({"name": Wildlife.all()[who.id].name, "ground": words.short[ground]}))
 
 
 ## Where the small ones line up, and inside rooms.

@@ -4,9 +4,24 @@ extends Node
 ## What is worth doing comes from core/guide.gd. This decides where he stands, when he speaks and what the top line says.
 ## How he holds himself, and what he gets up to by himself, is in play/nipper_life.gd.
 ## He speaks when things are calm, briefly, never in a box, and never holds the game up. Touch him for another idea.
+##
+## When he may speak without being touched. All of it is kept here, so whoever adds something new needn't count:
+## - An idea: the first time ever that it comes up in a home. After that the line at the top says it. See SILENT too.
+## - Something that has just happened: later(). If he has said enough for now it waits with the small news.
+## - Small news, and how things are coming along: sometime(). Three dots stand over him, and he tells when he is touched.
+## - Somebody who is getting nowhere: once for each idea in a visit, and after the first visits once ever. Else he only points.
+## Nothing says a thing the player can see for themselves. nipper_talk_test.gd holds him to it.
 
 const SPEED := 3.6
-const BREATH := 5.0  ## Seconds between one thing and the next at home, once someone knows the place.
+const BREATH := 5.0  ## Seconds after anybody else has spoken, at home, once someone knows the place.
+const EARLY := 3  ## Visits before this one are the first, when more is new and he may say a little more.
+const GAP := 14.0  ## Seconds between two things he says by himself, from the end of the one to the next.
+const GAP_EARLY := 4.0
+const GAP_IDEA := 30.0  ## The same before he explains an idea.
+const GAP_IDEA_EARLY := 8.0
+const MOST := 3  ## That many things by himself in WINDOW seconds, once the first visits are over.
+const WINDOW := 240.0
+const HELLO := 20.0 * 3600.0  ## Whoever was away for less than this is waved to, without a word.
 const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody asked for.
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
@@ -17,15 +32,13 @@ const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing i
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const TIME_TO_TRY := 12.0  ## Seconds of the first walk in that must be left for something new to be brought up,
 const NEARLY_IN := 3.0  ## and that are left when looking round makes way for the beach.
-const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
+const LOOK_IN := [26.0, 50.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
+const PATIENT := 2.0  ## That much longer once the first visits are over.
 const STILL := 4.0  ## Seconds without a touch before he may turn the view.
-const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
+const LOOK_IN_SOON := 16.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
-const CHAT := 55.0  ## Seconds of quiet before he mentions something.
-const CHATS := 5  ## At most this many in one visit.
-const SHY := ["wait", "rest", "terrace", "beach", "pick_some", "water_some"]  ## Ideas he keeps for when he is asked, or says once a visit.
-const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new", "kin_water", "kin_food", "kin_stroke", "young_warm"]  ## Said once a visit too. After that the line at the top is enough.
+const SILENT := ["wait", "rest", "ride", "extra"]  ## Ideas with nothing to explain. He says them only when he is asked.
 const HOW := 2  ## Times he explains each step of making and planting, ever.
 
 var game: Node
@@ -61,6 +74,9 @@ var _rest := 0.0  ## Seconds of a small stop on the way.
 var _time := 0.0
 var _ride_line := 0
 var _ride_in := 9.0
+var _asks := 0  ## Touches on him one after the other.
+var _own := []  ## When he last said something by himself, in seconds of play. The newest last.
+var _own_ends := -INF
 var _asked := false  ## This idea has already been explained by touching him.
 var _asked_at := 0.0
 var _step := ""  ## Which step of making or planting is being explained.
@@ -78,7 +94,6 @@ var _wonders := false  ## He has just said that he doesn't know what to call the
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
 var _visit := 0  ## The visit he has said hello for.
-var _where := false  ## The next idea is one from last time.
 var _quiet := 0.0  ## Seconds to leave the player with something just finished.
 var _last := ""  ## What he said last, so as not to say it twice running.
 
@@ -113,6 +128,8 @@ func begin() -> void:
 	_only_at.clear()
 	_small_news.clear()
 	_said_once.clear()
+	_own.clear()
+	_own_ends = -INF
 	_pick = 0
 	idea = {}
 	_asked = false
@@ -240,10 +257,6 @@ func step(dt: float) -> void:
 		_calm = 0.0
 		_still = 0.0
 		return
-	if game.quiet.hushes():  # Someone is sitting quietly, or busy with something small. He keeps them company.
-		_calm = 0.0
-		_still = 0.0
-		return
 	_think -= dt
 	if _think <= 0.0:
 		_think = 0.4
@@ -287,9 +300,14 @@ func _key(of: Dictionary) -> String:
 func _rethink() -> void:
 	var sim: Sim = game.sim
 	_all = Guide.ideas(sim, game.clock.now())
+	if not _was_told(""):  # A home from before he kept count has heard of what there is to do in it now.
+		knows("")
+		if int(sim.state.visit.number) >= EARLY:
+			for each: Dictionary in _all:
+				knows(_name_of(each))
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		var time: bool = game.coming_in_for() > TIME_TO_TRY or idea.get("id", "") == "wear"  # Nothing is begun that the beach would cut short.
-		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "pick_some", "water_some", "rest"] or i.id == "wear" and time)
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "water_some", "rest"] or i.id == "wear" and time)
 	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
@@ -576,13 +594,52 @@ func has_something_to_say() -> bool:
 	return not _queue.is_empty()
 
 
-## The same for what can wait, such as small news from home. It comes once he has said what is worth doing and it has been
-## quiet for a while, so that coming back isn't one long talk.
+## For what can wait, such as small news from home. He never says it by himself: three dots over him say that there is
+## something, and a touch on him brings it.
 func sometime(text: String) -> void:
-	_small_news.append(text)
+	if text not in _small_news:
+		_small_news.append(text)
 
 
-## Nobody has said anything for a while, so small news would be welcome.
+## Whether he has small news for whoever touches him. It is all about home, so he keeps it for there.
+func has_news() -> bool:
+	return not _small_news.is_empty() and game.shore == null and body.visible and body.get_parent() == game.home and not game.travel.seated
+
+
+## What he counts an idea as, once he has explained it. What others ask for is a new one each time.
+func _name_of(of: Dictionary) -> String:
+	return of.id + (" " + Hopes.id_of(game.sim.state.hope) if of.id == "hope_favour" else "")
+
+
+func _was_told(name: String) -> bool:
+	return game.sim.state.get("sayings", {}).has("told " + name)
+
+
+## The player has heard of this now, from him or in what somebody else said, so he won't explain it unasked again.
+func knows(name: String) -> void:
+	if not _was_told(name):
+		game.sim.state.get_or_add("sayings", {})["told " + name] = 1
+		game.sim.dirty = true
+
+
+func _is_early() -> bool:
+	return int(game.sim.state.visit.number) < EARLY
+
+
+## Whether he has said enough by himself for now.
+func _has_said_enough() -> bool:
+	return not _is_early() and _own.size() >= MOST and _time - float(_own[-MOST]) < WINDOW
+
+
+## Says something nobody asked for. The one way to do so from in here, so that it is counted.
+func _say_unasked(text: String) -> void:
+	say(text)
+	_own.append(_time)
+	_own = _own.slice(-MOST)
+	_own_ends = _time + _talking
+
+
+## Nobody has said anything for a while, so something small may show itself.
 func has_been_quiet() -> bool:
 	return _hush > SMALL_NEWS
 
@@ -601,6 +658,7 @@ func _coach(dt: float) -> void:
 		sim.mark_seen("way_back")
 		if int(sim.state.visit.number) < 3:
 			later(game.words.nipper.way_back.format({"crab": game.sentence_name()}))
+			knows("climb")
 	var first: bool = not sim.seen("made") or not sim.seen("planted")
 	if game.ideas_on and idea.get("at", "") == "satchel" and _beckon <= 0.0 and game.hud.satchel_shown() and not game.hands.busy():
 		_beckon = 2.6
@@ -634,9 +692,9 @@ func _talk(dt: float) -> void:
 	if _may_ask_you():
 		game.sim.mark_seen("asked_you")
 		_wonders = true
-		say(game.words.nipper.you_hint)
+		_say_unasked(game.words.nipper.you_hint)
 		return
-	if not game.ideas_on and _queue.is_empty() and _small_news.is_empty():
+	if not game.ideas_on and _queue.is_empty():
 		return
 	if game.sim.is_walking() and int(game.sim.state.crab.walks) == 0:
 		_first_ride(dt)
@@ -644,42 +702,45 @@ func _talk(dt: float) -> void:
 		return
 	_drop_what_is_past()
 	if not _queue.is_empty():
-		if _hush > BREATH or game.shore or int(game.sim.state.visit.number) < 2:
-			say(_queue.pop_front())
+		if _has_said_enough():
+			_keep_for_later()
+		elif _time - _own_ends > (GAP_EARLY if _is_early() else GAP) and (_hush > BREATH or game.shore or _is_early()):
+			_say_unasked(_queue.pop_front())
 		return
-	if not _small_news.is_empty() and has_been_quiet() and not game.shore and game.travel.untouched > 1.2:
-		say(_small_news.pop_front())
+	if _told > 0 or not game.ideas_on or idea.is_empty():
 		return
-	if not game.ideas_on or idea.is_empty() or idea.id == "rest" and game.is_coming_in():  # "Nothing needs doing" is no way to meet a beach.
-		return
-	var again: float = 26.0 * _told
-	if _told == 0 and _said_once.has(_key(idea)):
+	if idea.id in SILENT or _was_told(_name_of(idea)):  # The line at the top is enough. He goes and stands by it.
 		_told = 1
-	if (idea.id in SHY or idea.id in ONCE) and _said_once.has(idea.id):
-		return
-	if _told == 0 and game.travel.untouched > 1.2 and _since > again:
-		if game.travel.seated and not _from_seat(idea):  # First, how to get up.
-			if not _said_once.has("stand"):
-				_said_once["stand"] = true
-				say(game.words.steps.stand)
-			return
-		_told += 1
-		_said_once[_key(idea)] = true
-		_said_once[idea.id] = true
-		var before := ""
-		if _where and idea.id not in ["wait", "rest", "ride", "book"]:
-			before = game.words.nipper.where
-		_where = false
 		life.show_place()
-		var words: String = Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say)
-		if game.shore and idea.get("at", "") == "pickup" and _head_on_screen() == Vector2.INF:  # "By me" is no help from somebody behind the camera.
-			words = game.words.nipper.far_off
-		say(before + _fill(words, idea))
-		# The first time, the view comes round to it by itself. On a first visit it does so for the shell and the ring too.
-		if idea.id == "ashore" or (int(game.sim.state.visit.number) < 2 and idea.get("at", "") in ["shell", "secret", "line"]):
-			show_it()
 		return
-	_chat()
+	if game.travel.untouched < 1.2 or _has_said_enough() or _time - _own_ends < (GAP_IDEA_EARLY if _is_early() else GAP_IDEA):
+		return
+	if game.travel.seated and not _from_seat(idea):  # First, how to get up.
+		if not _was_told("stand"):
+			knows("stand")
+			_say_unasked(game.words.steps.stand)
+		return
+	_told = 1
+	knows(_name_of(idea))
+	life.show_place()
+	_say_unasked(_fill(_from_here(game.words.guide[idea.id].say), idea))
+	# The view comes round to it by itself. On a first visit it does so for the shell and the ring too.
+	if idea.id == "ashore" or (int(game.sim.state.visit.number) < 2 and idea.get("at", "") in ["shell", "secret", "line"]):
+		show_it()
+
+
+## "By me" is no help from somebody behind the camera.
+func _from_here(words: String) -> String:
+	return game.words.nipper.far_off if game.shore and idea.get("at", "") == "pickup" and _head_on_screen() == Vector2.INF else words
+
+
+## What there is no room for now. What is about something in sight is dropped, because it would make no sense by then.
+func _keep_for_later() -> void:
+	for text: String in _queue:
+		if not _only_at.has(text):
+			sometime(text)
+	_queue.clear()
+	_only_at.clear()
 
 
 # --- Looking in on the player ---------------------------------------------------------------------------------------
@@ -697,26 +758,25 @@ func _notice_progress() -> void:
 		_calling = 0.0
 
 
-## Someone who has not got anywhere for a while gets a hand: first with what they were doing, shown to them, then with
-## something else to do instead, then an offer. He counts from the last thing they managed, however much they touch.
+## Someone who has not got anywhere for a while gets a hand: with what they were doing, shown to them, and on the first
+## visits then with something else to do instead. He counts from the last thing they managed, however much they touch. Once
+## he has said how, he only goes there and waves.
 func _look_in() -> void:
-	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in ["wait", "rest", "ride", "show"]:
+	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in SILENT or idea.id == "show":
 		return
 	var patience: float = LOOK_IN[_looked_in]
 	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide"]:
 		patience = minf(LOOK_IN_SOON + LONGER * _pointed, LOOK_IN[-1])
+	if not _is_early():
+		patience *= PATIENT
 	if _still < patience or _calm < 0.9 or not _queue.is_empty() or _told == 0:
 		return
-	if _looked_in == 0 and int(game.sim.state.visit.number) > Guide.GIVE_FOR:  # Once a visit for each idea is a hand. More is nagging.
-		if _said_once.has("stuck " + _key(idea)):
-			return
-		_said_once["stuck " + _key(idea)] = true
 	_still = 0.0
 	_looked_in += 1
 	_pointed += int(is_ashore(idea.get("at", "")))
 	var before := ""
-	if _looked_in == 2 and not game.shore and not game.travel.seated:
-		var other := _all.find_custom(func(i: Dictionary) -> bool: return i.id not in SHY + ["ride", "look"] and _key(i) != _key(idea))
+	if _looked_in == 2 and _is_early() and not game.shore and not game.travel.seated:
+		var other := _all.find_custom(func(i: Dictionary) -> bool: return i.id not in SILENT and i.id != "look" and _key(i) != _key(idea))
 		if other >= 0:
 			_pick = other
 			idea = _all[other]
@@ -724,14 +784,17 @@ func _look_in() -> void:
 			_rethink()
 			_told = 1
 			before = game.words.nipper.or_else
-	elif _looked_in == LOOK_IN.size():
-		say(game.words.nipper.here)
-		return
 	_move_in = 0.0
-	var lines: Dictionary = game.words.guide[idea.id]
 	life.show_place()
-	say((before + _fill(lines.say if before != "" else lines.get("stuck", lines.say), idea) + _where_from()).strip_edges())
 	_calling = 6.0
+	var helped := "stuck " + _name_of(idea)
+	if not _said_once.has(helped) and (_is_early() or not _was_told(helped)) and not _has_said_enough():
+		_said_once[helped] = true
+		var lines: Dictionary = game.words.guide[idea.id]
+		var fresh := before != "" and not _was_told(_name_of(idea))
+		knows(helped)
+		knows(_name_of(idea))
+		_say_unasked((before + _fill(_from_here(lines.say if fresh else lines.get("stuck", lines.say)), idea) + _where_from()).strip_edges())
 	if idea.get("at", "") == "satchel":
 		game.hud.bump()
 	elif idea.get("at", "") == "build":
@@ -802,10 +865,15 @@ func _greet() -> void:
 		news.clear()
 		_said_once.clear()
 		_told = 0
-		_where = true
 		_remind()
 		return
 	if _visit < 2 or not game.ideas_on or not sim.seen("nipper") or game.clock.now() - visit.started_utc > 120.0:
+		return
+	_said_once.clear()
+	_told = 0
+	life.glad()
+	if sim.away_for < HELLO:  # They were here not long ago.
+		body.wave(2.0)
 		return
 	var did := Guide.last_time(sim)
 	var how := "both" if did.made != "" and did.planted != "" else ("made" if did.made != "" else ("planted" if did.planted != "" else "neither"))
@@ -814,12 +882,8 @@ func _greet() -> void:
 		if did[what] != "":
 			names[what] = sim.content.name_of(did[what]).to_lower()
 			names["some_" + what] = sim.content.some_of(did[what])
-	life.glad()
 	names.you = Friends.me(sim)
 	_hello(_by_name(Sayings.next(sim, "back " + how, game.words.nipper.back[how])).format(names))  # The crab may get its name before he says it.
-	_said_once.clear()
-	_told = 0
-	_where = true
 	_remind()
 
 
@@ -828,7 +892,6 @@ func _remind() -> void:
 	var where: String = game.known.reminder()
 	if where != "":
 		_queue.append(where)
-		_where = false
 	var names: String = game.known.names()
 	if names != "":
 		_small_news.append(names)
@@ -841,6 +904,8 @@ func _hello(text: String, more := "") -> void:
 	_small_news.assign(waiting)
 	_greeting = text
 	_queue = [text + more]
+	_own.clear()  # A new visit, and hello doesn't wait its turn.
+	_own_ends = -INF
 	_hush = BREATH + 0.1
 
 
@@ -860,15 +925,16 @@ func _by_name(text: String) -> String:
 	return text
 
 
-## When all is quiet he mentions something: how far along they are, or what to look forward to.
-func _chat() -> void:
-	if _hush < CHAT or game.shore or game.travel.untouched > AWAY or _chatted.size() >= CHATS or _looked_in > 0 and _still < 15.0:
-		return
+## Something about how things are coming along, or what to look forward to, that he hasn't said in this visit. For whoever
+## keeps touching him.
+func _small_talk() -> String:
+	if game.shore:
+		return ""
 	for c: Dictionary in Guide.chat(game.sim, game.clock.now()):
 		if not _chatted.has(c.id) and c.id != idea.get("id", ""):
 			_chatted[c.id] = true
-			say(_fill(game.words.nipper.chat[c.id], c))
-			return
+			return _fill(game.words.nipper.chat[c.id], c)
+	return ""
 
 
 ## The first journey: a few lines to pass the time, and something large going over.
@@ -877,11 +943,11 @@ func _first_ride(dt: float) -> void:
 	if sim.walk_progress(game.clock.now()) > 0.30 and not sim.seen("shadow"):
 		sim.mark_seen("shadow")
 		game.pass_shadow()
-		_queue.append_array(game.words.nipper.shadow)
-		_ride_in = 16.0
+		_queue.append(" ".join(game.words.nipper.shadow))
+		_ride_in = 30.0
 	_ride_in -= dt
 	if _ride_in <= 0.0 and _ride_line < game.words.nipper.ride.size():
-		_ride_in = 17.0
+		_ride_in = 45.0
 		_queue.append(game.words.nipper.ride[_ride_line])
 		_ride_line += 1
 
@@ -915,8 +981,22 @@ func ask(line := false, chosen := false) -> void:
 		return
 	if line and _go_far():
 		return
+	if not line and has_news():
+		_hop_up()
+		game.hud.hush()
+		say(_small_news.pop_front(), 0.0, false, true)
+		return
 	if game.travel.seated and not _from_seat(idea):  # It is up in the garden or down on the beach.
 		game.travel.leave()
+	_asks = _asks + 1 if _asked and not line and _time - _asked_at < 15.0 else 0
+	if _asks % 3 == 2:  # In between his ideas.
+		var talk := _small_talk()
+		if talk != "":
+			_asked_at = _time
+			_hop_up()
+			game.hud.hush()
+			say(talk, 0.0, false, true)
+			return
 	if _asked and _time - _asked_at < 15.0:  # Much later, it means "where was that again?".
 		_pick = (_pick + 1) % _all.size()
 		idea = _all[_pick]
@@ -927,9 +1007,11 @@ func ask(line := false, chosen := false) -> void:
 	_asked_at = _time
 	game.arrivals.know(idea)
 	_told = 1
-	_said_once[_key(idea)] = true
+	var knew := _was_told(_name_of(idea))
+	knows(_name_of(idea))
 	_hop_up()
 	game.hud.hush()
+	var opened := false
 	if line and game.mode == game.Mode.HOME and not game.hands.busy() and game.hud.satchel_shown():
 		if idea.id == "choose":  # Straight to what there is to choose from.
 			game.hopes.open_page(true)
@@ -939,11 +1021,13 @@ func ask(line := false, chosen := false) -> void:
 			return
 		elif idea.at == "satchel" or idea.id == "give":
 			game.satchel.open("", idea.get("show", ""))
+			opened = true
 		elif idea.at == "line":
 			game.residents.talk_next()
 			return
 		elif idea.at == "build":
 			game.build.open()
+			opened = true
 			if idea.id == "room" and game.build.on:
 				game.build.show_tab(1)
 		elif idea.id in ["see", "see_again", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
@@ -951,11 +1035,17 @@ func ask(line := false, chosen := false) -> void:
 				game.travel.go_and_show(idea.to)
 			else:
 				game.travel.go()
+			opened = true
 	var goes := line and _walk_there()
 	life.show_place()
+	if goes and knew or opened and knew:  # What the touch did can be seen.
+		game.sound.play("chirp")
+		return
 	var lines: Dictionary = game.words.guide[idea.id]
 	var beside := line and not goes and is_ashore(idea.at)  # They are there already, so it is time to say how.
-	var words: String = lines.stuck if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else lines.say
+	var words: String = lines.stuck if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else Sayings.next(game.sim, "guide " + idea.id, lines.say)
+	if not line:
+		words = _from_here(words)
 	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
 	if not goes:
 		show_it()

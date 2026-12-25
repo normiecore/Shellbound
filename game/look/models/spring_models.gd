@@ -40,10 +40,10 @@ static func spring(m: MeshKit) -> void:
 	# Old copper, out of the rock and over the edge.
 	m.stuff = "smooth"
 	var skin := func(_u: float, v: float, p: Vector3) -> Color: return COPPER.lerp(GREEN, clampf(0.35 + 0.5 * sin(p.x * 21.0 + p.y * 17.0) - 0.5 * v, 0.0, 0.85))
-	m.tube([Vector3(-1.02, -0.10, -0.60), Vector3(-0.98, 0.42, -0.55), Vector3(-0.88, 0.74, -0.34), Vector3(-0.74, 0.78, -0.06), MOUTH], [0.050, 0.050, 0.050, 0.050, 0.052], skin, 8, 12)
+	m.tube([Vector3(-0.80, -0.10, -0.66), Vector3(-0.78, 0.42, -0.62), Vector3(-0.74, 0.74, -0.42), Vector3(-0.68, 0.78, -0.14), MOUTH], [0.050, 0.050, 0.050, 0.050, 0.052], skin, 8, 12)
 	m.tube([MOUTH + Vector3(-0.016, 0.022, -0.018), MOUTH + Vector3(0.030, -0.050, 0.030)], [0.055, 0.105], COPPER.lightened(0.08), 10, 1)  # It opens like a horn. That is why it can be heard.
 	m.ball(MOUTH + Vector3(0.030, -0.050, 0.030), Vector3(0.090, 0.030, 0.090), Color("33241d"), 9, 4)
-	m.tube([Vector3(-0.98, 0.36, -0.55), Vector3(-0.98, 0.44, -0.55)], [0.068, 0.068], COPPER.darkened(0.15), 8, 1)
+	m.tube([Vector3(-0.78, 0.36, -0.62), Vector3(-0.78, 0.44, -0.62)], [0.068, 0.068], COPPER.darkened(0.15), 8, 1)
 	m.stuff = ""
 
 

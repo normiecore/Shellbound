@@ -234,6 +234,7 @@ func step(dt: float) -> void:
 	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
+	game.hud.way_home.says = game.words.steps.climb_up if game.shore and not pal.is_empty() else ""
 	game.surroundings.step(dt, game.shore.place if game.shore else "sea", light(), sim.is_walking())
 
 
@@ -330,12 +331,10 @@ func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 
 
 func _labels() -> Dictionary:
-	if not game.hud.labels_on or pal.is_empty():
+	var to: Vector3 = game.ashore.beach_middle()
+	if not game.hud.labels_on or pal.is_empty() or game.shore or not has_beach() or game.view.is_position_behind(to):
 		return {}
-	var to: Vector3 = game.crab.position + Vector3(0, 8, 0) if game.shore else game.ashore.beach_middle()
-	if not (game.shore or has_beach()) or game.view.is_position_behind(to):
-		return {}
-	return {"Back to the crab" if game.shore else "Go ashore": game.view.unproject_position(to)}
+	return {"Go ashore": game.view.unproject_position(to)}
 
 
 # --- Touch --------------------------------------------------------------------------------------------------------

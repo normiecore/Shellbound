@@ -598,10 +598,13 @@ func sight_of(plant: Dictionary) -> Vector2:
 	var ways: Array[Vector2] = []
 	for off: float in [1.0, 2.0, 4.0]:  # Close by as well: between the leaves of one plant a table may show for a point or two.
 		ways.append_array([Vector2(off, 0), Vector2(-off, 0), Vector2(0, off), Vector2(0, -off)] as Array[Vector2])
-	for i in 7:
+	for i in 21:  # Three times round. A small crab with news may stand in front of it from every side, and goes on after a while.
 		if i > 0:
 			await drag(Vector2(140, 300), Vector2(240, 300))
 			await wait(0.8)
+		if i in [7, 14]:
+			await wait(4.0)
+			await hear_out()
 		await show_tile(Sim.tile_of(plant))
 		for n in 15:  # Up the middle of it first, then beside that: with a table in front, only some of its leaves can be touched.
 			spot = on_screen(main.home.things[int(plant.uid)].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * [0.1, 0.5, 0.9][n % 3], 0))
@@ -612,10 +615,11 @@ func sight_of(plant: Dictionary) -> Vector2:
 				continue
 			if main.beckon._may_show() and main.beckon._here.any(func(who: Dictionary) -> bool: return main.beckon._spot(who) != Vector2.INF and spot.distance_to(main.beckon._spot(who) + BeckonMarks.MIDDLE) < Beckon.REACH + 10.0):
 				continue  # And there it is for whoever has something to say.
-			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i == 6):  # Not one that only just counts.
-				if (i < 6 or n < 14) and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
+			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i % 7 == 6):  # Not one that only just counts.
+				if (i % 7 < 6 or n < 14) and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
 					continue  # Nor one where the wind may blow the next flower under the finger.
 				return spot
+	print("nowhere to touch the %s at %s, from any side" % [plant.id, Sim.tile_of(plant)])
 	return spot
 
 

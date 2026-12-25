@@ -465,6 +465,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 				out.pegs = _list(value).slice(0, 12).map(func(on: Variant) -> String: return on if on is String and on.begins_with("flower:") and _is_id(on.trim_prefix("flower:")) else "")
 			"on":
 				out.on = _list(value).slice(0, 12).map(func(on: Variant) -> Variant:
+					if thing.get("id") == Meals.CUPBOARD:
+						return Meals.tidy(on) if on is Dictionary else null
 					return {"kind": on.kind, "id": on.id, "t": moment(on.get("t"))} if on is Dictionary and _is_id(on.get("kind")) and _is_id(on.get("id")) and Holds.fits(thing, on.kind, on.id) and _is_known(on.kind, on.id) else null)
 			"clay":
 				out.clay = Pottery.tidy(value)
@@ -472,6 +474,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 				out.last = Workshop.tidy(value, value.job if value is Dictionary and value.get("job") in Workshop.JOBS else "feeder")
 	if look.has("rings"):
 		out.merge(Pottery.tidy(look))
+	if Refine.is_machine(str(thing.get("id"))):
+		out.merge(Refine.tidy(thing.id, look))
 	if thing.get("id") == "feeder":
 		out.merge(Workshop.tidy(look))
 		for part: String in ["food", "left"]:
@@ -707,7 +711,7 @@ static func _tidy_story(t: Dictionary, since: String, content: Content) -> Dicti
 
 
 static func _is_keepsake(id: Variant, content: Content) -> bool:
-	return id is String and (content.secrets.has(id) or id in FoodModels.FINDS + Berg.KEEPSAKES)
+	return id is String and (content.secrets.has(id) or id in FoodModels.FINDS + Berg.KEEPSAKES or Plates.is_one(id))
 
 
 static func _tidy_things(list: Variant, content: Content, plants: bool, most: int, seen: Dictionary) -> Array:

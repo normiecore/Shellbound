@@ -181,6 +181,34 @@ func close_and_open(hours := 0.0) -> void:
 	await wait(1.5)
 
 
+const OPENED := ["below", "pool_low", "bath", "told:bath", "boathouse_open", "boathouse", "told:boathouse", "hut_open", "hut", "told:hut", "shell_open", "old_house", "told:shell", "cupboard_open", "cup_found", "told:cup"]
+
+
+## On the beach there with every way in and everything people have brought, by day.
+func everything_open(place: String) -> void:
+	await open_home(Homes.full(main.content))
+	for each: String in main.content.places:
+		if not sim.state.places.has(each):
+			sim.state.places[each] = {"spots": [], "visits": 1, "refills_utc": 0.0, "last_utc": main.clock.now()}
+	Revive.set_step(sim, "dunes", Revive.LAST, main.clock.now())
+	var then: float = main.clock.now() - 40.0 * 86400.0
+	for each: String in Fields.TILES:  # Every row ploughed and every bed grown.
+		sim.state.fields.at[each] = {"rows": Fields.SHAPE[each].y, "beds": {}}
+		for b in Fields.ploughed(sim, each):
+			sim.state.fields.at[each].beds[b] = {"id": {"long_sand": "sea_daisy", "dunes": "taro"}.get(each, "banksia"), "t": then, "from": each, "cared": 2, "gift_utc": main.clock.now() - 60.0}
+	sim.state.fields.plough = true
+	for what: String in OPENED + Guide.OTHERS:
+		sim.mark_seen(what)
+	sim.state.crab.merge({"place": place, "next_place": main.content.neighbours(place)[0], "state": "resting", "leaves_utc": main.clock.now() + 48.0 * 3600.0}, true)
+	await close_and_open(24.0)
+	sim.state.crab.merge({"place": place, "next_place": main.content.neighbours(place)[0]}, true)
+	main.ideas_on = false
+	main.light_override = "day"
+	await wait(0.5)
+	await down()
+	await wait(3.0)
+
+
 ## Puts the game away and brings it back, as a phone does.
 func put_away(hours := 0.0) -> void:
 	main.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)

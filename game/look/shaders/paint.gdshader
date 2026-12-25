@@ -17,6 +17,7 @@ global uniform float g_night;
 global uniform vec4 g_whale;
 global uniform vec2 g_fog;
 global uniform float g_wind;  // How strong the breeze is: 1 is an ordinary day.
+global uniform vec4 g_feet;  // Where the player's feet are, and 1 while there is anybody.
 global uniform float g_wet;  // 1 in the rain: what faces up is darker and shinier.
 global uniform float g_green;  // Wild grass: 1 is fresh after the winter's rain, -1 dry at the end of summer.
 global uniform vec4 g_tone;  // Shadow depth, colour strength in light, dark edges, colour strength in shade.
@@ -24,8 +25,8 @@ uniform float wet_below = 0.0;  // Where the water stands. Lower than the sea be
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 
 uniform sampler2DArray stuffs : repeat_enable, filter_linear_mipmap;
-uniform vec4 stuff_how[64];  // How strong the relief is, how much glaze gathers, how shiny, and which picture.
-uniform vec4 stuff_ink[64];  // Colour of the ink, and how strong.
+uniform vec4 stuff_how[96];  // How strong the relief is, how much glaze gathers, how shiny, and which picture.
+uniform vec4 stuff_ink[96];  // Colour of the ink, and how strong.
 #ifdef SKIN
 uniform sampler2D skin : repeat_disable, filter_linear_mipmap;  // A picture of its own: colour, and stored light in alpha.
 #endif
@@ -94,6 +95,13 @@ void vertex() {
 		vec3 wind = vec3(sin(TIME * 1.3 + w.x * 0.9 + w.z * 1.1) + 0.5 * sin(TIME * 2.9 + w.x * 2.3 + w.z),
 				0.25 * sin(TIME * 2.1 + w.z * 2.0), cos(TIME * 1.1 + w.z * 0.8 + w.x));
 		VERTEX += UV2.x * g_wind * wind * mat3(MODEL_MATRIX);
+		if (g_feet.w > 0.0) {  // Leaves lean out of the way of whoever walks among them. The foot of a plant stays where it is.
+			vec2 off = w.xz - g_feet.xz;
+			float high = w.y - g_feet.y;
+			float gap = length(off);
+			float lean = g_feet.w * max(0.52 - gap, 0.0) * smoothstep(0.0, 0.35, high) * smoothstep(1.9, 1.3, high);
+			VERTEX += vec3(off.x, -0.35 * gap, off.y) / max(gap, 0.05) * lean * mat3(MODEL_MATRIX);
+		}
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);

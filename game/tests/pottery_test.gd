@@ -14,7 +14,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
-	for test: String in ["lump", "forms", "finger", "rough_hands", "saving", "firing", "colours"]:
+	for test: String in ["lump", "forms", "plates", "wares", "finger", "rough_hands", "saving", "firing", "colours"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -55,17 +55,109 @@ func test_lump() -> void:
 
 ## A pot, a bowl and a nest are good pots, look different, and need nothing more done to them.
 func test_forms() -> void:
+	for kind: Dictionary in Wares.kinds():
+		for what: String in Pottery.MAKES:
+			var one := Pottery.form(what, kind.id)
+			check(fault(one) == "", "a %s from %s is well made: %s" % [what, kind.name, fault(one)])
+			check(Pottery.is_unworked(Pottery.tidy({"rings": one}).rings, what), "nobody has shaped it yet")
+			check(what != "bowl" or Pottery.height(one) <= Pottery.LOW_RIM + 0.001 and one[-1][1] >= Pottery.PLANTER - 0.001, "somebody small can reach into the bowl from %s" % kind.name)
+			check(what != "plate" or room_on(one) >= 0.6, "there is room for a meal on the plate from %s (%.2f)" % [kind.name, room_on(one)])
+			check(what != "pot" or Pottery.becomes({"rings": one}) == "clay_pot", "something can be planted in the pot from %s" % kind.name)
 	for what: String in Pottery.MAKES:
 		var one := Pottery.form(what)
 		check(fault(one) == "", "a %s is well made: %s" % [what, fault(one)])
 		check(str(Pottery.tidy({"rings": one}).rings) == str(Pottery.tidy({"rings": Pottery.tidy({"rings": one}).rings}).rings), "and is saved as it is")
-		if what != "pot":
+		if what in ["bowl", "nest"]:
 			check(absf(Pottery.height(Pottery.low(one)) - Pottery.height(one)) < 0.002, "a %s is low enough already" % what)
 		for other: String in Pottery.MAKES:
 			var by := absf(Pottery.height(one) - Pottery.height(Pottery.form(other))) + absf(one[0][1] - Pottery.form(other)[0][1])
-			check(other == what or by > 0.04, "a %s doesn't look like a %s (%.3f)" % [what, other, by])
+			check(other == what or by > 0.04 or "plate" in [what, other], "a %s doesn't look like a %s (%.3f)" % [what, other, by])
 	check(Pottery.becomes({"rings": Pottery.form("pot")}) == "clay_pot", "something can be planted in a pot")
 	check(Pottery.shapes({"bowl": [1], "nest": "x", "cup": []}).keys() == ["bowl"] and Pottery.shapes(3) == {}, "a spoilt note of the shapes does no harm")
+
+
+## How much of a plate is flat, from 0 to 1.
+func room_on(rings: Array) -> float:
+	var low := rings.map(func(r: Array) -> Array: return [r[0] * Pottery.FLAT, r[1]])
+	return (Pottery.wide_at(Pottery.outline(low, 48), WareModels.PLATE_FLOOR) - Pottery.WALL) / low[-1][1]
+
+
+## What a plate is after hands have been at it.
+func test_plates() -> void:
+	for again in 200:
+		var rings := Pottery.form("plate")
+		for i in 40:
+			rings = Pottery.fit(Pottery.push(rings, randf_range(0.0, 7.0), randf_range(-0.05, 0.05), randf_range(-0.05, 0.05)), "plate")
+		if fault(rings) != "" or room_on(rings) < 0.55 or Pottery.height(rings) > Pottery.PLATE_HIGH + 0.004:
+			check(false, "plate %d: %s, %.2f flat, %.3f high, %s" % [again, fault(rings), room_on(rings), Pottery.height(rings), rings])
+			return
+
+
+## Each kind opens with its piece, and is drawn as something.
+func test_wares() -> void:
+	var sim := Sim.new(Content.new(), START)
+	sim.start_new(START)
+	check(Wares.known(sim).map(func(k: Dictionary) -> String: return k.id) == ["japan"], "Japan is there from the start")
+	for id: String in Wares.pieces():
+		check(Tides.all().has(id), "%s can wash up" % id)
+		Tides.of(sim).seen_utc[id] = START + Tides.of(sim).seen_utc.size()
+		check(Wares.newest(sim) == Wares.opened_by(id), "and what it opens is laid out first")
+	check(Wares.known(sim).size() == Wares.kinds().size(), "all of them can be found")
+	test_fired()
+	test_pieces()
+	var ids := {}
+	for id: String in Wares.all().keys() + [Wares.PLAIN]:
+		check(not ids.has(id), "there is one %s" % id)
+		ids[id] = true
+		var about := WareModels.about(id, "white")
+		for stuff: String in about.stuffs.reduce(func(a: Array, b: Array) -> Array: return a + b, []) if about.has("stuffs") else [about.stuff]:
+			check(Stuffs.all().any(func(st: Dictionary) -> bool: return st.name == stuff), "%s has its pattern, %s" % [id, stuff])
+		var look := Pottery.tidy({"rings": Pottery.form("pot", Wares.kind_of(id)), "ware": id, "glaze": "white", "bands": [[0.5, "white"]]})
+		check(look.ware == id and look.bands.is_empty(), "%s is kept, and without stripes" % id)
+		check(str(Pottery.tidy(JSON.parse_string(JSON.stringify(look)))) == str(look), "and is the same after saving")
+		for what: String in ["clay_pot", "clay_bowl", "clay_plate", "clay_nest"]:
+			check(PotteryModels.made(what, look).get_surface_count() > 0, "a %s of %s is drawn" % [what, id])
+	check(not Pottery.tidy({"ware": "nonsense"}).has("ware") and not Pottery.tidy({"ware": 3}).has("ware") and not Pottery.tidy({"ware": Wares.PLAIN}).has("ware"), "what isn't a ware is left out")
+
+
+## Hare's fur comes with the kiln, and mending with gold once something has been fired in it.
+func test_fired() -> void:
+	var sim := Sim.new(Content.new(), START)
+	sim.start_new(START)
+	Tides.of(sim).seen_utc.piece_china = START
+	var there := func() -> Array:
+		return Wares.known(sim).map(func(k: Dictionary) -> Array: return k.wares).reduce(func(a: Array, b: Array) -> Array: return a + b, []).map(func(w: Dictionary) -> String: return w.id)
+	check("jun" in there.call() and not "hares_fur" in there.call() and not "gold_mended" in there.call(), "neither is there before the kiln")
+	sim.state.home.items.append({"uid": 9001, "id": "kiln", "x": 1, "y": 1})
+	check("hares_fur" in there.call() and not "gold_mended" in there.call(), "the kiln brings hare's fur")
+	sim.state.home.items.pop_back()
+	sim.mark_seen("made:bricks")
+	check("hares_fur" in there.call() and "gold_mended" in there.call(), "and what is fired in it brings the gold, for good")
+
+
+## The pieces wash up one at a time: not in the first days, not before there is a wheel, and not while the last kind is still new.
+func test_pieces() -> void:
+	var sim := Sim.new(Content.new(), START)
+	sim.start_new(START)
+	var first: String = Wares.pieces()[0]
+	var next: String = Wares.pieces()[1]
+	sim.state.last_seen_utc = START + 9 * 86400.0
+	check(not Tides.fits(sim, first), "nobody without a wheel finds a piece")
+	sim._event("made", "potters_wheel", START)
+	check(Tides.fits(sim, first) and not Tides.fits(sim, next), "then the first comes, and no other")
+	sim.state.last_seen_utc = START + 4 * 86400.0
+	check(not Tides.fits(sim, first), "though not in the first days")
+	Tides.of(sim).seen_utc[first] = START + 10 * 86400.0
+	sim.state.last_seen_utc = START + 14 * 86400.0
+	check(not Tides.fits(sim, next), "the next waits while the last hasn't been tried")
+	sim.state.bag.materials.stone = 3
+	Pottery.fire(sim, {"ware": Wares.kind(Wares.opened_by(first)).wares[0].id, "glaze": "white"})
+	check(Tides.fits(sim, next), "and comes once it has")
+	sim.state.last_seen_utc = START + 11 * 86400.0
+	check(not Tides.fits(sim, next), "but not the day after")
+	sim.state.steps_seen = []
+	sim.state.last_seen_utc = START + 18 * 86400.0
+	check(Tides.fits(sim, next), "after a week it comes anyway")
 
 
 ## The clay goes where the finger goes, and mostly there.
