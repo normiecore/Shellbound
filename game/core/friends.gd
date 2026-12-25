@@ -192,27 +192,32 @@ static func listed(of: Array) -> String:
 # --- What friends may see -----------------------------------------------------------------------------------------
 
 
-## The home as friends get it. Words the player has typed stay on their own phone, and so does whatever is nobody else's
-## business: the satchel, the diary, the settings.
+## The home as friends get it: what can be seen there, and nothing else. Whatever is new in a home stays on the player's own
+## phone until it is named here and in tidy_visit(), which puts the home together again on the other side.
 static func for_friends(state: Dictionary) -> Dictionary:
-	var out := state.duplicate()
-	for own: String in ["events", "home_snapshots", "layouts", "options", "friends", "bag", "crabs", "rooms", "neighbours", "wildlife", "sayings", "tales", "paintings", "crosses"]:  # Before copying, because years of them take a while.
-		out.erase(own)
-	out = out.duplicate(true)
-	out.crab.name = ""
-	out.kin = tidy_kin(out.get("kin"))  # Only a name that is the same in every home goes along.
-	out.folk = tidy_folk(out.get("folk"))
-	out.events = []
-	out.home_snapshots = []
-	out.save_id = ""
-	out.erase("colours")
-	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
-	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope", "bond", "handy"]:
-		out.erase(own)
-	out.cups_utc = Cups.tidy(out.get("cups_utc"))
-	out.erase("crabs")  # Those that are out are told of one by one, without their names.
-	if out.has("wardrobe"):
-		out.wardrobe.items = clothes_out(out)
+	var out := {"save_version": state.get("save_version", 1), "last_seen_utc": state.get("last_seen_utc"), "crab": giant_for(state.crab), "creatures": state.get("creatures", {}).duplicate(true),
+		"home": {"items": state.home.items.map(thing_for), "plants": state.home.plants.map(thing_for), "terraces": state.home.get("terraces", []).duplicate()},
+		"kin": tidy_kin(state.get("kin")), "folk": tidy_folk(state.get("folk")), "wardrobe": {"items": clothes_out(state).duplicate(true)}, "cups_utc": Cups.tidy(state.get("cups_utc")),
+		"visit": {"started_utc": _group(state.get("visit")).get("started_utc"), "number": _group(state.get("visit")).get("number")}, "favours": {"told": {}}, "choices": {}}
+	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):
+		out.favours.told.r_bartle = 1.0
+	if _group(state.get("choices")).has("c_lamp"):
+		out.choices.c_lamp = state.choices.c_lamp
+	return out
+
+
+## A thing in the garden as friends get it. What is in a present is a surprise for whoever opens it.
+static func thing_for(thing: Dictionary) -> Dictionary:
+	var out := thing.duplicate(true)
+	out.erase("gift")
+	return out
+
+
+## The giant crab as friends get it: where it is and where it is going. Its name was typed by the player.
+static func giant_for(crab: Dictionary) -> Dictionary:
+	var out := {"name": ""}
+	for key: String in ["place", "next_place", "state", "walk_started_utc", "leaves_utc", "walks"]:
+		out[key] = crab.get(key)
 	return out
 
 

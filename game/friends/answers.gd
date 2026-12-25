@@ -352,6 +352,11 @@ func _makes_sense() -> bool:
 	return _is_about(_pill.id) and (not _pill.still.is_valid() or _pill.still.call())
 
 
+## Whether there is something to answer with a touch, beside the satchel.
+func is_up() -> bool:
+	return visit.party != null and not _pill.is_empty() and visit._button.visible
+
+
 func _show(dt: float) -> void:
 	_shown = move_toward(_shown, float(not _pill.is_empty()), dt * (3.5 if not _pill.is_empty() else 2.0))
 	_cloth.visible = _shown > 0.0 and visit._button.visible
