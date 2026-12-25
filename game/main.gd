@@ -1498,6 +1498,8 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 func _touch_sea(where: Vector3) -> void:
 	sound.play("tap")
 	crab.look_at_point(where, 2.5)
+	if ashore.about_the_sea():
+		return
 	if ideas_on and not sim.is_walking() and not is_coming_in() and _sea_asked < 2:
 		_sea_asked += 1
 		nipper.say(words.steps.water)
