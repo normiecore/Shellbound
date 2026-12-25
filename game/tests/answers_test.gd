@@ -278,18 +278,36 @@ func fits_in() -> void:
 	var ann := answers("ann")
 	var hud: Hud = phones.ann.main.hud
 	var button: Control = phones.ann.main.together._button
-	for size: float in Paper.SIZES:
-		Paper.text = size
-		for key: String in Friends._data.answers:
-			for name: Array in Friends.names():
-				ann._pill = {}
-				ann.offer("ben", Friends.say_in("answers", key, {"name": "the other " + name[1]}), func() -> void: pass)
-				var box := Rect2(ann._cloth.position, ann._cloth.size)
-				var what := "\"%s\" at %.2f" % [ann.words(), size]
-				check(ann._wide() <= box.size.x - 20.0 and ann._lines.size() * ann._letters * 1.1 <= box.size.y - 16.0, what + " is inside the cloth")
-				check(not box.intersects(Rect2(button.position, button.size).grow(10)) and not box.intersects(Rect2(hud.satchel.position, hud.satchel.size).grow(8)), what + " leaves the buttons clear")
-				check(box.position.y > 844.0 - hud._safe.y - 99.0 and box.end.y < 840.0, "%s is under the messages (%s)" % [what, box])
-				check(ann._letters >= Paper.pt(16.5), "%s is large enough to read (%d)" % [what, ann._letters])
+	for left: bool in [false, true]:
+		if left:
+			phones.ann.main._on_settings("hand")
+			hud.close()
+			await wait(0.6)
+		check(not Rect2(button.position, button.size).intersects(Rect2(hud.satchel.position, hud.satchel.size)) and Rect2(0, 0, 390, 844).encloses(Rect2(button.position, button.size)), "the speech button isn't behind the satchel")
+		for size: float in Paper.SIZES:
+			Paper.text = size
+			for key: String in Friends._data.answers:
+				for name: Array in Friends.names():
+					ann._pill = {}
+					ann.offer("ben", Friends.say_in("answers", key, {"name": "the other " + name[1]}), func() -> void: pass)
+					var box := Rect2(ann._cloth.position, ann._cloth.size)
+					var what := "\"%s\" at %.2f" % [ann.words(), size]
+					check(ann._wide() <= box.size.x - 20.0 and ann._lines.size() * ann._letters * 1.1 <= box.size.y - 16.0, what + " is inside the cloth")
+					check(not box.intersects(Rect2(button.position, button.size).grow(10)) and not box.intersects(Rect2(hud.satchel.position, hud.satchel.size).grow(8)), what + " leaves the buttons clear")
+					check(box.position.y > 844.0 - hud._safe.y - 99.0 and box.end.y < 840.0, "%s is under the messages (%s)" % [what, box])
+					check(ann._letters >= Paper.pt(16.5), "%s is large enough to read (%d)" % [what, ann._letters])
+	ann._pill = {}
+	ann.offer("ben", "Wave back", func() -> void: pass)
+	await press_words("ann")
+	check(button("ann", "Wave") != null, "with the satchel at the left, the words still open")
+	await picture("ann", "left_words")
+	hud.close()
+	await wait(0.4)
+	await picture("ann", "left")
+	phones.ann.main._on_settings("hand")
+	hud.close()
+	await wait(0.6)
+	check(ann._cloth.position.x < hud.satchel.position.x and ann._cloth.size.x > 60.0, "and the strip moves over with it")
 	hud.say("Fern, Pip and Teal are building a little something together. Give them a hand whenever you like.", 8.0)
 	await wait(0.8)
 	ann._pill = {}

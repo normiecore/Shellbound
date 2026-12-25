@@ -12,11 +12,13 @@ class Late extends "res://tests/together_test.gd".Pretend:
 	func say_later(e: Dictionary, late := 0.0) -> void:
 		wire.post(who, e, late)
 
-	## The player touches an invite outside the game. Apple finds the match a moment later, and lets go of the one before.
+	## The player touches an invite outside the game. As in apple.m, their own search is called off first. Apple finds the
+	## match a moment later, and only then is the one before let go.
 	func accept(room: String, late := 0.4) -> void:
+		wire.looking.erase(who)
 		say_later({"e": "accepted", "name": "Real Name"})
 		await get_tree().create_timer(late).timeout
-		wire.leave(who)
+		wire.part(who)
 		wire.invited(who, room)
 
 
@@ -47,7 +49,7 @@ func _initialize() -> void:
 	root.add_child(notes)
 	if OS.get_environment("HALF") != "2":
 		await play([meet, locked_phone, short_nap, get_up_late, beach_and_site, saved_at_once, long_nap, parcel_and_goodnight, pot_and_goodnight,
-				second_invite, invite_on_the_way, late_match])
+				second_invite, invite_from_open_home, invite_on_the_way, late_match])
 	else:
 		await play([meet, another_home, asleep_in_the_middle, invite_at_a_neighbours,
 				host_elsewhere, arrives_in_the_middle, both_asleep, closed_and_opened, nobody_there, invite_on_their_beach, brand_new, cut_short])
@@ -338,6 +340,23 @@ func second_invite() -> void:
 	check(is_at("cat", "ann"), "and stays there, too")
 
 
+## Cat's home is open and nobody has come yet when she goes to Ann's by invite. Then Ben types the code she gave him.
+func invite_from_open_home() -> void:
+	together("cat").go_home()
+	await is_home_and_well("cat")
+	await open_home("cat")
+	var code := together("cat").door.code
+	await wait(1.0)
+	asked_over("cat", "ann")
+	await until(func() -> bool: return is_at("cat", "ann"), "Cat is at Ann's", 30.0)
+	together("ben").visit(code)
+	await wait(6.0)
+	check(is_at("cat", "ann") and wire.are_together("cat", "ann"), "and is still there when somebody looks for her own home")
+	together("ben").stop()
+	phones.ben.main.hud.close()
+	await is_home_and_well("ben")
+
+
 ## Ben is on his way to Ann's, with the page half turned, when he accepts another invite.
 func invite_on_the_way() -> void:
 	await open_home("ben")
@@ -427,6 +446,7 @@ func asleep_in_the_middle() -> void:
 func invite_at_a_neighbours() -> void:
 	Visits.switched_on = true
 	var near: Neighbours = together("cat").neighbours
+	Visits.take_lock(phones.cat.sim, preload("res://tests/pretend_lock.gd").new_lock())
 	var pal := Visits.add_pal(phones.cat.sim, Visits.new_code(), "n_wren", phones.cat.main.clock.now())
 	near.copies[int(pal.uid)] = {"name": "n_wren", "tide": [], "read": "", "crabs": [], "state": Friends.for_friends(phones.ben.sim.state)}
 	await open_home("ann")
@@ -635,6 +655,7 @@ func nobody_there() -> void:
 
 ## Cat is on her way down to the beach of a friend who is out, or down there, or on her way up, when she is asked over.
 func invite_on_their_beach() -> void:
+	Visits.switched_on = true
 	Visits.add_pal(phones.cat.sim, Visits.new_code(), "n_wren", phones.cat.main.clock.now())
 	Visits.switched_on = true
 	var near: Neighbours = together("cat").neighbours

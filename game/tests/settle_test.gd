@@ -5,7 +5,7 @@ extends "res://tests/together_test.gd"
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat", "dee"])
-	await play([arrive, scarves, sit_by, asked, same_place, own_crab, eat, naps, ashore, rubbish, leaving, home_again])
+	await play([arrive, scarves, sit_by, asked, same_place, seat_goes, set_down_on, own_crab, eat, naps, ashore, seat_left, rubbish, leaving, home_again])
 	finish("Settle test")
 
 
@@ -144,6 +144,45 @@ func same_place() -> void:
 	check(seen_alike("cat") and seen_alike("dee"), "and all phones agree")
 
 
+## The host carries the bench off, and whoever sat there gets up, however they came to sit.
+func seat_goes() -> void:
+	for who: String in phones:
+		await stand(who)
+	var bench := put("bench")
+	await until(func() -> bool: return ["ben", "cat"].all(func(who: String) -> bool: return away(who).home.things.has(int(bench.uid))), "there is a bench")
+	me("cat").uses.sit(away("cat").sim.by_uid(int(bench.uid)))
+	await until(func() -> bool: return me("cat").person.action == "sit", "Cat sits on it")
+	settle("ben").beside("cat")
+	await until(func() -> bool: return me("ben").person.action == "sit" and seen_alike("ben"), "Ben sits beside her")
+	settle("dee").beside("cat")
+	phones.ann.sim.put_away(bench)
+	me("ann").home.refresh()
+	await until(func() -> bool: return me("cat").person.action != "sit" and me("ben").person.action != "sit", "both get up when it goes", 6.0)
+	await until(func() -> bool: return not me("dee").walker.is_walking() and me("dee").walker._hop.is_empty(), "Dee has got there")
+	check(me("dee").person.action != "sit", "and Dee, on her way, doesn't sit on nothing")
+
+
+## Somebody sits on the grass, and the host puts a lantern right there.
+func set_down_on() -> void:
+	for who: String in ["ben", "cat", "dee"]:
+		await stand(who)
+	settle("ben").beside("cat")
+	await until(func() -> bool: return me("ben").person.action == "floor" and seen_alike("ben"), "Ben sits on the grass")
+	await wait(1.5)
+	check(me("ben").person.action == "floor", "and stays there while nothing is in the way")
+	var ann: Sim = phones.ann.sim
+	var tile: Vector2i = me("ben").walker.tile
+	ann.state.bag.stored_items.append({"id": "lantern", "from_place": "long_sand", "skin": null})
+	var lantern: Dictionary = ann.place_stored("lantern", tile, 0, me("ann").clock.now())
+	check(not lantern.is_empty(), "a lantern can stand there")
+	me("ann").home.refresh()
+	await until(func() -> bool: return me("ben").walker.tile != tile and not me("ben").walker.is_walking(), "Ben moves over", 6.0)
+	await wait(1.0)
+	check(seen_alike("ben"), "as everybody sees")
+	ann.put_away(lantern)
+	me("ann").home.refresh()
+
+
 func own_crab() -> void:
 	await until(func() -> bool: return settle("ben").mine == int(me("ann").together._visitors.ben.uid), "Ben knows which crab is his")
 	var p: SmallCrabs.Pal = away("ben").pals.find_pal(settle("ben").mine)
@@ -213,6 +252,34 @@ func ashore() -> void:
 	await nap_beside("ben")
 	ann.ashore.go_up()
 	await until(func() -> bool: return ann.mode == ann.Mode.HOME, "Ann comes back up", 40.0)
+
+
+## The host lay in the hammock and went down to the beach from there. It is free.
+func seat_left() -> void:
+	for who: String in ["ben", "cat", "dee"]:
+		await stand(who)
+	var ann := me("ann")
+	for item: Dictionary in phones.ann.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "bench"):
+		phones.ann.sim.put_away(item)
+	var hammock := put("hammock")
+	if hammock.is_empty():
+		return
+	await until(func() -> bool: return away("ben").home.things.has(int(hammock.uid)), "there is a hammock")
+	ann.uses.sit(hammock)
+	await until(func() -> bool: return company("ben").people.ann.person.action == "lie", "Ann lies in it")
+	var theirs: Dictionary = away("ben").sim.by_uid(int(hammock.uid))
+	check(me("ben").together.free_seat(theirs, true).is_empty(), "and it is taken")
+	ann.ashore.go_down()
+	await until(func() -> bool: return ann.mode == ann.Mode.SHORE and company("ben").people.ann.down, "she goes ashore", 40.0)
+	me("ben").uses.sit(theirs)
+	await until(func() -> bool: return me("ben").person.action == "lie", "Ben can lie down in it")
+	await wait(2.5)
+	check(me("ben").person.action == "lie", "and stays")
+	await stand("ben")
+	ann.ashore.go_up()
+	await until(func() -> bool: return ann.mode == ann.Mode.HOME, "Ann comes back up", 40.0)
+	phones.ann.sim.put_away(hammock)
+	ann.home.refresh()
 
 
 ## Another phone can say anything at all.

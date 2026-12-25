@@ -85,7 +85,7 @@ func _init(main: Node) -> void:
 
 ## The number of an hour, by the player's own clock.
 static func hour_at(utc: float) -> int:
-	return floori((utc + Time.get_time_zone_from_system().bias * 60.0) / 3600.0)
+	return floori((utc + GameClock.zone()) / 3600.0)
 
 
 static func _luck_of(what: String, hour: int, place: String) -> RandomNumberGenerator:
