@@ -15,6 +15,8 @@ const HOME := "home"
 const FAR := "far"
 const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
 
+const Norris := preload("res://world/neighbours/norris.gd")
+
 static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json")).tasks
 
 
@@ -174,6 +176,14 @@ static func _young(sim: Sim, out: Array) -> void:
 # --- Animals with a name ----------------------------------------------------------------------------------------------
 
 
+## Where to look for somebody just now: where they have gone ahead to tell or do the next thing, or else where they live.
+static func where_now(sim: Sim, id: String) -> String:
+	for chapter: Dictionary in [Named.ready(sim, id, float(sim.state.last_seen_utc)), Named.to_do(sim, id)]:
+		if chapter.get("at") is String:
+			return chapter.at
+	return Norris.place_now(sim) if id == "norris" else Named.place_of(sim, id)
+
+
 ## Whoever has something to tell, and where they are, and what somebody is waiting for. Only those who have been met.
 static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 	var now := float(sim.state.last_seen_utc)
@@ -189,6 +199,7 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 				var have := mini(Deeds.count(sim, want), Deeds.need(want))
 				if have < Deeds.need(want):
 					_add(out, "do_%s_%s" % [id, waits.id], waits.get("at", place), "meet", said.with.format(called), [_step(waits.do, false, "", have, Deeds.need(want))])
+		place = where_now(sim, id)
 		var next := Named.ready(sim, id, now)
 		var by_day := not next.is_empty()
 		if not by_day:
@@ -337,10 +348,14 @@ static func _crosses(sim: Sim, words: Dictionary, out: Array) -> void:
 		if id in made:
 			var line: String = words.mind.crosses.made % sim.content.name_of(id).to_lower()
 			_add(out, "cross_" + id, HOME, "grow", line, [_step(line, true)], {"when": Deeds.when(sim, [{"grown": id}])})
-	for id: String in Crosses.ALL:
-		if id not in made and Crosses.ALL[id].of.all(func(p: String) -> bool: return Deeds.holds(sim, {"grown": p})):
-			_add(out, "cross_" + id, HOME, "grow", words.mind.crosses.title, [_step(words.cards.hints[id], false)])
-			return
+	var could := Crosses.ALL.keys().filter(func(id: String) -> bool:
+		return id not in made and Crosses.ALL[id].of.all(func(p: String) -> bool: return Deeds.holds(sim, {"grown": p})))
+	if could.is_empty():
+		return
+	# The one that has been read about stays, whatever else has grown since.
+	var heard := could.filter(func(id: String) -> bool: return sim.seen(HEARD + "cross_" + id))
+	var next: String = could[0] if heard.is_empty() else heard[0]
+	_add(out, "cross_" + next, HOME, "grow", words.mind.crosses.title, [_step(words.cards.hints[next], false)])
 
 
 ## The dunes, one step at a time.
