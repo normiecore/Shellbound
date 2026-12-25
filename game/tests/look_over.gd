@@ -112,6 +112,8 @@ func _initialize() -> void:
 	main.save_file.erase()
 	root.add_child(main)
 	await _loaded()
+	if OS.has_environment("DAY_OF_YEAR"):
+		Season.want = float(OS.get_environment("DAY_OF_YEAR"))
 	for shot: String in args.slice(1):
 		seed(7)
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED

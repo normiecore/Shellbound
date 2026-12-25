@@ -5,6 +5,7 @@
     scripts/look_over.py build/look --only settings more only these (names in tests/look_over.gd)
     scripts/look_over.py build/look --places             every place too, by day and night
     scripts/look_over.py build/look --light night        pages by night
+    scripts/look_over.py build/look --tide high --only beach_ashore_x23y12_day    a beach at high water
 
 Look at the sheets as well: it can't tell whether something is too dark, floats, or goes through something else.
 Every iPhone with a notch has the same shape to within a hundredth, so one stands for all of them. The SE is wider for its
@@ -30,13 +31,19 @@ PAGES = re.findall(r'^\t"(\w+)": func\(\)', (ROOT / "game/tests/look_over.gd").r
 PLACES = [f"{p}_{light}" for p in [
     "home", "built", "garden", "third", "home_berg", "prow", "beach_ashore", "beach_ashore_x6y4", "beach_ashore_mid", "beach_berg_ashore", "dunes_1", "dunes_3_planted", "middle",
     "river_ashore", "river_ashore_mid", "pool_near", "pool_bank", "pool_fern", "grass_ashore", "grass_ashore_mid", "caves_ashore", "caves_ashore_mid", "cove_ashore", "cove_ashore_mid",
+    "beach_ashore_x17y8", "beach_ashore_x23y12", "beach_ashore_x26y14",
 ] for light in ("day", "night")]
+CLOCK = 1798020000
+TIDE = (24 * 60 + 50) * 60 // 2  # Seconds from one high water to the next, as in core/wildlife.gd.
+SEASONS = {"summer": 20, "autumn": 105, "winter": 237, "spring": 285}  # Days of the year: driest, between, greenest, and spring.
 EACH = 12  # Pictures from one game, before another is started.
 
 
-def take(program: str, out: Path, phone: str, words: str, light: str, shots: list) -> list:
+def take(program: str, out: Path, phone: str, words: str, light: str, shots: list, clock: int, season: str = "") -> list:
     wide, high, notch = PHONES[phone]
-    env = {**os.environ, "TZ": "UTC", "TEST_CLOCK": "1798020000", "LP_NUM_THREADS": "2", "NOTCH": notch, "TEXT": str(WORDS[words]), "LIGHT": light}
+    env = {**os.environ, "TZ": "UTC", "TEST_CLOCK": str(clock), "LP_NUM_THREADS": "2", "NOTCH": notch, "TEXT": str(WORDS[words]), "LIGHT": light}
+    if season:
+        env["DAY_OF_YEAR"] = str(SEASONS[season])
     if "VK_ICD_FILENAMES" not in env and Path("/opt/lavapipe/lvp_icd.json").exists():
         env["VK_ICD_FILENAMES"] = "/opt/lavapipe/lvp_icd.json"
     with tempfile.TemporaryDirectory() as own:
@@ -74,9 +81,12 @@ def main() -> int:
     ask.add_argument("--phones", nargs="+", choices=PHONES, default=list(PHONES))
     ask.add_argument("--words", nargs="+", choices=WORDS, default=list(WORDS))
     ask.add_argument("--light", default="day", choices=["dawn", "day", "dusk", "night"])
+    ask.add_argument("--tide", choices=["low", "high"], help="the first such water after the time the other pictures have")
+    ask.add_argument("--season", default="", choices=SEASONS, help="otherwise the time of year is late December")
     ask.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) * 3 // 4))
     a = ask.parse_args()
     shots = a.only or PAGES + (PLACES if a.places else [])
+    clock = CLOCK if not a.tide else (CLOCK // TIDE + 1) * TIDE + (TIDE // 2 if a.tide == "low" else 0)
     program = godot()
     for attempt in range(2):
         if subprocess.run([program, "--headless", "--path", ROOT / "game", "--import"], capture_output=True).returncode == 0:
@@ -84,12 +94,12 @@ def main() -> int:
     work = []
     for phone in a.phones:
         for words in a.words:
-            out = a.out.resolve() / f"{phone}_{words}_{a.light}"
+            out = a.out.resolve() / f"{phone}_{words}_{a.season or a.light}"
             out.mkdir(parents=True, exist_ok=True)
             work += [(out, phone, words, shots[i:i + EACH]) for i in range(0, len(shots), EACH)]
     found = {}
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        for job, wrong in zip(work, pool.map(lambda j: take(program, j[0], j[1], j[2], a.light, j[3]), work)):
+        for job, wrong in zip(work, pool.map(lambda j: take(program, j[0], j[1], j[2], a.light, j[3], clock, a.season), work)):
             for line in wrong:
                 found.setdefault(line, []).append(f"{job[1]} {job[2]}")
     for out, phone in {(j[0], j[1]) for j in work}:
