@@ -89,7 +89,7 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 		return true
 	var run := _run
 	game.sound.play("step")
-	game.walker.go([PoolHome.JUG_STAND] as Array[Vector2i], true, func() -> void:
+	game.walker.go([PoolHome.JUG_STAND] as Array[Vector2i], not game.shore.can_walk(PoolHome.JUG_STAND), func() -> void:
 		if run == _run and not _busy and _here() and game.mode == game.Mode.SHORE:
 			_pour())
 	return true
@@ -114,6 +114,8 @@ func _pour() -> void:
 	var jug: Node3D = river.extras.jug
 	Named.do(game.sim, "walter", "warm", game.clock.now()) if _warmth() < 1.0 else null
 	game.save()
+	var to: Vector3 = game.shore.to_local(on.global_position) - game.person.position
+	game.person.rotation.y = atan2(to.x, to.z)
 	game.person.look_at_point(on.global_position + Vector3(0, 0.3, 0), 4.0)
 	game.person.action = "pat"
 	sound("clink", 0.4, 0.9)

@@ -107,6 +107,9 @@ func the_jug() -> void:
 	var jug: Vector3 = river.extras.spring.global_transform * (SpringModels.JUG + Vector3(0, 0.2, 0))
 	await tap_at(on_screen(jug))
 	await until(func() -> bool: return Named.did(sim, "walter", "warm") == 1, "a touch on the jug pours it", 20.0)
+	check(main.walker.tile == PoolHome.JUG_STAND, "from where it can be reached, and not %s" % main.walker.tile)
+	var way: Vector3 = main.person.global_transform.basis.z.normalized()
+	check(way.dot((river.extras.spring.global_position - main.person.global_position).normalized()) > 0.7, "facing the water")
 	await wait(1.6)
 	await picture("pouring")
 	await until(func() -> bool: return not pastime("warm")._busy, "and it is put back", 12.0)
@@ -120,7 +123,7 @@ func the_bed() -> void:
 	await wait(2.0)
 	var nurse := pastime("nurse")
 	main.beckon.asks = [main.neighbours.about] as Array[Callable]  # Olive, whose bubble hangs over the bed, has said it all.
-	main.walker.enter(PoolHome.BED_STAND, river.at, river.can_walk)
+	main.walker.enter(Vector2i(10, -1), river.at, river.can_walk)
 	check(river.extras.has("bed") and main.whereabouts.node_of("button") != null, "he lies on the towels")
 	check(absf(main.whereabouts.node_of("button").global_position.y - river.extras.bed.global_position.y - 0.07) < 0.04, "and not in the ground under them")
 	await picture("bed")
@@ -129,6 +132,7 @@ func the_bed() -> void:
 	print("spoon at ", spoon, " gap ", main.pastimes.gap_ashore(spoon), " needs ", nurse._needs(), " neighbours ", main.whereabouts.gap(spoon))
 	await tap_at(spoon)
 	await until(func() -> bool: return nurse.on and nurse._laid, "a touch on the spoon begins it", 25.0)
+	check(main.walker.tile == PoolHome.BED_STAND, "from beside the bed, and not %s" % main.walker.tile)
 	await wait(1.0)
 	await picture("spoon")
 	for i in 6:
