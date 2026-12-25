@@ -165,7 +165,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 		timed("tick", func() -> int:
 			sim.tick(t)
 			return 0)
-		still_there(held, "in a visit", when, ["gift", "bowl", "seed", "stuff"])
+		still_there(held, "in a visit", when, ["gift", "bowl", "seed", "stuff", "page"])
 		met_by(sim, log)
 		if n % 7 == 1 or gap_is_long:
 			look_over(when)
@@ -279,12 +279,36 @@ func day_of(light: String, n: int) -> void:
 		if stop > 0 or r.randf() < (0.55 if busy >= 1.0 else 0.2) or sim.is_walking():
 			travel(where_to())
 		down(light, busy)
+	if likes("people") and n % 6 == 5:
+		a_friend(n)
 	craft(busy)
 	garden(busy)
 	indoors(busy)
 	if kind.has("draw") or r.randf() < 0.05:
 		for i in 3 if kind.has("fill") else 1:
 			draw_ground()
+
+
+## A friend has been here and written in the guest book, and the player has been at theirs. Their phones aren't played, only
+## what they leave behind in the home. Chance has its own dice, so everything else goes as it would without friends.
+func a_friend(n: int) -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash([r.seed, "friend", n])
+	var any := func(from: Array) -> Variant: return from[luck.randi() % from.size()]
+	var ids := func(from: Array) -> Array: return from.map(func(o: Array) -> String: return o[0])
+	GuestBook.set_out(sim, Vector2i.ZERO, t)
+	var who: String = any.call(["Robin", "Sam", "Alex"])
+	var page := GuestBook.begin(sim, who, any.call(sim.crabs.kinds.keys()), t)
+	GuestBook.did(sim, page, any.call(GuestBook.DID))
+	if luck.randf() < 0.7:
+		GuestBook.write(sim, page, {"n": luck.randi_range(1, GuestBook.LARGEST), "s": any.call(ids.call(GuestBook.stamps())), "l": any.call(ids.call(GuestBook.lines()))})
+		if luck.randf() < 0.5:
+			GuestBook.read_all(sim)
+			GuestBook.answer(sim, page, any.call(ids.call(GuestBook.stamps())))
+	if luck.randf() < 0.5:
+		var number := luck.randi_range(1, GuestBook.LARGEST)
+		GuestBook.leave(sim, number, who, any.call(ids.call(GuestBook.stamps())), any.call(ids.call(GuestBook.lines())), t)
+		GuestBook.hear(sim, {"n": number, "s": any.call(ids.call(GuestBook.stamps()))})
 
 
 ## By touch: the ideas at home that are quickly followed. A few a visit, as people do.
@@ -1025,7 +1049,9 @@ func ledger() -> Dictionary:
 		add.call("crab", int(c.uid))
 	for c: Dictionary in Kin.mine(sim):
 		add.call("friend", int(c.uid))
-	for part: Array in [["stuff", sim.state.bag.materials], ["seed", sim.state.bag.seeds], ["gift", sim.state.bag.gifts], ["bowl", sim.state.kitchen.dishes]]:
+	for page: Dictionary in GuestBook.pages(sim):
+		add.call("page", int(page.uid))
+	for part: Array in [["stuff", sim.state.bag.materials], ["seed", sim.state.bag.seeds], ["gift", sim.state.bag.gifts], ["bowl", sim.state.get("kitchen", {}).get("dishes", {})]]:
 		for id: String in part[1]:
 			add.call(part[0], id, int(part[1][id]))
 	return out
