@@ -134,7 +134,12 @@ func is_way_open() -> bool:
 
 ## What it costs to go by the plant on a tile, or 0 if there is none or something else stands there too.
 func _among(t: Vector2i) -> int:
-	return int(among.call(t)) if among.is_valid() and _middle.is_valid() and _middle.get_object() is Home else 0
+	if not _middle.is_valid():
+		return 0
+	var ground: Object = _middle.get_object()
+	if ground is Shore:
+		return PLANT if (ground as Shore).growing.has(t) else 0
+	return int(among.call(t)) if among.is_valid() and ground is Home else 0
 
 
 ## Whether something was planted right where they stand.
@@ -173,6 +178,8 @@ func _goes_on(t: Vector2i, side: Vector2i) -> bool:
 
 
 func _is_level(a: Vector2i, b: Vector2i) -> bool:
+	if _middle.get_object() is not Home:
+		return absf(_middle.call(a).y - _middle.call(b).y) < 0.3
 	var sim := (_middle.get_object() as Home).sim
 	return sim.terrace_of(a) == sim.terrace_of(b)
 
@@ -358,6 +365,8 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 			var steps := 1
 			if not _open.call(next):
 				steps = _among(next) if climbs else 0
+			elif climbs:  # Ashore a planted bed is open ground, and still gone round when that is as near.
+				steps = maxi(1, _among(next))
 			if steps == 0 or d.x and d.y and (_is_stair(here) or climbs and (steps > 1 or _among(here) > 0)):
 				continue
 			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):

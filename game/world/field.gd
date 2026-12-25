@@ -15,6 +15,7 @@ const GROWS := 1.6  ## Seconds.
 
 var place := ""
 var plough: MeshInstance3D
+var trowel: MeshInstance3D
 var weed: MeshInstance3D
 var gate: MeshInstance3D
 var creek: MeshInstance3D
@@ -69,6 +70,7 @@ func show_all(sim: Sim, now: float, quietly := false) -> void:
 	for row in Fields.SHAPE[place].y:
 		_show_row(sim, row, now, quietly)
 	_show_tools(sim, now, quietly)
+	_show_trowel(sim)
 
 
 func _show_earth(sim: Sim) -> void:
@@ -83,7 +85,7 @@ func _show_earth(sim: Sim) -> void:
 		return
 	var m := MeshKit.new(7)
 	for b: String in Fields.ploughed(sim, place):
-		DuneModels.bed(m, bed_at(b))
+		DuneModels.bed(m, bed_at(b), place == "grass_shoulder")
 	_earth = _look.put(m, self, Vector3.ZERO, false)
 	_far(_earth)
 
@@ -105,10 +107,15 @@ func _show_row(sim: Sim, row: int, now: float, quietly: bool) -> void:
 	if _rows.has(row) and is_instance_valid(_rows[row][1]):
 		_rows[row][1].queue_free()
 	var changed := {}
+	var ground: Shore = part if part.get_parent() is not Shore else part.get_parent()
 	for i in beds.size():
 		if _was.get(beds[i], "") != keys[i]:
 			changed[beds[i]] = keys[i]
 			_was[beds[i]] = keys[i]
+			if keys[i] == "":
+				ground.growing.erase(tile(place, beds[i]))
+			else:
+				ground.growing[tile(place, beds[i])] = true
 	if not quietly or changed.is_empty():
 		_rows[row] = [whole, _plants(beds, keys)]
 		return
@@ -207,6 +214,22 @@ func _show_tools(sim: Sim, now: float, quietly: bool) -> void:
 				_run()
 			else:
 				_draw_creek(1.0)
+
+
+## It stands in the next empty bed. In the dunes one stands in the old beds first, and there are never two.
+func _show_trowel(sim: Sim) -> void:
+	var empty := Fields.empty_beds(sim, place)
+	var other: Node3D = part.extras.get("trowel")
+	var here := not empty.is_empty() and not (other and other.visible)
+	if here and trowel == null:
+		var m := MeshKit.new(5)
+		DuneModels.trowel(m, Vector3.ZERO)
+		trowel = _look.put_mesh(m.mesh(), self)
+		_far(trowel)
+	if trowel:
+		trowel.visible = here
+		if here:
+			trowel.position = bed_at(empty[0])
 
 
 func _draw_creek(to: float) -> void:

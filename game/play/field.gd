@@ -105,6 +105,7 @@ func tap(at: Vector2) -> bool:
 func _use_plough(place: String, _which: String) -> void:
 	var sim: Sim = game.sim
 	Unfold.met_alone(sim, "field", game.clock.now())
+	game.nipper.knows("field")
 	if Fields.has_plough(sim):
 		_plough(place)
 	elif Fields.mend_plough(sim):
@@ -151,7 +152,7 @@ func _plough(place: String) -> void:
 			game.sound.effect("scoop", 0.8 + 0.05 * (i % 3), 0.6)
 		game.buzz(0.12)
 		var kit := MeshKit.new(i + 1)
-		DuneModels.bed(kit, Vector3.ZERO)
+		DuneModels.bed(kit, Vector3.ZERO, place == "grass_shoulder")
 		var one: MeshInstance3D = game.look.put(kit, v, from, false)
 		one.scale = Vector3(0.2, 1.0, 0.2)
 		one.create_tween().tween_property(one, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -353,4 +354,4 @@ func step(dt: float) -> void:
 		view(place).show_all(game.sim, game.clock.now(), true)
 		if place == "grass_shoulder" and not game.sim.seen("wind_sown") and Fields.beds(game.sim, place).values().any(func(p: Dictionary) -> bool: return p.get("blown", false)):
 			game.sim.mark_seen("wind_sown")
-			game.hud.say(game.words.fields.blown, 7.0)
+			game.nipper.later_here(game.words.fields.blown, place)

@@ -332,6 +332,7 @@ var _rain_left := 0.0
 var _push := 0.0
 const REACH := {"log": 0.85, "rock": 0.9, "palm": 3.0, "pandanus": 2.0, "broadleaf": 3.0}  ## How high these reach. Others are about 1.2.
 var kinds := {}  ## What stands on a tile, for whoever touches it: a key of steps.look_at in words.json.
+var growing := {}  ## Tiles with something planted in a field (world/field.gd). People pass between those plants.
 var extras := {}  ## Named parts that Headland and Cove put here and change: nodes, and small numbers.
 
 
