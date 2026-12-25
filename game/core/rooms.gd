@@ -49,13 +49,15 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 		room.terraces = [level]
 	if not Mend.is_number(room.get("style")):
 		room.style = 0
+	if room.has("floor") and not Mend.is_number(room.floor):
+		room.erase("floor")
 	if not room.get("curtains", false) is bool:
 		room.erase("curtains")
 	var rules := Sim.new(sim.content, 1)  # To ask what may stand where, one thing after another.
 	rules.state = {"home": {"terraces": room.terraces, "items": [], "plants": []}}
 	for part: String in ["items", "plants"]:
 		var things := part == "items"
-		for thing: Variant in room[part]:
+		for thing: Variant in walls_last(room[part], sim.content):
 			if not thing is Dictionary or not thing.get("id") is String:
 				continue
 			if things:
@@ -78,6 +80,17 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 			else:
 				sim.state.bag.seeds[thing.id] = int(sim.state.bag.seeds.get(thing.id, 0)) + 1
 		room[part] = rules.state.home[part]
+
+
+## What hangs needs its wall to be there, and stands behind it in the list only if it came later.
+static func walls_last(things: Array, content: Content) -> Array:
+	var hangs := func(t: Variant) -> bool: return t is Dictionary and t.get("id") is String and content.layer_of(t.id) == Content.WALL
+	return things.filter(func(t: Variant) -> bool: return not hangs.call(t)) + things.filter(hangs)
+
+
+## Which of STYLES the floor is. It is that of the walls until somebody has chosen one of them by itself.
+static func floor_of(room: Dictionary) -> int:
+	return clampi(int(room.get("floor", room.get("style", 0))), 0, STYLES.size() - 1)
 
 
 static func has_room(house: Dictionary) -> bool:

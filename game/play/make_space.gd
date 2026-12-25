@@ -20,7 +20,7 @@ func begin(job: Dictionary) -> void:
 	_aside = {}
 	_over = null
 	_last = {}
-	if job.plant or job.how not in ["made", "stored"]:
+	if job.plant or job.how not in ["made", "stored"] or job.get("on_wall", false) and not job.has("hangs"):
 		return
 	var sim: Sim = game.sim
 	if not job.fits.is_empty() and not MakeSpace.is_large(sim, job.id):
@@ -42,7 +42,7 @@ func over(job: Dictionary) -> void:
 	if job.tile == _over:
 		return
 	_over = job.tile
-	if _over == null or job.stow or not _aside.has(_over):
+	if _over == null or job.stow or job.get("on_wall", false) or not _aside.has(_over):
 		return
 	for thing: Dictionary in MakeSpace.in_the_way(game.sim, job.id, _over, job.turn):
 		game.home.pop(int(thing.uid), 0.09, false)
@@ -50,7 +50,7 @@ func over(job: Dictionary) -> void:
 
 ## Before it is set down. Returns what `shuffle` needs afterwards, or {}.
 func clear(job: Dictionary) -> Dictionary:
-	if not _aside.has(job.tile) or job.how not in ["made", "stored"]:
+	if job.get("on_wall", false) or not _aside.has(job.tile) or job.how not in ["made", "stored"]:
 		return {}
 	var was := {}
 	for uid: int in game.home.things:

@@ -7,6 +7,7 @@ const DOOR_ROW := {"room_hut": 2, "room_cottage": 3}  ## How far down the right-
 
 var level := ""
 var style := "boards"
+var below := "boards"  ## The look of the floor, one of the same.
 var middle := Vector3.ZERO  ## Of the floor.
 var _walls := {}
 var _panes := {}
@@ -28,6 +29,7 @@ func build(look: Look, rules: Sim) -> void:
 	add_child(_batch)
 	add_child(_contact)
 	var b := _bounds(level)
+	wall_gap = 0.085
 	middle = Vector3(b.get_center().x, TOP[level], b.get_center().y)
 	dress()
 	refresh()
@@ -45,7 +47,8 @@ func dress() -> void:
 	_light = ""
 	var b := _bounds(level)
 	style = Rooms.STYLES[clampi(int(sim.state.home.get("style", 0)), 0, Rooms.STYLES.size() - 1)]
-	_finish.append(_look.put_mesh(RoomModels.ground(b.size, style), self, middle))
+	below = Rooms.STYLES[Rooms.floor_of(sim.state.home)]
+	_finish.append(_look.put_mesh(RoomModels.ground(b.size, style, below), self, middle))
 	_finish.append(_look.put_mesh(RoomModels.mat(), self, tile_middle(door_tile()) + Vector3(0.26, 0, 0), false))
 	_spill = _look.put_mesh(null, self, middle, false)
 	_finish.append(_spill)
@@ -206,6 +209,13 @@ func look_from(eye: Vector3) -> void:
 	for side: String in _walls:
 		var node: Node3D = _walls[side]
 		node.visible = (node.transform.affine_inverse() * to_local(eye)).z > 0.0
+	show_hung()
+
+
+func wall_shows(tile: Vector2i, side: int) -> bool:
+	if Inner.kind_at(sim, tile, side) != "":
+		return _inner_shows(tile, side)
+	return _walls[["back", "right", "front", "left"][side]].visible
 
 
 ## What the windows show, and the light on the floor.
@@ -215,7 +225,7 @@ func light_up(light: String) -> void:
 	_light = light
 	for side: String in _panes:
 		_panes[side].mesh = RoomModels.pane(side, _long(side), light, _grey)
-	_spill.mesh = RoomModels.spill(_bounds(level).size, style, light)
+	_spill.mesh = RoomModels.spill(_bounds(level).size, below, light)
 
 
 ## After dark there is always a little warmth in here, even without a lamp.

@@ -190,10 +190,7 @@ func _make_way() -> void:
 
 
 func _room_here() -> Dictionary:
-	var tiles := {}
-	for t: Vector2i in game.sim.tiles_of(game.rooms.room.level):
-		tiles[t] = true
-	return tiles
+	return Inner.part_round(game.sim, game.walker.tile)
 
 
 func _twice_a_second() -> void:

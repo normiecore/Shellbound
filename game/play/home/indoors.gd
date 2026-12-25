@@ -5,7 +5,7 @@ var _tale := -1
 
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
-	match thing.id:
+	match Hanging.of(thing.id):
 		"bed", "bed_roll":
 			used(thing)
 			game._lie_down(thing)
@@ -39,6 +39,9 @@ func _clothes(thing: Dictionary) -> void:
 
 ## Stands in front of a thing rather than anywhere beside it, if there is room, and turns to it.
 func _before(thing: Dictionary, then: Callable) -> void:
+	if Hanging.is_on_wall(game.sim, thing):
+		go_to(thing, then)
+		return
 	var out := (Basis(Vector3.UP, -int(thing.turn) * PI * 0.5) * Vector3.BACK).round()
 	var tile := Sim.tile_of(thing) + Vector2i(int(out.x), int(out.z))
 	if not game.open_at_home(tile) or not game.home.can_cross(Sim.tile_of(thing), tile - Sim.tile_of(thing)) or game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(thing)):
@@ -81,9 +84,13 @@ func fill(cloth: Cloth) -> void:
 	if not game.rooms.on():
 		return
 	var now := int(game.sim.state.home.get("style", 0))
+	var below := Rooms.floor_of(game.sim.state.home)
 	for i in Rooms.STYLES.size():
 		var look: String = Rooms.STYLES[i]
 		cloth.things.append({"kind": "look", "id": look, "picture": _sample(look), "name": line(look), "under": "how it is now" if i == now else line(look + "_under")})
+	for i in Rooms.STYLES.size():
+		var look: String = "floor_" + Rooms.STYLES[i]
+		cloth.things.append({"kind": "look", "id": look, "picture": _sample(look), "name": line(look), "under": "how it is now" if i == below else line("floor_under")})
 
 
 func _sample(look: String) -> Texture2D:
@@ -104,4 +111,4 @@ func _paint(look: String) -> void:
 func act(choice: Dictionary) -> void:
 	if choice.kind == "look":
 		game.hud.cloth.open = false
-		game.rooms.dress(Rooms.STYLES.find(choice.id))
+		game.rooms.dress(Rooms.STYLES.find(choice.id.trim_prefix("floor_")), choice.id.begins_with("floor_"))

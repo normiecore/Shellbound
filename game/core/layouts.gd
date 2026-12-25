@@ -135,26 +135,26 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 	var jobs := []
 	for i in wants.size():
 		if found.has(i):
-			jobs.append(found[i].merged({"tile": wants[i].tile, "turn": wants[i].turn}))
+			jobs.append(found[i].merged({"id": wants[i].id if Hanging.can(wants[i].id) else str(found[i].thing.id), "tile": wants[i].tile, "turn": wants[i].turn}))
 		elif wants[i].id not in STAYS and not Sites.is_site(wants[i].id):
 			out.missing.append(wants[i].id)
 	for thing: Dictionary in left:
 		if _stays(thing):
-			jobs.append({"thing": thing, "bag": false, "tile": Sim.tile_of(thing), "turn": int(thing.get("turn", 0)), "stray": true})
+			jobs.append({"thing": thing, "id": thing.id, "bag": false, "tile": Sim.tile_of(thing), "turn": int(thing.get("turn", 0)), "stray": true})
 		else:
 			out.stow.append(thing)
 	var paper := _paper(sim, func(_t: Dictionary) -> bool: return false)
 	var lost := []
 	jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return [int(a.has("stray")), _rank(sim, a.thing)] < [int(b.has("stray")), _rank(sim, b.thing)])
+		return [int(a.has("stray")), _rank(sim, a.thing, a.id)] < [int(b.has("stray")), _rank(sim, b.thing, b.id)])
 	for job: Dictionary in jobs:
-		if not _stand(paper, job.thing, job.tile, job.turn):
+		if not _stand(paper, job.thing, job.tile, job.turn, job.id):
 			lost.append(job)
 	for job: Dictionary in lost:
-		var to: Variant = _nearest(paper, job.thing, job.tile, job.turn) if _rank(sim, job.thing) in [1, 3] else null
+		var to: Variant = _nearest(paper, job.thing, job.tile, job.turn) if _rank(sim, job.thing, job.id) in [1, 4] else null
 		if to != null:
 			job.tile = to
-			_stand(paper, job.thing, to, job.turn)
+			_stand(paper, job.thing, to, job.turn, job.id)
 			out.shifted += 1
 		elif job.bag:
 			job.stay = true
@@ -165,12 +165,12 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 			job.stay = true
 	for job: Dictionary in jobs:
 		if not job.has("stay"):
-			(out.bring if job.bag else out.moves).append({"thing": job.thing, "tile": job.tile, "turn": job.turn})
+			(out.bring if job.bag else out.moves).append({"thing": job.thing, "id": job.id, "tile": job.tile, "turn": job.turn})
 	return out
 
 
 static func _is_like(thing: Dictionary, part: Dictionary, close: int) -> bool:
-	if thing.id != part.id and not (close == 0 and Sites.MARK + str(thing.id) == part.id):  # Finished since.
+	if Hanging.of(thing.id) != Hanging.of(part.id) and not (close == 0 and Sites.MARK + str(thing.id) == part.id):  # Finished since.
 		return false
 	match close:
 		0: return int(thing.uid) == part.uid
@@ -183,11 +183,11 @@ static func _stays(thing: Dictionary) -> bool:
 	return thing.has("stage") or thing.id in STAYS or thing.id in Rooms.TOO_BIG or Sites.is_site(thing.id)
 
 
-## What lies flat goes first, then what stands, then edging, then plants in the earth.
-static func _rank(sim: Sim, thing: Dictionary) -> int:
+## What lies flat goes first, then what stands, then edging and inside walls, then what hangs on walls, then plants in the earth.
+static func _rank(sim: Sim, thing: Dictionary, id := "") -> int:
 	if thing.has("stage"):
-		return 3
-	return {Content.GROUND: 0, Content.RIM: 2}.get(sim.content.layer_of(thing.id), 1)
+		return 4
+	return {Content.GROUND: 0, Content.RIM: 2, Content.WALL: 3}.get(sim.content.layer_of(id if id != "" else str(thing.id)), 1)
 
 
 ## The home on paper, with its ground and walls, and of what can be moved only what is asked for.
@@ -207,11 +207,13 @@ static func _forget() -> void:
 	Groundwork._known_of = []
 
 
-static func _stand(paper: Sim, thing: Dictionary, tile: Vector2i, turn: int) -> bool:
-	if not _is_free(paper, thing, tile, turn):
+static func _stand(paper: Sim, thing: Dictionary, tile: Vector2i, turn: int, id := "") -> bool:
+	if id == "":
+		id = thing.id
+	if not _is_free(paper, thing, tile, turn, id):
 		return false
 	var plant := thing.has("stage")
-	(paper.state.home.plants if plant else paper.state.home.items).append({"id": thing.id, "uid": _number(paper, thing), "tile": [tile.x, tile.y], "turn": turn})
+	(paper.state.home.plants if plant else paper.state.home.items).append({"id": id, "uid": _number(paper, thing), "tile": [tile.x, tile.y], "turn": turn})
 	return true
 
 
@@ -222,10 +224,10 @@ static func _number(paper: Sim, thing: Dictionary) -> int:
 
 
 ## A plant only goes into the earth here. One in a pot goes with that.
-static func _is_free(paper: Sim, thing: Dictionary, tile: Vector2i, turn: int) -> bool:
+static func _is_free(paper: Sim, thing: Dictionary, tile: Vector2i, turn: int, id := "") -> bool:
 	if thing.has("stage"):
 		return paper.item_at(tile).is_empty() and paper.can_plant(tile)
-	return paper.can_place(thing.id, tile, turn)
+	return paper.can_place(id if id != "" else str(thing.id), tile, turn)
 
 
 static func _nearest(paper: Sim, thing: Dictionary, from: Vector2i, turn: int) -> Variant:
@@ -249,7 +251,7 @@ static func places(sim: Sim) -> Dictionary:
 	var out := {}
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		if Groups.can_go(sim.content, thing):
-			out[int(thing.uid)] = {"tile": thing.tile.duplicate(), "turn": thing.get("turn", 0)}
+			out[int(thing.uid)] = {"id": thing.id, "tile": thing.tile.duplicate(), "turn": thing.get("turn", 0)}
 	return out
 
 
@@ -269,7 +271,7 @@ static func is_nothing(step: Dictionary) -> bool:
 
 
 static func _is_at(a: Dictionary, b: Dictionary) -> bool:
-	return int(a.tile[0]) == int(b.tile[0]) and int(a.tile[1]) == int(b.tile[1]) and int(a.turn) == int(b.turn)
+	return int(a.tile[0]) == int(b.tile[0]) and int(a.tile[1]) == int(b.tile[1]) and int(a.turn) == int(b.turn) and a.id == b.id
 
 
 ## Does what a plan says. `emptied` is called with each thing that is about to go into the satchel. Returns the step that
@@ -283,7 +285,7 @@ static func carry_out(sim: Sim, plan_: Dictionary, now: float, emptied := Callab
 	_forget()
 	var came := []
 	var bring: Array = plan_.get("bring", []).duplicate()
-	bring.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing) < _rank(sim, b.thing))
+	bring.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing, a.get("id", "")) < _rank(sim, b.thing, b.get("id", "")))
 	for b: Dictionary in bring:
 		var placed := {}
 		if b.thing.has("stage"):
@@ -291,7 +293,7 @@ static func carry_out(sim: Sim, plan_: Dictionary, now: float, emptied := Callab
 		else:
 			var stored: Array = sim.state.bag.stored_items
 			stored.append(stored.pop_at(_find(stored, b.thing)))  # The last of a kind comes out first.
-			placed = sim.place_stored(b.thing.id, b.tile, b.turn, now)
+			placed = sim.place_stored(b.get("id", b.thing.id), b.tile, b.turn, now)
 		if not placed.is_empty():
 			came.append(int(placed.uid))
 	sim.dirty = true
@@ -337,9 +339,9 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 	var moves := []
 	for uid: int in step.now:
 		var thing := sim.by_uid(uid)
-		if thing.is_empty() or not _is_at({"tile": thing.tile, "turn": thing.get("turn", 0)}, step.now[uid]):
+		if thing.is_empty() or not _is_at({"id": thing.id, "tile": thing.tile, "turn": thing.get("turn", 0)}, step.now[uid]):
 			return false
-		moves.append({"thing": thing, "tile": _tile(step.was[uid]), "turn": int(step.was[uid].turn)})
+		moves.append({"thing": thing, "id": step.was[uid].id, "tile": _tile(step.was[uid]), "turn": int(step.was[uid].turn)})
 	for g: Dictionary in step.gone:
 		if _find(sim.state.bag.potted if g.thing.has("stage") else sim.state.bag.stored_items, g.thing) < 0:
 			return false
@@ -350,15 +352,15 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 		back.append(sim.by_uid(uid))
 	# On paper first. A plant in a pot that moves is looked at with the pot.
 	var paper := _paper(sim, func(t: Dictionary) -> bool: return not step.now.has(int(t.uid)) and int(t.uid) not in step.came)
-	var jobs: Array = moves + step.gone.map(func(g: Dictionary) -> Dictionary: return {"thing": g.thing, "tile": _tile(g), "turn": int(g.turn)})
-	jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing) < _rank(sim, b.thing))
+	var jobs: Array = moves + step.gone.map(func(g: Dictionary) -> Dictionary: return {"thing": g.thing, "id": g.full.get("id", g.thing.id), "tile": _tile(g), "turn": int(g.turn)})
+	jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing, a.id) < _rank(sim, b.thing, b.id))
 	var fits := true
 	for job: Dictionary in jobs:
 		if job.thing.has("stage"):
 			fits = fits and paper.can_plant(job.tile)
 			paper.state.home.plants.append({"id": job.thing.id, "uid": _number(paper, {}), "tile": [job.tile.x, job.tile.y]})
 		else:
-			fits = fits and _stand(paper, job.thing, job.tile, job.turn)
+			fits = fits and _stand(paper, job.thing, job.tile, job.turn, job.id)
 	_forget()
 	if not fits:
 		return false
@@ -371,8 +373,9 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 		m.thing.tile = was.tile.duplicate()
 		if not m.thing.has("stage"):
 			m.thing.turn = was.turn
+			m.thing.id = was.id
 	var gone: Array = step.gone.duplicate()
-	gone.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing) < _rank(sim, b.thing))
+	gone.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing, a.full.get("id", "")) < _rank(sim, b.thing, b.full.get("id", "")))
 	for g: Dictionary in gone:
 		_take_out(sim, g, now)
 	_forget()
@@ -391,7 +394,7 @@ static func _take_out(sim: Sim, g: Dictionary, now: float) -> void:
 		MakeSpace._set_down(sim, thing, _tile(g), now).merge({"uid": g.uid, "tile": g.tile.duplicate()}, true)
 		return
 	sim.state.bag.stored_items.remove_at(_find(sim.state.bag.stored_items, thing))
-	thing.merge({"uid": g.uid, "tile": g.tile.duplicate(), "turn": g.turn}, true)
+	thing.merge({"id": g.full.id, "uid": g.uid, "tile": g.tile.duplicate(), "turn": g.turn}, true)
 	if g.full.has("on"):
 		thing.on = g.full.on
 	sim.state.home.items.append(thing)

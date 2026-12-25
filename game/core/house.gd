@@ -125,6 +125,7 @@ static func look_again(sim: Sim) -> bool:
 	var all := []
 	for thing: Dictionary in sim.state.home.items:
 		all.append(thing.uid)
+		all.append(thing.id)
 		all.append(thing.tile)
 		all.append(thing.turn)
 	for plant: Dictionary in sim.state.home.plants:
@@ -138,7 +139,7 @@ static func look_again(sim: Sim) -> bool:
 
 
 ## What stands: {tiles: tile to square, rooms: [tiles of each], roofs: [tiles under each], sides: line to [tile, side,
-## what], stops: the lines nobody walks through, stairs: tile to tile, both ways}. Asked many times a frame, so it is only worked out again when needed.
+## what], inner: line to "wall" or "door" for the walls inside (core/inner.gd), stops: the lines nobody walks through, stairs: tile to tile, both ways}. Asked many times a frame, so it is only worked out again when needed.
 static func plan(sim: Sim) -> Dictionary:
 	var items: Array = sim.state.home.items
 	var newest: int = 0 if items.is_empty() else int(items[-1].get("uid", 0))
@@ -153,9 +154,13 @@ static func _work_out(sim: Sim) -> Dictionary:
 	for item: Dictionary in sim.state.home.items:
 		if item.id == ID and item.has("tile") and item.has("wall"):
 			tiles[Sim.tile_of(item)] = item
-	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}, "stairs": {}}
+	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}, "stairs": {}, "inner": {}}
 	_stairs = out.stairs
 	if tiles.is_empty():
+		var level: String = sim.state.home.terraces[0] if sim.state.home.get("terraces") else ""
+		if Content.ROOM_RECTS.has(level):  # A hut or a cottage has walls of its own, and only what is put up inside it is known here.
+			var r := Content.rect_of(level)
+			_with_inner(out, Inner.work_out(sim, [sim.tiles_of(level)], {Vector2i(r.end.x - 1, r.position.y + Room.DOOR_ROW[level]): true}))
 		return out
 	var there := sim.standing()
 	_solid = there[0]
@@ -168,6 +173,14 @@ static func _work_out(sim: Sim) -> Dictionary:
 			out.stairs[down(to)] = to
 	out.rooms = _joined(sim, tiles.keys().filter(func(t: Vector2i) -> bool: return tiles[t].wall != ""))
 	var rims := Rims.all(sim)
+	for line: Vector3i in rims.keys():
+		if Inner.is_wall(rims[line].id):
+			rims.erase(line)
+	var ways := {}
+	for t: Vector2i in out.stairs:
+		if is_up(t):
+			ways[t] = true
+	var hung := Hanging.all(sim)
 	for room: Array in out.rooms:
 		var lines := []
 		for t: Vector2i in room:
@@ -176,6 +189,8 @@ static func _work_out(sim: Sim) -> Dictionary:
 					var kind: String = tiles[t].get("sides", {}).get(str(side), "")
 					if rims.has(Rims.line(t, side)) or _goes_through(t, side):
 						kind = "open"  # A bench half out of the room, or a fence that was there first.
+					elif kind == "" and hung.has([t, side]):
+						kind = hung[[t, side]]
 					lines.append([t, side, kind])
 		if not lines.any(func(l: Array) -> bool: return l[2] in ["door", "open"] and is_way_out(sim, l[0], l[1])):
 			var way := _best_way_out(sim, lines, room)
@@ -183,12 +198,33 @@ static func _work_out(sim: Sim) -> Dictionary:
 				lines[way][2] = "door"
 		for l: Array in lines:
 			if l[2] == "":
-				l[2] = "window" if posmod(l[0].x + l[0].y, 2) == 0 else "wall"
+				l[2] = "window" if is_window(l[0]) else "wall"
 			var line := Rims.line(l[0], l[1])
 			out.sides[line] = l
 			if l[2] in ["wall", "window"]:
 				out.stops[line] = true
+			elif not is_up(l[0]):
+				ways[l[0]] = true
+	_with_inner(out, Inner.work_out(sim, out.rooms, ways))
 	return out
+
+
+static func _with_inner(out: Dictionary, inner: Dictionary) -> void:
+	out.inner = inner
+	for line: Vector3i in inner:
+		if inner[line] == "wall":
+			out.stops[line] = true
+
+
+## Whether there is nothing but the floor that a room comes with on this tile: no ground was drawn there and nothing grows.
+static func is_bare(sim: Sim, tile: Vector2i) -> bool:
+	return not is_up(tile) and at(sim, tile).get("wall", "") != "" and Groundwork.at(sim, tile).is_empty() and Land.at(sim, tile).get("id") != Land.BOARDS \
+			and (sim.plant_at(tile).is_empty() or not sim.item_at(tile).is_empty())
+
+
+## Whether a wall that nobody has chosen anything for has a window on this tile.
+static func is_window(tile: Vector2i) -> bool:
+	return posmod(tile.x + tile.y, 2) == 0
 
 
 ## Where the stairs to a floor come up: where they are, or in a corner at the back with room at both ends.

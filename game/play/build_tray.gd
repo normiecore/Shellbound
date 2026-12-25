@@ -420,14 +420,15 @@ func take_down(tile: Vector2i) -> void:
 		game.sound.effect("tap", 0.7, 0.7)
 		game.hud.say(game.words.hints.house_site if above.any(func(t: Dictionary) -> bool: return Sites.is_site(t.id)) else game.words.things.stays, 4.0)
 		return
-	if not above.is_empty():
-		things._carry_out({"stow": above})
+	var hung: Array = game.sim.state.home.items.filter(func(t: Dictionary) -> bool: return (Hanging.is_on_wall(game.sim, t) or Inner.is_wall(t.id)) and Sim.tile_of(t) in tiles and t not in above)
+	if not above.is_empty() or not hung.is_empty():
+		things._carry_out({"stow": above + hung})
 	var before := BuildUndo.look(game.sim)
 	for t in tiles:
 		House.take_down(game.sim, House.at(game.sim, t))
 	House.settle(game.sim)
 	undo.keep(game.sim, before)
-	if not above.is_empty():
+	if not above.is_empty() or not hung.is_empty():
 		undo.join()
 	game.home.refresh()
 	var where := Vector3.ZERO
@@ -486,6 +487,7 @@ func _set_side() -> void:
 	var before := BuildUndo.look(game.sim)
 	if House.set_side(game.sim, found[1][0], found[1][1], what.trim_prefix("side_")):
 		undo.keep(game.sim, before)
+		game.on_walls.sweep()
 		game.sim.mark_seen("house_drawn")
 		game.sim.mark_seen(_step())
 		game.home.refresh()
@@ -506,6 +508,7 @@ func _move_stairs() -> void:
 	var before := BuildUndo.look(game.sim)
 	if House.set_stair(game.sim, tile):
 		undo.keep(game.sim, before)
+		game.on_walls.sweep()
 		game.home.refresh()
 		game.home.houses.pop([tile])
 		game.hands._make_room()
@@ -604,6 +607,7 @@ func _finish() -> void:
 	var before := BuildUndo.look(game.sim)
 	var done := stroke.finish(game.sim, game.clock.now())
 	undo.keep(game.sim, before)
+	game.on_walls.sweep()
 	var why := _why()
 	_drop_stroke()
 	if not done.is_empty():

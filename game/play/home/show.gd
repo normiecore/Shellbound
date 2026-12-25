@@ -19,7 +19,7 @@ var _seen: Image = null  ## What there was to see when it was touched.
 
 
 func touch(thing: Dictionary, at: Vector2) -> bool:
-	match thing.id:
+	match Hanging.of(thing.id):
 		"name_sign": go_to(thing, _read.bind(thing))
 		"welcome_sign": go_to(thing, _next_board.bind(thing))
 		"flag": go_to(thing, _next_flag.bind(thing))
@@ -50,7 +50,7 @@ func step(dt: float) -> void:
 		for item: Dictionary in game.sim.state.home.items:
 			if TURNS.has(item.id):
 				_turning.append([int(item.uid), item.id])
-			elif item.id == "harbour_clock":
+			elif Hanging.of(item.id) == "harbour_clock":
 				_clocks.append(int(item.uid))
 		Drawn.hour = game.clock.local_hour()
 		var minute := int(Drawn.hour * 60.0)

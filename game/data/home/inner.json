@@ -1,0 +1,12 @@
+{
+"things": [
+{"id": "inner_wall", "name": "Inside wall", "cost": {"driftwood": 2}, "gives": 3, "joins": true, "tags": ["rim"], "day": 9, "turn": 60, "after": [{"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "indoors",
+ "about": "It makes one room into two. Hang something on it, or open a doorway.",
+ "idea": "One big room is lovely, but everybody can see you in the bath. A wall down the middle, perhaps, with a way through?"}
+],
+"say": {
+"no_house": "This stands inside a house, between two squares of floor. Carry it into a room.",
+"only": "That's the only way through, so it stays open. Open another first.",
+"hung": "Something hangs there. Move that first, then open the wall."
+}
+}

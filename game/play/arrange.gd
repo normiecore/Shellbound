@@ -10,8 +10,8 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "clear": Color("b0763c"), "grow": Color("4f9070")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "door": "Doorway", "fill": "Fill in"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "door": Color("c9793f"), "fill": Color("c9793f"), "clear": Color("b0763c"), "grow": Color("4f9070")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -155,7 +155,11 @@ func _fill() -> void:
 		if not thing.has("stage"):
 			if game.uses.holds_any(thing):
 				want.append({"kind": "take"})
-			if game.content.layer_of(thing.id) != Content.LAND:
+			if Inner.is_wall(thing.id):  # It is turned by carrying it to another line.
+				var kind := Inner.kind_at(game.sim, Sim.tile_of(thing), int(thing.turn))
+				if kind != "":
+					want.append({"kind": "door" if kind == "wall" else "fill"})
+			elif game.content.layer_of(thing.id) not in [Content.LAND, Content.WALL]:
 				want.append({"kind": "turn"})
 			if can_colour(thing) and not Colours.known(game.sim).is_empty():
 				want.append({"kind": "colour"})
@@ -459,6 +463,9 @@ func _act(token: Dictionary) -> void:
 			game.hands.turn(thing)
 			if not lay.is_empty() and lay.after == _uid:  # The row goes on from how it stands now.
 				_look_ahead(thing, 0, Vector2i.ZERO)
+		"door", "fill":
+			game.furniture.sets.inner.change(thing)
+			_fill()
 		"colour":
 			game.sound.effect("page", 1.3, 0.5)
 			_colours = true
@@ -650,6 +657,9 @@ func _put_beside(thing: Dictionary) -> void:
 	var job: Dictionary = game.hands.carrying
 	var from: Vector3 = game.home.rest_of(thing).origin
 	var least := INF
+	if Hanging.is_on_wall(game.sim, thing) and game.on_walls.put_beside(job, from):
+		game.hands.let_go()
+		return
 	if job.has("rims"):  # The nearest free line, and rather the next along the same one.
 		var line: Transform3D = game.home.rest_of(thing)
 		for one: Array in job.rims:
@@ -681,7 +691,7 @@ func moved(before: Array) -> void:
 	var first: Dictionary = game.sim.by_uid(before[0].uid)
 	_undo = before
 	_undo_of = int(before[0].uid)
-	if Sim.tile_of(first) == before[0].tile and int(first.get("turn", 0)) == before[0].turn:
+	if Sim.tile_of(first) == before[0].tile and int(first.get("turn", 0)) == before[0].turn and first.id == before[0].id:
 		_undo_of = -1
 
 
@@ -704,7 +714,7 @@ func put_back() -> void:
 	var things := _undo.map(func(u: Dictionary) -> Dictionary: return sim.by_uid(u.uid))
 	var moves := []
 	for i in _undo.size():
-		moves.append({"thing": things[i], "tile": _undo[i].tile, "turn": _undo[i].turn})
+		moves.append({"thing": things[i], "tile": _undo[i].tile, "turn": _undo[i].turn, "id": _undo[i].get("id", things[i].get("id", ""))})
 	_undo_of = -1
 	var was := {}
 	for uid: int in game.home.things:
@@ -973,6 +983,7 @@ func _draw() -> void:
 			"dig": _spade(clear)
 			"take": _up(clear)
 			"stow": _into(clear)
+			"door", "fill": _doorway(clear, token.kind == "door")
 			"rest": _drops(clear)
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
@@ -1072,6 +1083,18 @@ func _into(clear: float) -> void:
 	_stroke(PackedVector2Array([Vector2(0, -11), Vector2(0, -3)]), Vector2(0, -1), Vector2.DOWN, clear)
 	var line := PackedVector2Array([Vector2(-10, 1), Vector2(-8, 10), Vector2(8, 10), Vector2(10, 1)])
 	_layer.draw_polyline(line, Color(Hud.CREAM, clear), 3.0, true)
+
+
+## A bit of wall, with a way through it or none.
+func _doorway(clear: float, open: bool) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var by: Vector2 = pass_[0]
+		if open:
+			_layer.draw_polyline(PackedVector2Array([Vector2(-12, 10) + by, Vector2(-6, 10) + by, Vector2(-6, -10) + by, Vector2(6, -10) + by, Vector2(6, 10) + by, Vector2(12, 10) + by]), pass_[1], 3.6, true)
+			continue
+		_layer.draw_rect(Rect2(Vector2(-10, -9) + by, Vector2(20, 18)), pass_[1], false, 3.2, true)
+		for line: Array in [[Vector2(-10, -3), Vector2(10, -3)], [Vector2(-10, 3), Vector2(10, 3)], [Vector2(0, -9), Vector2(0, -3)], [Vector2(-4, -3), Vector2(-4, 3)], [Vector2(3, 3), Vector2(3, 9)]]:
+			_layer.draw_line(line[0] + by, line[1] + by, pass_[1], 2.4, true)
 
 
 func _spade(clear: float) -> void:

@@ -379,7 +379,7 @@ func owned(of: Sim) -> Dictionary:
 	for item: Dictionary in of.state.home.items + bag.stored_items:
 		if item.id == Land.LAWN:  # Boards and the grass that was laid over them.
 			add.call("%s in <null>" % Land.SEED, 1)
-		add.call("%s in %s" % [Land.BOARDS if item.id == Land.LAWN else item.id, item.get("skin")], 1)
+		add.call("%s in %s" % [Land.BOARDS if item.id == Land.LAWN else Hanging.of(item.id), item.get("skin")], 1)
 		for id: String in Shelf.shows(item):
 			add.call("keepsake " + id, 1)
 		if item.get("holds") is Dictionary:
@@ -404,7 +404,7 @@ func crossed(of: Sim) -> String:
 	var on := {}
 	for item: Dictionary in of.state.home.items:
 		var level := of.terrace_of(Sim.tile_of(item))
-		if of.content.layer_of(item.id) == Content.RIM:
+		if of.content.layer_of(item.id) in [Content.RIM, Content.WALL]:
 			continue
 		for cell: Vector2i in Groups.cells(of, item):
 			if level == "" or of.terrace_of(cell) != level or on.has([cell, of.content.layer_of(item.id)]):

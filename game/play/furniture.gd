@@ -15,6 +15,9 @@ const SETS := {
 	"indoors": preload("res://play/home/indoors.gd"),
 	"island": preload("res://play/home/island.gd"),
 	"workshop": preload("res://play/home/workshop.gd"),
+	"walls": preload("res://play/home/walls.gd"),
+	"inner": preload("res://play/home/inner.gd"),
+	"parlour": preload("res://play/home/parlour.gd"),
 	"yard": preload("res://play/home/yard.gd"),
 }
 

@@ -670,9 +670,10 @@ func by_uid(uid: int) -> Dictionary:
 func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	match content.layer_of(id):
 		Content.LAND: return Land.fits(self, id, tile, ignore_uid)
-		Content.RIM: return Rims.fits(self, tile, turn, ignore_uid)
+		Content.RIM: return Inner.fits(self, tile, turn, ignore_uid) if Inner.is_wall(id) else Rims.fits(self, tile, turn, ignore_uid)
 		Content.SURFACE: return Groundwork.fits(self, id, tile, ignore_uid)
 		Content.HOUSE: return House.fits(self, tile, ignore_uid)
+		Content.WALL: return Hanging.fits(self, tile, turn, ignore_uid, id)
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
 	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:
@@ -903,6 +904,7 @@ func make(id: String) -> bool:
 
 ## Undo a make that was never placed, so changing your mind costs nothing.
 func unmake(id: String) -> void:
+	id = Hanging.of(id)
 	var gives := int(content.objects[id].get("gives", 1))
 	if stored_count(id) < gives:
 		return
@@ -922,6 +924,7 @@ func _source_of(id: String) -> String:
 
 
 func stored_count(id: String) -> int:
+	id = Hanging.of(id)
 	return state.bag.stored_items.filter(func(item: Dictionary) -> bool: return item.id == id).size()
 
 
@@ -958,6 +961,7 @@ func next_stored(id: String) -> Dictionary:
 
 
 func _take_stored(id: String) -> Dictionary:
+	id = Hanging.of(id)
 	for i in range(state.bag.stored_items.size() - 1, -1, -1):
 		if state.bag.stored_items[i].id == id:
 			return state.bag.stored_items.pop_at(i)
@@ -968,6 +972,7 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 	if stored_count(id) < 1 or not can_place(id, tile, turn):
 		return {}
 	var item := _take_stored(id)
+	item.id = id
 	item.erase("fresh")
 	if id == Land.SEED:  # It goes into boards that lie there already.
 		was_made(id, now)
@@ -990,6 +995,7 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 
 ## Something stands in the garden that has been made. The first of each is written down.
 func was_made(id: String, now: float, by_hand := true) -> void:
+	id = Hanging.of(id)
 	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
 		_event("made", id, now)
 	if by_hand:
@@ -1048,6 +1054,7 @@ func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 	var kept := item.duplicate()
 	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
+	kept.id = Hanging.of(kept.id)
 	state.bag.stored_items.append(kept)
 	dirty = true
 

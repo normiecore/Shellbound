@@ -429,5 +429,5 @@ func tick() -> void:
 	for item: Dictionary in game.sim.state.home.items:
 		if item.id in ["fire_ring", "stove", "bread_oven"] and game.sim.is_on(item) and game.home.things.has(int(item.uid)) \
 				and game.home.things[int(item.uid)].position.distance_to(game.person.position) < 2.4:
-			Kitchen.warm_up(game.sim, game.clock.now())
+			Kitchen.warm_up(game.sim, game.clock.now(), Purpose.warmth(game.sim, game.walker.tile))
 			return

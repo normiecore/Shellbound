@@ -37,7 +37,7 @@ func _ready() -> void:
 ## Things that stand on the ground at home. Ground itself, edging and large builds show where they would go already.
 func can(what: String) -> bool:
 	return game.mode == game.Mode.HOME and not game.rooms.on() and not game.together.away.on() and game.content.objects.has(what) and not Sites.is_site(what) \
-			and what != Land.SEED and game.content.layer_of(what) not in [Content.LAND, Content.RIM]
+			and what != Land.SEED and game.content.layer_of(what) not in [Content.LAND, Content.RIM, Content.WALL]
 
 
 func open(what: String) -> void:

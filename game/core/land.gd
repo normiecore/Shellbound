@@ -45,7 +45,7 @@ static func forget() -> void:
 
 ## What another square like this one is made of.
 static func more(id: String) -> String:
-	return SEED if id == LAWN else id
+	return SEED if id == LAWN else Hanging.of(id)
 
 
 ## The sides of a square with no ground of its terrace beyond them, as numbers into Joins.ALONG.

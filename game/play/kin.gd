@@ -18,6 +18,7 @@ const TRIES := 3
 const TRIES_AGAIN := 60.0  ## Seconds until it looks again whether it can get to something it could not.
 const COSY_FIRST := 5.0  ## Seconds somebody has been in a room before the first animal thinks of coming in too,
 const COSY_NEXT := 22.0  ## and between one of them and the next.
+const SIDE_BY_SIDE := 0.6  ## Nearer than this to somebody who sits, it would be on their lap.
 const WALLED := 20.0  ## How much worse a tile behind a wall is, for somebody to be put down on.
 
 var game: Node
@@ -305,7 +306,7 @@ func _go_on(one: Critters.One, dt: float) -> void:
 	var high := House.is_up(_tile_of(job))
 	var gap := Vector2(to.x - one.node.position.x, to.z - one.node.position.z).length()
 	if gap < 1.62 and one.tile == job.tile or job.tries > TRIES or high:
-		if gap > 2.6 or high:  # There is no getting there. Whoever touched it goes over instead.
+		if gap > 2.6 or high or out.go_round and _home.is_walled(one.tile, _home.tile_at(to)):  # There is no getting there. Whoever touched it goes over instead.
 			_drop(one)
 			_shut_off[job.uid] = game.time()
 			if job.what == "stroke":
@@ -357,6 +358,8 @@ func _walk_up(one: Critters.One, job: Dictionary, to: Vector3) -> void:
 		return
 	var how := "run" if job.what == "welcome" else "go"
 	if out._go(one, best, how):
+		return
+	if out.go_round and _home.is_walled(one.tile, best):  # Somebody is in the doorway. No hop goes through a wall in here.
 		return
 	if _home.is_walled(one.tile, best) and job.tries < TRIES:
 		var by := _way_round(one, best)
@@ -481,13 +484,7 @@ func _room_here() -> Dictionary:
 	var here: Vector2i = game.walker.tile
 	if House.is_up(here) or not _home.is_in_room(here):
 		return {}
-	for room: Array in House.plan(game.sim).rooms:
-		if here in room:
-			var tiles := {}
-			for t: Vector2i in room:
-				tiles[t] = true
-			return tiles
-	return {}
+	return Inner.part_round(game.sim, here)
 
 
 ## Whoever is in there with the player.
@@ -542,7 +539,7 @@ func _taken_things() -> Dictionary:
 	for job: Dictionary in _errand.values():
 		taken[job.uid] = true
 	for thing: Dictionary in game.sim.state.home.items:
-		if Cosy.ON.has(thing.id) and _home.things.has(int(thing.uid)) and not Cosy.is_flat(thing.id) and _off(_home.things[int(thing.uid)].position) < 1.0:
+		if Cosy.ON.has(thing.id) and _home.things.has(int(thing.uid)) and Cosy.ON[thing.id].size() == 1 and _off(_home.things[int(thing.uid)].position) < 1.0:
 			taken[int(thing.uid)] = true
 	return taken
 
@@ -553,7 +550,7 @@ func _off(place: Vector3) -> float:
 
 ## Whether the player is about to be where it lies. It gets up before they touch.
 func _is_wanted(one: Critters.One) -> bool:
-	return one.flight.is_empty() and (_off(one.node.position) < 0.85 or game.walker.is_walking() and game.walker.way_ahead().has(_home.tile_at(one.node.position)))
+	return one.flight.is_empty() and (_off(one.node.position) < (SIDE_BY_SIDE if game.person.action in PersonModel.SEATS else 0.85) or game.walker.is_walking() and game.walker.way_ahead().has(_home.tile_at(one.node.position)))
 
 
 ## Somebody would like to sit or lie on this. Whoever is on it already makes room.
@@ -583,10 +580,12 @@ func _lie_down(one: Critters.One, thing: Dictionary) -> void:
 		one.node.play("rest")
 		return
 	var where: Vector3 = places[randi() % places.size()]
-	if Cosy.is_flat(thing.id):
-		for each: Vector3 in places:  # Not where the player sits on the same rug.
-			if _off(on * each) > _off(on * where) + 0.3:
-				where = each
+	for each: Vector3 in places:  # Not where the player sits on the same rug or sofa.
+		if _off(on * each) > _off(on * where) + 0.3:
+			where = each
+	if game.person.action in PersonModel.SEATS and _off(on * where) < SIDE_BY_SIDE:
+		one.node.play("rest")
+		return
 	one.seat = Haunts._on_thing("nest", thing, _home, where, 0.5).merged({"cosy": true, "stay": Cosy.stay(game.light_now(), randf())})
 	one.spot = "nest"
 	_hop(one, one.seat.at)

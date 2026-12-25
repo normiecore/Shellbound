@@ -6,7 +6,7 @@ extends "res://tests/faults_drawnrooms_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["a_cottage", "a_hut", "who_wants_the_bed", "the_bed_is_put_away", "a_bowl_indoors", "up_to_the_table", "a_small_crab", "somebody_sits_down", "small_crabs_in_a_drawn_room", "a_drawn_room", "nobody_to_come", "what_they_like"]))
+		OS.set_environment("ONLY", ",".join(["a_cottage", "a_hut", "who_wants_the_bed", "the_bed_is_put_away", "a_bowl_indoors", "up_to_the_table", "through_the_doorway", "side_by_side", "a_small_crab", "somebody_sits_down", "small_crabs_in_a_drawn_room", "a_drawn_room", "nobody_to_come", "what_they_like"]))
 
 
 ## A grown quokka, a dragon and a frog live here, and a small crab.
@@ -183,6 +183,56 @@ func case_up_to_the_table() -> void:
 	check(sim.seen("told:at_table"), "and it is said once")
 	check(Holds.count(thing("dining_table")) == 1, "the player's own is still there")
 	apart("the table")
+	await go_out()
+
+
+## With a wall across the cottage they go by the doorway, on foot and in a hop.
+func case_through_the_doorway() -> void:
+	await quiet_home([["cottage", 1, 1], ["water_bowl", 0, 5], ["flat_stone", 5, 5]])
+	company()
+	await wait(1.0)
+	await go_in("cottage")
+	var r := Content.rect_of(main.rooms.room.level)
+	furnish([["rug", r.position.x + 2, r.position.y], ["armchair", r.position.x, r.position.y + 3], ["floor_cushion", r.position.x, r.position.y]])
+	for x in range(r.position.x, r.end.x):
+		sim.state.bag.stored_items.append({"id": Inner.ID, "from_place": "long_sand", "skin": null})
+		check(not sim.place_stored(Inner.ID, Vector2i(x, r.position.y + 1), 2, main.clock.now()).is_empty(), "a piece of wall")
+	House.forget()
+	main.home.refresh()
+	check(Inner.part_round(sim, r.position).size() < r.get_area(), "there are two rooms now")
+	check(main.home.is_walled(r.position, r.position + Vector2i(0, 3)) or main.home.is_walled(r.position + Vector2i(1, 0), r.position + Vector2i(1, 3)), "and a wall is in the way of a hop")
+	await until(func() -> bool: return mates().size() == 2, "both are in", 90.0)
+	var sides := {}
+	for turn in 6:
+		stand(r.position + Vector2i(3, 1 if turn % 2 == 0 else 3))
+		var was := mates().map(func(o: Critters.One) -> Vector2i: return o.tile)
+		for f in 160 * 30:
+			await process_frame
+			for i in 2:
+				var one: Critters.One = mates()[i]
+				if one.tile != was[i]:
+					check(not main.home.is_walled(was[i], one.tile), "%s goes from %s to %s through no wall" % [one.id, was[i], one.tile])
+					was[i] = one.tile
+					sides[one.tile.y > r.position.y + 1] = true
+	check(sides.size() == 2, "they have been in both rooms")
+	await go_out()
+
+
+## The other half of a sofa is for whoever comes to sit beside the player.
+func case_side_by_side() -> void:
+	await quiet_home([["cottage", 1, 1]])
+	company()
+	await go_in("cottage")
+	var r := Content.rect_of(main.rooms.room.level).position
+	furnish([["sofa", r.x + 1, r.y]])
+	await wait(1.0)
+	main._use(thing("sofa"))
+	await until(func() -> bool: return main.person.action == "sit", "the player sits down", 30.0)
+	await until(func() -> bool: return mates().any(func(o: Critters.One) -> bool: return o.seat.get("cosy", false) and o.asleep), "somebody lies down beside them", 60.0)
+	await wait(5.0)
+	var one: Critters.One = mates()[0]
+	var gap := Vector2(one.node.position.x - main.person.position.x, one.node.position.z - main.person.position.z).length()
+	check(one.seat.get("cosy", false) and gap > 0.6 and gap < 1.1, "on the other half, and stays (%.2f)" % gap)
 	await go_out()
 
 

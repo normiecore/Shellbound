@@ -63,7 +63,7 @@ func new_walls() -> void:
 		await tap_at(on_screen(wall.global_transform * Vector3(main.home._long(side) * 0.36, 1.9, 0)))
 		await until(func() -> bool: return main.hud.cloth.open, "a touch on the %s wall lays out the looks" % side)
 		await wait(0.6)
-		check(main.hud.cloth.things.map(func(t: Dictionary) -> String: return t.name) == ["White boards", "Sea green", "Ship's cabin"], "all three of them")
+		check(main.hud.cloth.things.map(func(t: Dictionary) -> String: return t.name) == ["White boards", "Sea green", "Ship's cabin", "Honey floor", "Pale floor", "Dark floor"], "three walls, then three floors")
 		await picture("looks")
 		await tap_on_cloth("look", "shells" if look == "Sea green" else "cabin")
 		await wait(1.2)
