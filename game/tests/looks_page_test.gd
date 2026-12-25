@@ -31,7 +31,7 @@ func _initialize() -> void:
 		return finish()
 	await everything()
 	await turning()
-	await press("Close")
+	await press("Done")
 	await wait(1.4)
 	check(not main.hud.is_open() and main.person.looks == sim.state.looks, "back in the garden they look as chosen")
 	check(HeadModels.tidy(SaveFile.decode(SaveFile.encode(sim.state)).looks) == sim.state.looks, "it is kept with the home")

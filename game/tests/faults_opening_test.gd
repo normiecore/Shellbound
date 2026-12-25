@@ -280,7 +280,7 @@ func case_the_crab_can_keep_its_name() -> void:
 	await tap_at(main.hud.cog.get_global_rect().get_center())
 	await press("More")
 	await press("Rename the crab")
-	await press("Old Zebedee")
+	await press("Keep Old Zebedee")
 	check(sim.state.crab.name == "Old Zebedee" and not main.hud.is_open(), "it keeps its name")
 
 

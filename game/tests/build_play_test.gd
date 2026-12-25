@@ -304,6 +304,7 @@ func above(tile: Vector2i, up := 0.0) -> Vector2:
 ## The whole way: a floor is drawn on top of a room, walked up to, furnished, left again and taken down.
 func case_a_floor_above_is_drawn_and_lived_on() -> void:
 	await furnished()
+	Kin.of(sim).came = true  # Or somebody small may turn up on the very spot that is walked to.
 	await open_tray()
 	await open_tab(1)
 	check(main.build._floor_box().has_area(), "with a house there is a way upstairs")

@@ -138,6 +138,8 @@ func line() -> void:
 func basket() -> void:
 	await tap_thing("sewing_basket", Vector3(0, 0.25, 0))
 	await tap_on_cloth("sew", "patchwork_jacket")
+	check(worn("body") != "patchwork_jacket" and main.hud.cloth.act.get("says") == main.words.satchel.sew, "a touch only says what it is, and offers to sew it")
+	await tap_act()
 	await until(func() -> bool: return worn("body") == "patchwork_jacket", "the jacket is sewn and on")
 	await picture("jacket")
 	await wait(4.0)
@@ -151,6 +153,7 @@ func basket() -> void:
 	await wait(3.0)
 	await tap_thing("sewing_basket", Vector3(0, 0.25, 0))
 	await tap_on_cloth("sew", "woolly_hat")
+	await tap_act()
 	await wait(4.0)
 	check(worn("head") == "woolly_hat", "the hat is sewn and on")
 	await tap_thing("sewing_basket", Vector3(0, 0.25, 0))

@@ -33,8 +33,9 @@ func _on_it() -> Array:
 	return Tasks.all(game.sim, game.words) if game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in() else []
 
 
-## With `offers` it opens at the two to choose from, which are at its foot.
+## With `offers`, or while Nipper asks for a choice, it opens at the two to choose from, which are at its foot.
 func open_page(offers := false) -> void:
+	offers = offers or game.nipper.idea.get("id", "") == "choose"
 	game.sim.mark_seen("hopes")
 	game.arrivals.know_all()
 	game.hud.close()

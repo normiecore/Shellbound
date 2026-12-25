@@ -287,8 +287,11 @@ func act(thing: Dictionary) -> void:
 				return
 			if item.at == "worn":
 				Wardrobe.take_off(sim, int(item.uid))
+				sim.mark_seen("undressed")
 			else:
 				Wardrobe.wear(sim, int(item.uid), game.clock.now())
+				if not sim.seen("undressed"):
+					game.hud.say(game.words.home.worn, 4.0)
 			_flourish()
 			game.satchel.fill()
 		"sew":
@@ -332,7 +335,10 @@ func sew(id: String) -> void:
 		_flourish()
 		game.buzz(0.4)
 		game.hands.puff(person.global_position + Vector3(0, 0.6, 0), 0.7)
-		game.hud.say(Wardrobe.about(id).name + ".", 2.0))
+		if game.sim.seen("undressed"):
+			game.hud.say(Wardrobe.about(id).name + ".", 2.0)
+		else:
+			game.hud.say("%s. %s" % [Wardrobe.about(id).name, game.words.home.worn_new], 5.0))
 
 
 # --- Dyeing -----------------------------------------------------------------------------------------------------------
