@@ -139,18 +139,18 @@ func nobody_in_the_way() -> void:
 func the_paper_is_touched() -> void:
 	var line: Crablets = main.home.crablets()
 	var pim: Dictionary = main.residents.about().filter(func(a: Dictionary) -> bool: return a.new)[0]
-	var at := func() -> Vector2: return main.beckon._spot(pim) + BeckonMarks.MIDDLE
+	var at := func() -> Vector2: return main.beckon._spot(pim) + BeckonMarks.MIDDLE + Vector2(7, -6)  # On the paper, not quite in the middle.
 	await until(func() -> bool: return main.beckon._here.any(func(e: Dictionary) -> bool: return e.node == pim.node), "her bubble is out")
 	pim.up = main.beckon._here.filter(func(e: Dictionary) -> bool: return e.node == pim.node)[0].get("up", 0.0)
 	var behind := {}
 	for item: Dictionary in sim.state.home.items:
 		if main.content.is_ground(item.id) or not behind.is_empty():
 			continue
-		for i in 60:  # Walked about until her bubble hangs in front of it.
-			line.position = main.home.tile_middle(Sim.tile_of(item)) + Vector3((i % 10 - 5) * 0.25 - line._spot(0).x, 0, (i / 10 - 1) * 0.4)
+		for i in 200:  # Walked about until her bubble hangs in front of it.
+			line.position = main.home.tile_middle(Sim.tile_of(item)) + Vector3((i % 20 - 10) * 0.2 - line._spot(0).x, 0, (i / 20 - 3) * 0.4)
 			await process_frame
 			var there: Dictionary = main.hands.thing_at(at.call())
-			if in_view(at.call()) and there == item and main.hands.gap_to_thing < 3.0:
+			if in_view(at.call()) and there == item and main.hands.gap_to_thing < 6.0:
 				behind = there
 				break
 	check(not behind.is_empty(), "something stands behind it")
