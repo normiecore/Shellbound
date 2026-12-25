@@ -4,8 +4,8 @@ extends RefCounted
 ## "In mind" (ui/hope_page.gd). It is worked out from what the save already holds, so nothing has to be written down when it
 ## is said, and a home from before this page has all of it from the start.
 ##
-## Each is {id, place, kind, title, note, steps, done, when, pin}. `place` is where it belongs: a place, "home", or "far" for somewhere
-## nobody has been. `kind` is one of core/idea_kinds.gd. `pin` is what core/hopes.gd can keep at the top of the screen, or "".
+## Each is {id, place, kind, title, note, steps, done, when, pin}. `place` is where it belongs: a place, "home", "about" for whoever
+## keeps to no one place, or "far" for somewhere nobody has been. `kind` is one of core/idea_kinds.gd. `pin` is what core/hopes.gd can keep at the top of the screen, or "".
 ## Each step is {text, done, have, need, idea}, where `idea` is the one of Nipper's that shows the way.
 ## Only what a player has heard of is here. What comes after is not hinted at, and nothing is counted but what is being gathered.
 ##
@@ -13,6 +13,7 @@ extends RefCounted
 
 const HOME := "home"
 const FAR := "far"
+const ABOUT := "about"  ## With somebody who is on one beach today and another tomorrow.
 const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
 
 const Norris := preload("res://world/neighbours/norris.gd")
@@ -23,6 +24,7 @@ static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res:/
 ## All of them, for `words` as in words.json.
 static func all(sim: Sim, words: Dictionary) -> Array:
 	var out := []
+	var room := Rooms.step_out(sim)  # The garden is meant, also while the player reads it in a room.
 	_newcomers(sim, words, out)
 	_kin(sim, out)
 	_young(sim, out)
@@ -37,6 +39,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_crosses(sim, words, out)
 	_beds(sim, words, out)
 	_unseen(sim, words, out)
+	Rooms.step_in(sim, room)
 	return out
 
 
@@ -139,16 +142,18 @@ static func _kin(sim: Sim, out: Array) -> void:
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
 		elif c.met:
-			var has_wheel: bool = c.made.has("bowl") or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
+			var has_wheel: bool = c.made.has("bowl") or sim.stored_count(Kin.HOUSE.bowl) > 0 or not Rooms.house_with(sim, Kin.HOUSE.bowl).is_empty() or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 			var parts := Kin.wheel_parts(sim)
 			steps.append(_step(said.wheel, has_wheel, "kin_wheel" if sim.can_make(Kin.WHEEL) or sim.stored_count(Kin.WHEEL) > 0 else "kin_stuff", parts[1] if has_wheel else parts[0], parts[1]))
 			for what: String in ["bowl", "nest"]:
 				var there: bool = c.made.has(what)
 				if there or wish == what:
 					if what == "nest" or has_wheel:
-						steps.append(_step(said[what], there or sim.stored_count(Kin.HOUSE[what]) > 0, "kin_" + what))
-						if not there and sim.stored_count(Kin.HOUSE[what]) > 0:
-							steps.append(_step(said["put_" + what], false, "kin_put"))
+						var packed: bool = sim.stored_count(Kin.HOUSE[what]) > 0
+						var house := {} if packed else Rooms.house_with(sim, Kin.HOUSE[what])
+						steps.append(_step(said[what], there or packed or not house.is_empty(), _at_wheel(sim, "kin_" + what)))
+						if not there and (packed or not house.is_empty()):
+							steps.append(_step(said["put_" + what], false, Guide.leads_to(house, "kin_inside", "kin_put")))
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
 		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")
@@ -156,7 +161,12 @@ static func _kin(sim: Sim, out: Array) -> void:
 			{"note": said.note if c.met else "", "done": c.age == "grown", "when": float(grown[-1].t) if not grown.is_empty() else 0.0})
 
 
-## A nest for somebody who has been here a while, and then what is in it.
+## The idea for something to shape on the wheel, wherever that is.
+static func _at_wheel(sim: Sim, idea: String) -> String:
+	return idea if Kin._at_home(sim, Kin.WHEEL) else Guide.leads_to(Rooms.house_with(sim, Kin.WHEEL), "kin_wheel_in", idea)
+
+
+## A nest for somebody who has been here a while, and then what is in it. That waits while its nest is put away.
 static func _young(sim: Sim, out: Array) -> void:
 	var said: Dictionary = Kin.data.tasks
 	var e := Young.egg(sim)
@@ -164,12 +174,15 @@ static func _young(sim: Sim, out: Array) -> void:
 	if by.is_empty():
 		return
 	var free := Young.has_nest(sim)  # Or it was packed away with an egg in it, which waits for it.
-	var steps := [_step(said.nest_more, free or sim.stored_count(Kin.HOUSE.nest) > 0), _step(said.nest_free, free)]
+	var packed := sim.stored_count(Kin.HOUSE.nest) > 0
+	var house := {} if e.is_empty() or packed else Rooms.house_with(sim, Kin.HOUSE.nest)
+	var steps := [_step(said.nest_more, free or packed or not house.is_empty(), _at_wheel(sim, "young_nest")),
+		_step(said.nest_free if free or e.is_empty() else said.nest_back, free, "young_put" if e.is_empty() else Guide.leads_to(house, "kin_inside", "young_back"))]
 	if not steps[0].done and sim.stored_count(Kin.WHEEL) > 0 and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL):
 		steps.push_front(_step(said.wheel_back, false, "young_wheel"))
 	if not e.is_empty():
 		steps.append(_step(said.egg.format({"name": Kin.called(by)}), int(e.days) > 0 or e.done))
-		steps.append(_step(said.warm, false, "", int(e.days) + int(e.done), Young.HATCHES))
+		steps.append(_step(said.warm, false, "young_warm", int(e.days) + int(e.done), Young.HATCHES))
 	_add(out, "young_%d_%d" % [int(by.uid), Young.of(sim, by).size()], HOME, "animal", said.family.format({"name": Kin.called(by)}), steps, {"note": said.family_note})
 
 
@@ -270,9 +283,13 @@ static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
 	var said: Dictionary = words.mind.sock
 	var steps := [_step(said.take, sock != "", "socks")]
 	if sock != "":
-		steps.append(_step(said.hang, sock != "held", "sock"))
-	if sock in ["hung", "pair"]:
-		steps.append(_step(said.look, sock == "pair", "pair"))
+		var house := Rooms.house_with(sim, "washing_line")
+		var up: bool = sock == "pair" or not house.is_empty() or not Tales.line_of(sim).is_empty() or sim.stored_count("washing_line") == 0
+		if not up:
+			steps.append(_step(said.line, false, "sock_line"))
+		steps.append(_step(said.hang, sock != "held", Guide.leads_to(house, "sock_inside", "sock")))
+		if sock != "held":
+			steps.append(_step(said.look, sock == "pair", Guide.leads_to(house, "sock_inside", "pair")))
 	_add(out, "sock", "washing_cove" if sock == "" else HOME, "find", said.title, steps, {"done": sock == "pair", "when": _when(sim, {"secret": "s_sock"})})
 
 
@@ -296,8 +313,11 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 			var need := Deeds.need(want) if not want.is_empty() else 0
 			steps.append(_step(about.line, done or Favours.is_met(sim, id), "hope_favour", need if done else (Deeds.count(sim, want) if need > 0 else 0), need if need > 1 else 0))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
-		var place := Folk.look_for(sim, about.get("to", about.who))
-		_add(out, id, place if place != "" else HOME, "meet", about.line, steps, {"note": words.mind.favour.format({"who": from}), "done": done,
+		var whom: String = about.get("to", about.who)
+		var place := Folk.look_for(sim, whom)
+		if place == "":
+			place = HOME if Folk.is_aboard(sim, whom) or Folk.caller(sim) == whom or whom == "bartle" else ABOUT
+		_add(out, id, place, "meet", about.line, steps, {"note": words.mind.favour.format({"who": from}), "done": done,
 			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
 
 

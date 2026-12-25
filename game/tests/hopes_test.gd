@@ -49,6 +49,9 @@ func _init() -> void:
 	check("a favour somebody has asked for is offered first", Hopes.offers(sim)[0] == "favour:f_line")
 	Hopes.pick(sim, "favour:f_line")
 	check("picked, its line is the goal", top(sim, t0) == "hope_favour" and Hopes.now(sim).words.line == Favours.open(sim)[0].line)
+	for garment: String in Wardrobe.garments().keys().slice(0, 2):
+		sim._event("sewed", garment, t0)
+	check("done, whoever asked is to be told", Favours.is_met(sim, "f_line") and Hopes.now(sim).id == "hope_tell" and Hopes.now(sim).words.who == "Nell" and int(Hopes.now(sim).need) == 0)
 	Favours.finish(sim, "f_line", t0)
 	sim.tick(t0 + 2)
 	check("done, it is crossed off", sim.state.hope == "" and not Hopes.offers(sim).any(func(h: String) -> bool: return h.begins_with("favour")))

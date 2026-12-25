@@ -147,8 +147,15 @@ func nothing_lost() -> void:
 	s.state.bag.stored_items.append(s.state.home.items.pop_back())
 	Kin.step(s, T0 + 2 * DAY)
 	check(not Young.egg(s).is_empty() and Young.born(s).is_empty(), "with the nest put away it waits")
-	check(said(s) == "young_put" and mine(s)[0].steps[0].done and not mine(s)[0].steps[1].done, "and In mind says the nest goes back in the garden")
+	var next := func() -> Dictionary: return Tasks.next_step(mine(s)[0])
+	s.state.bag.stored_items = [{"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({})}]
+	check(said(s) == "young_back" and next.call().idea == "young_back" and next.call().text == Kin.data.tasks.nest_back, "and Nipper and the page ask for the nest: %s" % [next.call()])
 	s.state.bag.stored_items.clear()
+	s.state.rooms = {"1": {"items": [{"id": "clay_nest", "uid": 901, "tile": [20, 0], "turn": 0, "look": Pottery.tidy({})}], "plants": [], "terraces": ["room_hut"], "next_uid": 902, "style": 0}}
+	s.state.home.items.append({"id": "hut", "uid": 900, "tile": [2, -8], "turn": 0, "from_place": "long_sand", "skin": null, "room": 1})
+	check(said(s) == "kin_inside" and next.call().idea == "kin_inside", "also from a room")
+	s.state.home.items.pop_back()
+	s.state.rooms = {}
 	nests(s, 1)
 	Kin.step(s, T0 + 90 * DAY)
 	check(Young.born(s).size() == 1, "for as long as it takes")
