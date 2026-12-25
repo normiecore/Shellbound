@@ -99,6 +99,20 @@ func raising() -> void:
 	check("there is room for the wheel", not wheel.is_empty())
 	check("then a bowl on it", idea_of(sim, now) == "kin_bowl")
 	in_mind(sim, now)
+	var hut := {"id": "hut", "uid": 900, "tile": [2, -8], "turn": 0, "from_place": "long_sand", "skin": null, "room": 1}
+	sim.state.home.items.append(hut)
+	sim.state.rooms = {"1": {"items": [wheel], "plants": [], "terraces": ["room_hut"], "next_uid": 901, "style": 0}}
+	sim.state.home.items.erase(wheel)
+	check("with the wheel in a hut, through that door, and not another wheel", idea_of(sim, now) == "kin_wheel_in")
+	in_mind(sim, now)
+	sim.state.rooms["1"].items = [{"id": "clay_bowl", "uid": 901, "tile": [20, 0], "turn": 0, "look": {}}]
+	check("a bowl left in there is to be brought out", idea_of(sim, now) == "kin_inside")
+	in_mind(sim, now)
+	sim.put_away(hut)
+	check("and the hut itself put back", Guide.ideas(sim, now).any(func(i: Dictionary) -> bool: return i.id == "house_back" and i.show == "hut" and i.words.thing == "bowl"))
+	sim.state.rooms = {}
+	sim.state.bag.stored_items.clear()
+	sim.state.home.items.append(wheel)
 	sim.state.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": {}})
 	check("then it is put down", idea_of(sim, now) == "kin_put")
 	in_mind(sim, now)

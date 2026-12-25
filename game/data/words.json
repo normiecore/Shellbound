@@ -262,6 +262,8 @@
   "socks": {"goal": "Look at the odd socks", "say": "There's one more sock on that line than last time. I count things.", "stuck": "The socks, up here on the line. Touch them and take one."},
   "sock": {"goal": "Hang the odd sock on your line", "say": "You've still got that sock. It might like our washing line.", "stuck": "That sock is still in your pocket. Touch the washing line to hang it up."},
   "pair": {"goal": "Look at the washing line", "say": "Did you hang two socks? I thought it was one.", "stuck": "There's another sock on the line, and it matches. Touch it."},
+  "sock_line": {"goal": "Put the washing line back", "say": "That sock wants a washing line, and ours is in your satchel."},
+  "sock_inside": {"goal": "Go in to the washing line", "say": "The washing line is indoors, through here. That's the place for a sock."},
   "doorstep": {"goal": "Brush off the edge at the back", "say": "There's a straight edge under the crust at the top. Shells don't do straight. Touch it.", "stuck": "The straight edge is up here at the back. Touch it and brush it off."},
   "penguin": {"names": {"penguin": "penguin", "burrow box": "burrow_box", "silver grasses": "silver_grass"}, "goal": "Build a burrow for the penguin", "say": "That penguin at the caves walks a long way home. A burrow box and two silver grasses, and it could live with us.", "stuck": "We were after that penguin. {have} of {need} so far. It wants a burrow box and two silver grasses."},
   "gull": {"names": {"gull": "gull"}, "goal": "Give the gull somewhere to sit", "say": "Gulls like a post to sit on and some fruit to steal. We could manage both.", "stuck": "We were after that gull. {have} of {need} so far. It wants a perch and a fruiting plant."},
@@ -308,6 +310,10 @@
   "kin_food": {"goal": "Something to eat for {name}", "say": "{name} would like something to eat. Hold out something you've picked, from your satchel.", "stuck": "Leaves and fruit, mostly. {name} will hand back what it doesn't like."},
   "young_nest": {"goal": "Shape one more nest on the wheel", "say": "{name} has been trying out corners all morning. I think one more nest would be used.", "stuck": "Touch the potter's wheel, here, and choose a nest."},
   "young_wheel": {"goal": "Put the potter's wheel back", "say": "{name} has been trying out corners all morning. A new nest would need the wheel, and that's in your satchel.", "stuck": "The wheel is in your satchel. Put it anywhere flat."},
+  "young_back": {"goal": "Put the nest back in the garden", "say": "What {name} left is still waiting for its nest. That's in your satchel.", "stuck": "The nest is in your satchel. Put it anywhere flat."},
+  "kin_inside": {"goal": "Bring the {thing} out into the garden", "say": "The {thing} is indoors, through here. {name} would like it out in the garden."},
+  "kin_wheel_in": {"goal": "Shape a {thing} on the wheel indoors", "say": "The potter's wheel is indoors, through here. You could shape a {thing} on it for {name}."},
+  "house_back": {"goal": "Put the {house} back in the garden", "say": "The {thing} is in the {house}, and the {house} is in your satchel."},
   "young_put": {"goal": "Put the spare nest in the garden", "say": "There's a nest in your satchel, and {name} has been looking for one.", "stuck": "The nest you made is still in your satchel."},
   "young_warm": {"goal": "Keep the nest warm", "say": "There's something in the nest, and it likes a warm hand. {name} won't mind.", "stuck": "This is the nest. Just touch it."},
   "kin_stroke": {"goal": "A stroke for {name}", "say": "{name} is waiting for you to notice. Behind the ears is the place.", "stuck": "Just touch {name}. It'll come to you."},
@@ -880,7 +886,7 @@
       "moths": {"title": "Moths in the garden", "step": "A lit wax lamp close to a night flower in bloom", "after": "They come after dark, and there is more to pick from it."}
     },
     "crosses": {"title": "Another new colour", "made": "Grow a %s"},
-    "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
+    "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "line": "Put the washing line back in the garden", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
   "space": {
