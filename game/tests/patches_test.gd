@@ -12,7 +12,7 @@ func play() -> void:
 		await stand_on(place)
 		for there: Critters in main.wildlife.ashore.values():  # A galah in front of one is touched first, as it should be.
 			there.clear()
-		check(main.shore.patches.size() == Patches.AT[place].size(), "%s has its patches" % place)
+		check(main.shore.patches.size() == Patches.AT[place].size() + Patches.TIDES.get(place, {}).size(), "%s has its patches" % place)
 		for id: String in main.shore.patches:
 			await one(place, id)
 		var pool: Shore = main.shore.inland
@@ -33,7 +33,7 @@ func play() -> void:
 func beside(id: String) -> Vector2:
 	var tile: Vector2i = main.shore.spot(id)
 	check(not main.shore.can_walk(tile), "nobody walks through %s" % id)
-	for off: Vector2i in [Vector2i(0, 2), Vector2i(1, 2), Vector2i(-1, 2), Vector2i(2, 1), Vector2i(-2, 1), Vector2i(0, 1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, -2)]:
+	for off: Vector2i in [Vector2i(0, 2), Vector2i(1, 2), Vector2i(-1, 2), Vector2i(2, 1), Vector2i(-2, 1), Vector2i(0, 1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(2, -2), Vector2i(0, -2)]:
 		if not main.shore.can_walk(tile + off):
 			continue
 		main.walker.enter(tile + off, main.shore.at, main.shore.can_walk)
@@ -52,7 +52,7 @@ func one(place: String, id: String) -> void:
 	sim.state.places[place].refills_utc = main.clock.now() + 9000.0
 	for node: Node3D in main.shore.pickup_nodes:
 		node.hide()
-	var kind: String = Patches.AT[place][id]
+	var kind: String = main.shore.patches[id].kind
 	var bag: Dictionary = sim.state.bag.gifts if sim.content.plants.has(kind) else sim.state.bag.materials
 	var had := int(bag.get(kind, 0))
 	var gift: Node3D = main.shore.patches[id].gift
@@ -70,7 +70,7 @@ func one(place: String, id: String) -> void:
 	await wait(0.4)
 	await tap_at(at)
 	var said: Dictionary = main.words.steps.patch
-	await until(func() -> bool: return main.hud.toast_text() in said.get(kind, said.plant), "touched again, %s at %s says it is growing" % [id, place], 16.0)
+	await until(func() -> bool: return main.hud.toast_text() in said.get("boat" if id == "patch_boat" else kind, said.plant), "touched again, %s at %s says it is growing" % [id, place], 16.0)
 	check(int(bag.get(kind, 0)) == had, "and gives nothing yet")
 	sim.state.places[place].picked[id] = main.clock.now() - 1.0
 	await wait(3.0)

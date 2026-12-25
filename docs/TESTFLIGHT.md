@@ -95,7 +95,8 @@ Friends join with a public TestFlight link. Apple reviews the first build they g
 5. Once **report** says BETA_APPROVED or IN_BETA_TESTING, **open** turns the link on for up to 50 people, or the number
    given. The link is in App Store Connect > TestFlight > Friends. This repository's logs are public, so it isn't printed.
 
-**withdraw** with a build's number takes that build from the group again, and the team keeps it. **close** turns the link off. People who already joined keep the game. Later builds go to friends the same way, with steps 3
+**withdraw** with a build's number takes that build from the group again, and the team keeps it. **tell** with a build's number has Apple tell
+the testers in the group once it is approved, or now if it has been. The report says whether that is on. **close** turns the link off. People who already joined keep the game. Later builds go to friends the same way, with steps 3
 and 4, and Apple often lets those through without a full review.
 
 The release notes go along with **send**. `what_to_test_friends.txt` and `review_notes_friends.txt` are added by themselves while `friends=true` in `game/project.godot`.

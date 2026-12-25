@@ -123,3 +123,18 @@ func case_closed_in_the_middle_of_a_meal() -> void:
 	check(main.save_file.read().kitchen.fed_until_utc != null, "a bowl that is gone has been eaten")
 	await wait(3.0)
 	check(not main.person.eating > 0.0, "and the bowl is put down")
+
+
+## Words said while a book lay over them ran out before the book was closed, and nobody ever saw them.
+func case_words_under_a_page_wait() -> void:
+	await open_home()
+	main.hopes.open_page()
+	await wait(0.5)
+	check(main.hud.is_covered(), "the page In mind is open")
+	main.hud.say("Old crust falls away.", 4.0)
+	await wait(8.0)
+	main.crabs.close_book()
+	await wait(1.0)
+	check(main.hud.toast_text() == "Old crust falls away." and main.hud._said.modulate.a > 0.9, "what was said meanwhile can be read once it is closed")
+	await wait(5.0)
+	check(main.hud.toast_text() != "Old crust falls away.", "and then goes as always")

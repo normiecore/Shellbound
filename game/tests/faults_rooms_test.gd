@@ -810,3 +810,14 @@ func case_a_ball_kicked_at_the_door_comes_to_rest() -> void:
 	await go_out()
 	check(main.home.things[int(ball.uid)].position.distance_to(main.home.rest_of(ball).origin) < 0.01, "it lies where the home has it")
 	check(not main.home._batch.held.has(int(ball.uid)), "and nobody holds it")
+
+
+## The hint sent the player to the giant crab's face from inside a room, where it can't be reached.
+func case_nobody_in_a_room_is_sent_to_the_crabs_face() -> void:
+	await calm()
+	check("face" in main.uses.not_there("gift", "pigface", Vector2(200, 400)), "outside, the crab would have it")
+	await go_in()
+	for how: String in ["gift", "dish", "keepsake"]:
+		var told: String = main.uses.not_there(how, "pigface", Vector2(200, 400))
+		check(told.length() > 10 and "face" not in told and "{" not in told and "try ." not in told, "in here it isn't sent there: %s" % told)
+	await go_out()

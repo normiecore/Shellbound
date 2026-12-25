@@ -6,8 +6,8 @@ extends Node
 const FEET := [0.85, 0.6]  ## How loud the left and the right foot are. Nobody walks like a clock.
 const LAID := {"boards": "step_wood", "grass": "step_grass", "sand": "step_sand", "water": "step_water", "stone": "step_stone", "moss": "step_grass", "soil": "step_earth"}  ## Groundwork.what_is.
 const OF := {"wood": "step_wood", "stone": "step_stone", "cloth": "step_rug", "metal": "step_stone"}  ## Hands.matter of what lies there.
-const SAND := {"long_sand": 99, "dunes": 99, "river_mouth": 1, "grass_shoulder": 1, "sounding_caves": 1, "washing_cove": 1}  ## Up to which level a place is sand,
-const ABOVE := {"middle": "step_grass", "burrows": "step_earth", "river_mouth": "step_grass", "green_pool": "step_earth", "grass_shoulder": "step_grass", "sounding_caves": "step_stone", "washing_cove": "step_grass"}  ## and what comes after.
+const SAND := {"long_sand": 99, "far_sand": 4, "dunes": 99, "river_mouth": 1, "grass_shoulder": 1, "sounding_caves": 1, "washing_cove": 1}  ## Up to which level a place is sand,
+const ABOVE := {"far_sand": "step_grass", "middle": "step_grass", "burrows": "step_earth", "river_mouth": "step_grass", "green_pool": "step_earth", "grass_shoulder": "step_grass", "sounding_caves": "step_stone", "washing_cove": "step_grass"}  ## and what comes after.
 const NEAR_ICE := 0.35  ## How much of the ice is heard from the beach it lies at.
 const GREEN := 2  ## The step from which grass has covered the floor of the dunes.
 
@@ -79,6 +79,8 @@ func under_foot() -> String:
 		return at_home(game.here_sim(), tile, game.rooms.on())
 	if game.shore.berg and Iceberg.has(tile):
 		return "step_snow"
+	if Shore.part_under(game.shore.place, tile) == FarSand.PLACE and FarSand.is_under(tile, Wildlife.tide(game.clock.now())):
+		return "step_water"
 	return ashore(game.shore.place, tile, Revive.step(game.sim, Dunes.PLACE) >= GREEN)
 
 
@@ -92,7 +94,7 @@ static func at_home(sim: Sim, tile: Vector2i, inside: bool) -> String:
 
 
 static func ashore(place: String, tile: Vector2i, green: bool) -> String:
-	place = Shore.part_at(place, tile.y)
+	place = Shore.part_under(place, tile)
 	var own: Vector2i = tile - Shore.ORIGIN.get(place, Vector2i.ZERO)
 	var c := _drawn(place, own)
 	if c == "=":

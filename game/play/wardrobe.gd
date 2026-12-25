@@ -470,11 +470,22 @@ func is_for_others() -> bool:
 	return false
 
 
+## Who a garment would go to if it were let go now: nobody when a peg that could have it is nearer.
+func _would_get(item: Dictionary, at: Vector2, finger: Vector2) -> Dictionary:
+	var friend := who_at(at, finger)
+	if friend.is_empty() or item.get("at") not in ["basket", "worn"]:
+		return friend
+	var peg := _peg_under(at, finger)
+	var there: Vector2 = friend.at
+	return {} if not peg.is_empty() and peg[2] < minf(there.distance_to(at), there.distance_to(finger)) else friend
+
+
 ## Whoever is under the garment, or the flower for it, stretches up to it.
 func held_over(at: Vector2, finger: Vector2, node: Node3D) -> void:
-	var friend := who_at(at, finger)
+	var is_dye: bool = game.hands.carrying.how == "dye"
+	var friend := who_at(at, finger) if is_dye else _would_get(Wardrobe.by_uid(game.sim, int(game.hands.carrying.id)), at, finger)
 	var who: String = friend.get("who", "")
-	if who != "" and game.hands.carrying.how == "dye" and Wardrobe.items_on(game.sim, who).is_empty():
+	if who != "" and is_dye and Wardrobe.items_on(game.sim, who).is_empty():
 		return
 	if who == _over:
 		return
@@ -487,11 +498,12 @@ func held_over(at: Vector2, finger: Vector2, node: Node3D) -> void:
 		game.sound.effect("chirp", 1.4, 0.4)
 
 
-## Let go over an animal, it is on them. Over the player, it is on the player. By an empty peg, it hangs there. Anywhere else it goes back where it was.
+## Let go over an animal, it is on them. Over the player, it is on the player. By an empty peg, it hangs there, also when an
+## animal is close by but further off. Anywhere else it goes back where it was, and says so.
 func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 	_over = ""
 	var item := Wardrobe.by_uid(game.sim, uid)
-	var friend := who_at(at, finger)
+	var friend := _would_get(item, at, finger)
 	var them: Vector3 = game.person.global_transform * Vector3(0, 0.8, 0)
 	var to_them: float = minf(game.screen_gap(them, at), game.screen_gap(them, finger))
 	var peg := _peg_under(at, finger)
@@ -509,6 +521,9 @@ func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 		game.hud.bump()
 		game.sound.effect("pick", 1.0, 0.7)
 		game.hud.say(Wardrobe.words().missed, 3.0)
+	elif to_them >= WEAR_REACH:
+		game.sound.effect("tap", 0.7, 0.7)
+		game.hud.say(Wardrobe.words().missed_worn, 5.0)
 	return true
 
 
@@ -521,6 +536,9 @@ func give(friend: Dictionary, item: Dictionary) -> bool:
 		game.sound.effect("tap", 0.7, 0.7)
 		var own: String = Wardrobe.taste(friend.who, friend.kind).get("own", says.no_head)
 		_says(own if slot in Wardrobe.FITS_ANYONE else says.too_big, friend, item)
+		return false
+	if how != "wont" and item.at == "friend" and item.get("who") == friend.who:
+		_says(says.has_it, friend, item)
 		return false
 	if how != "wont" and not Wardrobe.lend_to(game.sim, int(item.uid), friend.who):
 		return false

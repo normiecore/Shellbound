@@ -448,7 +448,7 @@ func invite_at_a_neighbours() -> void:
 	var near: Neighbours = together("cat").neighbours
 	Visits.take_lock(phones.cat.sim, preload("res://tests/pretend_lock.gd").new_lock())
 	var pal := Visits.add_pal(phones.cat.sim, Visits.new_code(), "n_wren", phones.cat.main.clock.now())
-	near.copies[int(pal.uid)] = {"name": "n_wren", "tide": [], "read": "", "crabs": [], "state": Friends.for_friends(phones.ben.sim.state)}
+	near.copies[int(pal.uid)] = {"name": "n_wren", "tide": [], "read": "", "crabs": [], "state": Friends.tidy_visit(Friends.for_friends(phones.ben.sim.state), phones.cat.sim.content)}
 	await open_home("ann")
 	for late: bool in [false, true]:
 		near.go(pal)
@@ -660,7 +660,7 @@ func invite_on_their_beach() -> void:
 	Visits.switched_on = true
 	var near: Neighbours = together("cat").neighbours
 	var pal: Dictionary = Visits.pals(phones.cat.sim)[0]
-	near.copies[int(pal.uid)] = {"name": "n_wren", "tide": [], "read": "", "crabs": [], "state": Friends.for_friends(phones.ben.sim.state)}
+	near.copies[int(pal.uid)] = {"name": "n_wren", "tide": [], "read": "", "crabs": [], "state": Friends.tidy_visit(Friends.for_friends(phones.ben.sim.state), phones.cat.sim.content)}
 	await open_home("ann")
 	for when: String in ["down", "there", "up"]:
 		near.go(pal)

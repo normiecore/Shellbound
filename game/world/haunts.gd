@@ -36,7 +36,7 @@ static func of(beach: Shore) -> Array:
 		if s.size() > 3 and int(beach.extras.get("step", 0)) < int(s[3]):
 			continue
 		out.append(seat(s[0], s[1], s[2] if s.size() > 2 else 0.0))
-	return out
+	return out + of(beach.aside) if beach.aside else out
 
 
 ## Water tiles of this part, to how far from dry land each is, and the height of its surface.
