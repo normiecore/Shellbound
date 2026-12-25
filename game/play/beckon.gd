@@ -28,6 +28,7 @@ func _init(main: Node) -> void:
 
 func build() -> void:
 	asks.append(game.islanders.about)
+	asks.append(func() -> Array: return [{"node": game.nipper.body, "new": game.nipper.has_news(), "touch": game.nipper.ask, "last": true}])  # Nobody has to look elsewhere for him.
 	game.hud.lay_over_cloth(marks)
 	marks.get_parent().move_child(marks, 0)
 
@@ -65,7 +66,7 @@ func _look_round() -> void:
 		for each: Dictionary in ask.call():
 			if each.new and is_instance_valid(each.node) and each.node.is_visible_in_tree() and each.node.global_position.distance_to(me) < NEAR:
 				_here.append(each)
-	_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.node.global_position.distance_squared_to(me) < b.node.global_position.distance_squared_to(me))
+	_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return b.has("last") if a.has("last") != b.has("last") else a.node.global_position.distance_squared_to(me) < b.node.global_position.distance_squared_to(me))
 	_here = _here.slice(0, MOST)
 	for each: Dictionary in _here:
 		var id: int = each.node.get_instance_id()

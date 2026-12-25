@@ -228,7 +228,10 @@ func _mention() -> void:
 			["one_pond", plant.is_empty() and not Links.has(sim, "pond") and not Links.pond(sim).is_empty()]]:
 		if each[1] and not sim.seen("link:" + each[0]):
 			sim.mark_seen("link:" + each[0])
-			game.nipper.later(game.words.links[each[0]])
+			if each[0] in ["one_flower", "one_pond"]:  # Nothing has happened yet.
+				game.nipper.sometime(game.words.links[each[0]])
+			else:
+				game.nipper.later(game.words.links[each[0]])
 			return
 
 

@@ -341,7 +341,7 @@ func case_nipper_says_hello_once() -> void:
 	for i in 4:
 		main.satchel.open()
 		await wait(1.0)
-		await put_away(5.0)
+		await put_away(30.0)  # After a few hours he only waves.
 		main._tick_in = 0.0
 		for j in 2:  # The satchel was still open, and behind it the world moves in every other frame.
 			await process_frame
