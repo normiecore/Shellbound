@@ -474,7 +474,7 @@ func show_labels(at: Dictionary, does := {}) -> void:
 				l.position.y = _labels[other].get_rect().end.y
 		if text != "Satchel" and satchel.modulate.a > 0.1 and Rect2(satchel.position, satchel.size).intersects(l.get_rect()):
 			l.position.y = satchel.position.y - l.size.y
-		if _said.modulate.a > 0.1 and _said.get_rect().grow(-3.0).intersects(l.get_rect()):  # What somebody says comes first.
+		if _said.modulate.a > 0.1 and _said.get_rect().grow(-8.0).intersects(l.get_rect()):  # What somebody says comes first.
 			l.visible = false
 		if does.has(text) and l.visible:
 			_does.visible = true
