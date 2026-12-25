@@ -299,7 +299,13 @@ func what_is_there_stays() -> void:
 func the_night_lasts_till_morning() -> void:
 	var sim := _heard({"agnes": "night", "sid": "brother", "doris": ""}, 22.0)
 	var at := float(sim.state.last_seen_utc)
-	check("she has the night to tell of", Named.tell(sim, "agnes", at))
+	while TurtleNights.is_hers(sim, TurtleNights.night_of(at)):
+		sim.state.save_id = str(sim.state.save_id) + "x"
+	check("she has the night to tell of", TurtleNights.is_here(sim, at) and Named.tell(sim, "agnes", at))
+	check("and stays once she has, also on a night that isn't one of hers", TurtleNights.is_here(sim, at + 60.0))
+	sim.by_night = false
+	check("her tracks are there in the morning, and not the next", TurtleNights.has_tracks(sim, at + 11.0 * 3600) and not TurtleNights.has_tracks(sim, at + 35.0 * 3600))
+	sim.by_night = true
 	check("after midnight it is still that night", StrandNight.is_on(sim) and Named.ready(sim, "agnes", at + 2.1 * 3600).is_empty())
 	check("and the next evening it is over", Named.ready(sim, "agnes", at + 20.0 * 3600).get("id", "") == "after")
 	sim.state.neighbours.agnes.told.night = at + 3.0 * 3600
