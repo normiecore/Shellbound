@@ -246,7 +246,7 @@
   "trouble": "That didn't work. Give it another go in a moment."
  },
  "guide": {
-  "tide": {"goal": "See what the tide has left", "say": "The tide's left something over there. It wasn't there last time. Touch it and we'll see.", "stuck": "What the tide left is just here. Touch it."},
+  "tide": {"goal": "See what the tide has left", "say": "The tide's left something over there. It wasn't there last time. Touch it and we'll see.", "stuck": "What the tide left is the thing that sparkles. Touch it."},
   "friends": {"goal": "Ask a friend over", "say": "It's looking nice up here. We could have somebody over. It's in the satchel, under Friends.", "stuck": "Open the satchel and touch Friends, along the top. Up to three people can come."},
   "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
   "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
@@ -388,7 +388,7 @@
   "build": {"goal": "Draw some new ground", "say": "See the little trowel, by the satchel? That's for the ground. Sand, moss, paving, whatever you like. Draw over it when you change your mind.", "stuck": "Touch the trowel by the satchel, choose a ground and draw it with your finger."},
   "wait": {"goal": "{thing}: {when}", "say": "That's everything for now. The {thing} will have changed {when}. Come back and see."},
   "rest": {"goal": "", "say": "Nothing needs doing. Best part of the day."},
-  "shell": {"goal": "Look at the small shell that moved", "say": "That little shell just moved. Touch it, gently, and say hello.", "stuck": "This shell, here by me. There's somebody in it. Touch it."},
+  "shell": {"goal": "Look at the small shell that moved", "say": "That little shell just moved. Touch it, gently, and say hello.", "stuck": "It's the shell that sparkles. There's somebody in it. Touch it."},
   "big_shell": {"goal": "Put out the big shell", "say": "{thing} has outgrown that shell. Put the big one from your satchel on the ground, and give it a night.", "stuck": "The big shell is still in your satchel. Pull it out and stand it anywhere in the garden."},
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like. Touch it."}
  },

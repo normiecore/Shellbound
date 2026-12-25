@@ -21,6 +21,9 @@ static func dress(shore: Shore, n: Nature) -> void:
 	for end: Array in [[Vector2(-5.6, -8.35), Vector2(-3.0, -8.55)], [Vector2(2.1, -8.5), Vector2(5.6, -8.3)]]:
 		Kit.fence(n.tall, end, shore.floor_at)
 		n.stands(Vector3((end[0].x + end[1].x) * 0.5, 0, -8.45))
+	for x: float in [-2.85, 1.95]:  # On either side of the gap.
+		Kit.gatepost(n.tall, Vector3(x, shore.floor_at(x, -8.5), -8.5), signf(x) * 0.09)
+		n.stands(Vector3(x, 0, -8.5))
 	if shore.get_parent() is Shore and (shore.get_parent() as Shore).behind == shore:  # Nobody can go in yet, and it says so.
 		Kit.fence(n.tall, [Vector2(-3.0, -8.55), Vector2(-0.4, -8.65), Vector2(2.1, -8.5)], shore.floor_at)
 		n.stands(Vector3(-0.5, 0, -8.55))

@@ -366,6 +366,7 @@ func _put_shell(tile: Vector2i) -> void:
 	shell.add_child(turns)
 	var mesh: MeshInstance3D = game.look.put_mesh(SmallCrabModels.get_mesh(_here.kind, "little", "", int(_here.glaze), "shell"), turns)
 	mesh.transform = SmallCrabFigure.shut_shell("little")
+	Gather.edge(mesh, game.look)  # Some are the colour of the sand they lie on.
 	Contact.under(shell, Vector2(0.28, 0.26), 0.75)
 	var star := Shore._star()
 	shell.add_child(star)
@@ -401,6 +402,8 @@ static func free_spots(beach: Shore, climb := 0.4, far := 9) -> Array:
 	var taken := {}
 	for p: Array in Shore.SPOTS[beach.place].pickups:
 		taken[Vector2i(p[0], p[1])] = true
+	for t: Array in Shore.OUT_OF_SIGHT.get(beach.place, []):
+		taken[Vector2i(t[0], t[1])] = true
 	for what: String in Shore.SPOTS[beach.place]:
 		if what != "pickups":
 			var near := 0 if ["prints_", "vane_", "patch_"].any(what.begins_with) else 1  # Marks in the sand, where to stand by a pole, and what grows there.
@@ -467,7 +470,9 @@ func _rock(_dt: float) -> void:
 	var star: MeshInstance3D = shell.get_node("star")
 	var s := (wake - 1.1) / 0.85
 	star.visible = s > 0.0 and s < 1.0 and not game.close.has_view()
-	if star.visible:
+	if meant and not game.close.has_view():
+		game.nipper.shine(star)
+	elif star.visible:
 		star.scale = Vector3.ONE * maxf(0.01, sin(s * PI))
 
 
