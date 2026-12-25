@@ -164,3 +164,6 @@ func burrows_covered() -> bool:
 		if part.place == "burrows":
 			return part.extras.turf.visible and not part.extras.rooms.visible
 	return false
+	Burrows.open_door(part, false)  # As it is when the game has just been opened, and nobody has been in there yet.
+	part.landing()._find_cut_off()
+	check(main.shore.can_walk(main.walker.tile), "they come out on the floor, and not on top of the wall: %s" % main.walker.tile)
