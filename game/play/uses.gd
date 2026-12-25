@@ -164,7 +164,11 @@ func has_to_plant() -> bool:
 func _pot(pot: Dictionary) -> bool:
 	if not has_soil(pot) or not has_to_plant():
 		return false
-	game.satchel.open()
+	var bag: Dictionary = game.sim.state.bag
+	if bag.seeds.values().any(func(n: Variant) -> bool: return int(n) > 0):
+		game.satchel.open()
+	else:  # Straight to what was dug up.
+		game.satchel.open("", bag.potted[0].id)
 	game.hud.say(game.words.home.pot, 4.0)
 	return true
 
@@ -271,9 +275,11 @@ func take_off(thing: Dictionary) -> void:
 			return
 
 
-## A finger rests right on something that lies there: that comes into the hand, and what it lay on stays. Anywhere else on
-## a full shelf lifts the shelf.
+## A finger rests right on something that lies on a table: that comes into the hand, and the table stays. A shelf or a
+## cabinet always comes along whole, however full it is. Its finds are taken by touch, from close by.
 func pick_up(thing: Dictionary, at: Vector2) -> bool:
+	if thing.get("id") != "table":
+		return false
 	var got := Shelf.take_at(game.sim, thing, game.shelf.place_at(thing, at, ShelfView.HOLD_REACH, true))
 	if got.is_empty():
 		return false

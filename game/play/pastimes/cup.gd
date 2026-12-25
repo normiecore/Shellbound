@@ -111,7 +111,7 @@ func begin() -> void:
 
 
 func _is_here() -> bool:
-	return int(game.sim.state.visit.number) >= 2
+	return Guide.cup_is_out(game.sim)
 
 
 func _make() -> void:

@@ -197,7 +197,7 @@
   "go_down": "Go down to the beach",
   "stay": "Ask {crab} to stay here a while",
   "pools": ["A starfish, and a very small fish that thinks you can't see it. You put a hand in, and take it out again.", "The water is warm at the top and cold underneath. Everybody in here lives here, so you only look.", "Something shut its shell when your shadow went over. It opens again once you keep still."],
-  "about_the_sea": ["Seeing who's in the sea? There's a rod at home for that, with a cup on it. I'll have it out at the edge of the garden the next time you come back.", "Seeing who's in the sea? There's a cup on a rod for that, up at the edge of the garden. Touch it and let it down."],
+  "about_the_sea": ["Seeing who's in the sea? There's a rod at home for that, with a cup on it. I'll have it out at the edge of the garden by the time you're up from the beach.", "Seeing who's in the sea? There's a cup on a rod for that, up at the edge of the garden. Touch it and let it down."],
   "bits": {
    "shell": ["An empty shell. You put it back, in case somebody small is looking for one.", "This one has a chip in it. It stays with the others."],
    "weed": ["Weed from the last tide. The next one will be back for it."],
@@ -208,6 +208,7 @@
   },
   "patch": {
    "driftwood": ["That's all the loose wood for now. The sea keeps bringing more."],
+   "boat": ["That's all for now. The tide will bring something else."],
    "fibre": ["Cut short. Long grass is quick to grow back here."],
    "shells": ["That's the best of the shells. Each tide brings a few more."],
    "clay": ["You've dug as far as it's soft. It won't take long to settle."],
@@ -220,6 +221,8 @@
    "plant": ["You've just picked this one. It won't be long until there's more."]
   },
   "look_at": {
+   "old_boat": ["An old boat, on its side. It's been here long enough to be a good seat.", "There's a pale patch on the back, where a name was."],
+   "post": ["Five posts in a row. They used to hold something up."],
    "signpost": ["A signpost with four arms, and nothing written on any of them.", "Everybody here knows the way. It doesn't seem to have come up."],
    "great_fig": ["A fig, very old. It has let down roots like curtains.", "There's room for a whole family between these roots."],
    "stone_seat": ["Flat stones in a ring, all worn in the middle. People sit here."],
@@ -272,7 +275,7 @@
   "trouble": "That didn't work. Give it another go in a moment."
  },
  "guide": {
-  "tide": {"goal": "See what the tide has left", "say": "The tide's left something over there. It wasn't there last time. Touch it and we'll see.", "stuck": "What the tide left is just here. Touch it."},
+  "tide": {"goal": "See what the tide has left", "say": "The tide's left something over there. It wasn't there last time. Touch it and we'll see.", "stuck": "What the tide left is the thing that sparkles. Touch it."},
   "friends": {"goal": "Ask a friend over", "say": "It's looking nice up here. We could have somebody over. It's in the satchel, under Friends.", "stuck": "Open the satchel and touch Friends, along the top. Up to three people can come."},
   "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
   "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
@@ -417,7 +420,7 @@
   "build": {"goal": "Draw some new ground", "say": "See the little trowel, by the satchel? That's for the ground. Sand, moss, paving, whatever you like. Draw over it when you change your mind.", "stuck": "Touch the trowel by the satchel, choose a ground and draw it with your finger."},
   "wait": {"goal": "{thing}: {when}", "say": "That's everything for now. The {thing} will have changed {when}. Come back and see."},
   "rest": {"goal": "", "say": "Nothing needs doing. Best part of the day."},
-  "shell": {"goal": "Look at the small shell that moved", "say": "That little shell just moved. Touch it, gently, and say hello.", "stuck": "This shell, here by me. There's somebody in it. Touch it."},
+  "shell": {"goal": "Look at the small shell that moved", "say": "That little shell just moved. Touch it, gently, and say hello.", "stuck": "It's the shell that sparkles. There's somebody in it. Touch it."},
   "big_shell": {"goal": "Put out the big shell", "say": "{thing} has outgrown that shell. Put the big one from your satchel on the ground, and give it a night.", "stuck": "The big shell is still in your satchel. Pull it out and stand it anywhere in the garden."},
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like. Touch it."}
  },
@@ -970,6 +973,8 @@
     "favour": "{who} asked for this.",
     "tell": "Tell {who}",
     "took": "Take it from {who}",
+    "found": "Find it in the old boat",
+    "lost": "The sea brought this back. It belongs to {who}.",
     "give": "Give it to {who}",
     "room": "Plants and things in the garden",
     "terrace": "Once it's full, there will be more room at the back.",
@@ -1051,7 +1056,7 @@
     "not_in_here_dish": "Not there. Let go over yourself to eat it.",
     "the_face": "{crab}'s big face, at the front",
     "planter": "You can plant in it, once you have a seed. Beaches have them.",
-    "table_first": "That would get lost in the grass. It sits well on a table or a shelf.",
+    "table_first": "That would get lost on the ground. It sits well on a table or a shelf.",
     "table_full": "There's no room for that on the table. Touch something there to take it back.",
     "shelf_full": "Every place is taken. Touch one of them to take it back.",
     "take_back": "Touch it whenever you want it back.",

@@ -1331,8 +1331,12 @@ func _is_ready(plant: Dictionary) -> bool:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	var said := sim.by_uid(_called.uid) if _says_what_to_do_at(at) else {}
 	_called = {}
 	if arrange.tapped(at):
+		return
+	if not said.is_empty():
+		_touch_thing(said)
 		return
 	var thing := hands.thing_at(at)
 	if stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
@@ -2115,6 +2119,11 @@ func label_called(dt: float) -> Dictionary:
 ## What a touch on it does, while its name is there to say so: {name: words}.
 func _does() -> Dictionary:
 	return {content.name_of(sim.by_uid(_called.uid).id): _called.does} if _called.has("does") and not _called_at().is_empty() else {}
+
+
+## Words that say to touch something are touched themselves, too, and must not lead to whatever stands behind them.
+func _says_what_to_do_at(at: Vector2) -> bool:
+	return not _does().is_empty() and hud.label_rect(_does().keys()[0]).grow(6).has_point(at)
 
 
 func _label_things(dt: float) -> void:

@@ -35,7 +35,7 @@ static func how_many(sim: Sim) -> int:
 static func _person(sim: Sim, who: String, words: Dictionary) -> Dictionary:
 	var asks := ""
 	for f: Dictionary in Favours.open(sim):
-		if Favours.all()[f.id].who == who:
+		if Favours.all()[f.id].who == who and not Favours.is_lost(f.id):
 			asks = f.line
 	return _with_last(sim, words, {"id": who, "kind": "folk", "name": Folk.name_of(who, sim),
 		"place": ABOARD if Folk.is_aboard(sim, who) else _seen(sim, Folk.usual_place(sim, who)), "asks": asks})

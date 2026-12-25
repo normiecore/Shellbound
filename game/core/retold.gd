@@ -96,7 +96,7 @@ static func _moments(sim: Sim, who: String, words: Dictionary) -> Array:
 		var asked := float(f.asked[id])
 		var done := float(f.done.get(id, 0.0))
 		var at_once: bool = f.done.has(id) and asked == done and not a.has("to")  # Done before anybody asked, so nobody did.
-		if a.who == who and not at_once:
+		if a.who == who and not at_once and not Favours.is_lost(id):
 			out.append(_talk(asked, _version(sim, a.ask, asked)))
 		if f.done.has(id) and a.get("to", a.who) == who:
 			out.append(_talk(done, _version(sim, a.take if a.has("to") else a.get("already", a.thanks) if at_once else a.thanks, done)))
