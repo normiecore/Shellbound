@@ -75,6 +75,8 @@ var _asked_about := ""
 var _question: Control
 var _wait_line: Control
 var _home_page: Control  ## The first line on the page of my open home.
+var _page_waits := false  ## My home has just opened, and its page comes once nothing else is open.
+var _words_wait := ""  ## What Apple's answer means, said once nothing else is open.
 var _last_code := ""  ## Of the home whose line went, so that nobody has to type it twice. Never saved.
 var _too_new := {}  ## Whose next answer is no, because their game doesn't know the thing.
 
@@ -111,7 +113,7 @@ func build() -> void:
 	door.came.connect(_came)
 	door.went.connect(func(id: String, for_good: bool) -> void:
 		if party and for_good:
-			party.lost(id)
+			party.lost(id, "left" if id == party.host else "dropped")
 		elif party:
 			party.slip(id))
 	door.heard.connect(func(from: String, text: String) -> void:
@@ -189,6 +191,7 @@ func _me() -> Dictionary:
 
 
 func _new_party() -> void:
+	_words_wait = ""  # They were about the last one.
 	party = Party.new()
 	party.post = door.send
 	party.take = func(from: String, gift: Dictionary, with: Dictionary) -> bool:
@@ -245,7 +248,27 @@ func _open_home() -> void:
 	company.settle(game.home)
 	for part in parts:
 		part.began()
-	open_page()
+	_page_waits = true
+	_show_what_waits()
+
+
+## Apple may take its time to answer, and the player has begun something else meanwhile. That is never closed for this.
+func _show_what_waits() -> void:
+	if not hosting() or not others().is_empty():
+		_page_waits = false
+	if not _page_waits and _words_wait == "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.postcards.is_open():
+		return
+	if _words_wait != "":
+		game.hud.say(_words_wait, 6.0)
+		_words_wait = ""
+	if _page_waits:
+		_page_waits = false
+		open_page()
+
+
+## Whether one of these pages is open, by its first line.
+func _is_up(line: Control) -> bool:
+	return is_instance_valid(line) and game.hud._sheet != null and game.hud._sheet.is_ancestor_of(line)
 
 
 func _asked_over() -> void:
@@ -270,14 +293,22 @@ func visit(code: String) -> void:
 
 
 func _trouble(what: String) -> void:
+	if what == "unheard":
+		if _is_up(_home_page):
+			open_page()
+		else:
+			_words_wait = Friends.say("unheard")
+		return
 	if what != "no_apple" and hosting():
 		return  # Nobody has come yet. The home stays open.
 	if what != "no_apple" and (party == null or not others().is_empty()):
 		return
 	if party:
 		stop()
-	game.hud.close()
-	game.hud.say(Friends.say({"no_apple": "no_apple", "full": "over_full", "version": "over_version", "no": "over_no"}.get(what, "not_found")), 5.0)
+	_words_wait = Friends.say({"no_apple": "no_apple", "full": "over_full", "version": "over_version", "no": "over_no"}.get(what, "not_found" if door.code != "" else "invite_lost"))
+	if [_wait_line, _home_page, _question].any(_is_up):
+		game.hud.close()
+	_show_what_waits()
 
 
 func _person_came(id: String) -> void:
@@ -363,6 +394,7 @@ func stop(text := "") -> void:
 	door.leave(Door.SETTLE if party.is_unsettled() else Door.SAY_BYE)
 	_parting = party
 	party = null
+	_words_wait = ""
 	for part in parts:
 		part.ended()
 	_mirror = null
@@ -488,6 +520,7 @@ func step(dt: float) -> void:
 	if not _listens and Friends.on() and game.mode == game.Mode.HOME and Friends.shown(game.sim) != "":
 		_listens = true
 		door.listen()
+	_show_what_waits()
 	if party == null:
 		Friends.bring_all_back(game.sim)
 		return
@@ -1668,7 +1701,9 @@ func open_page() -> void:
 		return
 	var names := others().map(called)
 	if hosting():
-		var parts := [hud._line(_start_name(Friends.say("with", {"names": Friends.listed(names) + (" is" if names.size() == 1 else " are")})) if not names.is_empty() else Friends.say("alone"))]
+		_page_waits = false
+		door.page_gone()
+		var parts := [hud._line(_start_name(Friends.say("with", {"names": Friends.listed(names) + (" is" if names.size() == 1 else " are")})) if not names.is_empty() else Friends.say("unheard" if door.is_unheard() else "alone"))]
 		if names.size() < Party.MOST - 1:
 			parts.append(hud._answer("Invite a friend", door.invite))
 			parts.append(hud._answer("Share your code, " + door.code_text(), door.share))

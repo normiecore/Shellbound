@@ -101,6 +101,8 @@ func _process(dt: float) -> void:
 	for n in 2:
 		if not _waiting.is_empty():
 			_next_picture()
+	if not visible and play.game.hud._sheet == null and not play.game.postcards.is_open():  # What it made way for has closed, however that came.
+		visible = true
 	_look.light_scene(12.0, play.game.view, 30.0, 0.0)
 	if _turning and is_instance_valid(_turning):
 		_turning.rotation.y += dt * (0.55 if not play.game.view.still else 0.0)

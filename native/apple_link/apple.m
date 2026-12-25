@@ -52,6 +52,8 @@ static UIViewController *front(void) {
 
 @interface AppleLinkSide : NSObject <GKLocalPlayerListener, GKMatchmakerViewControllerDelegate, GKMatchDelegate, UIDocumentPickerDelegate>
 @property(nonatomic, strong) GKMatch *match;
+@property(nonatomic) NSInteger search;  // Counts them, so that the answer to one that was given up is known by its number.
+@property(nonatomic) BOOL looking;
 @property(nonatomic) BOOL listening;
 @property(nonatomic, strong) NSTimer *waiting;
 @property(nonatomic) double waited;
@@ -136,7 +138,8 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 
 - (void)invite:(NSDictionary *)with {
 	GKMatchmakerViewController *page = [[GKMatchmakerViewController alloc] initWithMatchRequest:[self requestFor:with]];
-	if (!page) {
+	UIViewController *under = front();
+	if (!page || !under) {
 		tell(@"looking_failed", @{@"why": @"The invite page could not open."});
 		return;
 	}
@@ -144,22 +147,44 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	page.matchmakingMode = GKMatchmakingModeInviteOnly;
 	page.canStartWithMinimumPlayers = YES;
 	if (self.match) [page addPlayersToMatch:self.match];
-	[front() presentViewController:page animated:YES completion:nil];
+	[under presentViewController:page animated:YES completion:nil];
+}
+
+// From here on, whatever still comes of an earlier search or invite is passed over.
+- (NSInteger)nextNumber {
+	self.looking = NO;
+	self.search += 1;
+	return self.search;
+}
+
+- (void)found:(GKMatch *)match error:(NSError *)error number:(NSInteger)number {
+	if (number != self.search) {
+		if (match != self.match) [match disconnect];
+		return;
+	}
+	self.looking = NO;
+	if (match) [self begin:match];
+	else tell(@"looking_failed", trouble(error));
 }
 
 // Everyone who gives the same code is put together. Someone already playing lets the others in.
 - (void)code:(NSDictionary *)with {
+	if (self.looking) [GKMatchmaker.sharedMatchmaker cancel];
+	NSInteger number = [self nextNumber];
+	self.looking = YES;
 	GKMatchRequest *request = [self requestFor:with];
 	__weak AppleLinkSide *me = self;
 	if (self.match) {
 		[GKMatchmaker.sharedMatchmaker addPlayersToMatch:self.match matchRequest:request completionHandler:^(NSError *error) {
-			if (error) tell(@"looking_failed", trouble(error));
+			if (number == me.search) {
+				me.looking = NO;
+				if (error) tell(@"looking_failed", trouble(error));
+			}
 		}];
 		return;
 	}
 	[GKMatchmaker.sharedMatchmaker findMatchForRequest:request withCompletionHandler:^(GKMatch *match, NSError *error) {
-		if (match) [me begin:match];
-		else tell(@"looking_failed", trouble(error));
+		[me found:match error:error number:number];
 	}];
 }
 
@@ -179,6 +204,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 }
 
 - (void)leave {
+	[self nextNumber];
 	[GKMatchmaker.sharedMatchmaker cancel];
 	self.match.delegate = nil;
 	[self.match disconnect];
@@ -204,10 +230,11 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 
 - (void)player:(GKPlayer *)player didAcceptInvite:(GKInvite *)invite {
 	__weak AppleLinkSide *me = self;
+	if (self.looking) [GKMatchmaker.sharedMatchmaker cancel];  // Our own search would take the place of this match if it ended later.
+	NSInteger number = [self nextNumber];
 	tell(@"accepted", @{@"name": invite.sender.displayName ?: @""});
 	[GKMatchmaker.sharedMatchmaker matchForInvite:invite completionHandler:^(GKMatch *match, NSError *error) {
-		if (match) [me begin:match];
-		else tell(@"looking_failed", trouble(error));
+		[me found:match error:error number:number];
 	}];
 }
 
@@ -462,7 +489,7 @@ bool link_ask(const char *what, const char *with) {
 		@"start": ^{ [side start]; },
 		@"invite": ^{ [side invite:more]; },
 		@"code": ^{ [side code:more]; },
-		@"stop_looking": ^{ [GKMatchmaker.sharedMatchmaker cancel]; if (side.match) [GKMatchmaker.sharedMatchmaker finishMatchmakingForMatch:side.match]; },
+		@"stop_looking": ^{ [side nextNumber]; [GKMatchmaker.sharedMatchmaker cancel]; if (side.match) [GKMatchmaker.sharedMatchmaker finishMatchmakingForMatch:side.match]; },
 		@"send": ^{ [side send:more]; },
 		@"leave": ^{ [side leave]; },
 		@"share": ^{ [side share:more]; },

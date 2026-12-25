@@ -18,7 +18,7 @@ var _shots := 0
 class Wire extends Node:
 	var links := {}  ## Name to Pretend.
 	var rooms := {}  ## Name to the number they look under, or came in by.
-	var looking := {}  ## Names of those who are looking for somebody.
+	var looking := {}  ## Names of those who are looking for somebody, to the number they look under.
 	var matches := {}  ## Name to the match they are in.
 	var _matches := 0
 	var on_way := []  ## [when, to, event]
@@ -54,9 +54,12 @@ class Wire extends Node:
 		if rooms.get(who, "") != room:
 			rooms[who] = room
 			matches.erase(who)
-		looking[who] = true
-		for other: String in rooms:
-			if other != who and rooms[other] == room and looking.has(other) and not cut.has(who) and not cut.has(other) and not (matches.has(who) and matches.has(other)):
+		looking[who] = room
+		for other: String in looking.keys():
+			if other != who and looking[other] == room and rooms.get(other, "") != room:  # They have gone elsewhere since. What an old search finds takes the place of that.
+				part(other)
+				rooms[other] = room
+			if other != who and looking[other] == room and not cut.has(who) and not cut.has(other) and not (matches.has(who) and matches.has(other)):
 				looking.erase(who)
 				looking.erase(other)
 				put_together(who, other)
@@ -85,12 +88,16 @@ class Wire extends Node:
 		return matches.has(one) and matches[one] == matches.get(other)
 
 	func leave(who: String) -> void:
+		part(who)
+		looking.erase(who)
+
+	## Lets go of the match alone. A search goes on.
+	func part(who: String) -> void:
 		for other: String in matches:
 			if other != who and are_together(who, other):
 				post(other, {"e": "left", "id": who})
 		rooms.erase(who)
 		matches.erase(who)
-		looking.erase(who)
 
 	## A line that breaks by itself: both sides hear of it from Apple, and nobody has said goodbye.
 	func drop(who: String) -> void:

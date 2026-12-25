@@ -323,6 +323,8 @@
   "looking": "Looking for your friend's home. This can take a minute.",
   "signing_in": "Asking Game Center who you are.",
   "no_apple": "Game Center isn't answering. Everything else works as usual.",
+  "unheard": "Your home is open, but Game Center isn't answering, so nobody can find it yet. It will go on trying.",
+  "invite_lost": "Nobody came to the door. Ask your friend to invite you again.",
   "looking_long": "Nobody has answered yet. Their home may be closed, or have four people in it already. Still looking.",
   "over_no": "Your friend can't open the door just now. Ask them again another time.",
   "knock": "{name} is at the door. Did you ask them over?",
