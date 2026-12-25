@@ -155,6 +155,12 @@ static func colour(id: String) -> Color:
 	return Color(Wardrobe.dyes()[id]) if Wardrobe.dyes().has(id) else CLAY
 
 
+## What a flower's picture stands out from, inside a ring of its own colour: a lighter one, and a deeper one where the colour is pale.
+static func behind_flower(id: String) -> Color:
+	var its := colour(id)
+	return its.darkened(0.42) if its.get_luminance() > 0.72 else its.lerp(Color("fff8ea"), 0.52)
+
+
 # --- Keeping it -------------------------------------------------------------------------------------------------------
 
 

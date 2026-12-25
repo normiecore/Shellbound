@@ -23,11 +23,7 @@ func _heading(here: String) -> void:
 		all.append(["mine", _said().letters_title, show_mine])
 	for t: Array in all:
 		var b := _answer(t[1], t[2], 23 if Paper.text < 1.3 else 20)
-		if t[0] == here:
-			b.add_theme_color_override("font_color", CREAM)
-			b.add_theme_color_override("font_hover_color", CREAM)
-		else:
-			b.modulate.a = 0.62
+		_mark_tab(b, t[0] == here)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 

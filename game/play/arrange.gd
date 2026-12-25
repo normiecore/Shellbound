@@ -882,6 +882,12 @@ func _draw() -> void:
 		_layer.draw_set_transform(token.at, 0.0, Vector2.ONE * pop * r / 25.0)
 		if token.kind == "dab":
 			var own: bool = token.id == FurnitureModels.dye_of(thing)
+			var flower: Texture2D = game.hud.thumbs.get("gift:" + token.id)
+			if flower:  # The flower it comes from, on its colour: two colours can look the same to somebody.
+				_disc(Color(Wardrobe.dyes()[token.id]), clear, 3.0 if own else 0.0)
+				_blob(Vector2(0, -0.5), 14.0, Color(Pottery.behind_flower(token.id), clear))
+				_layer.draw_texture_rect(flower, Rect2(-15.0, -16.0, 30.0, 30.0), false, Color(1, 1, 1, clear))
+				continue
 			_disc(Color("e7c98c") if own else Color("f7ecd2"), clear, 3.0 if own else 0.0)
 			_dab(token.id, ObjectModels.paint(thing.id) if token.id == "" else Color(Wardrobe.dyes()[token.id]), clear)
 			continue

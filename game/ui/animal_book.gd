@@ -49,11 +49,7 @@ func _heading(_here: String) -> void:
 			show_kinds(), 20 if Paper.text < 1.2 else 17)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.x = 0
-		if t[0] == tab:
-			b.add_theme_color_override("font_color", CREAM)
-			b.add_theme_color_override("font_hover_color", CREAM)
-		else:
-			b.modulate.a = 0.62
+		_mark_tab(b, t[0] == tab)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 

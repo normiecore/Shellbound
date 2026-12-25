@@ -142,15 +142,24 @@ func _answer(text: String, action: Callable, size := 21) -> Button:
 	return b
 
 
+## The page that is open is bright and has a line under it, so that it can be told without the colour.
+func _mark_tab(b: Button, open: bool) -> void:
+	if not open:
+		b.modulate.a = 0.62
+		return
+	b.add_theme_color_override("font_color", CREAM)
+	b.add_theme_color_override("font_hover_color", CREAM)
+	b.draw.connect(func() -> void:
+		var wide := minf(b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x, b.size.x)
+		var under := b.size.y * 0.5 + b.get_theme_font_size("font_size") * 0.62
+		b.draw_line(Vector2((b.size.x - wide) * 0.5, under), Vector2((b.size.x + wide) * 0.5, under), THREAD, 2.5, true))
+
+
 func _heading(here: String) -> void:
 	var tabs := HBoxContainer.new()
 	for t: Array in [["kinds", "All kinds", show_kinds], ["mine", "Living with you", show_mine]]:
 		var b := _answer(t[1], t[2], 23 if Paper.text < 1.3 else 20)
-		if t[0] == here:
-			b.add_theme_color_override("font_color", CREAM)
-			b.add_theme_color_override("font_hover_color", CREAM)
-		else:
-			b.modulate.a = 0.62
+		_mark_tab(b, t[0] == here)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 
