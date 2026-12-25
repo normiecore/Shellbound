@@ -46,6 +46,7 @@ var _goal_shift := 0.0
 var _goal_glow := 0.0  ## It warms for a moment when what it asked for has been done.
 var _got := Label.new()  ## What was just picked up, beside the satchel it goes into. It never talks over anybody.
 var _got_left := 0.0
+const FAINT := 0.5  ## How much of it there is under words that only pass.
 var _foot := TextureRect.new()  ## A soft darkening low on the screen, under words.
 var _satchel_on := false
 var _bump := 0.0
@@ -100,7 +101,9 @@ func _ready() -> void:
 	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_foot.modulate.a = 0.0
 	_root.add_child(_foot)
-	_words(_said, 21)
+	_words(_said, 17)
+	_said.add_theme_constant_override("outline_size", 5)  # Legible over a bright beach without darkening it much.
+	_said.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
 	_said.add_theme_constant_override("line_spacing", -1)
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -108,7 +111,9 @@ func _ready() -> void:
 	_said.modulate.a = 0.0
 	_root.add_child(cloth)
 	_root.add_child(_said)
-	_words(_who, 17, THREAD)
+	_words(_who, 14, THREAD)
+	_who.add_theme_constant_override("outline_size", 5)
+	_who.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
 	_who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_who.modulate.a = 0.0
 	_root.add_child(_who)
@@ -259,18 +264,18 @@ func _process(dt: float) -> void:
 		_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
 	_lay_aside(dt)
-	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
+	var high := _said.get_line_count() * _said.get_line_height()
 	var spare := maxf((cloth.height() - 56) * cloth.out, under - 56.0)  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
-	_who.size = Vector2(size.x - 52, Paper.pt(24))
+	_who.size = Vector2(size.x - 52, Paper.pt(20))
 	_who.self_modulate.a = _said.self_modulate.a
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
-	_who.position = Vector2(26, size.y - _safe.y - 114 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
+	_who.position = Vector2(26, size.y - _safe.y - 114 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(21))
 	_said.position = Vector2(26, size.y - _safe.y - 114 - high - spare)
-	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + maxf(_safe.y, _over_keys) + 130.0)
+	var tall := 144.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + maxf(_safe.y, _over_keys) + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
-	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet.has_meta("tray") and not _sheet is Bubble else _said.modulate.a * _said.self_modulate.a, dt * 4.0)
+	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet.has_meta("tray") and not _sheet is Bubble else FAINT * _said.modulate.a * _said.self_modulate.a, dt * 4.0)
 	if _sheet is Bubble:
 		_sheet.dark = dark
 		_sheet.lay(_bubble_room(), dt)
