@@ -10,6 +10,21 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+New
+- More to make, and more of what you make can be used.
+- Your house can be more of a home, and anything can be put away again.
+- New places to tend, away from home.
+- More to find along the coast, and small changes as the year goes on.
+- Leave something behind when you visit a friend.
+- Smaller words, a quieter Nipper, and it's easier to see what to do.
+
+Fixed
+- The game no longer closes by itself while it saves your home.
+- Visits between friends hold together better.
+- Hundreds of smaller faults.
+
 ## 20261224.1915
 
 New
