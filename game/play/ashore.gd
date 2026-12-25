@@ -690,11 +690,6 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	return out
 
 
-## How far a touch is from the nearest thing it could be meant for, or INF.
-func gap(at: Vector2) -> float:
-	return _under_finger(at, Vector3.ZERO, Vector3.ZERO)[0][0]
-
-
 ## How far a touch is from something on this beach, on the screen, or INF for what is too far off to be what is meant:
 ## seen from the Middle, a shell down on the sand is a dot.
 func _gap_to(there: Vector3, at: Vector2) -> float:
