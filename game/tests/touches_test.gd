@@ -238,6 +238,8 @@ func leaving() -> void:
 func friend_is_out() -> void:
 	var main: Node = phones.ben.main
 	put("water_bowl")
+	Visits.switched_on = true
+	Visits.take_lock(main.sim, preload("res://tests/pretend_lock.gd").new_lock())
 	var state := Visits.as_seen(Party.unpack(Party.pack(Friends.for_friends(phones.ann.sim.state))), main.sim)
 	main.together.neighbours.copies[77] = {"state": state, "tide": [], "crabs": []}
 	main.together.neighbours.go({"uid": 77, "name": "n_fern", "slot": 1, "acts": [], "gifts": [], "n": 0})

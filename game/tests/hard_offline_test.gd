@@ -4,8 +4,9 @@ extends "res://tests/together_test.gd"
 ## the world, and at the end of every step there must still be one.
 ##   godot --headless --path game -s res://tests/hard_offline_test.gd
 ## Takes the same extras as together_test.gd, and SEED=3 for other days in `any_day`.
-## In two halves, because together they take nearly as long as a test may.
+## In parts, because together they take longer than a test may. The third is what the pages say.
 ## Also run with: HALF=2
+## Also run with: HALF=3
 
 
 ## Anything the engine calls a script error, which a test would otherwise step over.
@@ -123,6 +124,8 @@ func _initialize() -> void:
 		near(who).letters.patience = 3.0
 	if OS.get_environment("HALF") == "2":
 		await play([gaps_by_the_door, twelve, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes, any_day, any_day, any_day])
+	elif OS.get_environment("HALF") == "3":
+		await play([signed_out, no_place_left, another_name, a_month_away, stopped_at_home, older_day])
 	else:
 		await play([stopping_while_sending, late_after_stopping, unsure_place, someone_elses_answer, answers_twice, closed_and_opened, given_back, she_stops_while_he_is_there, no_signal_going, always_refused])
 	for slip: String in slips.said.slice(0, 5):
@@ -191,7 +194,7 @@ func _one_round(who: String) -> void:
 	near(who)._kept_at = -INF
 	near(who)._kept = 0  # The clock hardly moves here, and a home looks different a minute later.
 	near(who)._next = 0.0
-	await until(func() -> bool: return near(who)._busy, who + " starts a round")
+	await until(func() -> bool: return near(who)._busy or near(who)._next > 1.0, who + " starts a round")  # With visits stopped it may be over at once.
 	await until(func() -> bool: return not near(who)._busy, who + "'s round ends", 60.0)
 	near(who)._next = 1e9
 
@@ -651,3 +654,140 @@ func any_day() -> void:
 	var now := {"ben": int(phones.ben.sim.state.bag.gifts.get("ginger", 0)), "ann": parcels("ann"), "waiting": Visits.of(phones.ben.sim).back.size()}
 	check(now.ben + now.ann == 1 and (ended or now.ann == 1), "one ginger at the end of the day, not %s, after %s" % [now, story])
 	check(Visits.pals(phones.ann.sim).size() <= 1 and phones.ann.sim.stored_count(Visits.HALF) >= 1, "and one friend")
+
+
+# --- What the pages say, and whether it is so ------------------------------------------------------------------------------
+
+
+func page_of(who: String) -> String:
+	return "\n".join(phones[who].main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree() and not l.is_queued_for_deletion()).map(func(l: Label) -> String: return l.text))
+
+
+## Everything of theirs in iCloud, with the home unpacked.
+func all_of(who: String) -> String:
+	var out := ""
+	for id: String in by(who):
+		out += shelf.records[id].text + JSON.stringify(Party.unpack(str(JSON.parse_string(shelf.records[id].text).get("home", ""))))
+	return out
+
+
+## Ben's phone has no iCloud. It can look at what others keep, and keeps nothing itself.
+func signed_out() -> void:
+	await begin(false)
+	await round_of("ann")
+	Rough.rules.append({"what": "publish", "id": "", "do": "refused", "code": 9, "times": 1000})
+	near("ben").open_page()
+	check("signed in" not in page_of("ben"), "nothing is known yet")
+	await round_of("ben")
+	await wait(3.0)
+	check("isn't signed in" in page_of("ben"), "his page says that nobody can find his code yet, and why")
+	await fits("ben", "a page with trouble on it")
+	near("ben")._ask_code()
+	near("ben").use_code(code("ann"))
+	await until(func() -> bool: return button("ben", "Try again") != null, "his knock can't go")
+	check("isn't signed in" in page_of("ben") and Visits.pals(phones.ben.sim).is_empty(), "he hears why, and waits for nobody")
+	Rough.rules.clear()
+	near("ben").open_page()
+	await round_of("ben")
+	await wait(3.0)
+	check("isn't signed in" not in page_of("ben") and by("ben").size() == 2, "once he has signed in all is well")
+	near("ben").use_code(code("ann"))
+	await until(func() -> bool: return "knocked at" in page_of("ben"), "and he can knock")
+	check(by("ben").size() == 3, "which is there when he is told")
+	phones.ben.main.hud.close()
+
+
+func no_place_left() -> void:
+	await begin(false)
+	await round_of("ann")
+	for i in Visits.PLACES:
+		shelf.records[Visits.door_record(code("ann"), i)] = {"by": "p%d" % i, "saved": 5.0, "text": "{}"}
+	near("ben").open_page()
+	near("ben").use_code(code("ann"))
+	await until(func() -> bool: return "no room by" in page_of("ben"), "Ben hears that there is no room by her door")
+	await fits("ben", "a full door")
+	check(Visits.pals(phones.ben.sim).is_empty(), "and isn't left waiting")
+	shelf.records.erase(Visits.door_record(code("ann"), 6))
+	near("ben").use_code(code("ann"))
+	await until(func() -> bool: return "knocked at" in page_of("ben"), "with a place free he can knock")
+	phones.ben.main.hud.close()
+
+
+## The player goes by another name. The old one is nowhere any more.
+func another_name() -> void:
+	await begin()
+	var ben: Sim = phones.ben.sim
+	ben.state.friends.shown = true
+	for name: String in ["Firstname", "Pippin"]:
+		Friends.call_me(ben, name)
+		phones.ben.main.together.tell_name()
+		await round_of("ben")
+		check(all_of("ben").count("=" + name) == 2, "%s stands in the note and with the home" % name)
+	check("Firstname" not in all_of("ben"), "and the name before is gone")
+
+
+## Ann lets Ben in while he is away for longer than a knock waits. He hears of it when he is back.
+func a_month_away() -> void:
+	await begin(false)
+	await round_of("ann")
+	near("ben").open_page()
+	near("ben").use_code(code("ann"))
+	await until(func() -> bool: return "knocked at" in page_of("ben"), "Ben knocks")
+	phones.ben.main.hud.close()
+	await until(func() -> bool: return not near("ben")._busy, "his round is done")
+	near("ben")._next = 1e9
+	await round_of("ann")
+	pal("ben").since_utc = float(pal("ben").since_utc) - 40.0 * 86400.0
+	await round_of("ben")
+	check(Visits.friends(phones.ben.sim).size() == 1, "he is let in")
+	# And somebody who never answered is waited for no longer.
+	var lock := PretendLock.new_lock()
+	var other := Visits.code_for(lock.shut)
+	shelf.records[Visits.home_record(other)] = {"by": "cat", "saved": 5.0, "text": JSON.stringify({"v": 2, "name": "n_pip", "at": "", "shut": lock.shut, "read": {}, "yes": {}})}
+	near("ben").open_page()
+	near("ben").use_code(other)
+	await until(func() -> bool: return "knocked at" in page_of("ben"), "he knocks somewhere else")
+	phones.ben.main.hud.close()
+	Visits.find_pal(phones.ben.sim, other).since_utc = 5.0
+	await round_of("ben")
+	await round_of("ben")
+	check(Visits.find_pal(phones.ben.sim, other).is_empty() and not by("ben").any(func(id: String) -> bool: return other in id), "that knock is taken back")
+
+
+## With visits stopped there is no home out at sea to go to, and nothing to leave there.
+func stopped_at_home() -> void:
+	await begin()
+	check(not near("ben").neighbour().is_empty(), "Ann's home is out at sea")
+	near("ben")._ask_stop()
+	check("let you in again" in page_of("ben"), "stopping says what it means for his friends")
+	await fits("ben", "stopping")
+	await press("ben", "Stop visits")
+	await round_of("ben")
+	check(near("ben").neighbour().is_empty() and near("ben").copies.is_empty(), "with visits stopped it isn't")
+	near("ben").go(pal("ben"))
+	await wait(3.0)
+	check(phones.ben.main.mode == phones.ben.main.Mode.HOME and by("ben").is_empty(), "and nobody can go")
+	phones.ben.main.hud.close()
+
+
+## Ann opens a day from before she let Ben go, and later one from before she stopped visits.
+func older_day() -> void:
+	await begin()
+	var main: Node = phones.ann.main
+	var older := SaveFile.encode(phones.ann.sim.state)
+	Visits.let_go(phones.ann.sim, pal("ann"))
+	await round_of("ann")
+	for what: String in ["let go", "stopped"]:
+		if what == "stopped":
+			Visits.stop(phones.ann.sim)
+			await round_of("ann")
+		var kept := near("ann").left()
+		phones.ann.sim.state = SaveFile.decode(older)
+		main.home.refresh()
+		near("ann").moved_in(kept)
+		await round_of("ann")
+		await round_of("ann")
+		await round_of("ben")
+		check(Visits.friends(phones.ann.sim).is_empty() == (what == "let go"), "her friends, %s" % what)
+		check(near("ben").copies.is_empty(), "Ben still can't look at her home (%s)" % what)
+		check(by("ann").is_empty() == (what == "stopped"), "what she keeps in iCloud (%s): %s" % [what, by("ann")])

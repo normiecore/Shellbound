@@ -579,11 +579,20 @@ func _welcome() -> void:
 
 func _tell_news() -> void:
 	for each: Dictionary in Kin.news(game.sim):
-		var c := Kin.by_uid(game.sim, int(each.uid))
+		var c := _known(each.uid)
 		if not c.is_empty() and Kin.data.say.has(each.what):
-			var family := Kin.by_uid(game.sim, int(c.parents[0])) if not c.parents.is_empty() else {}
+			var other := _known(each.thing) if each.what == "job_from" else {}
+			if each.what == "job_from" and other.is_empty():  # Whoever it learnt from isn't here.
+				continue
+			var family := _known(c.parents[0]) if not c.parents.is_empty() else {}
 			_lines.append(say(each.what, c, {"thing": Kin.thing_name(game.sim, each.thing), "parent": Kin.called(family) if not family.is_empty() else "",
-				"other": Kin.called(Kin.by_uid(game.sim, int(each.thing))) if each.what == "job_from" else ""}))
+				"other": Kin.called(other) if not other.is_empty() else ""}))
+
+
+## One of those this version can tell of, or {}.
+func _known(uid: Variant) -> Dictionary:
+	var c := Kin.by_uid(game.sim, int(uid))
+	return c if Wildlife.all().has(c.get("id")) else {}
 
 
 ## Once, that there is a page for whoever moved in. It says what it is called, too.

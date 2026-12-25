@@ -1611,7 +1611,8 @@ func ask_you(asks: String, then := Callable()) -> void:
 		names.erase(Friends.me(sim))
 		names.push_front(Friends.me(sim))
 	hud.open_naming(names.slice(0, 6), then if then.is_valid() else func(chosen: String) -> void:
-		if Friends.tidy_call(chosen) == "":
+		if FitName.is_blank(Friends.tidy_call(chosen)):
+			ask_you(words.nipper.you_unread)
 			return
 		Friends.call_me(sim, chosen)
 		together.tell_name()
@@ -1795,7 +1796,7 @@ func take_ripe(plant: Dictionary) -> bool:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), words.links.twice if int(got.n) > 1 else "", words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
+	hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), ["", "", words.links.twice, words.links.thrice][clampi(int(got.n), 0, 3)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
 	return true
 
 
@@ -2274,16 +2275,21 @@ func start_again() -> void:
 		hud.say(words.backup.no_room)
 		return
 	backup.began_again()
+	var reported := Friends.reported(sim)
 	swap_home(0.0, true)
+	Friends.hide_too(sim, reported)
 
 
 ## Opens whatever is in the save file now, or a new home, in place of the home on the screen. Nothing of the one being left
 ## is saved on the way out, or it would be written over the one about to be opened.
 func swap_home(skipped: float, begin_again := false) -> void:
 	_leaving = true
-	homes += 1
 	var kept := together.neighbours.left()
 	together.stop()
+	if together.away.on():  # Its walk home waits for the page to turn, and by then this home is gone.
+		together.company.clear()
+		together.away.close()
+	homes += 1
 	hud.close()
 	rooms.out_now()
 	_called = {}

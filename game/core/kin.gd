@@ -373,7 +373,7 @@ static func step(sim: Sim, now: float) -> void:
 				c.name = Given.pick(sim, names(c), int(c.uid))
 				sim.dirty = true
 			continue
-		if c.name == "" and c.from == "settled" and Named.is_met(sim, data.settled[c.creature].who):
+		if c.name == "" and c.from == "settled" and Named.is_met(sim, _who(c)):
 			c.name = own_name(c)  # It was his before he came, so nothing is written down.
 			sim.dirty = true
 		elif c.name not in ["", own_name(c)]:  # Players could name the little one themselves for a while.
@@ -491,6 +491,7 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 		if c.age not in ["little", "young", "grown"]:
 			said.append("kin.mine.%s.age" % c.id)
 			c.age = "little"
+		Mend._only(c.parents, "kin.mine.parents", said, Mend.is_number)
 		Mend._keep(c.seen, "kin.mine.seen", said, Mend.is_number)
 		Mend._keep(c.made, "kin.mine.made", said, func(v: Variant) -> bool: return v is Dictionary)
 		Mend._only(c.moments, "kin.mine.moments", said, func(m: Variant) -> bool: return m is Dictionary and m.get("what") is String and Mend.is_number(m.get("t")) and m.get("thing") is String)
