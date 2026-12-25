@@ -351,7 +351,7 @@
  "lines": {
   "bartle": [
    {"where": ["beach", "cove", "aboard"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "That gull? He's only grumpy. Storm got his wing, I believe. I was indoors."},
-   {"where": ["beach", "cove"], "after": [{"heard": "norris:low"}], "say": "I had a word with that Norris. I told him about waving. We both looked at the sea."},
+   {"where": ["beach", "cove"], "after": [{"heard": "norris:low"}, {"told": "m_wave"}], "say": "I had a word with that Norris. I told him about waving. We both looked at the sea."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:stops"}], "say": "I've had a door knob back. I'd forgotten I had a door."},
    {"where": ["beach", "cove"], "after": [{"heard": "agnes:night"}], "say": "I stood on that sand till it got light. I've never waited for anything that turned up before."},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."]},
@@ -364,7 +364,7 @@
    {"after": [{"choice": "c_lamp", "is": "lit"}, {"not": [{"told": "r_bartle"}]}], "say": "Lovely and bright. It can't miss me now."},
    {"after": [{"choice": "c_lamp", "is": "lit"}, {"night": true}], "say": "I have started waving at stars. It's good practice."},
    {"after": [{"choice": "c_lamp", "is": "dark"}, {"night": true}], "say": "You can see the water think, on a night like this."},
-   {"after": [{"choice": "c_lamp", "is": "dark"}], "say": "I might come and sit up on your crab sometimes. Only until the ferry."},
+   {"after": [{"choice": "c_lamp", "is": "dark"}, {"not": [{"told": "r_bartle"}]}], "say": "I might come and sit up on your crab sometimes. Only until the ferry."},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "I've counted my cases. Four. It was four yesterday, too."},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": ["I've had the timetable out again. It says 'when it comes'.", "You can't argue with that."]},
    "You meet a very good class of frog here.",
@@ -694,7 +694,7 @@
    {"where": "aboard", "say": "I've still got a lot of bottles. I'll keep sending them, if it's all the same. I like the walk to the edge."}
   ],
   "tam": [
-   "I'm not living here. I'm staying here. You can tell, because I've only got the one shelf.",
+   {"after": [{"not": [{"told": "m_tam_quarter"}]}], "say": "I'm not living here. I'm staying here. You can tell, because I've only got the one shelf."},
    "I got a lift on a fishing boat. It took four hours. The fish and I didn't talk.",
    "I was sick on that crab once, when I was twelve. It pretended not to notice. I've never forgotten that.",
    "That rock used to be over there. I'm not even going to ask.",

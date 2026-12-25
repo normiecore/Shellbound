@@ -109,7 +109,7 @@ func write(state: Dictionary) -> bool:
 		push_error("This home would not open again, so the last good one stays.")
 		return false
 	var fresh := path + ".new"
-	if not _put_down(text, fresh) and not (_make_room() and _put_down(text, fresh)):
+	if not put_down(text, fresh) and not (_make_room() and put_down(text, fresh)):
 		return false
 	if FileAccess.file_exists(path):
 		if _here.is_empty():
@@ -126,7 +126,8 @@ func write(state: Dictionary) -> bool:
 	return true
 
 
-func _put_down(text: String, at: String) -> bool:
+## Whether all of it is there. What is on a full phone may be only the first part, or nothing.
+static func put_down(text: String, at: String) -> bool:
 	var file := FileAccess.open(at, FileAccess.WRITE)
 	if file == null:
 		return false
