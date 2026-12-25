@@ -75,6 +75,7 @@ func play() -> void:
 	main.pastimes.leave()
 	await wait(1.0)
 	check(main.mode == main.Mode.SHORE, "and the button ends it")
+	check(not main.walker.is_seated() and main.person.position.y > Iceberg.at(main.walker.tile).y - 0.02, "they stand on the ice and not in it: %.2f m" % (main.person.position.y - Iceberg.at(main.walker.tile).y))
 	light("day")
 	await wait(11.0)
 	check(not main.chill._lights.visible, "and none by day")
