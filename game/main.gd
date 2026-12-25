@@ -1599,7 +1599,8 @@ func ask_you(asks: String, then := Callable()) -> void:
 		names.erase(Friends.me(sim))
 		names.push_front(Friends.me(sim))
 	hud.open_naming(names.slice(0, 6), then if then.is_valid() else func(chosen: String) -> void:
-		if Friends.tidy_call(chosen) == "":
+		if FitName.is_blank(Friends.tidy_call(chosen)):
+			ask_you(words.nipper.you_unread)
 			return
 		Friends.call_me(sim, chosen)
 		together.tell_name()

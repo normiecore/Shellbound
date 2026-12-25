@@ -113,6 +113,7 @@
   "you_hint": "I've never asked what to call you. Touch me, if you'd like to say.",
   "you": "What shall I call you? A nickname will do.",
   "you_again": "You're {you}. Did you want to be somebody else?",
+  "you_unread": "I can't make that one out. Is there another?",
   "you_are": "{you}. Good. I'll let everybody know.",
   "by_name": {"There you are!": "There you are, {you}!", "There you are.": "There you are, {you}.", "Hello again!": "Hello again, {you}!", "Hello, you.": "Hello, {you}."},
   "met_unnamed": "It still hasn't got a name, you know. What shall we call it?",
