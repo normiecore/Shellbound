@@ -54,7 +54,8 @@ func step(dt: float) -> void:
 		_look_in = 0.4
 		if not game.close.is_on():
 			PoolHome.dress(game.shore, game.sim)
-			PoolStage.dress(game.shore, game.sim)
+			if not game.pastimes.named("stage")._busy:  # It knows about the branch in the player's hands, and this doesn't.
+				PoolStage.dress(game.shore, game.sim)
 	var him := _him()
 	if him:
 		var on_leg := 1.0 if Named.did(game.sim, "button", "splint") > 0 and PoolDays.is_in_bed(game.sim) else 0.0

@@ -15,7 +15,8 @@ var _run := 0
 
 func begin() -> void:
 	_run += 1
-	_busy = false
+	if _busy:
+		_let_go()
 	_hopping = -1
 	var river := _river()
 	if river:
@@ -26,7 +27,13 @@ func begin() -> void:
 func step(dt: float) -> void:
 	_since += dt
 	if _busy and _since > 5.0:
-		_busy = false
+		_let_go()
+
+
+func _let_go() -> void:
+	_busy = false
+	if game.person.action == "pick":
+		game.person.action = ""
 
 
 func _river() -> Shore:
