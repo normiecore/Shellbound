@@ -22,6 +22,7 @@ func _init() -> void:
 	away()
 	settled()
 	somebody_already()
+	clothes_move_over()
 	seen_in_the_dunes()
 	damaged()
 	old_homes()
@@ -243,6 +244,32 @@ func somebody_already() -> void:
 	Named._kept(sim, "norris").told.met = now
 	Kin.step(sim, now)
 	check("then he has the one that he gave", him.name == "Norris")
+	check("and nothing happened that day but that he moved in", him.moments.map(func(m: Dictionary) -> String: return m.what) == ["moved_in"])
+
+
+## Clothes put on Sid or Norris at home by an older build, or before anybody knew who they were.
+func clothes_move_over() -> void:
+	var now := 1782000000.0
+	var sim := begin(now)
+	for id: String in ["penguin", "gull"]:
+		sim.state.creatures[id] = {"step": "settled", "since_utc": now}
+	Kin.step(sim, now)
+	var on := {}
+	for each: Array in [["penguin", "woolly_hat", "silver_grass"], ["penguin", "bow", ""], ["gull", "scarf", ""], ["gull", "paper_hat", ""], ["gull", "woolly_hat", ""]]:
+		var item := Wardrobe.find(sim, each[1], now)
+		item.dye = each[2] if each[2] != "" else null
+		item.merge({"at": "friend", "who": "animal:%d" % int(Kin.settled(sim, each[0]).uid)}, true)
+		on[each[0] + " " + each[1]] = item
+	var many := Wardrobe.items(sim).size()
+	Kin.step(sim, now)
+	check("while nobody knows them they keep it all on", on.values().all(func(i: Dictionary) -> bool: return i.at == "friend" and i.who.begins_with("animal:")))
+	Named.ensure(sim)
+	Named._kept(sim, "norris").told.met = now
+	Named._kept(sim, "sid").told.merge({"met": now, "back": now})
+	Kin.step(sim, now)
+	check("what Norris would wear ashore he keeps on", Wardrobe.on(sim, "named:norris").keys() == ["head"] and on["penguin woolly_hat"].who == "named:norris")
+	check("and Sid one thing", Wardrobe.items_on(sim, "named:sid") == [on["gull scarf"]])
+	check("the rest is in the basket, and nothing is lost", ["penguin bow", "gull paper_hat", "gull woolly_hat"].all(func(k: String) -> bool: return on[k].at == "basket") and Wardrobe.items(sim).size() == many)
 
 
 ## Homes from before this had none of it. Those who had settled there have pages from the start.
