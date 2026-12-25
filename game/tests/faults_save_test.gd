@@ -363,12 +363,22 @@ func _go_wrong(whole: String, where: Array) -> void:
 			failures.append("with %s as %s: %s" % [where, wrong, line.left(400)])
 
 
+## How far somebody's story has come outlives a date that can't be read.
+func case_a_story_keeps_its_place() -> void:
+	var rules := Sim.new(sim.content, 7)
+	var home := _lived_in()
+	home.neighbours.norris.merge({"told": {"met": "x", "wants": null}, "choice": {"a": 1, "b": "yes"}, "said": {"a": []}, "did": {"a": 4, "b": [1.0]}}, true)
+	rules.resume(home, GameClock.time())
+	check(Named.step(rules, "norris") == 2 and Named.is_told(rules, "norris", "wants"), "what was told stays told")
+	check(Named.chosen(rules, "norris", "a") == "" and Named.chosen(rules, "norris", "b") == "yes", "and a sound answer is kept")
+
+
 ## The same for what isn't in a home that nobody has played in yet: rooms, what grows back ashore, somebody on the crab.
 func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -413,6 +423,7 @@ func _lived_in() -> Dictionary:
 	h.favours = {"asked": {asked: now - 5000.0}, "done": {asked: now - 100.0}, "told": {Folk.moments().keys()[0]: now - 5000.0}, "visit": 3, "owed": ["bench"]}
 	var ride: String = Folk.rides().keys()[0]
 	h.folk.aboard = [{"id": ride, "who": Folk.rides()[ride].who, "walks": 1, "visit": 80}]
+	h.neighbours = {"norris": {"told": {"met": now - 9000.0, "wants": now - 100.0}, "days": 3, "last_day": "2026-12-20", "choice": {"later": "a"}, "at": "", "said": {"a": 2}, "did": {"later": [now - 50.0]}}}
 	h.friends.seen = ["norris", "little_one"]
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
