@@ -232,6 +232,7 @@ func jobs() -> void:
 	s.state.home.plants = [pink, pink.merged({"id": "sea_daisy", "tile": [2, 5], "uid": s._uid()}, true)]
 	s.state.crosses = {"coral_daisy": T0}
 	Jobs.learn(s, dot, "pick", T0)
+	Jobs.choose(s, dot, "pick")
 	check(Jobs.next(s, dot, T0 + 2 * DAY).is_empty(), "a bloom in a new colour is left for the player")
 
 
@@ -283,6 +284,8 @@ func seen() -> void:
 		await picture("young_" + id)
 		c.age = "grown"
 	Jobs.learn(sim, dot, "pick", now)
+	check(dot.job != "pick", "nobody picks the player's flowers without being asked")
+	Jobs.choose(sim, dot, "pick")
 	for plant: Dictionary in sim.state.home.plants:
 		plant.merge({"stage": main.content.rules.growth_stages, "stage_ready_utc": null, "gift_ready_utc": now - 5.0}, true)
 	var up: Critters.One = main.kin._one_of(int(dot.uid))

@@ -262,3 +262,19 @@ static func _beds(s: Shore, sim: Sim, now: float, quietly: bool) -> void:
 			node.scale = Vector3.ONE * 0.05
 			node.create_tween().tween_property(node, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		shown[spot] = [key, node]
+	_trowel(s, PLOTS.filter(func(spot: String) -> bool: return shown.get(spot, [""])[0] == ""))
+
+
+## It stands in the first empty bed, and moves on to the next when that one has been planted.
+static func _trowel(s: Shore, empty: Array) -> void:
+	var node: Node3D = s.extras.get("trowel")
+	if node == null:
+		var m := MeshKit.new(5)
+		DuneModels.trowel(m, Vector3.ZERO)
+		node = s._look.put_mesh(m.mesh(), s)
+		s.extras.trowel = node
+		if s.is_far or (s.get_parent() as Shore).is_far:
+			s._look.set_far(node)
+	node.visible = not empty.is_empty()
+	if node.visible:
+		node.position = s.at(s.spot(empty[0]))
