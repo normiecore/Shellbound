@@ -23,7 +23,7 @@ const HABITS := {
 	"barnacle": {"where": "here", "pose": "wait", "for": 22.0},
 	"teacup": {"where": "person", "pose": "tip", "for": 7.0},
 	"berry": {"where": "plant", "pose": "nap", "for": 18.0},
-	"bottle": {"where": "here", "pose": "glint", "for": 12.0, "prop": "star", "when": ["dawn", "day", "dusk"]},
+	"bottle": {"where": "here", "pose": "glint", "for": 12.0, "when": ["dawn", "day", "dusk"]},
 	"thimble": {"where": "on", "of": ["washing_line"], "pose": "proud", "for": 18.0},
 	"fernlet": {"where": "here", "pose": "sway", "for": 10.0},
 	"thistle": {"where": "person", "pose": "back", "for": 7.0},
@@ -1154,10 +1154,6 @@ func _look_somewhere(p: Pal, dt: float) -> void:
 
 func _move_prop(p: Pal, t: float) -> void:
 	match p.prop.name.rstrip("0123456789"):
-		"star":
-			var k := fposmod(t, 2.4) / 0.9
-			p.prop.visible = k < 1.0
-			p.prop.scale = Vector3.ONE * maxf(0.01, sin(k * PI) * 0.6)
 		"mound": p.prop.scale = Vector3.ONE * clampf(p.since * 0.4, 0.05, 1.0)
 		"beads": pass
 		"stone", "drop", "berry": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.02, 0.47)
@@ -1173,13 +1169,8 @@ func _hold(p: Pal, what: String, mesh: Mesh = null) -> void:
 		p.prop = null
 	if what == "":
 		return
-	if what == "star":
-		p.prop = Shore._star()
-		p.node.add_child(p.prop)
-		p.prop.position = Vector3(0.06, 0.50, 0.05) * p.size()
-	else:
-		p.prop = _look.put_mesh(mesh if mesh else _prop(what), p.node)
-		p.prop.position = Vector3(0, 0, 0.62 * p.size())
+	p.prop = _look.put_mesh(mesh if mesh else _prop(what), p.node)
+	p.prop.position = Vector3(0, 0, 0.62 * p.size())
 	p.prop.name = what
 
 
