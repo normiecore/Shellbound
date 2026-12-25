@@ -94,6 +94,15 @@ func make_box(i: int) -> Rect2:
 	return Rect2(all.position + Vector2(all.size.x / could.size() * i, 0), Vector2(all.size.x / could.size(), all.size.y)).grow_individual(-3, 0, -3, 0)
 
 
+func tray_top() -> float:
+	return makes_box().position.y - Tray.LIP - 6.0
+
+
+## The button that puts the clay down as it is, over the corner as on every tray.
+func closer() -> Vector2:
+	return Tray.closer_at(size.x, tray_top())
+
+
 ## Turns the clay into something else. A bowl and a nest are low, so a tall pot comes down for it.
 func make(what: String) -> void:
 	if what == makes or what not in could:
@@ -137,7 +146,9 @@ func _begin(at: Vector2) -> void:
 	_from = at
 	_slid = 0.0
 	_side = 0.0
-	if colours_box().has_point(at):
+	if at.distance_to(closer()) < Tray.CLOSER + 6.0:
+		_on = "close"
+	elif colours_box().has_point(at):
 		_on = "colours"
 	elif picks_box().has_point(at):
 		_on = "pick"
@@ -146,6 +157,8 @@ func _begin(at: Vector2) -> void:
 	elif keep_box().grow(6).has_point(at):
 		_on = "keep"
 		_press = 1.0
+	elif at.y > tray_top():
+		_on = "tray"
 	else:
 		var foot: Vector2 = place.call(0.0)
 		var tall := Pottery.height(rings)
@@ -160,6 +173,11 @@ func _begin(at: Vector2) -> void:
 func _move(at: Vector2, by: Vector2) -> void:
 	_slid = maxf(_slid, at.distance_to(_from))
 	if _slid < SLIP * 0.5:
+		return
+	if _from.y > tray_top() and at.y - _from.y > Tray.PULLED and at.y - _from.y > absf(at.x - _from.x) * 1.2:
+		_down = false
+		_press = 0.0
+		done.emit()
 		return
 	match _on:
 		"colours": _slide = clampf(_slide - by.x, 0.0, _widest())
@@ -206,7 +224,7 @@ func _end(at: Vector2) -> void:
 		"pick": _choose(clampi(floori((at.x - picks_box().position.x) / PICK), 0, 2))
 		"makes": make(could[clampi(floori((at.x - makes_box().position.x) / makes_box().size.x * could.size()), 0, could.size() - 1)])
 		"keep": kept.emit()
-		"away": done.emit()
+		"away", "close": done.emit()
 		"clay":
 			if chosen > 0:  # A touch puts the stripe there.
 				_move_stripe((place.call(0.0).y - at.y) * scale_to / Pottery.height(rings) - bands[chosen - 1][0])
@@ -252,18 +270,18 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
-	var top := makes_box().position.y - 26.0
-	draw_polygon([Vector2(0, top - 70.0), Vector2(size.x, top - 70.0), Vector2(size.x, size.y), Vector2(0, size.y)], [Color(NIGHT, 0.0), Color(NIGHT, 0.0), Color(NIGHT, 0.82), Color(NIGHT, 0.82)])
+	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
+	Glyphs.closer(self, closer(), "down")
 	for i in 3:
 		_draw_pick(i)
 	for i in could.size() if could.size() > 1 else 0:
 		var box := make_box(i)
 		var on: bool = could[i] == makes
-		draw_style_box(Paper.box(CREAM if on else Color(DYE, 0.75), 21), box)
+		Tray.well(self, box, on)
 		var points := Paper.pt(19)
 		while points > 11 and _font.get_string_size(NAMES[could[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 14.0:
 			points -= 1
-		draw_string(_font, Vector2(box.position.x, box.get_center().y + points * 0.32), NAMES[could[i]], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, DYE if on else CREAM)
+		draw_string(_font, Vector2(box.position.x, box.get_center().y + points * 0.32), NAMES[could[i]], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, CREAM)
 	for i in colours.size():
 		var at := colour_middle(i)
 		if at.x < -DROP or at.x > size.x + DROP:
@@ -278,17 +296,16 @@ func _draw() -> void:
 		draw_circle(at - Vector2(0, 1.2), 17.5, c, true, -1.0, true)
 		draw_circle(at + Vector2(-5.5, -7.0), 3.6, Color(1, 1, 1, 0.55), true, -1.0, true)
 	var keep := keep_box()
-	draw_style_box(Paper.box(Color(0.02, 0.06, 0.10, 0.4), 27), Rect2(keep.position + Vector2(0, 3), keep.size))
-	draw_style_box(Paper.box(CREAM, 27), keep)
-	draw_style_box(Paper.box(DYE.lightened(0.10 * _press), 25), keep.grow(-2.5))
+	Tray.well(self, keep, true, _press > 0.0)
 	var letters := Paper.pt(22)
 	draw_string(_font, Vector2(keep.position.x, keep.get_center().y + letters * 0.32), "Keep it", HORIZONTAL_ALIGNMENT_CENTER, keep.size.x, letters, CREAM)
 	if help != "":
 		var points := Paper.pt(20)
-		var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0, points).y
-		var from := Vector2(20, makes_box().position.y - 14.0 - high + _font.get_ascent(points))
-		draw_multiline_string_outline(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0, points, -1, 6, Color(NIGHT, 0.7))
-		draw_multiline_string(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0, points, -1, CREAM)
+		var wide := size.x - 50.0 - Tray.CLOSER * 2.0
+		var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, wide, points).y
+		var from := Vector2(30.0 + Tray.CLOSER * 2.0 if Tray.left else 20.0, tray_top() - 14.0 - high + _font.get_ascent(points))
+		draw_multiline_string_outline(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, 6, Color(NIGHT, 0.7))
+		draw_multiline_string(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, CREAM)
 
 
 ## The pot as it is now, small: all of it, or only one stripe of it.

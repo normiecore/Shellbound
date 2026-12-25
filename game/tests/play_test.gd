@@ -824,6 +824,15 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 	return main.hands.busy()
 
 
+## The button that does something with what has been chosen in the satchel.
+func tap_act() -> void:
+	var cloth: Cloth = main.hud.cloth
+	check(not cloth.act.is_empty(), "there is a button to do it with")
+	if not cloth.act.is_empty():
+		await tap_at(cloth.position + cloth.act_box().get_center())
+		await wait(0.4)
+
+
 func plant_all() -> void:
 	for id: String in sim.state.bag.seeds.keys():
 		if int(sim.state.bag.seeds.get(id, 0)) <= 0 or sim.state.home.plants.size() > 20:

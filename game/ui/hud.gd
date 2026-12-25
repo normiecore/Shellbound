@@ -328,7 +328,7 @@ func _step_tray(dt: float) -> void:
 	var rim := INF
 	if on and _outside.is_valid():
 		rim = _dish.position.y
-	elif cloth.open and cloth.out > 0.3 and not cloth.busy:
+	elif cloth.open and cloth.out > 0.3:
 		rim = cloth.position.y
 	elif note.open and note.out > 0.3:
 		rim = note.rim()
