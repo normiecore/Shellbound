@@ -15,7 +15,7 @@ class Late extends "res://tests/together_test.gd".Pretend:
 		say_later({"e": "accepted", "name": "Real Name"})
 		await get_tree().create_timer(late).timeout
 		wire.leave(who)
-		wire.enter(who, room)
+		wire.invited(who, room)
 
 
 ## Every line of words each phone has shown.

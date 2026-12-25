@@ -4,14 +4,21 @@ extends RefCounted
 ## somebody has come, has gone or has said something. If Game Center turns out to behave otherwise, it changes here.
 ## Nobody is told of before the gate has let them in. See gate.gd.
 
+## Game Center puts two people together only while both are looking, and a search ends with the first person it finds. So an
+## open home keeps looking for as long as there is room, and starts again whenever something may have ended the search.
+
 const LOOK_AGAIN := 15.0  ## Guests with one code can find each other before the host. After this long they look again.
+const LOOK_ON := 3.0  ## Seconds after somebody has come before an open home looks for the next.
+const MEND := 5.0  ## Seconds Apple gets to mend a broken line by itself, which it only does for two people.
+const EMPTY_MATCH := 20.0  ## Seconds before a match that nobody turned up in is given up.
+const LOOK_LATER := 60.0  ## The longest wait after a search that failed.
 const SAY_BYE := 0.8  ## Seconds the last words get before the line is cut.
 const SETTLE := 4.0  ## And when a present has not been answered yet.
 const CALLED_OFF := 2  ## Apple's number for a search that was cancelled.
 
 signal ready_to_host
 signal came(id: String, name: String)
-signal went(id: String)
+signal went(id: String, for_good: bool)  ## `for_good`: the host has sent them home. Otherwise a line has gone, and may come back.
 signal heard(from: String, text: String)
 signal asked_over  ## An invite was accepted, in the game or from outside it.
 signal trouble(what: String)
@@ -25,13 +32,18 @@ var _signed_in := false
 var _leave_in := -1.0
 var _look_in := -1.0
 var _apart := 0.0
+var _open := false  ## My home is, and whoever has the code should find it.
+var _searching := false  ## Apple is looking for us, as far as we know.
+var _search_in := -1.0  ## Host: seconds until the next look.
+var _failed := 0  ## Searches in a row that came to nothing.
+var _inviting := false  ## Apple's own page is up.
 
 
 func _init() -> void:
 	gate.post = send
 	gate.let_in.connect(func(id: String, name: String) -> void: came.emit(id, name))
 	gate.knocked.connect(func(id: String, name: String) -> void: knocked.emit(id, name))
-	gate.sent_home.connect(func(id: String) -> void: went.emit(id))
+	gate.sent_home.connect(func(id: String) -> void: went.emit(id, true))
 	gate.refused.connect(_refused)
 
 
@@ -79,21 +91,35 @@ func _go_on() -> void:
 	var what := _want
 	_want = ""
 	match what:
-		"host": ready_to_host.emit()
+		"host":
+			ready_to_host.emit()
+			_open = true
+			_failed = 0
+			_look()
 		"visit": _look()
 
 
 func _look() -> void:
+	_searching = true
+	_search_in = -1.0
 	apple.ask("code", {"group": Gate.group_of(code), "max": Party.MOST})
 
 
+## Apple does one thing at a time: the search rests while its page is up.
 func invite() -> void:
+	if _searching:
+		apple.ask("stop_looking")
+	_searching = false
+	_search_in = -1.0
+	_inviting = true
 	apple.ask("invite", {"max": Party.MOST})
 
 
-## Whoever types the code can knock from now on. Opens the share sheet with it.
+## Opens the share sheet with the code. Whoever types it can knock.
 func share() -> void:
-	_look()
+	_inviting = false
+	if not _searching:
+		_look()
 	apple.ask("share", {"text": Friends.say("share", {"code": code_text()})})
 
 
@@ -110,6 +136,36 @@ func leave(wait := SAY_BYE) -> void:
 	_want = ""
 	_look_in = -1.0
 	_leave_in = wait
+	_stop_searching()
+
+
+func _stop_searching() -> void:
+	_open = false
+	_searching = false
+	_search_in = -1.0
+	_inviting = false
+
+
+## The phone was put away for a while. Whatever Apple was looking for may have been dropped without a word.
+func woke() -> void:
+	if _inviting or _want != "":
+		return
+	_searching = false
+	if _open:
+		_search_in = LOOK_ON
+	else:
+		_apart = LOOK_AGAIN - LOOK_ON
+
+
+## Host only. For the first friend, for the next one, or for one whose line has gone.
+func _look_on() -> void:
+	if gate.is_full.is_valid() and gate.is_full.call():
+		_search_in = LOOK_LATER
+		return
+	if gate.is_alone():  # A match with nobody left in it can't be joined.
+		apple.ask("leave")
+		gate.left()
+	_look()
 
 
 func _cut() -> void:
@@ -129,12 +185,13 @@ func _refused(why: String) -> void:
 
 func _look_later() -> void:
 	_apart = 0.0
+	_searching = false
 	_look_in = randf_range(1.0, 4.0)  # Not all at the same moment.
 	apple.ask("leave")
 	gate.left()
 
 
-## `lost` is whether a guest is still without a host.
+## `lost` is whether a guest is without a host: not found yet, or out of reach.
 func step(dt: float, lost: bool) -> void:
 	gate.step(dt)
 	if _leave_in >= 0.0:
@@ -142,7 +199,14 @@ func step(dt: float, lost: bool) -> void:
 		if _leave_in < 0.0:
 			apple.ask("leave")
 			gate.left()
-	_apart = _apart + dt if lost and code != "" and not gate.is_alone() and not gate.is_expected() else 0.0
+	if _open and _search_in >= 0.0:
+		_search_in -= dt
+		if _search_in < 0.0:
+			_look_on()
+	if lost and code == "":  # Asked over, and told the code on being let in.
+		code = gate.code
+	var idle := _want == "" and _look_in < 0.0 and not (gate.is_alone() and _searching)
+	_apart = _apart + dt if lost and code != "" and idle and not gate.is_expected() else 0.0
 	if _apart > LOOK_AGAIN:
 		_look_later()
 	if _look_in >= 0.0:
@@ -166,16 +230,37 @@ func _on_apple(e: Dictionary) -> void:
 				trouble.emit("no_apple")
 		"accepted":
 			code = ""
+			_stop_searching()
 			gate.begin(false, "")
 			asked_over.emit()
 			_look_in = -1.0
 			_leave_in = -1.0  # Apple lets go of the old match when the new one begins. To leave now would be to leave that.
-		"joined": gate.met(str(e.id), str(e.name))
+		"match":  # Somebody should be there in a moment.
+			_searching = false
+			_inviting = false
+			if _open:
+				_search_in = EMPTY_MATCH
+		"joined":
+			_searching = false
+			_inviting = false
+			_failed = 0
+			if _open:
+				_search_in = LOOK_ON
+			gate.met(str(e.id), str(e.name))
 		"left":
-			var known := gate.knows(str(e.id))
-			gate.gone(str(e.id))
+			var id := str(e.id)
+			var known := gate.knows(id)
+			var was_host: bool = gate.people.has(id) and gate.people[id].host
+			gate.gone(id)
+			if _open and not _searching:
+				_search_in = MEND
+			elif was_host:
+				_apart = LOOK_AGAIN - MEND
 			if known:
-				went.emit(str(e.id))
+				went.emit(id, false)
+		"closed" when _inviting:
+			_inviting = false
+			_search_in = 1.0
 		"heard":
 			if gate.is_for_me(str(e.text)) or not gate.knows(str(e.from)) and str(e.from) not in gate.before:
 				gate.hear(str(e.from), str(e.text))
@@ -183,4 +268,13 @@ func _on_apple(e: Dictionary) -> void:
 				heard.emit(str(e.from), str(e.text))
 		"looking_failed" when e.get("domain", "") == "GKErrorDomain" and int(e.get("code", 0)) == CALLED_OFF:
 			pass  # We stopped looking ourselves, perhaps to look for somebody else.
-		"looking_failed", "failed": trouble.emit("not_found")
+		"looking_failed":
+			_searching = false
+			_inviting = false
+			if _open:
+				_failed += 1
+				_search_in = minf(MEND * _failed, LOOK_LATER)
+			trouble.emit("not_found")
+		"failed":  # Something couldn't be sent, or the match broke. Whoever matters is asked again, and `left` says who has gone.
+			if _open and gate.is_alone() and not _searching and _search_in < 0.0:
+				_search_in = MEND

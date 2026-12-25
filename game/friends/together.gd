@@ -74,6 +74,7 @@ var _asked_about := ""
 var _question: Control
 var _wait_line: Control
 var _home_page: Control  ## The first line on the page of my open home.
+var _last_code := ""  ## Of the home whose line went, so that nobody has to type it twice. Never saved.
 var _too_new := {}  ## Whose next answer is no, because their game doesn't know the thing.
 
 
@@ -107,9 +108,11 @@ func build() -> void:
 	game.hud.add_over(_button)
 	door.ready_to_host.connect(_open_home)
 	door.came.connect(_came)
-	door.went.connect(func(id: String) -> void:
-		if party:
-			party.lost(id))
+	door.went.connect(func(id: String, for_good: bool) -> void:
+		if party and for_good:
+			party.lost(id)
+		elif party:
+			party.slip(id))
 	door.heard.connect(func(from: String, text: String) -> void:
 		if party and door.gate.knows(from):
 			party.hear(from, text)
@@ -196,6 +199,12 @@ func _new_party() -> void:
 	party.home_came.connect(_home_came)
 	party.person_came.connect(_person_came)
 	party.person_went.connect(_person_went)
+	party.person_slipped.connect(func(id: String) -> void:
+		if id == party.host and away.on():
+			say("slipped", {"host": called(id)}, 6.0))
+	party.person_found.connect(func(id: String) -> void:
+		if id == party.host and away.on():
+			say("back_up", {"name": called(id)}, 3.0))
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
 	party.person_changed.connect(_person_changed)
 	party.told.connect(_told)
@@ -314,6 +323,7 @@ var _names_of := {}  ## And the ids of their names.
 ## The visit has ended from the other side.
 func _over(why: String) -> void:
 	var host := str(_last_names.get(party.host, "your friend"))
+	_last_code = door.gate.code if why == "dropped" else ""
 	var text := Friends.say("over_" + why if why in ["left", "dropped", "full", "version", "unreadable"] else "over_dropped", {"host": host})
 	stop(_start_name(text))
 
@@ -384,6 +394,7 @@ func slept() -> void:
 
 func woke() -> void:
 	neighbours.woke()
+	door.woke()
 	if party:
 		party.woke(game.clock.now() - _slept_at if _slept_at > 0.0 else 0.0)
 	_slept_at = 0.0
@@ -459,7 +470,7 @@ func _walk_home() -> void:
 
 func step(dt: float) -> void:
 	_time += dt
-	door.step(dt, party != null and not party.hosting and party.host == "")
+	door.step(dt, party != null and not party.hosting and not party.is_over() and (party.host == "" or party.has_slipped(party.host)))
 	_show_button(dt)
 	neighbours.step(dt)
 	if not _listens and Friends.on() and game.mode == game.Mode.HOME and Friends.shown(game.sim) != "":
@@ -1654,7 +1665,7 @@ func open_page() -> void:
 		neighbours.open_page()
 	else:
 		var more := [hud._answer("Friends who are away", neighbours.open_page)] if Visits.on() else []
-		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", _ask_code)] + more + [
+		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", func() -> void: _ask_code("code", Gate.written(_last_code) if _last_code != "" else ""))] + more + [
 			hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), _choose_name.bind(open_page)), hud._answer("Back", hud.close, 18)], hud.close)
 
 
@@ -1791,6 +1802,7 @@ func _ask_code(words := "code", typed := "") -> void:
 	var field := LineEdit.new()
 	field.placeholder_text = "8 letters and numbers"
 	field.max_length = 12
+	field.select_all_on_focus = true
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	field.custom_minimum_size.y = 54
 	field.add_theme_font_override("font", Paper.font("Alegreya", 700))

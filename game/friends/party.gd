@@ -33,6 +33,7 @@ const MOST_PRESENTS := 200  ## From one person in one visit.
 const PIECE := 12000  ## Letters in each piece of a home. Apple takes about 87,000 at most, and small pieces travel better.
 const QUIET := 4.0  ## Seconds without a word before someone looks far away.
 const GONE := 25.0  ## And before they count as having left.
+const HOLD := 35.0  ## Seconds a place is kept for somebody whose line has gone, while both phones look for each other again.
 const LATE := 12.0  ## Seconds after which a sure message that hasn't come never will.
 const NAP := 22.0  ## Seconds a phone may sleep and still count on the others having waited.
 
@@ -40,6 +41,8 @@ signal home_came(state: Dictionary)
 signal home_goes  ## A copy is about to be sent. What the others have yet to hear of has to go first.
 signal person_came(id: String)
 signal person_went(id: String, why: String)
+signal person_slipped(id: String)  ## Their line has gone. They may be back in a moment.
+signal person_found(id: String)  ## And they are.
 signal person_moved(id: String, tile: Vector2i, jump: bool)
 signal person_did(id: String, what: String)
 signal person_said(id: String, line: int)
@@ -55,7 +58,7 @@ signal over(why: String)
 var hosting := false
 var host := ""  ## The host's ID, or "" on the host's own phone or before anyone has said.
 var key := ""  ## Opens the copy of the host's home kept online.
-var people := {}  ## ID to {name, look, tile, heard, quiet, trip, greeted}
+var people := {}  ## ID to {name, look, tile, heard, quiet, slipped, trip, greeted}
 var post: Callable  ## func(to: String, sure: bool, text: String). An empty `to` means everyone.
 var place: Callable  ## Host only. func(id, tile) -> the thing as it now stands in the home, or {}.
 var take: Callable  ## func(from: String, gift: Dictionary, with: Dictionary) -> bool: whether there is somewhere to put it.
@@ -110,6 +113,12 @@ func met(id: String, name: String) -> void:
 		return
 	if people.has(id):
 		people[id].name = name
+		people[id].heard = _clock
+		var is_found: bool = people[id].slipped >= 0.0
+		people[id].slipped = -1.0
+		if is_found:
+			people[id].quiet = false
+			person_found.emit(id)
 		if people[id].early:
 			people[id].early = false
 		else:  # A line that opens a second time has been broken, and may have let things fall.
@@ -119,7 +128,7 @@ func met(id: String, name: String) -> void:
 
 
 func _get_to_know(id: String, name: String, early: bool) -> void:
-	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "trip": -1.0, "greeted": false, "s": 0, "me": {}, "early": early,
+	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "trip": -1.0, "greeted": false, "s": 0, "me": {}, "early": early,
 		"sure": 0, "awaited": 0, "since": 0.0, "owed": false, "asked": -LATE}
 	_lost_sight.erase(id)
 	_say_hello(id, true)
@@ -138,6 +147,23 @@ func _tell_afresh(id: String) -> void:
 		_send_home(id)
 	_tell(id, {"k": "walk", "tile": [my_tile.x, my_tile.y]})
 	told.emit(id, "hi", {})
+
+
+## Apple says that the line to somebody has gone, and nobody said goodbye. A phone that locks for a moment does that. Their
+## place is kept for a while.
+func slip(id: String) -> void:
+	if not people.has(id):
+		return
+	if not people[id].greeted:
+		lost(id)
+	elif people[id].slipped < 0.0:
+		people[id].slipped = _clock
+		people[id].quiet = true
+		person_slipped.emit(id)
+
+
+func has_slipped(id: String) -> bool:
+	return people.has(id) and people[id].slipped >= 0.0
 
 
 func lost(id: String, why := "dropped") -> void:
@@ -338,7 +364,7 @@ func hear(from: String, text: String) -> void:
 			return
 	var who: Dictionary = people[from]
 	who.heard = _clock
-	who.quiet = false
+	who.quiet = who.slipped >= 0.0  # A last word that was on its way doesn't bring the line back.
 	if m.has("c") and m.get("k") is String and m.k not in ["here", "back"]:
 		_count(from, Friends.whole(m.c), m.k == "hello")
 	match m.get("k"):
@@ -584,9 +610,10 @@ func step(dt: float) -> void:
 	for id: String in people.keys():
 		if not people.has(id):
 			continue
+		var slipped: float = people[id].slipped
 		var silent: float = _clock - people[id].heard
-		people[id].quiet = silent > QUIET
-		if silent > GONE and (id == host or hosting or not people.has(host) or not people[host].quiet):  # If the host goes too, that is all there is to say.
+		people[id].quiet = slipped >= 0.0 or silent > QUIET
+		if (_clock - slipped > HOLD if slipped >= 0.0 else silent > GONE) and (id == host or hosting or not people.has(host) or not people[host].quiet):  # If the host goes too, that is all there is to say.
 			lost(id)
 
 

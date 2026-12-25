@@ -17,7 +17,10 @@ var _shots := 0
 ## Carries what is sent from one phone to the others.
 class Wire extends Node:
 	var links := {}  ## Name to Pretend.
-	var rooms := {}  ## Name to the room they are in.
+	var rooms := {}  ## Name to the number they look under, or came in by.
+	var looking := {}  ## Names of those who are looking for somebody.
+	var matches := {}  ## Name to the match they are in.
+	var _matches := 0
 	var on_way := []  ## [when, to, event]
 	var time := 0.0
 	var lag := 0.10
@@ -45,22 +48,56 @@ class Wire extends Node:
 		post(to, {"e": "heard", "from": from, "text": text}, late)
 		log.append(text)
 
+	## Somebody looks for others with the same number. As with Game Center, two are put together only while both are looking,
+	## or one looks for more people for the match they are in. A search ends with the first person it finds.
 	func enter(who: String, room: String) -> void:
-		if rooms.get(who, "") == room:
-			return
+		if rooms.get(who, "") != room:
+			rooms[who] = room
+			matches.erase(who)
+		looking[who] = true
+		for other: String in rooms:
+			if other != who and rooms[other] == room and looking.has(other) and not cut.has(who) and not cut.has(other) and not (matches.has(who) and matches.has(other)):
+				looking.erase(who)
+				looking.erase(other)
+				put_together(who, other)
+				return
+
+	## Somebody accepts an invite to where these people are. Nobody has to be looking.
+	func invited(who: String, room: String) -> void:
 		rooms[who] = room
 		for other: String in rooms:
 			if other != who and rooms[other] == room:
-				post(who, {"e": "joined", "id": other, "name": "Real Name Of " + other})
-				post(other, {"e": "joined", "id": who, "name": "Real Name Of " + who})
+				put_together(who, other)
+				return
+
+	func put_together(one: String, other: String) -> void:
+		var new := one if matches.has(other) else other
+		var there := other if new == one else one
+		if not matches.has(there):
+			_matches += 1
+			matches[there] = _matches
+		for who: String in matches.keys().filter(func(w: String) -> bool: return matches[w] == matches[there]):
+			post(who, {"e": "joined", "id": new, "name": "Real Name Of " + new})
+			post(new, {"e": "joined", "id": who, "name": "Real Name Of " + who})
+		matches[new] = matches[there]
+
+	func are_together(one: String, other: String) -> bool:
+		return matches.has(one) and matches[one] == matches.get(other)
 
 	func leave(who: String) -> void:
-		var room: String = rooms.get(who, "")
+		for other: String in matches:
+			if other != who and are_together(who, other):
+				post(other, {"e": "left", "id": who})
 		rooms.erase(who)
-		if room != "":
-			for other: String in rooms:
-				if rooms[other] == room:
-					post(other, {"e": "left", "id": who})
+		matches.erase(who)
+		looking.erase(who)
+
+	## A line that breaks by itself: both sides hear of it from Apple, and nobody has said goodbye.
+	func drop(who: String) -> void:
+		for other: String in matches:
+			if other != who and are_together(who, other):
+				post(who, {"e": "left", "id": other})
+		leave(who)
 
 	func _process(dt: float) -> void:
 		time += dt
@@ -83,11 +120,12 @@ class Pretend extends Node:
 		match what:
 			"start": wire.post(who, {"e": "signed_in", "id": who, "name": "Real Name Of " + who, "most": 4, "allowed": true})
 			"code": wire.enter(who, str(int(with.group)))
+			"stop_looking": wire.looking.erase(who)
 			"leave": wire.leave(who)
 			"send":
 				var text: String = with.text
 				for other: String in wire.rooms:
-					if other != who and with.to in ["", other] and wire.rooms[other] == wire.rooms.get(who, "-"):
+					if other != who and with.to in ["", other] and wire.are_together(who, other):
 						wire.carry(who, other, text, with.sure)
 		return true
 
