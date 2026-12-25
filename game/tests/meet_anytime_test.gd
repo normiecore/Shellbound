@@ -1,0 +1,257 @@
+extends "res://tests/visits_play_test.gd"
+## Friends who come over whenever they like: an invitation that is used while Ann is out, and then she comes home while Ben
+## is in her garden. Pretend phones with a pretend iCloud and a pretend Game Center between them.
+##   scripts/test.py meet_anytime
+
+
+func _initialize() -> void:
+	Visits.switched_on = true
+	root.add_child(shelf)
+	shelf.clock = func() -> float: return phones.values()[0].main.clock.now()
+	await set_up(["ann", "ben"])
+	await play([inviting, coming_in, ann_comes_home, side_by_side, she_goes, and_back, sent_home, in_a_room, gone_for_good, two_guests, left_open])
+	finish("Meet any time test")
+
+
+func meeting(who: String) -> Meeting:
+	return phones[who].main.together.meeting
+
+
+func party(who: String) -> Party:
+	return phones[who].main.together.party
+
+
+## Puts Ann's phone in her pocket for as long as she likes, or takes it out.
+func out(who: String, on := true) -> void:
+	if on:
+		wire.drop(who)
+	sleep(who, on)
+	phones[who].main.together._slept_at = phones[who].main.clock.now() - 3600.0
+
+
+func names_of(who: String) -> Array:
+	return company(who).people.keys()
+
+
+func shared() -> String:
+	return phones.ann.apple.said
+
+
+func let_visit(who: String, name: String) -> void:
+	await friends_page(who)
+	await type_name(who, name)
+	await press(who, "Let friends visit")
+
+
+func use(who: String, text: String) -> void:
+	await friends_page(who)
+	await press(who, "I have an invitation")
+	type(who, text)
+	await press(who, "Go")
+
+
+func inviting() -> void:
+	await let_visit("ann", "Fern")
+	await picture("ann", "page_alone")
+	await fits("ann", "the page before there are friends")
+	check(button("ann", "Open my home") == null, "nothing on it needs a friend to be there")
+	shelf.down = true
+	await press("ann", "Invite a friend")
+	await until(func() -> bool: return button("ann", "Try again") != null, "without a signal nothing goes out")
+	check(shared() == "", "that wouldn't work")
+	shelf.down = false
+	await press("ann", "Try again")
+	await until(func() -> bool: return shared() != "", "the message is ready", 40.0)
+	var code := Visits.find_code(shared())
+	check(code.length() == Visits.INVITE_LONG and shelf.records.has(Visits.invite_record(code)), "and what it leads to is there: " + shared())
+	check(phones.ann.sim.state.friends.away.key in shelf.records[Visits.invite_record(code)].text, "with the way in")
+	await press("ann", "Close")
+
+
+## Ann's phone is in her pocket from before Ben has read his message.
+func coming_in() -> void:
+	out("ann")
+	await let_visit("ben", "Pip")
+	await press("ben", "Close")
+	await use("ben", "K7QF 2MWT XHBB")
+	check(read_page("ben").contains("isn't quite a code"), "a slip is pointed out")
+	await press("ben", "Back")
+	await press("ben", "Close")
+	await use("ben", shared())
+	await until(func() -> bool: return button("ben", "Go over") != null, "he is in", 40.0)
+	check(read_page("ben").contains("Fern"), "and hears whose friend he is: " + read_page("ben"))
+	await picture("ben", "invite_in")
+	await fits("ben", "coming in by an invitation")
+	await press("ben", "Go over")
+	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.VISITING, "Ben is at Ann's while she is out", 40.0)
+	check(away("ben").pal.code == code("ann") and party("ben") == null, "in the kept copy")
+	phones.ben.sim.state.bag.gifts["ginger"] = 3
+	await quiet("ben")
+	await pull_out("ben", "gift", "ginger")
+	await until(func() -> bool: return away("ben").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "he leaves a present")
+	await until(func() -> bool: return int(pal("ben").sent) == int(pal("ben").n), "which is at her door before he goes home", 40.0)
+	phones.ben.main.together.guests.write("moon", "")
+	await wait(6.0)
+	check(phones.ben.main.mode == phones.ben.main.Mode.VISITING and toast("ben").find("sign") == -1, "he looks round for a while")
+
+
+func ann_comes_home() -> void:
+	var main: Node = phones.ben.main
+	var spot: Vector2i = main.walker.tile
+	out("ann", false)
+	near("ann")._next = 0.0
+	check(Visits.pals(phones.ann.sim).is_empty(), "Ann knows nothing of him yet")
+	await until(func() -> bool: return Visits.friends(phones.ann.sim).size() == 1, "she has a friend, and wasn't asked", 60.0)
+	check(Visits.knocks(phones.ann.sim).is_empty(), "nobody knocks")
+	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "and they see each other", 90.0)
+	check(main.mode == main.Mode.VISITING and away("ben").pal.is_empty() and Vector2(main.walker.tile - spot).length() < 2.0, "Ben stands where he stood, or a step aside: %s, was %s" % [main.walker.tile, spot])
+	check(phones.ann.main.mode == phones.ann.main.Mode.HOME and button("ann", "Say goodnight") == null and button("ann", "Let them in") == null, "nothing is asked of Ann")
+	await until(func() -> bool: return phones.ann.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "his present stands there")
+	await until(func() -> bool: return away("ben").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "for both of them")
+	await until(func() -> bool: return GuestBook.pages(phones.ann.sim).any(func(p: Dictionary) -> bool: return p.stamp == "moon"), "with what he wrote", 40.0)
+	check(GuestBook.pages(phones.ann.sim).size() == 1, "one visit, one page: %s" % [GuestBook.pages(phones.ann.sim)])
+	check(int(phones.ben.sim.state.bag.gifts.ginger) == 2, "it left his satchel once")
+	await wait(2.0)
+	await picture("ben", "together_guest")
+	await picture("ann", "together_host")
+
+
+func side_by_side() -> void:
+	await quiet("ben")
+	await quiet("ann")
+	var main: Node = phones.ben.main
+	var to: Vector2i = main.free_tile_near(Vector2i(1, 5))
+	main.walker.go([to] as Array[Vector2i], false)
+	await until(func() -> bool: return company("ann").people.ben.walker.tile == main.walker.tile and not main.walker.is_walking(), "Ann sees him walk")
+	var bench := put("bench")
+	await until(func() -> bool: return away("ben").home.things.has(int(bench.uid)), "Ben sees what she puts out")
+	await friends_page("ann")
+	await picture("ann", "page_with_guest")
+	await fits("ann", "the page with a guest")
+	check(button("ann", "Send somebody home") != null and button("ann", "Say goodnight") == null and not read_page("ann").contains("Share"), "she can send him home, and has nothing to close")
+	await press("ann", "My friends")
+	check(button("ann", "Pip, with a light on") != null or button("ann", "Pip") != null, "her friends are one touch away")
+	await press("ann", "Back")
+	await press("ann", "Close")
+
+
+## She puts the phone away in the middle of it.
+func she_goes() -> void:
+	var main: Node = phones.ben.main
+	out("ann")
+	await until(func() -> bool: return not away("ben").pal.is_empty(), "Ann has gone", 90.0)
+	check(main.mode == main.Mode.VISITING and names_of("ben").is_empty(), "and Ben is still in her garden")
+	await until(func() -> bool: return toast("ben").contains("Fern has gone out"), "he hears so: " + toast("ben"))
+	await picture("ben", "stays")
+	check(away("ben").has_beach(), "her beach is there too")
+	away("ben").go_down()
+	await until(func() -> bool: return main.shore != null and main.mode == main.Mode.VISITING, "he goes down to it")
+
+
+## He is on the beach when she is back, so he hears of it and comes up when he likes.
+func and_back() -> void:
+	var main: Node = phones.ben.main
+	await quiet("ben")
+	out("ann", false)
+	await until(func() -> bool: return toast("ben").contains("Fern is home"), "Ben hears that she is home", 90.0)
+	check(main.shore != null, "and is left where he is")
+	await picture("ben", "home_up")
+	await quiet("ben")
+	away("ben").go_up()
+	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "up in the garden they see each other", 60.0)
+	check(main.shore == null and away("ben").pal.is_empty(), "with no beach in the way")
+	check(GuestBook.pages(phones.ann.sim).size() == 1, "still one page: %s" % [GuestBook.pages(phones.ann.sim).size()])
+	await wait(2.0)
+
+
+func sent_home() -> void:
+	var main: Node = phones.ben.main
+	phones.ann.main.together.send_home("ben")
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "Ben is sent home, and goes", 40.0)
+	await until(func() -> bool: return party("ann") == null, "her home is her own again", 40.0)
+	await wait(12.0)
+	near("ben").go(pal("ben"))
+	await until(func() -> bool: return main.mode == main.Mode.VISITING, "he can still look round the copy", 40.0)
+	await wait(20.0)
+	check(party("ann") == null and not away("ben").pal.is_empty(), "but doesn't walk in on her")
+	meeting("ann")._sent_away.clear()
+	main.together.go_home()
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "and home", 40.0)
+
+
+## Ann is indoors when he comes. She isn't pulled out.
+func in_a_room() -> void:
+	var ann: Node = phones.ann.main
+	await quiet("ann")
+	ann.postcards.open()
+	await until(func() -> bool: return ann.postcards.is_open(), "Ann is making a postcard")
+	near("ben").go(pal("ben"))
+	await until(func() -> bool: return ann.together._knocks.has("ben"), "Ben is by her door", 120.0)
+	await wait(8.0)
+	check(party("ann") == null and ann.postcards.is_open(), "she finishes what she is doing")
+	ann.postcards.close()
+	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "then they see each other", 60.0)
+	phones.ben.main.together.go_home()
+	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.HOME and party("ann") == null, "and he goes home by himself", 60.0)
+	check(phones.ann.main.mode == phones.ann.main.Mode.HOME, "nothing changes for her")
+
+
+## Now she goes to see him, though he is in.
+func gone_for_good() -> void:
+	await round_of("ben")
+	await round_of("ann")
+	await quiet("ann")
+	near("ann").go(pal("ann"))
+	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "Ann is at Ben's, and he is there", 120.0)
+	check(phones.ben.main.together.hosting(), "in his garden this time")
+	Visits.let_go(phones.ben.sim, Visits.pals(phones.ben.sim)[0])
+	phones.ben.main.together.stop()
+	await until(func() -> bool: return not away("ann").pal.is_empty(), "he is no friend of hers any more, and she sees nobody")
+	await wait(25.0)
+	check(party("ben") == null and party("ann") == null, "they don't meet again")
+	phones.ann.main.together.go_home()
+	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.HOME, "she goes home")
+
+
+## A second friend by the same message, and both wait in the garden.
+func two_guests() -> void:
+	await turn_on("cat")
+	Visits.let_go(phones.ann.sim, Visits.pals(phones.ann.sim)[0])
+	await round_of("ann")
+	phones.ann.apple.said = ""
+	await friends_page("ann")
+	await press("ann", "Invite a friend")
+	await until(func() -> bool: return shared() != "", "Ann has a new message", 40.0)
+	await press("ann", "Close")
+	out("ann")
+	await let_visit("cat", "Teal")
+	await press("cat", "Close")
+	for who: String in ["ben", "cat"]:
+		await use(who, shared())
+		await until(func() -> bool: return button(who, "Go over") != null, who + " is in", 40.0)
+		await press(who, "Go over")
+		await until(func() -> bool: return phones[who].main.mode == phones[who].main.Mode.VISITING, who + " is at Ann's", 40.0)
+	await wait(40.0)
+	check(party("ben") == null and party("cat") == null, "nobody is home")
+	out("ann", false)
+	await until(func() -> bool: return names_of("ann").size() == 2 and names_of("ben").size() == 2 and names_of("cat").size() == 2, "Ann comes home, and all three are there", 200.0)
+	await wait(2.0)
+	await picture("ann", "three")
+	near("ann").go(Visits.pals(phones.ann.sim)[0])
+	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.VISITING, "Ann goes out to see one of them", 60.0)
+	await until(func() -> bool: return not away("ben").pal.is_empty() and not away("cat").pal.is_empty(), "and leaves them in her garden", 60.0)
+
+
+## Whatever is going on, a save is the player's own home.
+func left_open() -> void:
+	for who: String in phones:
+		phones[who].main.save()
+		var kept := SaveFile.new(phones[who].path).read()
+		check(kept.crab.name == "Secret " + who, who + "'s home is still theirs")
+		phones[who].main.together.go_home()
+	await until(func() -> bool: return phones.values().all(func(p: Phone) -> bool: return p.main.mode == p.main.Mode.HOME), "everybody goes home", 60.0)
+	for text: String in wire.log:
+		for secret: String in ["Secret", "Private", "Real Name", "id-ann", "id-ben"]:
+			if secret in text:
+				check(false, "\"%s\" must never leave a phone: %s" % [secret, text.left(120)])
+				return

@@ -19,7 +19,9 @@ var _again := 0.0
 
 
 func began() -> void:
+	var page := _mine if not visit.meeting.pal.is_empty() else 0  # It is still the visit in which I wrote it, now that they are home.
 	_forget()
+	_mine = page
 	if visit.away.on() and visit.party:
 		var numbers := GuestBook.numbers_for(game.sim, _host())
 		if not numbers.is_empty():
@@ -27,11 +29,15 @@ func began() -> void:
 
 
 func ended() -> void:
-	if not _untold.is_empty():  # It never got there, so it isn't among the pages the player left.
+	var page := _mine if not visit.meeting.pal.is_empty() else 0
+	if page != 0 and not _untold.is_empty():  # They have gone before they had it. Then it goes to their door.
+		Visits.leave_page(game.sim, visit.meeting.pal, page, _untold.s, _untold.l, game.clock.now())
+	elif not _untold.is_empty():  # It never got there, so it isn't among the pages the player left.
 		game.nipper.later(words("lost", {"host": Friends.name_of(GuestBook.left_as(game.sim, _mine).get("who", ""))}))
 		GuestBook.not_left(game.sim, _mine, _kept)
 		game.save()
 	_forget()
+	_mine = page
 
 
 func step(dt: float) -> void:
@@ -83,11 +89,16 @@ func set_out() -> void:
 	game.nipper.later(words("out" if item.has("uid") else "out_stored"))
 
 
-## Somebody who comes back the same evening finds the page they had.
+## Somebody who comes back the same evening finds the page they had. So does whoever was here before I came home.
 func came(id: String) -> void:
 	if visit.hosting() and page_of(id).is_empty():
 		var card := visit._card(id)
-		_pages[id] = int(GuestBook.begin(game.sim, card.name, card.crab.get("kind", ""), game.clock.now()).uid)
+		var had := GuestBook.lately(game.sim, card.name, game.clock.now(), true) if visit.meeting.is_on() else {}
+		_pages[id] = int(had.uid) if not had.is_empty() else _begin(card)
+
+
+func _begin(card: Dictionary) -> int:
+	return int(GuestBook.begin(game.sim, card.name, card.crab.get("kind", ""), game.clock.now()).uid)
 
 
 func page_of(id: String) -> Dictionary:
@@ -129,6 +140,9 @@ func _written(id: String, with: Dictionary) -> void:
 	if page_of(id).is_empty():
 		came(id)  # So much has happened since that theirs has gone out of the book.
 	var page := page_of(id)
+	if visit.meeting.is_on() and page.stamp != "" and int(page.n) != GuestBook.number(with.get("n")):  # That one is from a visit earlier today.
+		_pages[id] = _begin(visit._card(id))
+		page = page_of(id)
 	var is_new := GuestBook.write(game.sim, page, with)
 	if page.stamp != "" and int(page.n) == GuestBook.number(with.get("n")):
 		visit.party.tell("kept", {"n": int(page.n), "s": page.stamp, "l": page.line}, id)

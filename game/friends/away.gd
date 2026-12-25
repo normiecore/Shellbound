@@ -111,6 +111,39 @@ func close() -> void:
 	game.nipper.life.glad()
 
 
+## The friend is at home too, so what stood here as they last left it gives way to what stands there now. Their phone says
+## from now on where everybody is.
+func join(state: Dictionary) -> void:
+	beach().show_pickups([])
+	_leave_beach()
+	game.ashore._dressed = ""
+	pal = {}
+	locals.forget()
+	renew(state)
+	var pose := crab_pose()
+	game.crab.jump_to(pose[0], pose[1])
+	if not game.can_stand_at_home(game.walker.tile):
+		game.walker.enter(game.free_tile_near(game.walker.tile), home.tile_middle, game.open_at_home)
+
+
+## They have gone, and this is a kept copy from here on. `copy` is the last one that was kept, which knows about their
+## beach. Small crabs that came with somebody have gone with them.
+func keep(whose: Dictionary, copy: Dictionary) -> void:
+	pal = whose
+	for part: String in ["choices", "secrets", "places"]:
+		if copy.get("state", {}).has(part):
+			sim.state[part] = copy.state[part].duplicate(true)
+	if not copy.is_empty():
+		tide = copy.tide
+	sim.shells_glow = true
+	pals_told = pals_told.filter(func(c: Dictionary) -> bool: return not c.has("by"))
+	show_pals()
+	locals.forget()
+	home.refresh()
+	last_tile = game.walker.tile
+	_dress_beach()
+
+
 ## Something at the friend's home is different now.
 func change(with: Dictionary) -> void:
 	var had: Array = sim.state.home.terraces.duplicate()

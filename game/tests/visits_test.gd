@@ -26,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book", "codes_in_words", "invited", "invited_again", "invite_ends", "invite_withdrawn", "two_phones", "stopped_meanwhile", "invite_nonsense"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -588,7 +588,7 @@ func test_only_seen() -> void:
 	Visits.leave_print(ben, pal, Vector2i(3, 3), NOW)
 	Visits.leave_water(ben, pal, ann.state.home.plants[0], NOW)
 	var note: Dictionary = JSON.parse_string(Visits.note(ben, pal, {"kind": "moss", "name": "Private", "shared": 5}))
-	check(note.keys().all(func(k: String) -> bool: return k in ["v", "from", "name", "crab", "has", "shut", "acts"]), "a note says no more than it must: %s" % [note.keys()])
+	check(note.keys().all(func(k: String) -> bool: return k in ["v", "from", "name", "crab", "has", "shut", "inv", "acts"]), "a note says no more than it must: %s" % [note.keys()])
 
 
 ## A copy with thousands of things, or with things where there is no ground, is still a home of the usual size.
@@ -845,7 +845,7 @@ func test_knocking() -> void:
 	check(ann.stored_count(Visits.HALF) == 0, "and nothing has changed")
 	check(deliver(pal).is_empty() and Visits.knocks(ann).size() == 1, "she hears it once")
 	check(Visits.of(ann).key not in Visits.gate_of(ann) and gate().yes == "" and not Visits.opens(pal, gate()), "the key isn't at the gate")
-	check(gate().keys().all(func(k: String) -> bool: return k in ["v", "name", "at", "shut", "read", "yes"]) and "home" not in JSON.parse_string(Visits.gate_of(ann)), "nor is her home")
+	check(gate().keys().all(func(k: String) -> bool: return k in ["v", "name", "at", "shut", "read", "yes", "turn", "own"]) and "home" not in JSON.parse_string(Visits.gate_of(ann)), "nor is her home")
 	ann = through_disk(ann, NOW + 50.0)
 	check(Visits.knocks(ann).size() == 1, "it keeps")
 	var friend := Visits.let_in(ann, Visits.of(ben).code, NOW + 60.0)
@@ -1067,3 +1067,140 @@ func test_stopped_since() -> void:
 	Visits.take_lock(ann, PretendLock.new_lock())
 	Visits.keep_to(ann, Visits.of(ann).given_up.duplicate())
 	check(Visits.of(ann).code != "", "until she starts them again")
+
+
+# --- Invitations --------------------------------------------------------------------------------------------------
+
+
+func test_codes_in_words() -> void:
+	for i in 30:
+		var code := Visits.new_code(Visits.INVITE_LONG)
+		var friend := Visits.new_code()
+		check(Visits.find_code(Friends.say("invitation", {"code": Visits.written(code)})) == code, "the whole message can be pasted: " + code)
+		check(Visits.find_code(" " + Visits.written(code).to_lower() + "\n") == code and Visits.find_code(code) == code, "or only the code")
+		check(Visits.find_code("My code is %s, come over" % Visits.written(friend)) == friend and Visits.find_code(friend) == friend, "a friend code as well: " + friend)
+	for text: String in ["", "Come over", "K7QF 2MWT XHBB", "K7QF 2MWT", "AAAA BBBB CCCC", "K7Q", "1234 5678 9012"]:
+		check(Visits.find_code(text) == "" or Visits.read_code(Visits.find_code(text), Visits.INVITE_LONG) != "", "nothing is made up from " + text)
+
+
+## What Ben's phone does with Ann's invitation.
+func accept(code: String, now := NOW) -> Dictionary:
+	var one: Array = Visits.of(ann).invites.filter(func(i: Dictionary) -> bool: return i.code == code)
+	var says := Visits.read_invite(Visits.invite_text(ann, one[0]), now) if not one.is_empty() else {}
+	return Visits.take_invite(ben, code, says, gate(), now) if not says.is_empty() else {}
+
+
+func test_invited() -> void:
+	Visits.new_key(ann)
+	Visits.new_key(ben)
+	var one := Visits.invite(ann, NOW)
+	check(is_same(Visits.invite(ann, NOW + 86400.0), one), "the same one can go to more than one friend")
+	check(Visits.invite_record(one.code) in Visits.records(ann), "and is among what is hers in iCloud")
+	var pal := accept(one.code)
+	check(not pal.is_empty() and not pal.has("wait") and Visits.opens(pal, gate()), "Ben can go over before Ann has heard of it")
+	check(ben.stored_count(Visits.HALF) == 1, "with half a shell")
+	pal.slot = 0
+	var news := deliver(pal)
+	check(news.get("new") == true and news.invited and Visits.knocks(ann).is_empty() and Visits.friends(ann).size() == 1, "Ann isn't asked, and has a friend")
+	check(ann.stored_count(Visits.HALF) == 1 and Visits.friends(ann)[0].has("shut"), "and the other half")
+	check(deliver(pal).is_empty() and Visits.pals(ann).size() == 1, "she hears it once")
+	check(one.code not in Visits.gate_of(ann) and one.code not in Visits.note(ben, pal, {}), "the invitation itself is nowhere to be read")
+
+
+## Somebody who was let go, and has been asked again since.
+func test_invited_again() -> void:
+	Visits.new_key(ann)
+	var pal := accept(Visits.invite(ann, NOW).code)
+	pal.slot = 0
+	deliver(pal)
+	Visits.let_go(ann, Visits.pals(ann)[0])
+	check(deliver(pal).is_empty() and Visits.pals(ann).is_empty() and Visits.knocks(ann).is_empty(), "what he had doesn't bring him back")
+	check(accept(Visits.invite(ann, NOW).code) == pal and Visits.pals(ben).size() == 1, "a new one does, and he has her in his list once")
+	check(deliver(pal).get("new") == true and Visits.pals(ann).size() == 1, "she has him again")
+	check(ann.stored_count(Visits.HALF) == 1, "and no second shell")
+
+
+func test_invite_ends() -> void:
+	Visits.new_key(ann)
+	var one := Visits.invite(ann, NOW)
+	var pal := accept(one.code)
+	pal.slot = 0
+	var later := NOW + Visits.INVITE_FOR + 60.0
+	check(Visits.read_invite(Visits.invite_text(ann, one), later).is_empty(), "after two weeks it opens nothing")
+	Visits.end_invites(ann, later)
+	check(Visits.invite_record(one.code) in Visits.of(ann).gone and Visits.invite_record(one.code) not in Visits.records(ann).slice(1 + Visits.of(ann).gone.size()), "and is taken away")
+	check(Visits.invite(ann, later).code != one.code, "the next one is new")
+	check(deliver(pal, later).get("invited") == true, "whoever used it in time comes in, however late Ann looks")
+
+
+func test_invite_withdrawn() -> void:
+	Visits.new_key(ann)
+	var one := Visits.invite(ann, NOW)
+	var pal := accept(one.code)
+	pal.slot = 0
+	var old: String = Visits.of(ann).key
+	Visits.let_go(ann, Visits.add_pal(ann, Visits.new_code(), "n_pip", NOW))
+	check(Visits.of(ann).invites.is_empty() and Visits.invite_record(one.code) in Visits.of(ann).gone, "letting somebody go withdraws what is out there")
+	check(Visits.of(ann).key != old and not Visits.opens(pal, gate()), "with the key in it")
+	check(deliver(pal).has("knock"), "somebody she hadn't heard of yet knocks instead")
+	check(Visits.live(old) != Visits.live(Visits.of(ann).key) and old not in Visits.live(old), "and nobody finds her by the old key")
+
+
+## Ann has her home on an iPhone and an iPad. On one she lets Ben go.
+func test_two_phones() -> void:
+	Visits.new_key(ann)
+	Visits.new_key(ben)
+	var pal := accept(Visits.invite(ann, NOW).code)
+	pal.slot = 0
+	deliver(pal)
+	Visits.add_pal(ann, Visits.new_code(), "n_teal", NOW)
+	var other := Sim.new(content, 5)
+	other.resume(SaveFile.decode(SaveFile.encode(ann.state)), NOW)
+	var mine := func(of: Sim) -> Dictionary:
+		if Visits.needs_own(of):
+			Visits.lock_own(of, Visits.of(of).key, PretendLock.craft("lock", {"shut": Visits.of(of).lock.shut, "text": Visits.own_words(of)}).text)
+		return Visits.read_gate(Visits.gate_of(of), of, Visits.of(of).code)
+	check(not Visits.is_changed(other, mine.call(ann)), "nothing has changed")
+	Visits.let_go(ann, Visits.find_pal(ann, Visits.of(ben).code))
+	Visits.invite(other, NOW)
+	var now: Dictionary = mine.call(ann)
+	check(Visits.is_changed(other, now), "the other one sees that the key is new")
+	check(not Visits.keep_up(other, now, "nonsense"), "and takes nothing else for it")
+	check(Visits.keep_up(other, now, PretendLock.craft("unlock", {"open": Visits.of(other).lock.open, "text": now.own}).get("text", "")), "it can read it")
+	check(Visits.of(other).key == Visits.of(ann).key and Visits.pals(other).size() == 1 and Visits.pals(other)[0].name == "n_teal", "Ben is gone there too, and nobody else")
+	check(Visits.of(other).invites.is_empty() and not Visits.is_changed(other, now) and not Visits.is_changed(ann, mine.call(other)), "and the two agree")
+	check(ann.state.friends.away.key not in Visits.gate_of(ann), "the key can't be read there")
+	Visits.new_key(other)
+	check(Visits.is_changed(ann, mine.call(other)) and not Visits.is_changed(other, now), "the newest key counts")
+
+
+func test_stopped_meanwhile() -> void:
+	Visits.new_key(ann)
+	Visits.of(ann).kept = true
+	Visits.invite(ann, NOW)
+	Visits.stop(ann)
+	var d := Visits.of(ann)
+	check(not d.kept and d.invites.is_empty() and d.own.is_empty() and Visits.records(ann) == d.gone, "nothing is left that could be kept again")
+	check(d.gone.any(func(id: String) -> bool: return id.begins_with("invite-")), "the invitation is taken away as well")
+
+
+func test_invite_nonsense() -> void:
+	Visits.new_key(ann)
+	var good := {"v": 1, "code": Visits.of(ann).code, "key": Visits.of(ann).key, "until": NOW + 5.0}
+	check(not Visits.read_invite(JSON.stringify(good), NOW).is_empty(), "this one is sound")
+	for part: String in good:
+		for bad: Variant in [null, 7, -1e30, "x", "", [], {}, true]:
+			var all := good.duplicate()
+			all[part] = bad
+			if part == "v" and bad is bool:
+				continue
+			check(Visits.read_invite(JSON.stringify(all), NOW).is_empty(), "%s can't be %s" % [part, bad])
+	for text: String in ["", "x", "[]", "7", "null"]:
+		check(Visits.read_invite(text, NOW).is_empty(), "nor is this one: " + text)
+	var says := {"code": Visits.of(ann).code, "key": Visits.new_code(Visits.KEY_LONG)}
+	check(Visits.take_invite(ben, "x", says, gate(), NOW).is_empty() and Visits.pals(ben).is_empty(), "a key that doesn't fit the gate makes no friend")
+	for bad: Variant in [null, 7, "x", [], {}, "0".repeat(32)]:
+		var note: Dictionary = JSON.parse_string(Visits.note(ben, {"acts": []}, {}))
+		note.inv = bad
+		Visits.read_note(ann, 0, JSON.stringify(note), NOW)
+		check(Visits.pals(ann).is_empty(), "nobody comes in with %s" % [bad])

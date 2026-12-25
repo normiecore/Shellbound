@@ -92,6 +92,14 @@ func ended() -> void:
 	_wild_shown = 0
 
 
+## Whoever said where everybody is has come or gone.
+func forget() -> void:
+	_told = {}
+	if kin:
+		for one in kin.ones:
+			one.given = false
+
+
 func _critters() -> Critters:
 	var c := Critters.new()
 	_home.add_child(c)

@@ -6,57 +6,14 @@ extends "res://tests/together_test.gd"
 
 
 const PretendLock := preload("res://tests/pretend_lock.gd")
+const PretendCloud := preload("res://tests/pretend_cloud.gd")
 
 
-class Records extends Node:
-	var records := {}  ## Name to {by, text, saved}
-	var down := false
-	var on_way := []
-	var clock: Callable
-
-	func _process(dt: float) -> void:
-		for m: Array in on_way.duplicate():
-			m[0] -= dt
-			if m[0] <= 0.0:
-				on_way.erase(m)
-				if is_instance_valid(m[1]):
-					m[1].happened.emit(m[2])
-
-
-class Cloud extends "res://tests/together_test.gd".Pretend:
-	var shelf: Records
-
-	func ask(what: String, with := {}) -> bool:
-		if what in ["new_lock", "lock", "unlock"]:
-			shelf.on_way.append([0.05, self, PretendLock.answer(what, with)])
-			return true
-		if what not in ["publish", "visit", "unpublish"]:
-			return super(what, with)
-		asked.append(what)
-		var id: String = with.id
-		var had: Dictionary = shelf.records.get(id, {})
-		var e := {}
-		if shelf.down:
-			e = {"e": "cloud_failed", "about": what, "id": id, "code": 3}
-		elif what == "visit":
-			e = {"e": "visited", "id": id, "found": not had.is_empty(), "text": had.get("text", ""), "saved": had.get("saved", 0.0)}
-		elif not had.is_empty() and had.by != who:
-			e = {"e": "cloud_failed", "about": what, "id": id, "code": 10}
-		elif what == "publish":
-			shelf.records[id] = {"by": who, "text": with.text, "saved": shelf.clock.call()}
-			e = {"e": "published", "id": id}
-		else:
-			shelf.records.erase(id)
-			e = {"e": "unpublished", "id": id}
-		shelf.on_way.append([0.15, self, e])
-		return true
-
-
-var shelf := Records.new()
+var shelf := PretendCloud.Records.new()
 
 
 func new_apple() -> Pretend:
-	var c := Cloud.new()
+	var c := PretendCloud.Cloud.new()
 	c.shelf = shelf
 	return c
 
@@ -181,7 +138,7 @@ func asking() -> void:
 
 func a_code() -> void:
 	await friends_page("ben")
-	await press("ben", "Type a friend's code")
+	await press("ben", "I have an invitation")
 	await picture("ben", "type")
 	await fits("ben", "typing a code")
 	type("ben", "K7Q F2M")
@@ -190,7 +147,7 @@ func a_code() -> void:
 	await fits("ben", "a slip")
 	type("ben", code("ben"))
 	await press("ben", "Go")
-	check(read_page("ben").contains("your own code"), "so is his own")
+	check(read_page("ben").contains("That's your own"), "so is his own")
 	type("ben", Visits.new_code())
 	await press("ben", "Go")
 	await until(func() -> bool: return button("ben", "Try again") != null, "nobody has that one")
@@ -424,7 +381,7 @@ func no_signal() -> void:
 	await round_of("ben")
 	check(not near("ben").copies.is_empty(), "Ann's home is still remembered")
 	await friends_page("ben")
-	await press("ben", "Type a friend's code")
+	await press("ben", "I have an invitation")
 	type("ben", Visits.new_code())
 	await press("ben", "Go")
 	await until(func() -> bool: return button("ben", "Try again") != null, "the code page gives up")
@@ -485,16 +442,12 @@ func both() -> void:
 	Friends.switched_on = true
 	await friends_page("ann")
 	await picture("ann", "both")
+	check(read_page("ann").contains(Visits.written(code("ann"))) and button("ann", "Open my home") == null and button("ann", "Invite a friend") != null, "and nothing on it needs a friend to be playing now")
 	await fits("ann", "the page for both")
-	await press("ann", "Friends who are away")
-	check(read_page("ann").contains(Visits.written(code("ann"))), "the code is one touch further")
-	await fits("ann", "friends who are away")
 	await press("ann", "Pip, with a light on")
 	await fits("ann", "a friend")
 	await press("ann", "Back")
-	await press("ann", "Back")
 	await press("ann", "Close")
-	phones.ann.main.hud.close()
 	Friends.switched_on = false
 
 
