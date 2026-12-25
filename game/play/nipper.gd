@@ -1178,9 +1178,26 @@ func _stand(dt: float) -> void:
 		_tile = game.walker.tile
 
 
+## Whether this one thing is what the line at the top asks for: "shell" or "tide". Then its star comes more often and
+## larger, and nothing else on the beach has one, so nobody has to guess which is meant.
+func asks_for(at: String) -> bool:
+	return game.ideas_on and game.shore != null and idea.get("at", "") == at
+
+
+## The star of such a thing.
+func shine(star: Node3D) -> void:
+	var t := fposmod(game.time(), 1.8) / 1.2
+	star.visible = game.less_motion() or t < 1.0
+	star.scale = Vector3.ONE * (1.0 if game.less_motion() else maxf(0.01, sin(minf(t, 1.0) * PI)) * 1.3)
+
+
 ## A free tile near one, not the player's own. Ashore, not on the player's side of it either, or he would hide it from them.
 func _beside(tile: Vector2i, within := 3) -> Vector2i:
 	var to_player := Vector2(game.walker.tile - tile).normalized() if game.shore else Vector2.ZERO
+	var to_eye := Vector2.ZERO  # Nor does he stand between it and whoever is looking.
+	if game.shore:
+		var way: Vector3 = game.shore.global_basis.inverse() * game.view.global_basis.z
+		to_eye = Vector2(way.x, way.z).normalized()
 	for r in range(1, within + 3 if tile != game.walker.tile else 14):  # Never in the player's own place, however far off the next free one is.
 		var best := Vector2i(999, 0)
 		var near := INF
@@ -1188,7 +1205,8 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 			for y in range(-r, r + 1):
 				var t := tile + Vector2i(x, y)
 				if maxi(absi(x), absi(y)) == r and _open(t):
-					var gap := Vector2(t - _tile).length() + 12.0 * maxf(0.0, Vector2(x, y).normalized().dot(to_player) - 0.3)
+					var side := Vector2(x, y).normalized()
+					var gap := Vector2(t - _tile).length() + 12.0 * maxf(0.0, maxf(side.dot(to_player), side.dot(to_eye)) - 0.3)
 					if gap < near:
 						near = gap
 						best = t

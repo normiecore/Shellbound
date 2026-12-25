@@ -78,6 +78,17 @@ func outline(look: Look) -> void:
 	RenderingServer.instance_attach_skeleton(_line.get_instance(), _bones)
 
 
+## The same edge round something drawn by itself, such as what the tide has left. It goes along with it.
+static func edge(what: MeshInstance3D, look: Look) -> void:
+	var line := MeshInstance3D.new()
+	line.mesh = Nature.simpler(what.mesh, 0.035)
+	line.material_override = look.edge
+	line.cast_shadow = SHADOW_CASTING_SETTING_OFF
+	line.set_meta("no_shadow", true)
+	line.visibility_range_end = 25.0
+	what.add_child(line)
+
+
 func _process(_dt: float) -> void:
 	if not is_visible_in_tree():
 		return

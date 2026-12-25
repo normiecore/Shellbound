@@ -218,6 +218,7 @@ func case_small_crabs_walk_round_the_feet_of_somebody_sitting() -> void:
 	still(p, Vector2i(2, 3))
 	main.crabs.at_home.face(p, main.home.tile_middle(Vector2i(3, 3)))
 	p.node.rotation.y = p.yaw
+	main.nipper._place(Vector2i(5, 5))  # Not on the corner that it has to go round by: it gives way to him.
 	main.crabs.at_home.go(p, Vector2i(3, 2), {"for": 9.0})
 	check(not p.path.is_empty(), "it sets off")
 	var through := 0

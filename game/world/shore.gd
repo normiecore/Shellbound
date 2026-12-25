@@ -253,6 +253,9 @@ const SPOTS := {
 		"patch_wood": [4, 10], "patch_flower": [13, 9], "patch_found": [5, 12], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5],
 	},
 }
+## Tiles where something small can't be seen by somebody coming from the landing: ferns, washing or the hut's hatch stand
+## in front. Nothing is left there for them to find.
+const OUT_OF_SIGHT := {"long_sand": [[8, 7]], "river_mouth": [[1, 5]], "sounding_caves": [[10, 8]], "washing_cove": [[6, 11], [7, 11]]}
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
 ## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
 const HOOK := Vector3(5.2, 11.75, 20.6)
@@ -716,7 +719,7 @@ func _dress_green_pool(_m: MeshKit) -> void:
 			["tree_fern", 3, 14], ["tree_fern", 1, 6], ["tree_fern", 14, 7], ["fig", 13, 9], ["ledges", 1, 3], ["ledges", 2, 3], ["ledges", 13, 3], ["ledges", 14, 3]]:
 		kinds[Vector2i(t[1], t[2]) + _origin] = t[0]
 	var m := MeshKit.new(6)  # In a mesh without a shadow, because they have many leaves and River Mouth is drawn as well.
-	for p: Array in [["banana", 2.4, 13.6, 1.5], ["banana", 14.2, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 9.6, 15.2, 0.9]]:
+	for p: Array in [["banana", 1.3, 14.4, 1.5], ["banana", 14.2, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 9.6, 15.2, 0.9]]:
 		if bare and p[0] != "banana":
 			continue
 		var t := Vector2i(int(p[1]), int(p[2])) + _origin
