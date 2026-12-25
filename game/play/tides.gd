@@ -380,7 +380,7 @@ func is_showing() -> bool:
 
 ## Whether nothing else is going on.
 func _is_quiet() -> bool:
-	return (game.mode in [game.Mode.HOME, game.Mode.LOOKING] or game.mode == game.Mode.PROW and game.quiet.resting()) and (not game.travel.seated or game.quiet.resting()) and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy() \
+	return (game.mode in [game.Mode.HOME, game.Mode.LOOKING] or game.mode == game.Mode.PROW and game.quiet.resting()) and (not game.travel.seated or game.quiet.resting()) and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.building and not game.hands.busy() \
 			and not game.postcards.is_open() and game._whale_t < 0.0 and not game.stories.is_showing() and game.stories.inside < 0 and not game.is_coming_in() \
 			and game.hud.toast_text() == "" and not game.walker.is_walking() and game.person.action in ["", "sit", "floor", "lie"] and game.sim.seen("shore")
 

@@ -150,7 +150,7 @@ func sending() -> void:
 	await picture("ann", "own_card")
 	await fits("ann", "her own card")
 	await write_card("ann", "ann")
-	await press("ann", "Send it")
+	await press("ann", "Send or save")
 	check("share" in phones.ann.apple.asked, "she can send it")
 	await press("ann", "Done")
 	check(phones.ann.main.hud._dial_on and not cards("ann").is_open(), "and has her garden and her dial back")

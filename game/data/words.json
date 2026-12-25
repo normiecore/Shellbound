@@ -92,6 +92,8 @@
   "house_above": "There is a floor on top of that. Take it down first.",
   "house_under": "A floor above needs a room under it.",
   "house_full": "Something stands on it. Move that first.",
+  "build_how": {"Ground": "Draw on the garden with a finger.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof.", "Doors": "Touch a wall to change it.",
+   "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move a thing, close this and hold it.", "remove_house": "Draw over a room to take it down.", "no_room": "Draw some walls first. Then choose their roof here."},
   "house_side": "Touch the wall you want to change.",
   "ground_far": "Start at the edge of the garden and draw outwards.",
   "only_home": "Those are for the garden. They only stand on %s's back."
@@ -237,7 +239,7 @@
   "crab": ["Look who I found", "Hello from a small crab", "Not for eating", "It came out to say hello"],
   "crab_named": ["Meet {name}", "{name} says hello", "Look who lives with me", "{name} misses you"],
   "frame": "Drag and pinch to frame it.",
-  "taken": "Pick an edge. Touch the words to change them.",
+  "taken": "Pick an edge. Touch the words to change them. It isn't kept unless you send or save it.",
   "then_now": "As we found it, and as it is. Touch the picture for only today.",
   "turn": "Drag to turn it. Touch the words to change them.",
   "fresh": {"ferns": "A new edge: ferns, from the Green Pool.", "ice": "A new edge: ice, from the iceberg."},
@@ -303,7 +305,7 @@
   "one_more": {"goal": "Find {found}", "say": "Nearly there. With {found} we could make something. Touch it to pick it up.", "stuck": "There's {found} over here, by me."},
   "one_seed": {"goal": "Find a seedling to plant", "say": "One more thing before we go up. A little seedling, for the garden. Touch it to pick it up.", "stuck": "There's a little seedling over here, by me."},
   "kin_meet": {"goal": "See who is at the edge of the garden", "say": "There's somebody small over there. Go gently.", "stuck": "It's still there, over by the edge. It hasn't taken its eyes off you."},
-  "kin_stuff": {"goal": "Find wood and stone for a potter's wheel", "say": "It's thirsty, and we've nothing for it to drink from. A potter's wheel would do it. {have} of {need} so far. The beach has the rest.", "stuck": "Driftwood and stones, for a wheel. {have} of {need} so far."},
+  "kin_stuff": {"goal": "Find wood and stone for a potter's wheel", "say": "It's thirsty, and it's very small. On a potter's wheel you could make a bowl just its size. {have} of {need} so far. The beach has the rest.", "stuck": "Driftwood and stones, for a wheel. {have} of {need} so far."},
   "kin_wheel": {"goal": "Make a potter's wheel", "say": "You've enough for a potter's wheel. You could make {name} a bowl of its own on it. It's in your satchel.", "stuck": "The wheel is in your satchel. Put it anywhere flat."},
   "kin_bowl": {"goal": "Shape a bowl on the wheel", "say": "Now, a bowl. Touch the wheel and slide a thumb along the clay. Wide and low is best for somebody that size.", "stuck": "Touch the potter's wheel, here, and choose a bowl."},
   "kin_nest": {"goal": "Shape a nest on the wheel", "say": "{name} slept on a stone last night. You could make it something rounder on the wheel.", "stuck": "Touch the potter's wheel, here, and choose a nest."},
@@ -322,6 +324,8 @@
   "kin_stroke": {"goal": "A stroke for {name}", "say": "{name} is waiting for you to notice. A stroke would do it.", "stuck": "Just touch {name}. It'll come to you."},
   "book": {"goal": "Look in the crab book", "say": "There's a book about small crabs in your satchel. Ours is in it already.", "stuck": "The crab book is in your satchel, under Books. There are gaps in it for all the others."},
   "gather": {"goal": "Pick up what's lying about", "say": "There's {found} over here, by me. If it's lying about, it's yours. Touch it.", "stuck": "Looking for more? There's {found} over here, by me."},
+  "gather_in": {"goal": "Pick up what's lying about at {place}", "say": "There's {found} over here, by me. What you found down on the beach is safe in your satchel.", "stuck": "Looking for more? There's {found} over here, by me."},
+  "kin_find": {"goal": "Find {what} for the potter's wheel", "say": "There's {found} over here, by me. That's for the wheel, so there can be a small bowl.", "stuck": "{found}, just here by me. Touch it."},
   "climb": {"goal": "Touch {crab} to climb back up", "say": "Stay as long as you like. When you've had enough, touch {crab} and we'll go back up.", "stuck": "Ready to go up? {crab} is by the water. Touch any part of it."},
   "bare": {"goal": "Touch {crab} to climb back up", "say": "That's everything picked up down here. More washes up {when}. Touch {crab} and we'll go back up.", "stuck": "There's nothing left to pick up here. {crab} is by the water. Touch any part of it to go up."},
   "bare_up": {"goal": "Walk back down to {crab}", "say": "That's everything picked up here. There'll be more {when}. When you've had enough, touch {crab} and we'll walk back down.", "stuck": "There's nothing left to pick up here. {crab} is down by the water. Touch the line at the top, and we'll walk there."},
@@ -717,6 +721,7 @@
   "other": "It has one window lit. It doesn't stop."
  },
  "choices": {
+  "c_lamp": {"ask": "Light the river lamp for Bartle? It stays that way.", "options": ["Light it", "Leave it dark"], "results": ["The lamp catches on the second try. The landing turns gold.", "You leave it. Out in the channel, something blue comes and goes."], "by_day": "The lamp catches on the second try. You can hardly see it in the sun, but Bartle can."},
   "c_boat": {"ask": "A penguin has nested in Nell's boat. Leave it there, or move the nest somewhere safe?", "options": ["Leave the nest", "Move it under the jetty"], "results": ["Nell gives the boat up to the penguins, and says a walk will do her good.", "The nest goes under the jetty, eggs and all. Nell has her boat back. The penguin watched the whole time."]},
   "c_garden": {"ask": "The old garden has gone wild. Clear a path through it, or let it carry on?", "options": ["Clear a path", "Leave it wild"], "results": ["A path, some steps, and a bench that was there all along. You can see the whole island.", "You leave it be. By the time you look back it is already fuller, and the flowers are starting down the hill."]},
   "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it?", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}
@@ -934,6 +939,7 @@
     "touch": {"there": "Touch to go there", "talk": "Touch to go and say hello", "up": "Touch to climb up", "open": "Touch to open it"},
     "from": "Seen at {place}",
     "animal": "They come by themselves once these are in the garden. First for a look round, and some days later to stay.",
+    "heard_of": {"tree_frog": "Nipper has heard one calling by the river, and it would like a home.", "hawk_moths": "Nipper has seen them by the river, after dark."},
     "comes": "Give it a few days to settle in",
     "favour": "{who} asked for this.",
     "tell": "Tell {who}",
@@ -963,7 +969,7 @@
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "line": "Put the washing line back in the garden", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
-  "satchel": {"eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "begin": "Mark it out", "make": "Make", "plant": "Plant", "place": "Put it out", "give": "Give to %s"},
+  "satchel": {"eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "others": "%d more are in your satchel, to put out.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
@@ -1005,6 +1011,8 @@
     "plant_where": "{thing} seedlings turn up at {places}.",
     "plant_wild": "One grows wild at {places}. Pick from it whenever it's in flower. It soon flowers again.",
     "sunny": "The {what}, warm from the sun.",
+    "worn": "That's on. Touch it again to take it off.",
+    "worn_new": "To take it off, touch it in the sewing basket.",
     "dye": "Pull it up, and let go over something you're wearing or something on the line.",
     "dye_missed": "Let go over the thing you want to colour.",
     "no_food": "Nothing to cook yet. Greens, roots and berries from the garden all go in.",
@@ -1161,7 +1169,7 @@
   "resting": "Anybody else is in the nook, quite happy.",
   "six": "Six are out already. Let one rest first.",
   "first": "It's coming too! There's always room for one more.",
-  "nook": "I've put a crab nook in your satchel. Stand it anywhere, and they'll have somewhere to rest.",
+  "nook": "I've put a crab nook in your satchel. Stand it anywhere at home, and they'll have somewhere to rest.",
   "brought": "{name} is coming home with you.",
   "full": "{name} is coming home. Six are out already, so it will rest in the nook.",
   "again": "Another {kind}. You've met this kind before.",

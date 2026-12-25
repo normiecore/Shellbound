@@ -12,6 +12,7 @@ const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news 
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
 const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
+const CAME_FOR := {"kin_stuff": "kin_find"}  ## The same, where the page In mind goes by the first name.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const TIME_TO_TRY := 12.0  ## Seconds of the first walk in that must be left for something new to be brought up,
@@ -37,6 +38,7 @@ var _all := []
 var _since_bit := INF  ## Seconds since a bit more of a counted idea was done.
 var _asked_where := []  ## At the seat or not, on a beach or not, when he last thought about it.
 var _pick := 0  ## Which idea, once the player has asked for others.
+var _picked_id := ""  ## The one they chose themselves, by its id. It keeps its place for as long as it can be done.
 var _think := 0.0
 var _calm := 0.0
 var _since := 0.0  ## Seconds this idea has been the one.
@@ -247,7 +249,7 @@ func step(dt: float) -> void:
 		_rethink()
 	_since += dt
 	_since_bit += dt
-	var doing: bool = game.hud.cloth.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
+	var doing: bool = game.hud.cloth.open or game.hud.note.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_wanted = doing or not _queue.is_empty()
 	var busy: bool = doing or _worth_watching() or game.hud.toast_text() != "" or game.hud.is_open() or game.arrivals.is_showing()
@@ -290,7 +292,7 @@ func _rethink() -> void:
 	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
-		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"]
+		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"] or i.id == "give" and idea.get("id", "") == "give"  # They came up to give it something.
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
 	_stay_with_it()
 	var top: Dictionary = _all[0]
@@ -396,6 +398,7 @@ func choose(key: String) -> void:
 		_chosen = true
 		idea = _all[at]
 		_since = 0.0
+		_picked_id = idea.id
 	if idea.id == "sky":  # That is where the four of them are.
 		game.open_settings()
 		return
@@ -410,8 +413,11 @@ func _stay_with_it() -> void:
 	var where := [game.travel.seated, game.sim.ashore]
 	var same: bool = where == _asked_where
 	_asked_where = where
-	if not same and game.sim.ashore and LEADS_TO.has(idea.get("id", "")):  # What they came down here for.
-		var found: int = _all.find_custom(func(i: Dictionary) -> bool: return i.id == LEADS_TO[idea.id])
+	var here: String = LEADS_TO.get(idea.get("id", ""), CAME_FOR.get(idea.get("id", ""), ""))
+	if not same and game.sim.ashore and here != "":  # What they came down here for.
+		var found: int = _all.find_custom(func(i: Dictionary) -> bool: return i.id == here)
+		if found >= 0 and _picked_id == idea.id:
+			_picked_id = here
 		if found > 0:
 			_all.push_front(_all.pop_at(found))
 	if _all[0].id == "line_new" or not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
@@ -419,7 +425,7 @@ func _stay_with_it() -> void:
 	var at: int = _all.map(_key).find(_key(idea))
 	if at > 0 and int(_all[at].have) > int(idea.have):
 		_since_bit = 0.0
-	if at > 0 and minf(_since, _since_bit) < STAYS:
+	if at > 0 and (minf(_since, _since_bit) < STAYS or _picked_id == idea.id):
 		_all.push_front(_all.pop_at(at))
 
 
@@ -597,7 +603,7 @@ func _coach(dt: float) -> void:
 		game.build.bump()
 	var step := ""
 	if first and game.ideas_on and not game.shore:
-		if game.hud.cloth.open and idea.get("id", "") in ["make", "plant", "unpack"]:
+		if game.hud.cloth.open and game.satchel.mode in ["", "making"] and idea.get("id", "") in ["make", "plant", "unpack"]:
 			step = "plant_open" if idea.id == "plant" else "make_open"
 		elif game.hands.busy() and game.hands.carrying.how in ["made", "seed", "potted", "stored"]:
 			step = "carry"
