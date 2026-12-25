@@ -694,6 +694,12 @@ func trail() -> Dictionary:
 	return {"id": "mending", "path": PackedVector2Array([from, from.lerp(to, 0.85)]), "any": true} if from.distance_to(to) > 30.0 else {}
 
 
+func next_step() -> Dictionary:
+	if now == Now.COVERED:
+		return step_of("open", _open)
+	return step_of("slide", Callable(), {"id": "mending"}) if now == Now.MENDING else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and not event.pressed:
 		if _held >= 0:

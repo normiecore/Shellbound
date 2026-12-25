@@ -310,6 +310,12 @@ func trail() -> Dictionary:
 	return {"id": "knitting", "path": across([[0.5, 0.60]])} if _phase == "knit" and not _own else {}
 
 
+func next_step() -> Dictionary:
+	if _phase != "knit":
+		return {}
+	return step_of("rest", func() -> void: _own = false) if _own else step_of("knit", func() -> void: _own = true)
+
+
 func touched(event: InputEvent) -> void:
 	if _phase == "wear":
 		if event is InputEventScreenTouch and event.pressed and _wear_t > 2.0:

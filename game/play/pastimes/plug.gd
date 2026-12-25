@@ -18,6 +18,7 @@ const FIRST := "Pull, and it comes out."
 enum { FULL, GOING, THERE }
 
 var stage := FULL
+var _by_itself := false  ## The button was pressed, so it needs no more pulling.
 var pulled := 0.0  ## How far the chain is in, 1 is out.
 var goal := 0.0
 var into := 0.0
@@ -115,6 +116,7 @@ func began() -> void:
 	_make()
 	_t = 0.0
 	_down = false
+	_by_itself = false
 	_shore.show_trees(false)
 	_rest.visible = false
 	_chain.visible = true
@@ -216,6 +218,16 @@ func trail() -> Dictionary:
 	return {"id": "plug", "path": across([[0.5, 0.62], [0.5, 0.36]]), "any": true} if stage != THERE and goal < 1.0 else {}
 
 
+func next_step() -> Dictionary:
+	if stage == THERE or goal == 1.0 or _by_itself:
+		return {}
+	return step_of("pull" if stage == FULL else "down", _all_the_way)
+
+
+func _all_the_way() -> void:
+	_by_itself = true
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -293,6 +305,9 @@ func step(dt: float) -> void:
 		return
 	_t += dt
 	game.view.pace = maxf(game.view.pace, 1.4)
+	if _by_itself:
+		_want = 1.0
+		goal = 1.0
 	if stage == FULL:
 		_haul(dt)
 		return

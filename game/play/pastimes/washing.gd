@@ -304,6 +304,10 @@ func _along_at(x: float) -> float:
 	return clampf((x - from) / (to - from), 0.04, 0.96)
 
 
+func next_step() -> Dictionary:
+	return step_of("slide", Callable(), {"after": 1.0}) if not _busy and _count() < 5 else {}
+
+
 func touched(event: InputEvent) -> void:
 	if _busy:
 		return

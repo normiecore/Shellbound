@@ -203,6 +203,15 @@ func trail() -> Dictionary:
 	return {"id": "shell", "path": across(round_), "any": true}
 
 
+func next_step() -> Dictionary:
+	return step_of("go", _all_the_way) if stage != THERE and goal < 1.0 else {}
+
+
+func _all_the_way() -> void:
+	_go(0.1)
+	goal = 1.0
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
