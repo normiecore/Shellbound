@@ -366,6 +366,7 @@ func _build_home() -> void:
 	home.animate(_time, 0.0, Vector3(99, 0, 99), false, false)  # The dragon has its stone before anybody is stood somewhere.
 	home.add_child(person)
 	dressing.refresh()
+	Walker.among = among_at_home
 	walker.enter(free_tile_near(Vector2i(5, 5)), home.tile_middle, open_at_home)
 
 
@@ -877,6 +878,7 @@ func _aim_view(dt: float) -> void:
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
 	var close_to: bool = close.has_view() and is_instance_valid(close.node)
 	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close_to else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
+	RenderingServer.global_shader_parameter_set("g_feet", Vector4(person.global_position.x, person.global_position.y, person.global_position.z, float(person.is_visible_in_tree())))
 	look.keep_clear(view.position, seen, close_to or view.shot in ["shore", "pool", "dunes", "middle", "burrows", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
@@ -984,11 +986,38 @@ func here_home() -> Home:
 
 
 func open_at_home(tile: Vector2i) -> bool:
-	var at := here_sim()
-	if at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or (islanders.is_sitting_at(tile) if at == sim else together.away.locals.is_sitting_at(tile)):
+	return is_clear_but_for_plants(tile) and here_sim().plant_at(tile).is_empty()
+
+
+## What somebody on foot can pass although it is not open: a plant (Walker.PLANT), one with a trunk (Walker.TREE) or a pot
+## (Walker.POT). 0 if it is open, or anything else is in the way.
+func among_at_home(tile: Vector2i) -> int:
+	var item := here_sim().item_at(tile)
+	if not item.is_empty() and content.is_planter(item.id) and content.size_of(item.id, 0) == Vector2i.ONE:
+		return Walker.POT if _is_free_ground(tile) else 0
+	var plant := here_sim().plant_at(tile)
+	if plant.is_empty() or not is_clear_but_for_plants(tile):
+		return 0
+	var tags: Array = content.plants.get(plant.id, {}).get("tags", [])
+	return Walker.TREE if int(plant.stage) > 0 and ("tree" in tags or plant.id == "banana") else Walker.PLANT
+
+
+func is_clear_but_for_plants(tile: Vector2i) -> bool:
+	if not _is_free_ground(tile):
 		return false
+	var at := here_sim()
 	var item := at.item_at(tile)
-	return (item.is_empty() or item.id == "flat_stone" and not here_home().is_basking_on(int(item.uid)) or at.goes_under(item, tile)) and at.plant_at(tile).is_empty()
+	return item.is_empty() or item.id == "flat_stone" and not here_home().is_basking_on(int(item.uid)) or at.goes_under(item, tile)
+
+
+func _is_free_ground(tile: Vector2i) -> bool:
+	var at := here_sim()
+	return not (at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or (islanders.is_sitting_at(tile) if at == sim else together.away.locals.is_sitting_at(tile)))
+
+
+## Whether somebody can stay where they are: on open ground, or beside what grows there.
+func can_stand_at_home(tile: Vector2i) -> bool:
+	return open_at_home(tile) or among_at_home(tile) > 0
 
 
 func free_tile_near(tile: Vector2i) -> Vector2i:
@@ -1763,10 +1792,20 @@ func _tend(plant: Dictionary) -> void:
 	var now := clock.now()
 	if not content.plants.has(plant.id) or not (sim.has_gift(plant, now) or sim.can_care(plant)):
 		_touch_thing(plant)
+		_walk_up_to(plant)
 		return
 	home.pop(int(plant.uid), 0.06, false)
 	chores.tend(plant, "pick" if sim.has_gift(plant, now) else "water")
 	arrange.tending(plant)
+
+
+## A plant that needs nothing is gone to all the same, or a garden full of them would be a place nobody can go.
+func _walk_up_to(plant: Dictionary) -> void:
+	var gap := (Sim.tile_of(plant) - walker.tile).abs()
+	if not is_sure() or person.action != "" or walker.is_walking() or chores.busy() or maxi(gap.x, gap.y) <= 1 or mode != Mode.HOME:
+		return
+	sound.play("step")
+	walker.go([Sim.tile_of(plant)] as Array[Vector2i], true)
 
 
 func _water(plant: Dictionary) -> void:

@@ -153,7 +153,7 @@ func walk(id: String, tile: Vector2i) -> void:
 	var g: Guest = people[id]
 	g.goal = tile
 	g.stance = {}
-	g.wants = null if game.open_at_home(tile) else tile
+	g.wants = null if game.can_stand_at_home(tile) else tile
 	if g.wants != null:
 		return
 	g.seated = false
@@ -162,7 +162,7 @@ func walk(id: String, tile: Vector2i) -> void:
 
 ## What stood in their way has gone from this phone, too.
 func _catch_up(g: Guest) -> void:
-	if g.wants == null or not game.open_at_home(g.wants):
+	if g.wants == null or not game.can_stand_at_home(g.wants):
 		return
 	if g.seated:
 		g.walker.tile = g.wants
@@ -287,7 +287,7 @@ func _hold(g: Guest) -> void:
 	if g.walker.is_walking() or not g.walker._hop.is_empty():
 		return
 	var does: String = g.stance.get("a", "")
-	if does not in SITS and g.walker.tile != g.goal and game.open_at_home(g.goal):
+	if does not in SITS and g.walker.tile != g.goal and game.can_stand_at_home(g.goal):
 		g.seated = false
 		g.walker.go([g.goal] as Array[Vector2i], false)
 		return

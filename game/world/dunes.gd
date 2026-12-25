@@ -14,7 +14,7 @@ const SOLID := [[3, 11, "log"], [3, 12, "log"], [4, 12, "log"], [5, 12, "log"], 
 	[3, 5, "dune_tree"], [8, 4, "dune_tree"], [1, 11, "dune_tree"],  # Under the lowest boughs of the grown ones.
 	[1, 7, "bush"], [5, 5, "bush"], [11, 5, "bush"], [14, 10, "bush"], [2, 14, "bush"], [14, 13, "bush"], [8, 3, "bush"],
 	[12, 12, "rock"], [13, 12, "rock"], [13, 11, "rock"],
-	[0, 4, "fence"], [1, 4, "fence"], [2, 4, "fence"], [2, 3, "fence"], [3, 3, "fence"], [4, 3, "fence"], [5, 3, "fence"], [6, 3, "fence"],
+	[1, 4, "fence"], [2, 4, "fence"], [2, 3, "fence"], [3, 3, "fence"], [4, 3, "fence"], [5, 3, "fence"], [6, 3, "fence"],
 	[3, 15, "fence"], [4, 15, "fence"], [10, 15, "fence"], [11, 15, "fence"], [12, 15, "fence"]]
 ## Trees: tile, what grows there, how tall at the last step.
 const TREES := [[3, 6, "banksia", 1.35], [8, 5, "banksia", 1.75], [13, 8, "pandanus", 1.65], [2, 11, "banksia", 1.15]]

@@ -767,7 +767,7 @@ func _move(job: Dictionary) -> bool:
 ## Whoever stands where a thing has just come to be steps off it. If it lies on the way to what they are doing, they find
 ## another way.
 func _make_room() -> void:
-	if not game.walker.is_way_open():
+	if not game.walker.is_way_open() and not game.walker.sidle():
 		game.chores.step_aside(game.free_tile_near(game.walker.next_tile()))
 
 
