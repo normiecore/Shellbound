@@ -243,6 +243,7 @@ func _look_after_home(dt: float) -> void:
 		at_home = Critters.new()
 		_home.add_child(at_home)
 		at_home.build(game.look, _home.tile_middle, game.open_at_home)
+		at_home.home = _home
 		at_home.noted = _noted
 		at_home.befriended = _befriended
 		at_home.called = _called
@@ -253,7 +254,7 @@ func _look_after_home(dt: float) -> void:
 	var key := "home %d %s" % [int(game.sim.state.visit.number), light]
 	if _shown.get(at_home, "") != key:
 		at_home.seats = Haunts.home_seats(_home, game.sim)
-		_patches = Groundwork.patches(game.sim)
+		_patches = _ground()
 		at_home.set_grounds(_patches, _pond())
 		if not _drawn.has(key) and game.sim.is_first_visit():
 			_drawn[key] = []
@@ -273,6 +274,8 @@ func _look_after_home(dt: float) -> void:
 func _keep_up(dt: float) -> void:
 	at_home.seats = at_home.seats.filter(func(s: Dictionary) -> bool: return Haunts.follow(s, _home))
 	for one in at_home.ones:
+		var on := int((one.flight.get("seat", one.seat) as Dictionary).get("uid", -1))
+		one.node.visible = not _home.things.has(on) or _home.things[on].visible  # With the floor it stands on.
 		if one.flight.has("seat"):
 			if not Haunts.follow(one.flight.seat, _home):
 				at_home.lose_seat(one)
@@ -304,7 +307,7 @@ func _pond() -> float:
 ## The first time on a visit that a piece of ground is large enough, somebody who likes it comes at once.
 func _look_at_ground() -> void:
 	var had := _patches
-	_patches = Groundwork.patches(game.sim)
+	_patches = _ground()
 	if _patches == had:
 		return
 	at_home.set_grounds(_patches, _pond())
@@ -323,9 +326,19 @@ func _look_at_ground() -> void:
 			game.nipper.later_here((words.came as String).format({"name": Wildlife.all()[who.id].name, "ground": words.short[ground]}))
 
 
-## Where the small ones line up.
+## Where the small ones line up, and inside rooms.
 func _not_for_them() -> Dictionary:
-	return _home.crablet_tiles()
+	return _home.crablet_tiles().merged(_home.room_tiles())
+
+
+## The pieces of drawn ground that wild animals come for, but for what of them is inside a room.
+func _ground() -> Dictionary:
+	var out := Groundwork.patches(game.sim)
+	for ground: String in out.keys():
+		out[ground] = out[ground].filter(func(t: Vector2i) -> bool: return not _home.is_in_room(t))
+		if out[ground].is_empty():
+			out.erase(ground)
+	return out
 
 
 ## Whether something grows or stands in the garden: its name, or one of its tags.

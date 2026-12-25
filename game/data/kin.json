@@ -30,6 +30,7 @@
   "fill_nobody": "Fresh water, right up to your thumb marks.",
   "full": "It's full. You can see the bottom you made.",
   "empty_nest": "It's still warm on one side.",
+  "upstairs": "Animals don't climb stairs. Put the {thing} in the garden, or in a room downstairs.",
   "sleeping": "{name} is asleep in it. One foot is running.",
   "stroke": ["{name} leans into your hand until it nearly falls over.", "{name} shuts both eyes. You may go on.", "{name} is softest just behind the ears, and knows it.", "{name} pats your knee. That's how it's done, then."],
   "asleep": "{name} is asleep. One ear isn't.",

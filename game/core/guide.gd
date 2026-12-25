@@ -527,6 +527,8 @@ static func _kin(sim: Sim, out: Array) -> void:
 		var wheels: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 		if sim.stored_count(made) > 0:
 			_add(out, "kin_put", "satchel", {"name": Kin.called(c), "thing": wish}, {"show": made})
+		elif not Kin.upstairs(sim, made).is_empty():
+			_add(out, "kin_down", "thing", {"name": Kin.called(c), "thing": wish}, {"uid": int(Kin.upstairs(sim, made).uid)})
 		elif not wheels.is_empty():
 			_add(out, KIN[wish], "thing", {"name": Kin.called(c)}, {"uid": int(wheels[0].uid)})
 		elif sim.stored_count(Kin.WHEEL) > 0 or sim.can_make(Kin.WHEEL):
@@ -552,6 +554,9 @@ static func _family(sim: Sim, out: Array) -> void:
 		return
 	if sim.stored_count(Kin.HOUSE.nest) > 0:
 		_add(out, "young_put", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
+		return
+	if not Kin.upstairs(sim, Kin.HOUSE.nest).is_empty():
+		_add(out, "kin_down", "thing", {"name": Kin.called(parent), "thing": "nest"}, {"uid": int(Kin.upstairs(sim, Kin.HOUSE.nest).uid)})
 		return
 	for item: Dictionary in sim.state.home.items:
 		if item.id == Kin.WHEEL:

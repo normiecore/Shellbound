@@ -146,9 +146,11 @@ static func _kin(sim: Sim, out: Array) -> void:
 				var there: bool = c.made.has(what)
 				if there or wish == what:
 					if what == "nest" or has_wheel:
-						steps.append(_step(said[what], there or sim.stored_count(Kin.HOUSE[what]) > 0, "kin_" + what))
-						if not there and sim.stored_count(Kin.HOUSE[what]) > 0:
-							steps.append(_step(said["put_" + what], false, "kin_put"))
+						var high := not Kin.upstairs(sim, Kin.HOUSE[what]).is_empty()
+						var made: bool = sim.stored_count(Kin.HOUSE[what]) > 0
+						steps.append(_step(said[what], there or made or high, "kin_" + what))
+						if not there and (made or high):
+							steps.append(_step(said["put_" + what], false, "kin_put" if made else "kin_down"))
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
 		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")

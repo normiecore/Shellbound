@@ -9,7 +9,7 @@ extends RefCounted
 ## the temper of the one at home, the next the reverse, and so on in turn.
 ##
 ## Saved in state.kin as `egg`, {parent, kind, nature, t, days, day, done, told} or null, and `lays_utc`, when the next
-## one is due once a nest is free, or null.
+## one is due once a nest is free, or null. The nest it lies in is marked `egg`, and keeps that in the satchel and wherever it is put.
 
 const ONES := ["tree_frog", "water_dragon", "honeyeater"]  ## By their ids in content.json. The others have families elsewhere.
 const KINDS := {"water_dragon": ["eastern", "gippsland"]}  ## Where not every colouring in wildlife.json is a family likeness.
@@ -46,25 +46,46 @@ static func parent(sim: Sim) -> Dictionary:
 	return out
 
 
-## The clay nest that is free for it, or {}. The one who came alone sleeps in the newest, so this is the oldest.
+## The clay nest it lies in, or before that the one that is free for it, or {}. The one who came alone sleeps in the newest, so this
+## is the oldest. Nobody climbs stairs to lay, but one that was carried up stays warm there.
 static func nest(sim: Sim) -> Dictionary:
-	return _free(sim, sim.state.home.items)
+	return _in(sim, sim.state.home.items)
 
 
 ## Whether the garden has one, also while the player is in a room.
 static func has_nest(sim: Sim) -> bool:
-	return not _free(sim, Rooms.garden(sim).items).is_empty()
+	return not _in(sim, Rooms.garden(sim).items).is_empty()
 
 
-static func _free(sim: Sim, items: Array) -> Dictionary:
-	var all: Array = items.filter(func(i: Dictionary) -> bool: return i.id == Kin.HOUSE.nest and i.get("look") is Dictionary)
+static func _in(sim: Sim, items: Array) -> Dictionary:
+	if not egg(sim).is_empty():
+		for item: Dictionary in items + sim.state.bag.stored_items:
+			if _holds_egg(item):
+				return item if item.has("tile") else {}
+	var all: Array = items.filter(func(i: Dictionary) -> bool: return i.id == Kin.HOUSE.nest and i.get("look") is Dictionary and not House.is_up(Sim.tile_of(i)))
 	return all[0] if all.size() > 1 and Kin.about(sim).all(func(c: Dictionary) -> bool: return c.from != "alone" or c.made.has("nest")) else {}
+
+
+static func _holds_egg(item: Dictionary) -> bool:
+	return item.id == Kin.HOUSE.nest and is_same(item.get("egg"), true) and item.get("look") is Dictionary
+
+
+## This nest and no other has the egg in it, or with {} none has.
+static func _mark(sim: Sim, with: Dictionary) -> void:
+	for item: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
+		if item.id == Kin.HOUSE.nest:
+			item.erase("egg")
+	if not with.is_empty():
+		with.egg = true
 
 
 ## Call with Kin.step.
 static func step(sim: Sim, now: float) -> void:
 	var k := Kin.of(sim)
 	if not egg(sim).is_empty():
+		if not nest(sim).is_empty() and not _holds_egg(nest(sim)):  # From an older build, or that nest is gone.
+			_mark(sim, nest(sim))
+			sim.dirty = true
 		_warmed(sim, now)
 		return
 	var by := parent(sim)
@@ -84,6 +105,7 @@ static func _lay(sim: Sim, by: Dictionary, now: float) -> void:
 	var first := of(sim, by).size() % 2 == 0
 	var other := other_kind(sim, by)
 	Kin.of(sim).lays_utc = null
+	_mark(sim, nest(sim))
 	Kin.of(sim).egg = {"parent": int(by.uid), "kind": other if first else by.kind, "nature": Kin.nature_of(by) if first else other_nature(sim, by),
 		"t": now, "days": 0, "day": Crabs.day_of(now), "done": false, "told": false}
 	Kin._note(by, "egg", now)
@@ -134,6 +156,7 @@ static func _warmed(sim: Sim, now: float) -> void:
 static func _hatch(sim: Sim, e: Dictionary, now: float) -> void:
 	var by := Kin.by_uid(sim, int(e.parent))
 	Kin.of(sim).egg = null
+	_mark(sim, {})
 	if by.is_empty():
 		return
 	var c := Kin._new(sim, by.id, "born", now, {"creature": by.creature, "kind": e.kind, "nature": e.nature, "parents": [int(by.uid)], "age": "little"})

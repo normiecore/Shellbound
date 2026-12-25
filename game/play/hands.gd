@@ -713,6 +713,8 @@ func let_go() -> void:
 	_make_room()
 	if job.how in ["made", "stored", "seed"]:
 		game.arrange.set_down(thing, job.how, fresh)
+	if House.is_up(job.tile):
+		game.kin.set_down_upstairs(thing)
 
 
 ## Grass over boards. They stay where they are, and so does whatever stands on them.
