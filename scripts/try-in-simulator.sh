@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=build/simulator
+simctl() { perl -e 'alarm shift; exec @ARGV' "${LIMIT:-240}" xcrun simctl "$@"; }  # The simulator sometimes never answers.
 rm -rf "$work"
 mkdir -p "$work"
 app="$work/Shellbound.app"
@@ -21,18 +22,19 @@ phone="$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 found = [d["udid"] for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
 print(found[-1])')"
-xcrun simctl boot "$phone" || true
-xcrun simctl bootstatus "$phone" -b > "$work/boot.log"
-trap 'xcrun simctl shutdown "$phone" || true' EXIT
+simctl boot "$phone" || true
+LIMIT=600 simctl bootstatus "$phone" -b > "$work/boot.log"
+trap 'simctl shutdown "$phone" || true' EXIT
 
 # Files are read while folders are looked at beside it, as they are during a save. Once as testers get it, where none may go
 # missing, and once without the whole path to the game data, to see that this would still notice.
 mv "$app/Shellbound.pck" "$work/kept.pck"
-"$(scripts/install-godot.sh)" --headless --script "$PWD/scripts/pack-reading-test.gd" -- "$PWD/scripts" "$PWD/$app/Shellbound.pck"
+python3 scripts/pack_reading_test.py "$app/Shellbound.pck"
 plutil -insert godot_cmdline -json '["--headless"]' "$app/Info.plist"
 reading() {
+  date "+%T trying $1" >&2
   codesign --force --sign - --timestamp=none "$app"
-  xcrun simctl install "$phone" "$app"
+  simctl install "$phone" "$app"
   xcrun simctl spawn "$phone" log stream --level debug --style compact --predicate 'process == "Shellbound" AND subsystem == "'"$id"'"' > "$work/$1.log" 2>&1 &
   local listening=$!
   sleep 3
@@ -42,7 +44,7 @@ reading() {
     sleep 2
     if grep -aqE "Read while saving: [0-9]+ files" "$work/$1.log" "$work/$1.out"; then break; fi
   done
-  xcrun simctl terminate "$phone" "$id" > /dev/null 2>&1 || true
+  LIMIT=30 simctl terminate "$phone" "$id" > /dev/null 2>&1 || true
   kill $listening $playing 2> /dev/null || true
   cat "$work/$1.log" "$work/$1.out" | grep -aoE "Read while saving: [0-9]+ files, [0-9]+ missing" | sed -n 1p || true
 }
@@ -65,7 +67,7 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
   plutil -remove godot_cmdline "$app/Info.plist" 2> /dev/null || true
   plutil -insert godot_cmdline -json "$(echo "--verbose $way" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" "$app/Info.plist"
   codesign --force --sign - --timestamp=none "$app"
-  xcrun simctl install "$phone" "$app"
+  simctl install "$phone" "$app"
   xcrun simctl spawn "$phone" log stream --level debug --style compact --predicate 'process == "Shellbound" AND subsystem == "'"$id"'"' > "$log" 2>&1 &
   listening=$!
   sleep 3
@@ -76,8 +78,8 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
     if grep -aqE "Link to Apple: (yes|no)" "$log" || ! kill -0 $playing 2> /dev/null; then break; fi
   done
   sleep 2
-  xcrun simctl io "$phone" screenshot --display=1 "$work/screen.png" 2> /dev/null || true
-  xcrun simctl terminate "$phone" "$id" 2> /dev/null || true
+  LIMIT=60 simctl io "$phone" screenshot --display=1 "$work/screen.png" 2> /dev/null || true
+  LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
   kill $listening $playing 2> /dev/null || true
   if grep -aq "Link to Apple: yes" "$log"; then echo "ok      the game found its link to Apple ($way)"; exit 0; fi
   echo "== $way"
