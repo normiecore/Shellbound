@@ -230,7 +230,11 @@ func case_nothing_beckons_with_ideas_off() -> void:
 			break
 	for step: String in ["shore", "sky"]:
 		sim.state.steps_seen.erase(step)
-	main._approach = 20.0  # As on the first walk in to Long Sand.
+	main.nipper.idea = {}
+	main.nipper._rethink()
+	main.nipper._pick = main.nipper._all.find_custom(func(i: Dictionary) -> bool: return i.id == "sky")  # As if picked from the cloth.
+	check(main.nipper._pick >= 0, "another time of day is an idea")
+	main.nipper.idea = main.nipper._all[main.nipper._pick]
+	main.nipper._since = 0.0
 	await wait(1.0)
 	check(main.nipper.idea.id == "sky" and main.hud.cog_wants == 0.0, "and so does the sun (%s)" % main.nipper.idea.id)
-	main._approach = 0.0
