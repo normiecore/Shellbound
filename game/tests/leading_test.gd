@@ -167,6 +167,41 @@ func case_the_line_leads_there() -> void:
 	check(main.hud.toast_text().contains(main.words.guide.prints.stuck.left(20)), "there already, he says how: %s" % main.hud.toast_text())
 
 
+## What is about a page opens that page, where it matters. The sign does what its words do.
+func case_the_line_opens_the_right_page() -> void:
+	await open_home(Homes.full(sim.content))
+	await until(func() -> bool: return main.mode == main.Mode.HOME and not main.travel.busy, "home")
+	main.arrivals.know_all()
+	for id: String in ["choose", "book"]:
+		main.hud.hush()
+		await wait(1.0)
+		main.nipper._all = [{"id": id, "at": "satchel", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}]
+		main.nipper._pick = 0
+		main.nipper.idea = main.nipper._all[0]
+		main.nipper.ask(true, true)
+		await wait(0.5)
+		var page: Control = main.crabs.book
+		check(page != null and (page is HopePage) == (id == "choose"), "%s opens its own page" % id)
+		if page is HopePage and page._list != null:
+			var frame: ScrollContainer = page._list.get_parent()
+			var bar := frame.get_v_scroll_bar()
+			check(frame.scroll_vertical >= bar.max_value - bar.page - 2.0, "at the foot, where the choices are: %s of %s" % [frame.scroll_vertical, bar.max_value - bar.page])
+			await picture("choices")
+		main.crabs.close_book()
+
+
+func case_the_sign_does_what_its_words_do() -> void:
+	await with_prints()
+	main.arrivals.know_all()
+	main.walker.enter(Vector2i(12, 8), main.shore.at, main.shore.can_walk)
+	main.nipper._rethink()
+	only("prints")
+	await line_is("prints")
+	await tap_at(main.hud.note.middle())
+	await wait(0.4)
+	check(main.walker.is_walking() and not main.hud.note.tucked, "a touch on the round sign sets off too")
+
+
 ## A touch anywhere else on the way means that instead.
 func case_a_touch_on_the_way_calls_it_off() -> void:
 	await with_prints()

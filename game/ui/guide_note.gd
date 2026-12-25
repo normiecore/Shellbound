@@ -1,8 +1,8 @@
 class_name GuideNote
 extends Control
 ## What is round the line at the top left: a glazed button with a sign for the kind of idea, dots for how far along it is,
-## and the tray with a few other ideas. A touch on the button tucks the line away behind it, or brings it back.
-## A touch on the line goes there (play/nipper.gd), and one on the small arrow at its end brings the tray up, where an idea that names a plant, a thing or an animal has a "?" that tells about it.
+## and the tray with a few other ideas. The foot of the tray tucks the line away
+## behind the button, and a touch on that brings it back. A touch on the line or its sign goes there (play/nipper.gd), and one on the small arrow at its end brings the tray up, where an idea that names a plant, a thing or an animal has a "?" that tells about it.
 ## The line itself is a Label of the Hud's.
 
 const R := 20.0

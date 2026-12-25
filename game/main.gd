@@ -1282,6 +1282,8 @@ func _touch_note(what: String) -> void:
 	match what:
 		"cloth":
 			return
+		"button" when not note.tucked:  # The sign and its words are one thing.
+			nipper.choose(note.shown.key)
 		"button", GuideNote.TIDY:
 			note.tucked = not note.tucked
 			note.open = false

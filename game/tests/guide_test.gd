@@ -62,9 +62,11 @@ func tuck(path: String) -> void:
 	var note: GuideNote = main.hud.note
 	var said: String = main.hud.goal_text()
 	check(said != "" and not note.tucked, "an older home opens with the line showing")
-	await tap_at(note.middle())
+	await tap_at(on_more())
 	await wait(1.0)
-	check(note.tucked and note.line_shows() == 0.0 and note.visible, "a touch on the sign tucks the line behind it")
+	await tap_at(note._tidy.get_center())
+	await wait(1.0)
+	check(note.tucked and note.line_shows() == 0.0 and note.visible, "the foot of the tray tucks the line behind its sign")
 	check(note.at(on_line()) == "", "and where it was, the world can be touched")
 	main.save()
 	main.queue_free()
@@ -90,8 +92,9 @@ func unroll() -> void:
 	check(not note.open and main.walker.tile == stood and main.view.turn == turned, "a touch beside it only rolls it up")
 	await tap_at(on_more())
 	await wait(1.0)
-	var other: Dictionary = note.rows[1]
-	await tap_at(note._boxes[1].get_center())
+	var one := range(1, note.rows.size()).filter(func(i: int) -> bool: return not note.rows[i].key.begins_with("choose"))[0] as int  # That one opens a page and is done with.
+	var other: Dictionary = note.rows[one]
+	await tap_at(note._boxes[one].get_center())
 	await wait(1.0)
 	check(not note.open and main.nipper._key(main.nipper.idea) == other.key, "a touch on another idea makes it the one: %s" % other.text)
 	main.hud.close()

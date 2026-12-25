@@ -27,7 +27,8 @@ func has_new() -> bool:
 	return Tasks.open(game.sim, game.words).any(func(t: Dictionary) -> bool: return Tasks.is_new(game.sim, t))
 
 
-func open_page() -> void:
+## With `offers` it opens at the two to choose from, which are at its foot.
+func open_page(offers := false) -> void:
 	game.sim.mark_seen("hopes")
 	game.arrivals.know_all()
 	game.hud.close()
@@ -35,6 +36,8 @@ func open_page() -> void:
 	page = HopePage.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
 	game.hud.show_page(page)
+	if offers:
+		page.go_to_offers()
 
 
 # --- What can be done about one from the page -------------------------------------------------------------------------

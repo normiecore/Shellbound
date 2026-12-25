@@ -47,10 +47,9 @@ func begin() -> void:
 	_key = ""
 	_talked = false
 	sign.drop()
-	if not game.sim.seen("got"):
+	if not game.sim.seen("got") and (game.sim.seen("made") or int(game.sim.state.visit.number) > 1):
 		game.sim.mark_seen("got")
-		if game.sim.seen("made") or int(game.sim.state.visit.number) > 1:
-			know_all()
+		know_all()
 
 
 ## Everything there is to do has been seen, on the page or before.
@@ -111,6 +110,8 @@ func is_showing() -> bool:
 
 func step(dt: float) -> void:
 	sign.still = game.less_motion()
+	if game.mode == game.Mode.HOME and not game.sim.seen("got"):  # A new home, once somebody is up and about in it. Until then it holds nothing.
+		game.sim.mark_seen("got")
 	_listen()
 	var quiet: bool = game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.note.open \
 			and not game.hud.framing and not game.build.on and not game.rooms.on()

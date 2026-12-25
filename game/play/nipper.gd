@@ -906,7 +906,13 @@ func ask(line := false, chosen := false) -> void:
 	_hop_up()
 	game.hud.hush()
 	if line and game.mode == game.Mode.HOME and not game.hands.busy() and game.hud.satchel_shown():
-		if idea.at == "satchel" or idea.id == "give":
+		if idea.id == "choose":  # Straight to what there is to choose from.
+			game.hopes.open_page(true)
+			return
+		elif idea.id == "book":
+			game.satchel.open_shelf("book")
+			return
+		elif idea.at == "satchel" or idea.id == "give":
 			game.satchel.open("", idea.get("show", ""))
 		elif idea.at == "line":
 			game.residents.talk_next()
