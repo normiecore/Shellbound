@@ -67,6 +67,9 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"clay_bowl":
 			go_to(thing, game.kin.at_bowl.bind(int(thing.uid)))
 			return true
+		"clay_plate":
+			_spin(thing)
+			return true
 		"clay_nest":
 			go_to(thing, game.kin.at_nest.bind(int(thing.uid)))
 			return true
@@ -150,7 +153,7 @@ func _begin(uid: int) -> void:
 	_seated = false
 	_slowing.erase(uid)
 	game.sound.effect("clay", 0.9, 0.7)
-	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe)
+	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe, Wares.known(game.sim), Wares.newest(game.sim))
 	potting.flowers = game.hud.thumbs
 	potting.place = func(y: float) -> Vector2: return game.view.unproject_position(node_of(_pot).to_global(Models.HEAD + Vector3(0, y, 0)))
 	potting.changed.connect(_changed)
@@ -158,24 +161,41 @@ func _begin(uid: int) -> void:
 	potting.done.connect(_leave)
 	potting.kept.connect(_keep_pot)
 	potting.turned_into.connect(_says_what)
-	if Kin.makes_for(game.sim):
-		potting.could = Pottery.MAKES.keys()
-		var was: Variant = own(wheel, "makes")
-		if was is String and Pottery.MAKES.has(was):
-			potting.makes = was
-		potting.shapes = Pottery.shapes(own(wheel, "shapes"))
-		var wanted := Kin.wants_made(game.sim)
-		if wanted != "":
-			potting.make(wanted)
-			_says_what()
+	potting.could = Pottery.MAKES.keys().filter(func(what: String) -> bool: return what != "nest" or Kin.makes_for(game.sim))  # Nobody else needs a nest.
+	var was: Variant = own(wheel, "makes")
+	if was is String and Pottery.MAKES.has(was):
+		potting.makes = was
+	potting.shapes = Pottery.shapes(own(wheel, "shapes"))
+	var wanted := Kin.wants_made(game.sim)
+	if wanted != "":
+		potting.make(wanted)
+		_says_what()
 	elif not game.sim.seen("potted"):
 		potting.help = line("shape")
+	_paint_wares()
 	game.hud.hush()
 	game.hud.framing = true
 	game.hud.show_dial(false)
 	game.hud.show_page(potting)
-	_come_close(wheel, node_of(wheel).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, 0.30)
+	_see_clay()
 	_clear_the_way(wheel, Models.HEAD, 0.42)
+
+
+## A plate is seen from higher up, or the pattern on it wouldn't show.
+func _see_clay() -> void:
+	_come_close(_pot, node_of(_pot).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, 0.62 if potting.makes == "plate" else 0.30)
+
+
+## The small pictures of what can go on the clay, one at a time while they shape it.
+func _paint_wares() -> void:
+	var page := potting
+	var ids := [Wares.PLAIN]
+	for kind: Dictionary in page.kinds:
+		ids.append_array(kind.get("wares", []).map(func(w: Dictionary) -> String: return w.id))
+	for id: String in ids:
+		if not is_instance_valid(page):
+			return
+		await Thumbs.add_ware(game.hud.thumbs, game.look, game, id)
 
 
 ## Whatever stands where the camera is going, and what is right in front of it, waits out of the picture.
@@ -197,6 +217,7 @@ func _clear_the_way(wheel: Dictionary, at: Vector3, side: float) -> void:
 func _says_what() -> void:
 	potting.help = line("for_" + potting.makes)
 	_redraw = true
+	_see_clay()
 
 
 func _changed() -> void:
@@ -241,7 +262,7 @@ func _turn_wheel(dt: float) -> void:
 		return
 	if _redraw:
 		_redraw = false
-		_pot_part.mesh = PotteryModels.draw(potting.rings, potting.glaze, potting.bands, {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured, "marks": true})
+		_pot_part.mesh = PotteryModels.clay(potting.looks(), {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured, "plate": potting.makes == "plate", "flat": 1.0, "glow": PotteryModels.WET})
 	_wobble = maxf(0.0, _wobble - dt * 2.4)
 	var sway := 0.0045 * _wobble
 	_pot_part.position = Models.HEAD * Vector3(0, 1, 0) + Vector3(sway * sin(game.time() * 21.0), 0, sway * cos(game.time() * 17.0))
@@ -255,9 +276,10 @@ func _hands(node: Node3D) -> void:
 	var person: PersonModel = game.person
 	if person.action != "sit":
 		return
-	var tall := Pottery.height(potting.rings)
-	var y := clampf(potting.rings[clampi(roundi(potting._grip), 0, Pottery.RINGS - 1)][0] if potting._down and potting._on == "clay" else tall * 0.55, 0.06, tall)
-	var wide := Pottery.wide_at(Pottery.outline(potting.rings, 24), y) + 0.02
+	var now := potting.drawn()
+	var tall := Pottery.height(now)
+	var y := clampf(now[clampi(roundi(potting._grip), 0, Pottery.RINGS - 1)][0] if potting._down and potting._on == "clay" else tall * 0.55, 0.06, tall)
+	var wide := Pottery.wide_at(Pottery.outline(now, 24), y) + 0.02
 	person._lean.x = lerpf(person._lean.x, 0.20, 0.5)  # Leaning in, as anybody does.
 	person._chest.x = lerpf(person._chest.x, 0.34, 0.5)
 	person._bend()
@@ -295,7 +317,7 @@ func _leave() -> void:
 			wheel.look.makes = page.makes
 			wheel.look.shapes = page.shapes
 			keep(wheel, "clay", page.clay())
-		if page.help == "":
+		if page.shaped:
 			game.sim.mark_seen("potted")
 	_slowing[int(wheel.uid)] = _whirl
 	_whirl = 0.0
@@ -469,7 +491,19 @@ func _keep_pot() -> void:
 	t.tween_property(flying, "global_position", from + Vector3(0, 0.22, 0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_interval(0.25)
 	t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
-	say({"clay_pot": "kept_pot", "clay_vase": "kept_vase", "clay_bowl": "kept_bowl", "clay_nest": "kept_nest"}[pot.id])
+	say({"clay_pot": "kept_pot", "clay_vase": "kept_vase", "clay_bowl": "kept_bowl", "clay_plate": "kept_plate", "clay_nest": "kept_nest"}[pot.id])
+
+
+## Round once on its foot, and it settles.
+func _spin(plate: Dictionary) -> void:
+	var node := node_of(plate)
+	if node == null:
+		return
+	var was := node.rotation.y
+	var t := node.create_tween()
+	t.tween_property(node, "rotation:y", was + TAU, 1.1).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	t.tween_property(node, "rotation:y", was, 0.0)
+	used(plate)
 
 
 # --- A vase -------------------------------------------------------------------------------------------------------

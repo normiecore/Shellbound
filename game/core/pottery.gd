@@ -3,7 +3,8 @@ extends RefCounted
 ## The rules of the potter's wheel. A pot is RINGS rings of clay, each [how high, how wide] in metres on the wheel, the foot
 ## first. Whatever is done to it, settle() leaves something that could stand on a shelf: no sharp steps, no needle of a foot,
 ## no hair-thin neck. A pot is saved as {rings, glaze, bands} in the look of the thing: `glaze` is the plant whose colour it
-## has, WHITE, or "" for bare clay, and each band is [how high up it, from 0 to 1, colour].
+## has, WHITE, or "" for bare clay, and each band is [how high up it, from 0 to 1, colour]. Since there are kinds of pottery
+## (core/wares.gd) it may have a `ware`, and then no bands. A plate is saved as tall as any pot, and drawn FLAT.
 
 const RINGS := 8
 const NARROW := 0.070
@@ -20,10 +21,13 @@ const GROWS := 1.42  ## How much larger it stands in the garden than on the whee
 const PLANTER := 0.150  ## Half the width of the smallest top a plant fits in, on the wheel.
 const CLAY := Color("c9714f")
 const COST := {"stone": 1}
-const MAKES := {"pot": "", "bowl": "clay_bowl", "nest": "clay_nest"}  ## What the clay can be for. A pot is one to plant in or a vase, whichever its shape is.
+const MAKES := {"pot": "", "bowl": "clay_bowl", "plate": "clay_plate", "nest": "clay_nest"}  ## What the clay can be for. A pot is one to plant in or a vase, whichever its shape is.
 const NEST_COST := {"stone": 1, "fibre": 2}  ## With something soft in it.
 const LOW_RIM := 0.205  ## As high as a bowl or a nest gets, or nobody small could reach in.
 const NEST_GROWS := 1.80
+const FLAT := 0.38  ## How much lower a plate is drawn than its rings say.
+const PLATE_HIGH := 0.175  ## The deepest a plate gets, before that.
+const PLATE_FOOT := 0.62  ## Least width of its foot, as a part of the rim, so that there is room on it for a meal.
 
 
 ## A fresh lump, centred and waiting.
@@ -32,12 +36,22 @@ static func lump() -> Array:
 
 
 ## What the clay is drawn into when somebody says what it is for: a jar with round shoulders, an open bowl on a small foot,
-## or something wide and low to lie in. A thumb goes on from there.
-static func form(makes: String) -> Array:
+## something wide and low to lie in, or a plate. A kind of pottery may have a shape of its own. A thumb goes on from there.
+static func form(makes: String, kind := "") -> Array:
+	var own: Variant = Wares.kind(kind).get("forms", {}).get(makes)
+	if own != null:
+		return fit(settle(own), makes)
 	match makes:
+		"plate": return flat(settle([[0.0, 0.158], [0.020, 0.172], [0.040, 0.186], [0.060, 0.199], [0.080, 0.211], [0.100, 0.222], [0.120, 0.232], [0.140, 0.240]]))
 		"bowl": return low(settle([[0.0, 0.098], [0.017, 0.110], [0.036, 0.141], [0.058, 0.168], [0.082, 0.188], [0.107, 0.201], [0.132, 0.209], [0.156, 0.213]]))
 		"nest": return low(settle([[0.0, 0.175], [0.017, 0.196], [0.035, 0.213], [0.053, 0.225], [0.072, 0.233], [0.091, 0.238], [0.111, 0.241], [0.130, 0.243]]))
 	return settle([[0.0, 0.104], [0.042, 0.132], [0.090, 0.164], [0.142, 0.190], [0.196, 0.203], [0.246, 0.196], [0.288, 0.172], [0.318, 0.153]])
+
+
+## Whether nobody has shaped it: it is still a lump, or just as some kind of pottery begins.
+static func is_unworked(rings: Array, makes: String) -> bool:
+	var now := str(tidy({"rings": rings}).rings)
+	return now == str(tidy({}).rings) or ([{"id": ""}] + Wares.kinds()).any(func(k: Dictionary) -> bool: return now == str(tidy({"rings": form(makes, k.id)}).rings))
 
 
 ## Part of the way from one shape to another.
@@ -199,8 +213,9 @@ static func tidy(look: Variant) -> Dictionary:
 			bands.append([snappedf(clampf(band[0], BAND_AT[0], BAND_AT[1]), 0.001), _known(band[1])])
 	var out := {"rings": settle(rings if good else lump()).map(func(r: Array) -> Array: return [snappedf(r[0], 0.0001), snappedf(r[1], 0.0001)]),
 		"glaze": _known(from.get("glaze")), "bands": bands}
-	if WareModels.WARES.has(from.get("ware")):  # Only pots made since there were any have one.
+	if Wares.is_one(from.get("ware")) and not (from.ware == Wares.PLAIN and out.glaze == ""):  # Only pots made since there were any have one.
 		out.ware = from.ware
+		out.bands = []
 	return out
 
 
@@ -232,6 +247,27 @@ static func low(rings: Array) -> Array:
 	return out
 
 
+## The same pot as a plate: low, widest at the rim, and with a foot as wide as a meal.
+static func flat(rings: Array) -> Array:
+	var out := settle(rings)
+	for again in 8:
+		var by := clampf(height(out), LOW, PLATE_HIGH) / height(out)
+		out = out.map(func(r: Array) -> Array: return [r[0] * by, r[1]])
+		out[-1][1] = maxf(out[-1][1], 0.200)
+		out[0][1] = maxf(out[0][1], (PLATE_FOOT + 0.01) * widest(out))
+		for i in range(1, RINGS):
+			out[i][1] = maxf(out[i][1], out[i - 1][1])
+		out = settle(out)
+		if height(out) <= PLATE_HIGH + 0.0005 and out[0][1] >= PLATE_FOOT * widest(out) and out[-1][1] >= widest(out) - 0.002:
+			break
+	return out
+
+
+## The clay as it has to be for what it is made into. So there is no wrong one.
+static func fit(rings: Array, makes: String) -> Array:
+	return rings if makes == "pot" else flat(rings) if makes == "plate" else low(rings)
+
+
 ## What a pot is once it is fired: something to plant in, or something for one flower.
 static func becomes(look: Dictionary) -> String:
 	return "clay_pot" if look.rings[-1][1] >= PLANTER else "clay_vase"
@@ -246,7 +282,7 @@ static func fire(sim: Sim, look: Dictionary, makes := "pot") -> Dictionary:
 		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(cost[m])
 	var pot := tidy(look)
 	if makes != "pot":
-		pot = tidy(pot.merged({"rings": low(pot.rings)}, true))
+		pot = tidy(pot.merged({"rings": fit(pot.rings, makes)}, true))
 	var item := {"id": becomes(pot) if makes == "pot" else MAKES[makes], "from_place": sim.state.bag.material_sources.get("stone", sim.state.crab.place), "skin": null, "look": pot}
 	sim.state.bag.stored_items.append(item)
 	sim.dirty = true

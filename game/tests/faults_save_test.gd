@@ -416,7 +416,8 @@ func _lived_in() -> Dictionary:
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8001, "style": 0}
 	h.bag.stored_items.append({"id": "feeder", "from_place": "long_sand", "skin": null, "look": {"of": "clay", "paint": "pigface", "mark": "dots", "food": ["taro", "taro"], "left": ["ginger"], "eats_utc": now + 900.0, "n": 3}})
 	h.bag.stored_items.append({"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.low(Pottery.lump()), "glaze": "", "bands": []}, "egg": true})
-	h.bag.stored_items.append({"id": "potters_wheel", "from_place": "long_sand", "skin": null, "look": {"clay": Pottery.tidy({}), "makes": "bowl", "shapes": {"pot": Pottery.form("pot")}, "open": 1.0}})
+	h.bag.stored_items.append({"id": "clay_plate", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("plate", "japan"), "glaze": "white", "ware": "tobikanna"})})
+	h.bag.stored_items.append({"id": "potters_wheel", "from_place": "long_sand", "skin": null, "look": {"clay": Pottery.tidy({"ware": "jun", "glaze": "white"}), "makes": "plate", "shapes": {"pot": Pottery.form("pot")}, "open": 1.0}})
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	h.home.next_uid = 8002
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}

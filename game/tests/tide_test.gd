@@ -40,6 +40,11 @@ func _initialize() -> void:
 
 func brings(id: String) -> void:
 	sim.state.created_utc = minf(float(sim.state.created_utc), main.clock.now() - 60.0 * 86400.0)  # Some only come to a home that has been lived in.
+	for want: Dictionary in Tides.all()[id].get("after", []):  # A piece of pottery comes to somebody with a wheel, after the piece before it.
+		if want.has("made"):
+			sim._event(Deeds.EVENTS.made, want.made, 1.0)
+		if want.has("tide"):
+			sim.state.tides.seen_utc[want.tide] = 1.0
 	sim.state.tides.merge({"now": id, "drawn_utc": main.clock.now() + randf(), "done": false}, true)
 	var when: String = Tides.all()[id].get("when", "")
 	main.light_override = "night" if when == "night" else "day"

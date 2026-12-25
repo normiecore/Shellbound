@@ -75,6 +75,7 @@ const TOGETHER := [
 	preload("res://core/undo.gd"),
 	preload("res://core/visits.gd"),
 	preload("res://core/wardrobe.gd"),
+	preload("res://core/wares.gd"),
 	preload("res://core/ways.gd"),
 	preload("res://core/wildlife.gd"),
 	preload("res://core/workshop.gd"),

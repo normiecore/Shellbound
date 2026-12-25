@@ -50,9 +50,20 @@ static func fits(sim: Sim, id: String) -> bool:
 		return false
 	if all()[id].has("needs_out") and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == all()[id].needs_out):
 		return false  # Butterflies come to the washing, so there has to be a line for it.
+	if Wares.opened_by(id) != "" and not of(sim).seen_utc.has(id) and sim.state.last_seen_utc - _last_piece(sim) < _data.days_between_pieces * 24.0 * HOUR:
+		return false
 	if not Deeds.met(sim, all()[id].get("after", [])) or all()[id].has("thing") and not sim.content.objects.has(all()[id].thing):
 		return false
 	return all()[id].get("when", "") in ["", "night" if sim.by_night and not sim.by_dusk else "day"]
+
+
+## When a piece that opened another kind of pottery was last found.
+static func _last_piece(sim: Sim) -> float:
+	var last := 0.0
+	for id: String in of(sim).seen_utc:
+		if Wares.opened_by(id) != "":
+			last = maxf(last, float(of(sim).seen_utc[id]))
+	return last
 
 
 ## Once at the start of a visit. Nothing on the very first one, which has enough in it.
@@ -99,6 +110,8 @@ static func _place(sim: Sim, id: String, last: String) -> float:
 	var first: int = _data.first.find(id)
 	if first >= 0:
 		return first
+	if Wares.opened_by(id) != "":  # Somebody with a wheel is waiting for something new to do on it.
+		return 5.0 + (100.0 if kind_of(id) == last else 0.0)
 	return 10.0 + (hash("%s %s" % [sim.state.save_id, id]) % 1000) / 100.0 + (100.0 if kind_of(id) == last else 0.0)
 
 

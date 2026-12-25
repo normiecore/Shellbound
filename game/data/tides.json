@@ -1,8 +1,9 @@
 {
- "note": "The small things a tide brings, one at most each day. Ids are permanent, because saves refer to them. kind is where it is met: find lies on whichever beach the crab stops at, sea is seen from home, home comes aboard. after is what has to be true first, in the language of core/deeds.gd, so that the later weeks have something new in them. when is night or day for things that only make sense then. Nothing here can be missed: what was not seen goes back in and comes round again.",
+ "note": "The small things a tide brings, one at most each day. Ids are permanent, because saves refer to them. kind is where it is met: find lies on whichever beach the crab stops at, sea is seen from home, home comes aboard. after is what has to be true first, in the language of core/deeds.gd, so that the later weeks have something new in them. when is night or day for things that only make sense then. The pieces of pottery each open a kind of data/wares.json at the potter's wheel, one after another and soon, but never closer than days_between_pieces. Nothing here can be missed: what was not seen goes back in and comes round again.",
  "hours_between": 14,
  "letters": 18,
  "days_between_letters": 4,
+ "days_between_pieces": 3,
  "half_shell_after_days": 6,
  "first": ["bottle", "dolphins", "shell_hat"],
  "tides": [
@@ -25,6 +26,9 @@
   {"id": "wool", "name": "Red wool", "kind": "find", "gives": {"fibre": 3}, "after": [{"days": 34}]},
   {"id": "clock", "name": "A kitchen clock", "kind": "find", "after": [{"days": 41}]},
   {"id": "drawing", "name": "A drawing in the sand", "kind": "find", "after": [{"days": 48}]},
+  {"id": "piece_china", "name": "A piece of a green bowl", "kind": "find", "gives": {"stone": 2}, "after": [{"made": "potters_wheel"}]},
+  {"id": "piece_aztec", "name": "A piece of an orange bowl", "kind": "find", "gives": {"stone": 2}, "after": [{"tide": "piece_china"}]},
+  {"id": "piece_persia", "name": "A piece of a turquoise bowl", "kind": "find", "gives": {"stone": 2}, "after": [{"tide": "piece_aztec"}]},
   {"id": "dolphins", "name": "Dolphins", "kind": "sea"},
   {"id": "jellyfish", "name": "A jellyfish night", "kind": "sea", "when": "night"},
   {"id": "flying_fish", "name": "Flying fish", "kind": "sea", "when": "day"},
