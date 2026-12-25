@@ -37,6 +37,13 @@ static func paint(parent: Node, pictures: Dictionary) -> void:
 	jobs.chosen = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, SkyDial.SIZE * 0.5 - 3.0, 0, TAU, 64, Cloth.THREAD, 5.0, true)
 	jobs.cog = func(on: CanvasItem, at: Vector2) -> void: _disc(on, at, 22.0)
 	jobs.round = func(on: CanvasItem, at: Vector2) -> void: _disc(on, at, Tray.CLOSER)
+	jobs.build = func(on: CanvasItem, at: Vector2) -> void: _trowel(on, at, pictures.get("build"))
+	# The bubble with three dots, in parts, because the paper is another colour at night. See ui/beckon_marks.gd.
+	jobs["beckon:rim"] = func(on: CanvasItem, at: Vector2) -> void:
+		_beckon(on, at + Vector2(0, 2.0), 3.0, Color(0.02, 0.08, 0.12, 0.16))
+		_beckon(on, at, 1.6, Bubble.RIM)
+	jobs["beckon:paper"] = func(on: CanvasItem, at: Vector2) -> void: _beckon(on, at, 0.0, Color.WHITE)
+	jobs["beckon:dot"] = func(on: CanvasItem, at: Vector2) -> void: on.draw_circle(at, 2.8, Color.WHITE, true, -1.0, true)
 	jobs.daisy = func(on: CanvasItem, at: Vector2) -> void: Cloth.daisy(on, at)  # On whatever is new.
 	var names := jobs.keys() + SkyDial.LIGHTS
 	var size := Vector2(ACROSS, ceili(names.size() / float(ACROSS))) * CELL
@@ -122,6 +129,29 @@ static func _disc(on: CanvasItem, at: Vector2, r: float) -> void:
 	on.draw_circle(at, r - 2.2, GLAZE.darkened(0.22), true, -1.0, true)
 	on.draw_circle(at - Vector2(0, 0.8), r - 3.2, GLAZE, true, -1.0, true)
 	on.draw_arc(at, r - 5.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.5), 1.6, true)
+
+
+## The Build button: a larger disc, with a trowel on it.
+static func _trowel(on: CanvasItem, at: Vector2, picture: Texture2D) -> void:
+	var r := BuildTray.R
+	on.draw_circle(at + Vector2(0, 3), r, Color(0.02, 0.06, 0.10, 0.30), true, -1.0, true)
+	on.draw_circle(at + Vector2(0, 1), r - 0.5, FOOT, true, -1.0, true)
+	on.draw_circle(at, r - 1.0, Cloth.CREAM, true, -1.0, true)
+	on.draw_circle(at, r - 4.0, GLAZE.darkened(0.22), true, -1.0, true)
+	on.draw_circle(at - Vector2(0, 1.2), r - 5.5, GLAZE, true, -1.0, true)
+	on.draw_arc(at, r - 8.5, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.5), 2.4, true)
+	if picture:
+		on.draw_texture_rect(picture, Rect2(at - Vector2.ONE * r * 0.98, Vector2.ONE * r * 1.92), false)
+
+
+## The shape of a small speech bubble round `at`, with its tail, `grown` points larger all round.
+static func _beckon(on: CanvasItem, at: Vector2, grown: float, color: Color) -> void:
+	var s := StyleBoxFlat.new()
+	s.bg_color = color
+	s.set_corner_radius_all(13 + int(grown))
+	on.draw_style_box(s, Rect2(at - BeckonMarks.SIZE * 0.5, BeckonMarks.SIZE).grow(grown))
+	var tip := at - BeckonMarks.MIDDLE
+	on.draw_colored_polygon(PackedVector2Array([tip + Vector2(-6 - grown, -12), tip + Vector2(6 + grown, -12), tip + Vector2(0, -2 + grown)]), color)
 
 
 ## `behind` is the colour it is drawn on, for the holes in it.
