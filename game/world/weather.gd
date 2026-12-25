@@ -434,7 +434,8 @@ func _show_rain(dt: float, still: bool) -> void:
 	var under: bool = game.shore != null and (game.shore.place == "sounding_caves" and game.walker.tile.y < 8 \
 			or game.shore.inland != null and game.shore.inland.is_raining())  # Drops falling up and down at once would be a muddle.
 	_open = move_toward(_open, 0.0 if under else 1.0, dt / 1.5)
-	var much := rain * _open * (0.5 if still else 1.0)
+	var storm: float = game.look.gloom
+	var much := rain * _open * (0.5 if still else 1.0 + storm)
 	var view: View = game.view
 	var space := _floor().global_transform
 	_rain_paint.set_shader_parameter("amount", much)
@@ -442,7 +443,7 @@ func _show_rain(dt: float, still: bool) -> void:
 	_rain_paint.set_shader_parameter("about", view.global_position - view.global_basis.z * 15.5)
 	_rain_paint.set_shader_parameter("here", space.affine_inverse() * (game.person.global_position as Vector3))
 	_rain_paint.set_shader_parameter("space", space)
-	_rain_paint.set_shader_parameter("lean", Vector2(0.17, 0.07) * wind)
+	_rain_paint.set_shader_parameter("lean", Vector2(0.17, 0.07) * wind * (1.0 + 0.7 * storm))
 
 
 func _node(mesh: Mesh, paint: ShaderMaterial, shader: String) -> MeshInstance3D:
@@ -459,8 +460,8 @@ func _node(mesh: Mesh, paint: ShaderMaterial, shader: String) -> MeshInstance3D:
 ## Strokes, rings with the drops they knock up, rings at sea, and drips. UV is what it is and when it joins in.
 static func rain_mesh() -> ArrayMesh:
 	var m := Bits.new(3)
-	for i in 230:
-		m.start(0.0, (i + 0.5) / 230.0)
+	for i in 500:  # Those above 1 only fall in a storm.
+		m.start(0.0, (i + 0.5) / 230.0 if i < 230 else 1.0 + (i - 229.5) / 270.0)
 		m.drop()
 	for i in 64:
 		m.start(1.0, (i + 0.5) / 64.0)

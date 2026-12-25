@@ -39,11 +39,18 @@ func _initialize() -> void:
 					await process_frame
 				var out: bool = main.pastimes.named("passing").passing("whale")
 				print("whale: ", out)
-				wait = 60 if not out else int(24.6 * 15.0)
+				wait = 60 if not out else int(20.6 * 15.0)
+				main.tides._calm = -9999.0  # Or dolphins come as well.
 			else:
 				main.weather.show_now(what)
 		for i in wait:
 			await process_frame
+		for p: Dictionary in main.pastimes.named("passing")._now:
+			if p.kind == "whale":  # Turned until it is in the middle.
+				for i in 60:
+					main.view.turn += 0.1 * signf(195.0 - main.view.unproject_position(p.at + p.go * 4.0).x) * (0.3 if i > 30 else 1.0)
+					main.view.cut()
+					await process_frame
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		for i in 4:
 			await process_frame
