@@ -155,7 +155,9 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
 		_add(out, "ice", "berg")
 	if lying == 0 and got > 0:  # Nobody should go on looking for what isn't there.
-		_add(out, "bare_up" if sim.walked_in != "" else "bare", "crab", {"when": in_words((float(sim.state.places[place].refills_utc) - now) / 3600.0, GameClock.hour_of(now))})
+		var when := in_words((float(sim.state.places[place].refills_utc) - now) / 3600.0, GameClock.hour_of(now))
+		var next := sim.full_nearby(now) if sim.seen("nudged") else ""  # Nor wait for it, with a full beach round the corner.
+		_add(out, "bare_up" if sim.walked_in != "" else "bare", "crab", {"when": when if next == "" else "%s, and there's plenty at %s already" % [when, sim.content.place_in(next)]})
 	else:
 		_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
@@ -868,8 +870,10 @@ static func next_event(sim: Sim, now: float) -> Dictionary:
 ## When something will have happened, the way people say it. `hour` is what the clock says now. Never a count of hours:
 ## that is a timer, and nobody should feel they have to be back for it.
 static func in_words(hours: float, hour: float) -> String:
-	if hours < 0.5:
+	if hours < 0.25:
 		return "very soon"
+	if hours < 0.75:
+		return "in half an hour or so"
 	if hours < 1.5:
 		return "in an hour or so"
 	var at := hour + hours

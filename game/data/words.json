@@ -211,16 +211,16 @@
   "patch": {
    "driftwood": ["That's all the loose wood for now. The sea keeps bringing more."],
    "boat": ["That's all for now. The tide will bring something else."],
-   "fibre": ["Cut short. Long grass is quick to grow back here."],
+   "fibre": ["Cut short. It grows back here, given a little while."],
    "shells": ["That's the best of the shells. Each tide brings a few more."],
-   "clay": ["You've dug as far as it's soft. It won't take long to settle."],
+   "clay": ["You've dug as far as it's soft. The rest wants a while to settle."],
    "glass": ["No more glass just now. The sea is still working on the rest."],
    "copper": ["The rest won't come loose yet. The waves are seeing to it."],
    "reeds": ["Cut down to the water. Reeds don't need asking twice."],
    "wax": ["That's the old comb gone. They leave a bit more each time they move house."],
    "sandstone": ["The rest is still holding up the dune. The wind will loosen some."],
-   "bark": ["The tree has let go of all it wants to. It peels again before long."],
-   "plant": ["You've just picked this one. It won't be long until there's more."]
+   "bark": ["The tree has let go of all it wants to. It peels again in its own time."],
+   "plant": ["You've just picked this one. Give it a while, and there'll be more."]
   },
   "look_at": {
    "old_boat": ["An old boat, on its side. It's been here long enough to be a good seat.", "There's a pale patch on the back, where a name was."],

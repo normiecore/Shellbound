@@ -206,7 +206,7 @@ func _an_evening(home: Sim, now: float, luck: RandomNumberGenerator) -> void:
 		if not home.crabs.meet(place, now).is_empty():
 			home.crabs.bring_home(place, now)
 		for i: int in home.state.places[place].spots.size():
-			home.take(place, i)
+			home.take(place, i, now)
 		Tides.meet(home, now)
 		home.come_home(now)
 	for plant: Dictionary in home.state.home.plants:
