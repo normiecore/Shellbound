@@ -24,6 +24,7 @@ var labels_on := false  ## For players who would rather have things named.
 var _root := Control.new()
 var _names := {}
 var _labels := {}
+var _does: Label  ## What a touch does, under one of the names.
 var _said := NamedLabel.new()
 var _said_left := 0.0
 var _who := Label.new()  ## Whose words those are, if they are somebody's.
@@ -408,7 +409,15 @@ func name_shown(id: String) -> bool:
 
 
 ## Names of the things that can be tapped, if the player has asked for them. `at` is text to a point on the screen.
-func show_labels(at: Dictionary) -> void:
+## `does` is a line to go under one of them.
+func show_labels(at: Dictionary, does := {}) -> void:
+	if _does == null:
+		_does = Label.new()
+		_words(_does, 15)
+		_does.add_theme_constant_override("outline_size", 5)
+		_does.add_theme_color_override("font_outline_color", Color(NIGHT, 0.75))
+		_root.add_child(_does)
+	_does.visible = false
 	for text: String in _labels:
 		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open and not note.open and not framing
 	var limit := _root.get_viewport_rect().size
@@ -432,11 +441,20 @@ func show_labels(at: Dictionary) -> void:
 			l.position.x = corner.position.x - l.size.x
 		if text != "Satchel" and satchel.modulate.a > 0.1 and Rect2(satchel.position, satchel.size).intersects(l.get_rect()):
 			l.position.y = satchel.position.y - l.size.y
+		if does.has(text) and l.visible:
+			_does.visible = true
+			_does.text = does[text]
+			_does.reset_size()
+			l.position.y = maxf(l.position.y - _does.size.y, _safe.x + 40)
+			_does.position = Vector2(clampf(l.position.x + (l.size.x - _does.size.x) * 0.5, 10, limit.x - _does.size.x - 10), l.position.y + l.size.y - 3.0)
 
 
 ## What the label with these words covers, or nothing if there is none now.
 func label_rect(text: String) -> Rect2:
-	return _labels[text].get_global_rect() if _labels.has(text) and _labels[text].is_visible_in_tree() else Rect2()
+	if not _labels.has(text) or not _labels[text].is_visible_in_tree():
+		return Rect2()
+	var rect: Rect2 = _labels[text].get_global_rect()
+	return rect.merge(_does.get_global_rect()) if _does.visible and rect.grow(4).intersects(_does.get_global_rect()) else rect
 
 
 ## Which label is under a touch, or nothing.
@@ -478,7 +496,7 @@ func hush() -> void:
 ## Everything but words fades while somebody rests. 0 is all there, 1 is all gone. The way to Settings stays faintly there
 ## while they are `busy` with something small and quiet, and is quite clear again while Settings is out.
 func set_rest(amount: float, busy := 0.0) -> void:
-	for part: CanvasItem in [satchel, dial, _fps] + _names.values() + _labels.values():
+	for part: CanvasItem in [satchel, dial, _fps] + _names.values() + _labels.values() + ([_does] if _does else []):
 		part.self_modulate.a = 1.0 - amount
 	cog.self_modulate.a = (1.0 - amount) * lerpf(1.0, COG_FAINT, busy * (1.0 - _cog_turn))
 
