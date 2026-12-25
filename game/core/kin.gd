@@ -187,8 +187,17 @@ static func meet(sim: Sim, c: Dictionary, now: float) -> void:
 # --- What it wants ------------------------------------------------------------------------------------------------
 
 
+## Where it can get to. Animals don't climb stairs.
 static func _at_home(sim: Sim, id: String) -> bool:
-	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool: return i.id == id)
+	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool: return i.id == id and not House.is_up(Sim.tile_of(i)))
+
+
+## The one of these that stands on a floor above, where nobody can use it, or {}. A nest with an egg in it is where it should be.
+static func upstairs(sim: Sim, id: String) -> Dictionary:
+	for item: Dictionary in Rooms.garden(sim).items:
+		if item.id == id and House.is_up(Sim.tile_of(item)) and not item.get("egg", false):
+			return item
+	return {}
 
 
 ## The one thing it would like now: meet, bowl, name, nest, water, food, stroke, or "" when it has all it wants. Only a
@@ -226,7 +235,7 @@ static func _has_food(sim: Sim, c: Dictionary) -> bool:
 static func wants_made(sim: Sim) -> String:
 	for c: Dictionary in about(sim):
 		var what := wish(sim, c)
-		if HOUSE.has(what) and sim.stored_count(HOUSE[what]) == 0:
+		if HOUSE.has(what) and sim.stored_count(HOUSE[what]) == 0 and upstairs(sim, HOUSE[what]).is_empty():
 			return what
 	return ""
 

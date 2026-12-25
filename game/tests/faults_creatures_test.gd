@@ -92,7 +92,7 @@ func through_walls(ones: Callable, seconds: float, done := func() -> bool: retur
 			var big := one.node.scale.x / (Regulars.grown(one.id) * one.as_big)
 			if was.has(one) and tile != was[one]:
 				var d: Vector2i = tile - was[one]
-				if big > 0.2 and maxi(absi(d.x), absi(d.y)) == 1 and p.y < Home.TOP.terrace_1 + 1.0 and not main.home.can_cross(was[one], d):
+				if big > 0.2 and maxi(absi(d.x), absi(d.y)) == 1 and p.y < main.home.tile_middle(tile).y + 1.0 and not main.home.can_cross(was[one], d):
 					out.append([one.id, was[one], tile, one.act])
 			was[one] = tile
 	return out
@@ -153,6 +153,8 @@ func case_a_nest_upstairs_is_nobodys_bed() -> void:
 	var c := quokka()
 	await is_here(c)
 	var nest := put("clay_nest", main.free_tile_near(Vector2i(4, 4)), clay())
+	await until(func() -> bool: return main.kin._welcomed and main.kin._errand.is_empty(), "it has said hello")
+	move_to(c, main.free_tile_near(Vector2i(4, 4)))
 	KinPlay.into_nest(main.kin.out, one_of(c), nest, main.home)
 	await wait(2.0)
 	check(one_of(c).spot == "nest", "it sleeps in the nest")
@@ -174,17 +176,25 @@ func case_a_bowl_upstairs_says_where_to_put_it() -> void:
 	await is_here(c)
 	stand(free_in(House.floors(sim).keys()))
 	await wait(1.0)
-	sim.state.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": clay()})
-	main.hands.carrying = {}
-	var to := free_in(House.floors(sim).keys().filter(func(t: Vector2i) -> bool: return t != main.walker.tile))
-	var bowl := sim.place_stored("clay_bowl", to, 0, main.clock.now())
-	main.home.refresh()
-	main.arrange.set_down(bowl)
-	await wait(0.2)
+	var free: Array = House.floors(sim).keys().filter(func(t: Vector2i) -> bool: return t != main.walker.tile and main.open_at_home(t))
+	var bowl := put("clay_bowl", free[0], clay())
+	await wait(1.0)
+	var over := func(t: Vector2i) -> void:
+		var from := on_screen(main.home.things[int(bowl.uid)].global_position + Vector3(0, 0.12, 0))
+		touch(from, true)
+		await wait(1.0)
+		check(main.hands.busy(), "the bowl is in the hand")
+		for i in 30:  # Until it is held over the tile.
+			var finger: Vector2 = main.hands.finger
+			slide_to(finger + (on_screen(main.home.to_global(main.home.tile_middle(t))) - finger).limit_length(12.0) if main.hands.carrying.get("tile") != t else finger, finger)
+			await process_frame
+		touch(main.hands.finger, false)
+		await wait(0.5)
+	await over.call(free[1])
+	check(House.is_up(Sim.tile_of(bowl)), "and is put down upstairs")
 	check("stairs" in main.hud.toast_text() and "garden" in main.hud.toast_text(), "it says where the bowl should go: '%s'" % main.hud.toast_text())
 	main.hud.hush()
-	main.arrange.set_down(bowl)
-	await wait(0.2)
+	await over.call(free[0])
 	check(not "stairs" in main.hud.toast_text(), "and says it once: '%s'" % main.hud.toast_text())
 	var ideas := Guide.ideas(sim, main.clock.now()).filter(func(i: Dictionary) -> bool: return i.id.begins_with("kin_"))
 	check(ideas.any(func(i: Dictionary) -> bool: return i.id == "kin_down"), "and Nipper knows that it is upstairs: %s" % [ideas])
@@ -276,14 +286,17 @@ func case_a_hop_between_terraces_ends_at_the_door() -> void:
 	var r: Rect2i = Content.TERRACE_RECTS.terrace_2
 	var room := square(r.position + Vector2i(1, 0), 2, 2)
 	draw(room)
+	House.set_side(sim, room[0], 3, "door")  # At the side, so that there is a wall towards the garden below.
+	main.home.refresh()
+	check(not main.home.can_cross(room[1], Vector2i(0, 1)) and not main.home.can_cross(room[3], Vector2i(0, 1)), "the front is shut")
 	stand(Vector2i(5, 5))
 	var c := quokka({"made": {}})
 	await is_here(c)
 	move_to(c, Vector2i(2, 3))
-	put("clay_bowl", room[0], clay("white"))
+	put("clay_bowl", room[2], clay("white"))
 	var bad := await through_walls(func() -> Array: return [one_of(c)], 40.0, func() -> bool: return c.made.has("bowl"))
 	check(c.made.has("bowl"), "it finds its bowl up on the next terrace, from %s" % one_of(c).tile)
-	check(bad.is_empty(), "through no wall: %s" % [bad])
+	check(bad.is_empty() and main.home.can_cross(room[2], one_of(c).tile - room[2]), "with no wall between: %s, from %s" % [bad, one_of(c).tile])
 
 
 ## Pots all round a small room leave it without a way out. It must still come when it is called.
@@ -298,8 +311,9 @@ func case_a_room_without_a_way_out_traps_nobody() -> void:
 	check(House.plan(sim).stops.size() == 4, "there is no way out: %s" % [House.plan(sim).stops])
 	move_to(c, Vector2i(1, 1))
 	main.kin.call_all()
-	var bad := await through_walls(func() -> Array: return [one_of(c)], 12.0)
-	check(one_of(c).tile != Vector2i(1, 1) and one_of(c).node.position.distance_to(main.person.position) < 2.5, "it has come: %s" % one_of(c).tile)
+	var near := func() -> bool: return one_of(c).flight.is_empty() and one_of(c).node.position.distance_to(main.person.position) < 2.5
+	var bad := await through_walls(func() -> Array: return [one_of(c)], 12.0, near)
+	check(near.call(), "it has come: %s" % one_of(c).tile)
 	check(bad.is_empty(), "without being seen to go through the wall: %s" % [bad])
 	check(one_of(c).node.scale.x > 0.9 * Regulars.grown(c.id), "and is as big as it was")
 
@@ -397,6 +411,7 @@ func case_an_egg_stays_in_its_nest() -> void:
 	check(not Young.nest(sim).is_empty(), "an egg from an older build has a nest")
 	Young.step(sim, main.clock.now())
 	check(sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.has("egg")).size() == 1, "and keeps that")
+	old = sim.by_uid(int(Young.nest(sim).uid))
 	Young.egg(sim).days = 2
 	Young.egg(sim).day = "2000-01-01"
 	Young.step(sim, main.clock.now())

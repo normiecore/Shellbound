@@ -366,6 +366,9 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if look.get("eats_utc") != null and not is_number(look.eats_utc):
 			said.append("feeder.look.eats_utc")
 			look.eats_utc = null
+	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
+		said.append("%s.egg" % item.id)
+		item.erase("egg")
 	if House.is_house(item) and not House.mend(item):
 		said.append("%s.made_of" % item.id)
 	for part: String in ["given", "brought"]:

@@ -146,9 +146,11 @@ static func _kin(sim: Sim, out: Array) -> void:
 				var there: bool = c.made.has(what)
 				if there or wish == what:
 					if what == "nest" or has_wheel:
-						steps.append(_step(said[what], there or sim.stored_count(Kin.HOUSE[what]) > 0, "kin_" + what))
-						if not there and sim.stored_count(Kin.HOUSE[what]) > 0:
-							steps.append(_step(said["put_" + what], false, "kin_put"))
+						var high := not Kin.upstairs(sim, Kin.HOUSE[what]).is_empty()
+						var made: bool = sim.stored_count(Kin.HOUSE[what]) > 0
+						steps.append(_step(said[what], there or made or high, "kin_" + what))
+						if not there and (made or high):
+							steps.append(_step(said["put_" + what], false, "kin_put" if made else "kin_down"))
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
 		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")
@@ -163,7 +165,7 @@ static func _young(sim: Sim, out: Array) -> void:
 	var by := Young.parent(sim) if e.is_empty() else Kin.by_uid(sim, int(e.parent))
 	if by.is_empty():
 		return
-	var free := not e.is_empty() or not Young.nest(sim).is_empty()
+	var free := not Young.nest(sim).is_empty()
 	var steps := [_step(said.nest_more, free or sim.stored_count(Kin.HOUSE.nest) > 0), _step(said.nest_free, free)]
 	if not steps[0].done and sim.stored_count(Kin.WHEEL) > 0 and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL):
 		steps.push_front(_step(said.wheel_back, false, "young_wheel"))

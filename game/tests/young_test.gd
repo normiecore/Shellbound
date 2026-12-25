@@ -143,7 +143,7 @@ func nothing_lost() -> void:
 	Young.warm(s)
 	Kin.step(s, T0 + DAY)
 	Young.warm(s)
-	s.state.home.items.pop_back()
+	s.state.home.items.erase(Young.nest(s))  # The one it lies in, whichever stood there first.
 	Kin.step(s, T0 + 2 * DAY)
 	check(not Young.egg(s).is_empty() and Young.born(s).is_empty(), "with the nest put away it waits")
 	nests(s, 1)

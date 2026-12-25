@@ -133,6 +133,42 @@ func can_cross(from: Vector2i, d: Vector2i) -> bool:
 	return House.can_cross(sim, from, d)
 
 
+## The tile this place in the home's own space is on, on whichever floor.
+func tile_at(place: Vector3) -> Vector2i:
+	var tile := Vector2i(roundi(place.x + 2.8), roundi(place.z + 5.5 - FRONT))
+	return House.up(tile) if House.floors(sim).has(House.up(tile)) and place.y > tile_middle(House.up(tile)).y - 0.5 else tile
+
+
+func is_in_room(tile: Vector2i) -> bool:
+	return House.at(sim, tile).get("wall", "") != ""
+
+
+## Every tile inside four walls, {tile: true}. Nothing wild goes in there, where nobody would see it.
+func room_tiles() -> Dictionary:
+	var out := {}
+	for room: Array in House.plan(sim).rooms:
+		for t: Vector2i in room:
+			out[t] = true
+	return out
+
+
+## Whether a wall or a floor is in the way of a hop straight from one tile to another.
+func is_walled(from: Vector2i, to: Vector2i) -> bool:
+	if House.map(sim).is_empty():
+		return false
+	if House.is_up(from) != House.is_up(to):
+		return true
+	var gap := to - from
+	var n := maxi(absi(gap.x), absi(gap.y))
+	var here := from
+	for i in n:
+		var next := from + Vector2i((Vector2(gap) * (i + 1) / n).round())
+		if not can_cross(here, next - here):
+			return true
+		here = next
+	return false
+
+
 ## Which way somebody on a thing faces. Where four walls meet, that is out between two of them.
 func way_out(thing: Dictionary) -> Basis:
 	return rest_of(thing).basis * Basis(Vector3.UP, PI * 0.25 if drawn(thing).ends_with("~cross") else 0.0)
@@ -754,10 +790,14 @@ func show_animals() -> void:
 		bartle.action = "sit"
 
 
+var _sits_on := -1  ## The thing that whoever is being placed has its place on. On a floor that is hidden, it is out of sight with it.
+
+
 func _find(tag: String, plant_id := "") -> Vector3:
 	for item: Dictionary in sim.state.home.items:
 		if tag != "" and tag in sim.content.objects.get(item.id, {}).get("tags", []) and things.has(int(item.uid)):
-			return things[int(item.uid)].position
+			_sits_on = int(item.uid)
+			return things[_sits_on].position
 	for plant: Dictionary in sim.state.home.plants:
 		if plant.id == plant_id and things.has(int(plant.uid)):
 			return things[int(plant.uid)].position
@@ -799,12 +839,12 @@ func crablet_tiles() -> Dictionary:
 	return line.tiles() if line and line.visible else {}
 
 
-## What the crablets stand near: a bowl somebody has just splashed in, or else the pigface.
+## What the crablets stand near: a bowl somebody has just splashed in, or else the pigface. They don't climb stairs.
 func _parade() -> Vector2i:
-	if _drink_for > 0.0 and sim.item_at(_drink_at).get("id") in ["water_bowl", "tin_bath"]:
+	if _drink_for > 0.0 and not House.is_up(_drink_at) and sim.item_at(_drink_at).get("id") in ["water_bowl", "tin_bath"]:
 		return _drink_at
 	for plant: Dictionary in sim.state.home.plants:
-		if plant.id == "pigface":
+		if plant.id == "pigface" and not House.is_up(Sim.tile_of(plant)):
 			return Sim.tile_of(plant)
 	return Vector2i(3, 3)
 
@@ -842,6 +882,7 @@ func _bask(node: Node3D, watcher: Vector3) -> void:
 	node.visible = _basking >= 0
 	if _basking < 0:
 		return
+	_sits_on = _basking
 	var tile := Sim.tile_of(sim.by_uid(_basking))
 	node.position = things[_basking].position + Vector3(0, 0.17, 0)
 	for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
@@ -860,6 +901,7 @@ func _perch() -> Vector3:
 	for id: String in ["perch_post", "washing_line"]:
 		for item: Dictionary in sim.state.home.items:
 			if item.id == id and things.has(int(item.uid)):
+				_sits_on = int(item.uid)
 				return things[int(item.uid)].transform * (Vector3(0, 1.225, 0) if id == "perch_post" else Vector3(-1.38, 1.77, 0))
 	return _find("perch") + Vector3(0, 1.20, 0)
 
@@ -877,6 +919,7 @@ func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 	for plant: Dictionary in sim.state.home.plants:
 		if sim.is_grown(plant) and "nectar" in sim.content.plants.get(plant.id, {}).get("tags", []) and things.has(int(plant.uid)):
 			node.visible = true
+			_sits_on = int(plant.uid)
 			node.position = things[int(plant.uid)].position + Vector3(0, ShorePlants.PERCH.get(Crosses.like(plant.id), 1.0), 0)
 			break
 	for i in 2:
@@ -895,6 +938,7 @@ func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 	for item: Dictionary in sim.state.home.items:
 		if item.id != "burrow_box" or not things.has(int(item.uid)):
 			continue
+		_sits_on = int(item.uid)
 		var turned := Basis(Vector3.UP, -int(item.turn) * PI * 0.5)
 		var front := Sim.tile_of(item) + Vector2i(roundi((turned * Vector3.BACK).x), roundi((turned * Vector3.BACK).z))
 		var room := sim.terrace_of(front) == sim.terrace_of(Sim.tile_of(item)) and sim.is_bare(front)
@@ -919,10 +963,12 @@ static func _moved_house(node: Node3D, goal: Vector3) -> bool:
 func _roost() -> Transform3D:
 	for item: Dictionary in sim.state.home.items:
 		if item.id == "washing_line" and things.has(int(item.uid)):
+			_sits_on = int(item.uid)
 			var line: Node3D = things[int(item.uid)]
 			return line.transform * Transform3D(Basis(), Vector3(1.38, 1.557, 0.21))
 	for item: Dictionary in sim.state.home.items:
 		if item.id == "arbour" and things.has(int(item.uid)):
+			_sits_on = int(item.uid)
 			return things[int(item.uid)].transform * Transform3D(Basis(), Vector3(0.72, 1.93, 0.28))
 	return Transform3D(Basis(), Vector3(0, -99, 0))
 
@@ -943,6 +989,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 	_drink_for -= dt
 	for id: String in animals:
 		var node: Node3D = animals[id]
+		_sits_on = -1
 		match id:
 			"crablets":
 				(node as Crablets).step(time, dt, watcher, _parade(), crab_is_moving)
@@ -952,7 +999,11 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"hawk_moths":
 				node.visible = _has("lamp")
-				node.position = _find("lamp") if _lantern().is_empty() else things[int(_lantern().uid)].position
+				node.position = _find("lamp")
+				var lantern := _lantern()
+				if not lantern.is_empty():
+					_sits_on = int(lantern.uid)
+					node.position = things[_sits_on].position
 				for i in node.get_child_count():
 					var moth: Node3D = node.get_child(i)
 					if night:
@@ -967,6 +1018,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				_bask(node, watcher)
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"flying_fox":
+				node.visible = true
 				node.transform = _roost()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"gull":
@@ -977,6 +1029,8 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				_sing_in(node, dt, watcher, night)
 			"penguin":
 				_commute(node, dt, watcher, night)
+		if things.has(_sits_on) and not things[_sits_on].visible:
+			node.visible = false
 	if bartle:
 		FolkHabits.live(bartle, "bartle", time, dt, to_global(watcher))
 		bartle.step(dt, false)
