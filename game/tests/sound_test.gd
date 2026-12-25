@@ -25,7 +25,7 @@ func _initialize() -> void:
 		part.connect("started", func(what: String, file: String, pitch: float, db: float) -> void: played.append([now, what, file, pitch, db]))
 	sound.heard.connect(func(what: String, words: String) -> void: said.append([now, what, words]))
 	var began := Time.get_ticks_msec()
-	for part: Callable in [names, asked_once, tables, silence_for_strangers, takes, ground, busy, fast_tapping, voices, lasting, places, melting, weather, off_and_on, others, animals, cost]:
+	for part: Callable in [names, asked_once, tables, silence_for_strangers, takes, ground, feet, busy, fast_tapping, voices, lasting, places, own_sounds, living, melting, weather, off_and_on, others, animals, cost]:
 		await part.call()
 		print("%s: %d ms" % [part.get_method(), Time.get_ticks_msec() - began])
 		began = Time.get_ticks_msec()
@@ -187,6 +187,36 @@ func ground() -> void:
 		pass_time(1.0, 0.1)
 
 
+## Whoever walks is heard on what they walk on, one foot after the other, and the step that answered the touch isn't doubled.
+func feet() -> void:
+	sound.set_scene("sounding_caves", "day", false)
+	sound.small.ground = "step_wood"
+	pass_time(5.0, 0.1)
+	played.clear()
+	sound.play("step")
+	sound.small.foot(0.8)
+	check(played.size() == 1 and played[0][2].begins_with("step_wood"), "boards in a cave sound like boards, once")
+	for i in 10:
+		pass_time(0.21, 0.05)
+		sound.small.foot(0.8 if i % 2 else 0.6)
+	check(heard_of("step").size() == 11, "every foot is heard (%d)" % heard_of("step").size())
+	sound.small.ground = ""
+	# Every tile of every place has a sound under it, and they are the ones that belong there.
+	var under := {}
+	for place: String in Shore.LAYOUTS:
+		for x in Shore.SIZE:
+			for y in Shore.SIZE:
+				var what := Surroundings.ashore(place, Vector2i(x, y) + Shore.ORIGIN.get(place, Vector2i.ZERO), false)
+				check(sound.has(what), "%s has %s under foot, which is a sound" % [place, what])
+				under.get_or_add(place, {})[what] = true
+	for each: Array in [["long_sand", "step_sand"], ["long_sand", "step_wet"], ["river_mouth", "step_wood"], ["washing_cove", "step_wood"], ["dunes", "step_sand"], ["middle", "step_grass"], ["burrows", "step_earth"], ["sounding_caves", "step_stone"]]:
+		check(under[each[0]].has(each[1]), "%s has %s somewhere" % each)
+	check(not under.burrows.has("step_sand") and not under.dunes.has("step_wet"), "and none that doesn't belong")
+	for what: String in Surroundings.LAID.values() + Surroundings.OF.values():
+		check(sound.has(what), "%s is a sound" % what)
+	pass_time(5.0, 0.1)
+
+
 func busy() -> void:
 	var before := sound.small.get_child_count()
 	played.clear()
@@ -322,6 +352,41 @@ func places() -> void:
 		check(is_equal_approx(bed_level("under"), 0.7), "a bed can be asked for by name")
 		pass_time(4.0, 0.05)
 		check(bed_level("under") == 0.0, "and goes when nobody asks")
+
+
+## No two places on the island sound the same, and each has something nobody else has, or a mixture of its own.
+func own_sounds() -> void:
+	var nature := sound.nature
+	var known := {}
+	for place: String in Shore.LAYOUTS.keys() + ["sea", "iceberg"]:
+		check(nature._places.has(place), "%s has a sound of its own" % place)
+		var here := "%s" % nature._places.get(place, {})
+		check(not known.has(here), "%s doesn't sound like %s" % [place, known.get(here, "")])
+		known[here] = place
+	for place: String in ["dunes", "middle", "burrows"]:
+		check(sound.music._pieces.values().any(func(p: Dictionary) -> bool: return Sound.MUSIC_OF[place] in p.where), "%s has music" % place)
+
+
+## A home gains sounds with what lives there, and the beach it rests at is heard a little.
+func living() -> void:
+	var nature := sound.nature
+	sound.set_scene("sea", "day", false)
+	pass_time(5.0, 0.05)
+	check(bed_level("leaves") == 0.0 and bed_level("bees") == 0.0, "a bare home has the sea and nothing else")
+	var sea := bed_level("sea_far")
+	nature.alive = {"leaves": 0.4, "bees": 0.5, "frogs_far": 0.5}
+	nature.beyond = "river_mouth"
+	pass_time(5.0, 0.05)
+	check(is_equal_approx(bed_level("leaves"), 0.4) and is_equal_approx(bed_level("bees"), 0.5) and bed_level("frogs_far") == 0.0, "then trees and bees are heard, and the frogs wait for dusk")
+	check(bed_level("river") > 0.2 and bed_level("river") < 0.4 and bed_level("shore") == 0.0 and is_equal_approx(bed_level("sea_far"), sea), "and the river, a little, but no second sea")
+	sound.rain = 1.0
+	pass_time(5.0, 0.05)
+	check(bed_level("bees") < 0.1 and bed_level("leaves") > 0.3, "bees sit out the rain")
+	sound.rain = 0.0
+	nature.alive = {}
+	nature.beyond = ""
+	pass_time(5.0, 0.05)
+	check(bed_level("leaves") == 0.0 and bed_level("river") == 0.0, "and all of it goes again")
 
 
 ## For ten minutes in one place, what is heard of a bed is always as loud as it should be, and it is never the same twice.

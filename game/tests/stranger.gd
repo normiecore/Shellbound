@@ -1,14 +1,15 @@
 extends "res://tests/explains_itself_test.gd"
-## Somebody who has never seen the game, in four experiments, by touch only. Too slow for every pull request, so it is
+## Somebody who has never seen the game, in five experiments, by touch only. Too slow for every pull request, so it is
 ## run before a build, and after anything that changes what can be touched:
 ##   scripts/test.py --stranger             all of it, about four minutes on four cores
-##   scripts/test.py --stranger corridor    one of the four. ID=lantern,pot in front tries only those
+##   scripts/test.py --stranger corridor    one of the five. ID=lantern,pot in front tries only those
 ## toddler   touches everything there is, and each must say what it is.
 ## undo      lets go of small things over everything that takes them, and gets them back; packs away whatever stands.
 ## corridor  stands around everything there is to pick up and everybody there is to talk to, touches it, and must get that
 ##           and nothing else, also with a small shell beside it.
 ## crowd     stands all over every place, with everything in it open, and touches the middle of whatever there is: finds,
 ##           plants, people, animals, story spots, quiet things. Each must answer for itself. Finds are only picked by code.
+## hearing   touches the same things and listens: nothing may stay silent. SAY=1 prints what each of them sounds like.
 ## Quick rules about the same are in explains_itself_test.gd, which runs on every pull request.
 
 ## What isn't given back, and why.
@@ -374,3 +375,75 @@ func _all_about() -> Array:
 					middles.append(at)
 					out.append([p.id, func() -> Vector2: return at if p.gap_ashore(at) < 10.0 else Vector2.INF, by.call(main.pastimes)])
 	return out
+
+
+# --- Hearing -----------------------------------------------------------------------------------------------------------------
+
+## What says nothing on purpose, and why.
+const SILENT := {
+}
+var _heard := []  ## What hands and creatures made sound since the last touch.
+
+
+func case_hearing() -> void:
+	for id: String in solids() + flat():
+		await alone_with(id)
+		if thing(id).is_empty():
+			continue
+		main.walker.enter(main.free_tile_near(Vector2i(4, 4)), main.home.tile_middle, main.open_at_home)
+		await _listen(id, on_it(id))
+	for place: String in part(Shore.SPOTS.keys().filter(func(id: String) -> bool: return main.content.places.has(id) and main.content.places[id].get("walk_in_from") == null)):
+		await _everything_open(place)
+		for area: Shore in main.shore.parts():
+			await _hear_about(area)
+
+
+## Each sort of thing in a place once, from wherever it can first be seen well.
+func _hear_about(area: Shore) -> void:
+	var tiles := []
+	for x in Shore.SIZE:
+		for y in Shore.SIZE:
+			if main.shore.can_walk(Vector2i(x, y) + area._origin):
+				tiles.append(Vector2i(x, y) + area._origin)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var done := {}
+	for n in 14:
+		_nothing_on()
+		main.walker.enter(tiles[r.randi() % tiles.size()], main.shore.at, main.shore.can_walk)
+		main.view.recentre()
+		await wait(1.2)
+		var stood: Array = main.shore.parts()
+		for each: Array in _all_about():
+			if done.has(each[0]) or main.shore == null or main.shore.parts() != stood:
+				continue
+			var at: Vector2 = each[1].call()
+			if not Rect2(20, 110, 350, 600).has_point(at) or main.nipper.touched_by(at) or main.mode != main.Mode.SHORE \
+					or not each[2].call(main.ashore._under_finger(at, main.view.project_ray_origin(at), main.view.project_ray_normal(at))[0][2]):
+				continue
+			done[each[0]] = true
+			await _listen("%s: %s" % [area.place, each[0]], at)
+			_nothing_on()
+			if main.mode != main.Mode.SHORE or main.sim.here() != area.place:
+				await wait(1.0)
+				if main.mode != main.Mode.SHORE:
+					await down()
+
+
+func _listen(what: String, at: Vector2) -> void:
+	var small: SmallSounds = main.sound.small
+	var note := func(name: String, _file: String, _pitch: float, _db: float) -> void: _heard.append(name)
+	_heard.clear()
+	small.started.connect(note)
+	await tap_at(at)
+	for i in 20:
+		await wait(0.2)
+		if i > 9 and not main.walker.is_walking():
+			break
+	small.started.disconnect(note)
+	var all := {}
+	for name: String in _heard:
+		all[name] = true
+	if OS.has_environment("SAY"):
+		print("  %s: %s" % [what, ", ".join(all.keys())])
+	check(not all.is_empty() or SILENT.has(what), "a touch on %s can be heard" % what)

@@ -1,5 +1,6 @@
 {
-"step": {"files": 0, "db": 0, "gap": 0.12, "spread": 0.05, "loop": false, "at": {"sea": "step_grass", "long_sand": "step_sand", "washing_cove": "step_sand", "river_mouth": "step_earth", "green_pool": "step_earth", "grass_shoulder": "step_grass", "sounding_caves": "step_stone", "iceberg": "step_snow"}, "as": "step_grass", "pitch": 1.0, "from": []},
+"step": {"files": 0, "db": 0, "gap": 0.12, "spread": 0.05, "loop": false, "at": {"sea": "step_grass", "long_sand": "step_sand", "washing_cove": "step_sand", "river_mouth": "step_earth", "green_pool": "step_earth", "grass_shoulder": "step_grass", "sounding_caves": "step_stone", "iceberg": "step_snow", "dunes": "step_sand", "middle": "step_grass", "burrows": "step_earth"}, "as": "step_grass", "pitch": 1.0, "from": []},
+"step_rug": {"files": 0, "db": -11, "gap": 0.12, "spread": 0.05, "loop": false, "at": {}, "as": "pat", "pitch": 1.0, "from": []},
 "tap": {"files": 6, "db": 0, "gap": 0.08, "spread": 0.02, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": []},
 "open": {"files": 4, "db": 0, "gap": 0.15, "spread": 0.04, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": ["earshot: leather-grab", "fmsfx: foley-fabric-slide"]},
 "close": {"files": 4, "db": 0, "gap": 0.15, "spread": 0.04, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": ["fmsfx: foley-fabric-slide", "fmsfx: foley-fabric-touch"]},

@@ -27,6 +27,7 @@ var on := true:
 var others := false
 var resting := 0.0
 var place := "sea"
+var ground := ""  ## What the player walks on, a step_ sound. Without it a step sounds as it usually does in this place.
 var luck := RandomNumberGenerator.new()  ## Our own, so that a sound never changes what else chance brings.
 var _table := {}
 var _streams := {}  ## Name to its takes, once they are loaded.
@@ -71,6 +72,12 @@ func effect(what: String, pitch := 1.0, loud := 1.0) -> void:
 	var last: Array = _last.get(what, [])
 	if last.is_empty() or _time - last[0] > 0.02 or absf(last[1] - pitch) > 0.001:  # Two of the same at once are only louder.
 		_start(what, pitch, loud)
+
+
+## A foot comes down. The step that answered the touch may only just have been heard.
+func foot(loud: float) -> void:
+	if _time - _last.get("step", [-99.0])[0] > 0.18:
+		_start("step", 1.0, loud)
 
 
 ## One voice at a time, whoever's it is, and each a little softer while the talk goes on.
@@ -192,7 +199,7 @@ func _really(what: String) -> Dictionary:
 	for i in 4:
 		out.db += out.line.get("db", 0.0)
 		out.pitch *= out.line.get("pitch", 1.0)
-		var next: String = out.line.get("at", {}).get(place, out.line.get("as", ""))
+		var next: String = ground if out.name == "step" and ground != "" else out.line.get("at", {}).get(place, out.line.get("as", ""))
 		if next == "" or next == out.name or not _table.has(next) or _takes(next).is_empty() and _table[next].get("as", "") == "":
 			break
 		out.name = next

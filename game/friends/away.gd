@@ -234,7 +234,7 @@ func step(dt: float) -> void:
 	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
-	game.sound.set_scene(game.shore.place if game.shore else "sea", light(), sim.is_walking())
+	game.surroundings.step(dt, game.shore.place if game.shore else "sea", light(), sim.is_walking())
 
 
 # --- Their beach --------------------------------------------------------------------------------------------------

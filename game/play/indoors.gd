@@ -185,6 +185,7 @@ func step(dt: float) -> void:
 	game.walker.step(dt)
 	var light: String = game.light_now()
 	room.light_up(light)
+	game.surroundings.step(dt, "sea", light, game.crab_is_moving())
 	var view: View = game.view
 	game.shelf.step(dt)
 	game.close.step(dt)

@@ -72,6 +72,7 @@ var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
 var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
+var surroundings := Surroundings.new(self)
 var build := BuildTray.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
@@ -147,7 +148,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -591,8 +592,7 @@ func _process(dt: float) -> void:
 	_animate_drops(dt)
 	_guide()
 	_label_things(dt)
-	var heard: String = ashore.part().place if shore else "sea"
-	sound.set_scene({"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}.get(heard, heard), light_now(), crab_is_moving())
+	surroundings.step(dt, ashore.part().place if shore else "sea", light_now(), crab_is_moving())
 
 
 ## Opens the roof over whoever is in a room, at home or at a friend's. `up_here` is whether they are in the garden at all.

@@ -10,6 +10,7 @@ signal heard(what: String, words: String)  ## An animal calls. For the words tha
 const PARTS := ["Music", "Nature", "Small"]
 const WAYS := {"glad": "glad", "proud": "glad", "surprised": "glad", "curious": "ask", "sad": "low", "shy": "low", "tired": "low", "cross": "cross", "wary": "cross"}  ## Mood to way of speaking.
 const TOLD := "~ "  ## Begins a line about somebody instead of from them.
+const MUSIC_OF := {"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}  ## Places that share the pieces of another.
 const VOICE_REST := 0.7  ## Seconds from the start of one voice until the next may begin.
 
 var on := true:
@@ -228,10 +229,11 @@ func shimmer(seconds: float) -> void:
 	music.shimmer(seconds)
 
 
-func set_scene(place: String, light: String, walking: bool) -> void:
-	small.place = place
+## `on_ice` is out on an iceberg that has run aground there. The music stays that of the beach, or it would change with a step.
+func set_scene(place: String, light: String, walking: bool, on_ice := false) -> void:
+	small.place = "iceberg" if on_ice else place
 	nature.music = music.playing()
-	nature.set_scene(place, light, walking)
-	music.play_near(place, light, walking)
+	nature.set_scene(small.place, light, walking)
+	music.play_near(MUSIC_OF.get(place, place), light, walking)
 	if walking and place == "sea":
 		keep("walking", 0.6)
