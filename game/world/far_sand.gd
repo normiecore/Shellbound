@@ -6,10 +6,10 @@ extends RefCounted
 const PLACE := "far_sand"
 const DRY := 0.04  ## Under the sand of the flat, which is at 0.10.
 const FULL := 0.17  ## Over the flat, and under the first bank.
-const BOAT := Vector3(15.3, 0.62, 1.75)
+const BOAT := Vector3(15.3, 0.78, 1.75)
 const BOAT_YAW := 0.20
 const BOAT_TILES := [Vector2i(20, 9), Vector2i(21, 9), Vector2i(22, 9), Vector2i(23, 9), Vector2i(24, 9), Vector2i(25, 9), Vector2i(20, 8), Vector2i(21, 8), Vector2i(22, 8), Vector2i(23, 8), Vector2i(24, 8), Vector2i(25, 8), Vector2i(22, 10), Vector2i(23, 10), Vector2i(24, 10), Vector2i(21, 10)]
-const LOOKOUT := Vector2i(26, 15)  ## Out on the last of the sand, with the whole beach and the crab to look back at.
+const LOOKOUT := Vector2i(26, 14)  ## Out on the last of the sand, with the whole beach and the crab to look back at.
 
 
 static func boat_at() -> Transform3D:

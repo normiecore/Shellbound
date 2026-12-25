@@ -7,16 +7,16 @@ const LONG := 6.4
 const STRAKES := 6
 const HEEL := 0.66  ## How far over it lies.
 const PAINT := Color("4f8f98")
-const WOOD := Color("a98a66")
-const PALE := Color("c9b699")
+const WOOD := Color("c08d58")
+const PALE := Color("e0c69c")
 
 
 ## A point of the hull: `u` from bow to stern, `a` from one gunwale (-1) over the keel (0) to the other (1).
 static func hull(u: float, a: float, out := 0.0) -> Vector3:
 	var fore := maxf(0.0, 1.0 - u / 0.46)
 	var aft := maxf(0.0, (u - 0.46) / 0.54)
-	var wide := 1.12 * pow(maxf(0.0, 1.0 - pow(fore, 2.3)), 0.62) * (1.0 - 0.42 * aft * aft)
-	var deep := 0.98 * (1.0 - 0.45 * pow(fore, 3.0) - 0.20 * aft * aft)
+	var wide := 1.26 * pow(maxf(0.0, 1.0 - pow(fore, 2.3)), 0.62) * (1.0 - 0.42 * aft * aft)
+	var deep := 1.22 * (1.0 - 0.45 * pow(fore, 3.0) - 0.20 * aft * aft)
 	var top := 0.62 * pow(fore, 1.8) + 0.20 * aft * aft
 	var t := a * 1.36
 	var z := sin(t) / sin(1.36) * wide
@@ -34,7 +34,7 @@ static func boat() -> MeshKit:
 			var to := side * ((k + 1.0) / STRAKES) * 1.02
 			var runs := [[0.012, 0.985]]
 			if side > 0.0 and k in [3, 4]:
-				runs = [[0.012, 0.40 + 0.05 * (k - 3)], [0.66 - 0.05 * (k - 3), 0.985]]
+				runs = [[0.012, 0.47 + 0.03 * (k - 3)], [0.62 - 0.03 * (k - 3), 0.985]]
 			elif side < 0.0 and k == 4:
 				runs = [[0.012, 0.30], [0.42, 0.985]]
 			for run: Array in runs:
@@ -44,9 +44,9 @@ static func boat() -> MeshKit:
 		var path := []
 		var thick := []
 		for j in 13:
-			path.append(hull(u, -0.98 + j * 1.96 / 12.0, -0.045))
-			thick.append(0.042)
-		m.tube(path, thick, m.vary(WOOD.darkened(0.12), 0.05), 5, 14)
+			path.append(hull(u, -0.96 + j * 1.92 / 12.0, -0.030))
+			thick.append(0.050)
+		m.tube(path, thick, m.vary(WOOD.darkened(0.30), 0.05), 5, 14)
 	var keel := []
 	for j in 12:
 		keel.append(hull(0.005 + j * 0.088, 0.0, 0.05))
@@ -59,9 +59,9 @@ static func boat() -> MeshKit:
 		m.tube(rail, rail.map(func(_p: Vector3) -> float: return 0.052), PALE, 6, 26)
 	# The flat stern, with a pale board where a name was.
 	for k in 4:
-		var y := -0.62 + k * 0.23
+		var y := -0.80 + k * 0.27
 		var w := 0.62 - 0.20 * pow(1.0 - k / 3.0, 1.5)
-		m.box(Vector3(LONG * 0.485, y, 0), Vector3(0.06, 0.21, w * 2.0), m.vary(PAINT if k < 3 else PALE, 0.04))
+		m.box(Vector3(LONG * 0.485, y, 0), Vector3(0.06, 0.25, w * 2.2), m.vary(PAINT if k < 3 else PALE, 0.04))
 	for u: float in [0.34, 0.60, 0.80]:  # What people sat on.
 		var a := hull(u, -0.72, -0.05)
 		var b := hull(u, 0.72, -0.05)
@@ -89,7 +89,7 @@ static func _coat(m: MeshKit, k: int) -> Color:
 
 ## One plank between two lines round the hull, from `u0` to `u1`. Its upper edge lies under the next.
 static func _plank(m: MeshKit, u0: float, u1: float, a0: float, a1: float, c: Color) -> void:
-	var worn := c.lerp(WOOD, 0.55)
+	var worn := m.vary(WOOD, 0.07)  # Paint outside, bare wood inside.
 	var across := [a0, a1, a1, a0, a0]
 	var out := [0.050, 0.022, -0.022, 0.004, 0.050]
 	m.surf(4, maxi(3, roundi((u1 - u0) * 16.0)), func(r: float, v: float) -> Vector3: return hull(lerpf(u0, u1, v), across[roundi(r * 4.0)], out[roundi(r * 4.0)]),
@@ -101,10 +101,10 @@ static func rag() -> MeshKit:
 	var m := MeshKit.new(78)
 	m.stuff = "cloth"
 	var foot := hull(0.40, 0.0, -0.05)
-	m.surf(8, 6, func(u: float, v: float) -> Vector3:
-		var low := (0.75 + 0.35 * sin(u * 7.0 + 0.6)) * (1.0 - 0.45 * u)
-		return foot + Vector3(-0.90 + u * 1.85, 2.93 + u * 0.28 - v * low, 0.02 + 0.10 * sin(u * 6.0 + v * 2.0) * v),
-		func(_u: float, v: float, _p: Vector3) -> Color: return Color("d9694a").lerp(Color("eec9a4"), 0.25 + 0.35 * v), false, false, func(_u: float, v: float) -> float: return v * 0.10)
+	m.surf(22, 6, func(u: float, v: float) -> Vector3:
+		var low := 1.55 - 1.05 * u + 0.16 * sin(u * 23.0) + 0.10 * sin(u * 41.0 + 1.0)  # Torn along the foot.
+		return foot + Vector3(-0.90 + u * 1.85, 2.93 + u * 0.28 - v * low, 0.02 + (0.20 * sin(u * 5.0 + v * 2.0) + 0.16) * sin(v * 2.2)),
+		func(u: float, _v: float, _p: Vector3) -> Color: return Color("e0633f").lerp(Color("f2d3ac"), 0.75 if int(u * 6.0) % 2 else 0.05), false, false, func(_u: float, v: float) -> float: return v * 0.10)
 	return m
 
 
