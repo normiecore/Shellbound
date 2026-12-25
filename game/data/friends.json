@@ -363,7 +363,7 @@
   "wrap_give": "Give",
   "wrap_not": "Not now",
   "wrap_touch": "Touch what you'd like to give.",
-  "wrap_amount": "{n} of {have}",
+  "wrap_amount": "Give {n} of {have}",
   "wrap_all": "All",
   "wrap_full": "That's as much as one parcel holds.",
   "wrap_empty": "There's nothing in your satchel to give just yet.",

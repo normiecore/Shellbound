@@ -77,11 +77,11 @@ func one_wraps() -> void:
 	check(page("ben")._amount.text == Friends.say("stays_once"), "the bell says why it stays: " + page("ben")._amount.text)
 	await picture("ben", "stays")
 	await tap_tile_of("ben", "material", "driftwood")
-	check(page("ben")._amount.text == "1 of 57", page("ben")._amount.text)
+	check(page("ben")._amount.text == "Give 1 of 57", page("ben")._amount.text)
 	for i in 4:
 		await press("ben", "+")
 	await press("ben", "−")
-	check(page("ben")._amount.text == "4 of 57", "a little more, and one less: " + page("ben")._amount.text)
+	check(page("ben")._amount.text == "Give 4 of 57", "a little more, and one less: " + page("ben")._amount.text)
 	await tap_tile_of("ben", "material", "glass")
 	await press("ben", "All")
 	for each: Array in [["gift", "ginger"], ["keepsake", "k_glass_float"], ["potted", "taro"], ["stored", "clay_vase"], ["stored", "bench"]]:
