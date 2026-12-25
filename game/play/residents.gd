@@ -47,7 +47,7 @@ func step(_dt: float) -> void:
 	var here := line()
 	if here == null:
 		return
-	here.is_whole = Named.is_told(game.sim, "pim", "place")
+	here.is_whole = Named.is_told(game.sim, "pim", "place") or Named.is_told(game.sim, "pim", "gap") and PoolDays.next(game.sim, "pim") == "place"  # They have closed up when she tells of it.
 	here.copies = game.crab.happy > 0.0 or game.moods.habit in ["wipe", "yawn", "stretch"]
 	if game.shore:
 		return

@@ -235,3 +235,8 @@ func later() -> void:
 	await wait(2.5)
 	check(line.gap() == Vector3.INF and (not line._wide or line.is_marching() or line.one("dilly").position.distance_to(line.one("tuck").position) < apart - 0.2), "in the end nobody is missing")
 	pim.told.erase("place")
+	pim.told.merge({"charge": long_ago, "sorry": long_ago, "gap": long_ago}, true)
+	await wait(0.5)
+	check(Named.ready(sim, "pim", main.clock.now()).get("id", "") == "place" and line.gap() == Vector3.INF, "and they have closed up by the time she tells of it")
+	for each: String in ["sorry", "gap"]:
+		pim.told.erase(each)

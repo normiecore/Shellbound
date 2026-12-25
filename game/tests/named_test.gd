@@ -23,6 +23,7 @@ func _initialize() -> void:
 	passing_lines()
 	what_is_there_stays()
 	the_night_lasts_till_morning()
+	told_as_it_is()
 	whole_story()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
@@ -298,6 +299,13 @@ func what_is_there_stays() -> void:
 ## What is told of the night before waits until that night is over, and midnight isn't the end of it.
 func the_night_lasts_till_morning() -> void:
 	var sim := _heard({"agnes": "night", "sid": "brother", "doris": ""}, 22.0)
+	for who: String in ["walter", "pearl"]:
+		Named._kept(sim, who).told.assign({"met": T0 - 60 * DAY, "voice": T0 - 60 * DAY})
+		sim.state.neighbours[who].at = PoolDays.HOME
+	sim.state.crab.place = "river_mouth"
+	check("whoever lives on the crab is in the garden", PoolDays.here(sim, PoolDays.HOME, "dusk").has_all(["walter", "pearl"]))
+	sim.state.crab.place = "long_sand"
+	check("and not there too when they stand on the sand below", PoolDays.here(sim, PoolDays.HOME, "dusk").is_empty() and StrandNight.here(sim, "long_sand", "dusk").has_all(["walter", "pearl"]))
 	var at := float(sim.state.last_seen_utc)
 	while TurtleNights.is_hers(sim, TurtleNights.night_of(at)):
 		sim.state.save_id = str(sim.state.save_id) + "x"
@@ -310,6 +318,18 @@ func the_night_lasts_till_morning() -> void:
 	check("and the next evening it is over", Named.ready(sim, "agnes", at + 20.0 * 3600).get("id", "") == "after")
 	sim.state.neighbours.agnes.told.night = at + 3.0 * 3600
 	check("also if it was heard in the small hours", Named.ready(sim, "agnes", at + 20.0 * 3600).get("id", "") == "after")
+
+
+## What somebody speaks of as already so can be seen when they do.
+func told_as_it_is() -> void:
+	var sim := _heard({"sid": "leaf", "monty": "opening"})
+	check("the leaf is gone from the seat and lies in the row", PoolDays.next(sim, "sid") == "leaf" and "leaf" in Hoard.row(sim) and PoolStage.seat(sim) == "empty")
+	sim = _heard({"sid": "leaf", "monty": "told"})
+	check("and not before its time", "leaf" not in Hoard.row(sim) and PoolStage.seat(sim) == "leaf")
+	for each: Array in [["len", "about", true], ["gone", "", true]]:
+		sim = _heard({"walter": each[0], "pearl": "len"})
+		sim.state.neighbours.walter.at = PoolDays.POOL
+		check("with '%s' to tell: %s" % [each[0], each], PoolDays.next(sim, "walter") == each[0] and PoolDays.young(sim, PoolDays.POOL) == each[1] and PoolDays.has_shelf(sim, PoolDays.POOL) == each[2])
 
 
 ## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one
