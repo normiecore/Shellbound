@@ -113,6 +113,12 @@ func wants() -> void:
 	check("the ice doesn't go while that waits", Berg.is_near(sim))
 	sim.on_ice = true
 	check("standing there it can be told", Named.tell(sim, "norris", T0 + 20.0 * DAY))
+	sim.state.neighbours.norris.told.erase("ice")
+	sim.state.berg.place = "long_sand"
+	Berg.ask(sim)
+	Berg.step(sim, T0 + 20.0 * DAY, true)
+	check("asked for at the caves it goes round to the flag even so, and waits there", sim.state.berg.place == Berg.STOP and sim.state.berg.waits and Berg.is_wanted(sim, T0 + 20.0 * DAY))
+	Named.tell(sim, "norris", T0 + 20.0 * DAY)
 	check("and then the ice is as free as ever", not Berg.is_wanted(sim, T0 + 20.0 * DAY))
 	sim.came_across.norris = true
 	check("they stay on it for the rest of the visit", Berg.has_norris(sim, T0 + 20.0 * DAY))

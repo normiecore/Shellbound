@@ -42,6 +42,7 @@ var _out := 0.0  ## How far out the tray is, from 0 to 1.
 var _here := 0.0  ## And how clearly the button shows.
 var _bump := 0.0
 var _was_zoom := -1.0
+var _zooming: Tween  ## Brings the view closer, or back.
 var undo := BuildUndo.new()  ## What was drawn, to go back over.
 var _ghosts := {}  ## Tile to a pale square of what is being drawn there.
 var _layer := Control.new()
@@ -124,9 +125,11 @@ func open() -> void:
 	game.arrange.clear()
 	game.hands.unpress()
 	high = House.is_up(game.walker.tile) and has_floors()
-	_was_zoom = game.view.zoom
+	if not _stop_zoom():  # Still on its way back from last time, and then that is where it belongs.
+		_was_zoom = game.view.zoom
 	if game.view.zoom > CLOSER:
-		game.create_tween().tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+		_zooming = game.create_tween()
+		_zooming.tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
 	game.sound.effect("page", 1.1, 0.7)
 	if what not in choices():
 		what = choices()[0]
@@ -201,9 +204,18 @@ func close() -> void:
 	_pressed = ""
 	game.hud.building = false
 	game.home.stake_out([])
-	if _was_zoom > game.view.zoom and is_equal_approx(game.view.zoom, CLOSER):  # Unless the player has chosen another meanwhile.
-		game.create_tween().tween_property(game.view, "zoom", _was_zoom, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+	if (_stop_zoom() or is_equal_approx(game.view.zoom, CLOSER)) and _was_zoom > game.view.zoom:  # Unless the player has chosen another meanwhile.
+		_zooming = game.create_tween()
+		_zooming.tween_property(game.view, "zoom", _was_zoom, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
 	game.sound.effect("page", 0.9, 0.6)
+
+
+## Returns whether the view was still on its way.
+func _stop_zoom() -> bool:
+	if _zooming == null or not _zooming.is_running():
+		return false
+	_zooming.kill()
+	return true
 
 
 ## String round every square where the garden can go on from its edge.
@@ -329,6 +341,7 @@ func _set_side() -> void:
 		game.sim.mark_seen("house_drawn")
 		game.home.refresh()
 		game.home.houses.pop([found[1][0]])
+		game.hands._make_room()
 		game.sound.effect("place", 1.05, 0.8)
 		game.buzz(0.4)
 	else:
@@ -346,6 +359,7 @@ func _move_stairs() -> void:
 		undo.keep(game.sim, before)
 		game.home.refresh()
 		game.home.houses.pop([tile])
+		game.hands._make_room()
 		game.sound.effect("place", 1.0, 0.9)
 		game.buzz(0.4)
 	elif not House.is_stair(game.sim, tile):
@@ -462,8 +476,7 @@ func _finish() -> void:
 			"stone": game.sound.effect("place_stone", 1.0, 0.9)
 			_: game.sound.effect("plant" if not is_removing() else "scoop", 1.0, 0.9)
 		game.buzz(0.5)
-		if not game.open_at_home(game.walker.tile):  # Nobody stays where there is nothing to stand on.
-			game.chores.step_aside(game.free_tile_near(game.walker.tile))
+		game.hands._make_room()  # Nobody stays, or walks on to, where there is nothing to stand on.
 	elif why != "":
 		game.sound.effect("tap", 0.7, 0.7)
 	if why != "":
@@ -486,8 +499,7 @@ func go_back() -> void:
 	game.hands.puff(game.home.to_global(where), 0.6)
 	game.sound.effect("pick", 0.9, 0.7)
 	game.buzz(0.3)
-	if not game.open_at_home(game.walker.tile):
-		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	game.hands._make_room()
 	if what not in choices() and not is_removing():
 		what = choices()[0]
 	_mark_out()

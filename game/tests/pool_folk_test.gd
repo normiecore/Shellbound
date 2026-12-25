@@ -149,6 +149,10 @@ func the_bed() -> void:
 	nurse.back()
 	await wait(0.5)
 	check(not nurse.on and main.mode == main.Mode.SHORE, "and the player can go")
+	check(nurse._needs() == "sit", "and sit there again")
+	told({"button": upto("button", "sits"), "walter": ["met"]}, {"button": ["splint", "sat"]})
+	await wait(2.0)
+	check(nurse._bed() != null and nurse._him() != null and nurse._needs() == "", "once he is up nobody sits down beside an empty bed")
 	light("day")
 
 
@@ -159,6 +163,8 @@ func the_young() -> void:
 		told({"walter": upto("walter", each[0]), "button": upto("button", "up"), "pearl": upto("pearl", "home")}, {"walter": ["warm"]})
 		for who: String in ["walter", "pearl"]:
 			sim.state.neighbours[who].at = PoolDays.POOL
+		if each[0] != "after":  # Heard just now, or what comes next could be seen already.
+			sim.state.neighbours.walter.told[each[0]] = main.clock.now()
 		main.walker.enter(Vector2i(11, -1), river.at, river.can_walk)
 		await wait(3.0)
 		var here: PoolYoung = young.call()

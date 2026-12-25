@@ -66,8 +66,14 @@ static func by_uid(sim: Sim, uid: int) -> Dictionary:
 	return {}
 
 
-## What it is called anywhere else in the save. A uid is never given to anybody else.
+## What it is called anywhere else in the save. A uid is never given to anybody else. One of the animals with a name, once
+## the player knows who that is, is the same at home as ashore, and so has the same clothes.
 static func key(c: Dictionary) -> String:
+	var who := _who(c)
+	return "named:" + who if c.from == "settled" and c.name != "" and Named.all().has(who) else _number(c)
+
+
+static func _number(c: Dictionary) -> String:
 	return "animal:%d" % int(c.uid)
 
 
@@ -117,8 +123,23 @@ static func is_somebody(c: Dictionary) -> bool:
 	return _who(c) != ""
 
 
+## What it may be called, the best first. A single young one isn't given a name made for two.
+static func names(c: Dictionary) -> Array:
+	var about: Dictionary = data.settled.get(c.creature, {})
+	return [[] if about.get("many", false) and not is_many(c) else about.get("called", []), data.names]
+
+
 static func is_many(c: Dictionary) -> bool:
 	return c.from != "born" and data.settled.get(c.creature, {}).get("many", false)
+
+
+## A line about it in data/kin.json: one with _many for two who go by one name, or with _born for one that hatched here, which
+## may have no ears or hands to speak of. Any other has the usual one.
+static func line(lines: Dictionary, what: String, c: Dictionary) -> String:
+	for more: String in (["_many"] if is_many(c) else []) + (["_born"] if c.from == "born" else []):
+		if lines.has(what + more):
+			return what + more
+	return what
 
 
 ## Which colouring it has, as a number for Animal.make().
@@ -143,6 +164,8 @@ static func _new(sim: Sim, id: String, from: String, now: float, more := {}) -> 
 	c.merge({"uid": int(k.next_uid), "id": id, "from": from, "came_utc": now, "day": Crabs.day_of(now)}, true)
 	c.merge(more, true)
 	k.next_uid = int(k.next_uid) + 1
+	if from == "settled":  # As it is drawn in the garden (world/home.gd).
+		c.kind = Wildlife.all()[id].kinds[0].id
 	# Worked out from the home, so that the same animal comes however often this is asked.
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%s %s %d" % [sim.state.save_id, id, int(c.uid)])
@@ -185,8 +208,17 @@ static func meet(sim: Sim, c: Dictionary, now: float) -> void:
 # --- What it wants ------------------------------------------------------------------------------------------------
 
 
+## Where it can get to. Animals don't climb stairs.
 static func _at_home(sim: Sim, id: String) -> bool:
-	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool: return i.id == id)
+	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool: return i.id == id and not House.is_up(Sim.tile_of(i)))
+
+
+## The one of these that stands on a floor above, where nobody can use it, or {}. A nest with an egg in it is where it should be.
+static func upstairs(sim: Sim, id: String) -> Dictionary:
+	for item: Dictionary in Rooms.garden(sim).items:
+		if item.id == id and House.is_up(Sim.tile_of(item)) and not item.get("egg", false):
+			return item
+	return {}
 
 
 ## The one thing it would like now: meet, bowl, name, nest, water, food, stroke, or "" when it has all it wants. Only a
@@ -224,7 +256,7 @@ static func _has_food(sim: Sim, c: Dictionary) -> bool:
 static func wants_made(sim: Sim) -> String:
 	for c: Dictionary in about(sim):
 		var what := wish(sim, c)
-		if HOUSE.has(what) and sim.stored_count(HOUSE[what]) == 0:
+		if HOUSE.has(what) and sim.stored_count(HOUSE[what]) == 0 and upstairs(sim, HOUSE[what]).is_empty():
 			return what
 	return ""
 
@@ -331,18 +363,24 @@ static func step(sim: Sim, now: float) -> void:
 	Young.step(sim, now)
 	var today := Crabs.day_of(now)
 	for c: Dictionary in mine(sim):
+		if c.from == "settled" and colouring(c) != 0:  # Older builds gave it another on its page than in the garden.
+			c.kind = Wildlife.all()[c.id].kinds[0].id
+			sim.dirty = true
 		if c.day != today:
 			_new_day(sim, c, today, now)
 		if not is_somebody(c):
 			if c.name == "" and c.from in ["settled", "born"]:  # It comes with one, and the player can give it another on its page.
-				c.name = Given.pick(sim, [data.settled[c.creature].called, data.names], int(c.uid))
+				c.name = Given.pick(sim, names(c), int(c.uid))
 				sim.dirty = true
 			continue
 		if c.name == "" and c.from == "settled" and Named.is_met(sim, data.settled[c.creature].who):
-			give_name(sim, c, own_name(c), now)
+			c.name = own_name(c)  # It was his before he came, so nothing is written down.
+			sim.dirty = true
 		elif c.name not in ["", own_name(c)]:  # Players could name the little one themselves for a while.
 			c.name = own_name(c)
 			sim.dirty = true
+		if key(c) != _number(c):  # What they were given at home before that was known, or in an older build.
+			Wardrobe.move_over(sim, _number(c), key(c))
 	_seen_in_the_dunes(sim, now)
 
 

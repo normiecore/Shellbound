@@ -112,7 +112,7 @@ func _ashore(dt: float) -> void:
 	Headland.hold_walls(shore, game.view.global_position)
 	if game.mode != game.Mode.SHORE:
 		return
-	if _bench and (game.walker.is_walking() or game.person.action == ""):
+	if _bench and not game.close.has_view() and (game.walker.is_walking() or game.person.action == ""):
 		_bench = false
 		game.view.reframe(game.ashore.shot())
 	if shore.place == "sounding_caves":

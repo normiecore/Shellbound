@@ -1,0 +1,54 @@
+extends "res://tests/look_over.gd"
+## Every page fits: no words cut off or over each other, and nothing to touch under the notch or the home bar, on both
+## shapes of iPhone, with normal and largest words. See tests/look_over.gd, and scripts/look_over.py for the pictures.
+## Also run with: PHONE=se
+
+var failures := PackedStringArray()
+
+
+func _initialize() -> void:
+	seed(7)
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("user://look_over_test.json")
+	main.save_file.erase()
+	root.add_child(main)
+	await _loaded()
+	var small := OS.get_environment("PHONE") == "se"
+	root.size = Vector2i(474 if small else 390, 844)
+	OS.set_environment("NOTCH", "25,0" if small else "62,34")
+	for words: String in ["1.0", "1.45"]:
+		OS.set_environment("TEXT", words)
+		for page: String in PAGES:
+			await _turn_to(page)
+			main.hud._fps.visible = false
+			for i in 40:
+				await process_frame
+			if not _is_out():
+				failures.append("%s never opened" % page)
+			for wrong: String in look_at(root):
+				failures.append("%s, words %s: %s" % [page, words, wrong])
+	if not small:
+		await _keeps_clear()
+	main.save_file.erase()
+	for f in failures:
+		printerr("FAILED: " + f)
+	print("Look over test %s" % ("passed" if failures.is_empty() else "failed"))
+	quit(1 if failures.size() else 0)
+
+
+## Or a page that can't be opened from here would pass by not being there.
+func _is_out() -> bool:
+	return is_instance_valid(main.crabs.book) or main.hud.is_open() or main.hud.cloth.open or main.build.on or main.hud.note.open or main.postcards.is_open() \
+			or is_instance_valid(main.hud._reading) or main.hud.toast_text() != ""
+
+
+## In a home so full that nothing near the player is free, Nipper stood in the middle of them.
+func _keeps_clear() -> void:
+	_is_home = false
+	await _turn_to("settings")
+	main.hud.close()
+	for i in 200:
+		await process_frame
+		if main.nipper._tile == main.walker.tile and main.nipper._on_foot():
+			failures.append("Nipper stands inside the player")
+			return

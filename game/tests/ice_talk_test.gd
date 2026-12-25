@@ -57,3 +57,18 @@ func play() -> void:
 	check(main.shore.berg._cards.is_visible_in_tree() and not Iceberg.can_walk(Iceberg.CHAIR), "a chair is out for a guest, with cards")
 	check(spots.ones.norris.node.position.distance_to(Iceberg.at(Iceberg.CHAIR)) < 0.4, "and the guest is in it")
 	await picture("cards")
+	var far := Vector2i(-2, 14)
+	for x in range(-8, 3):
+		for y in range(6, 20):
+			var t := Vector2i(x, y)
+			if Iceberg.has(t) and main.shore.can_walk(t) and t.distance_squared_to(Vector2i(-2, 14)) > far.distance_squared_to(Vector2i(-2, 14)):
+				far = t
+	main.walker.go([far] as Array[Vector2i], false)
+	var walked := 0
+	var strayed := 0
+	for i in 400:
+		await process_frame
+		if main.walker.is_walking() and Iceberg.has(main.walker.tile):
+			walked += 1
+			strayed += int(main.sound.nature.place != "iceberg")
+	check(walked > 20 and strayed < 3, "walking about on the ice, it still sounds of ice (%d of %d frames didn't)" % [strayed, walked])

@@ -662,7 +662,7 @@ func _stands_aside(o: Pal, p: Pal) -> bool:
 	var level: float = _middle.call(o.tile).y
 	for d: Vector2i in BESIDE + CORNERS:
 		var to := o.tile + d
-		if is_free(to, o) and to not in p.path and not _now.ahead.has(to) and absf(_middle.call(to).y - level) < 0.3 \
+		if is_free(to, o) and _can_cross(o.tile, d) and to not in p.path and not _now.ahead.has(to) and absf(_middle.call(to).y - level) < 0.3 \
 				and not _find.call(o.tile, {to: true}, tiles(o)).is_empty():
 			_asked = o  # Once is enough. If that did not help there is no use in asking again.
 			_asked_for = 6.0
@@ -810,10 +810,14 @@ func get_down(p: Pal) -> void:
 			_find_room(p)
 
 
+func _can_cross(from: Vector2i, d: Vector2i) -> bool:
+	return home == null or home.can_cross(from, d)
+
+
 func _step_aside(p: Pal) -> void:
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
 		var t := p.tile + d
-		if is_free(t, p) and not _now.ahead.has(t) and absf(_middle.call(t).y - _middle.call(p.tile).y) < 0.3:
+		if is_free(t, p) and _can_cross(p.tile, d) and not _now.ahead.has(t) and absf(_middle.call(t).y - _middle.call(p.tile).y) < 0.3:
 			p.path = [t] as Array[Vector2i]
 			p.next = {"pose": p.pose if p.pose != "hide" else "", "for": maxf(p.wait, 2.0)}
 			_hold(p, "")
@@ -910,7 +914,7 @@ func _way_beside(p: Pal, tile: Vector2i) -> Vector2i:
 	for ring: Array in [BESIDE, CORNERS]:
 		var ends := {}
 		for d: Vector2i in ring:
-			if is_free(tile + d, p) and absf(_middle.call(tile + d).y - _middle.call(tile).y) < 0.3:
+			if is_free(tile + d, p) and _can_cross(tile, d) and absf(_middle.call(tile + d).y - _middle.call(tile).y) < 0.3:
 				ends[tile + d] = true
 		if ends.has(p.tile):
 			return p.tile

@@ -48,9 +48,14 @@ static func row(sim: Sim) -> Array[String]:
 	all.assign(FIRST)
 	for i in int(of(sim).pegs):
 		all.append("peg")
-	if Named.is_told(sim, WHO, "leaf") and not Named.is_told(sim, "button", "leaf"):
+	if has_leaf(sim) and not Named.is_told(sim, "button", "leaf"):
 		all.insert(3, "leaf")
 	return all.slice(0, ceili(all.size() * left(sim)))
+
+
+## Whether he has been at the bowerbird's kept seat: it is gone from there, and in his row, before he owns up to it.
+static func has_leaf(sim: Sim) -> bool:
+	return Named.is_told(sim, WHO, "leaf") or PoolDays.next(sim, WHO) == "leaf"
 
 
 ## The washing line at home, or {}.

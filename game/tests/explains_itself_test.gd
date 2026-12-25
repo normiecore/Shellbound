@@ -240,3 +240,58 @@ func case_what_takes_time_says_when() -> void:
 	says_when.call("a flower that isn't dry yet", main.furniture.sets.kitchen.line("rack_wet"))
 	says_when.call("the page about painted cups", main.words.cups.about)
 	says_when.call("the page about animals that would come", main.words.mind.animal)
+
+
+## Nipper says what to look at ashore, and also how: "bring some sea with you" left somebody looking for a bucket.
+func case_what_he_points_out_ashore_says_how() -> void:
+	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|turn)")
+	for id: String in ["gather", "one_seed", "one_more", "shell", "tide", "bartle", "lamp", "lamps", "boathouse", "prints", "hut", "gap", "garden", "vanes", "old_house", "ines", "stones", "below", "stone", "flag", "nell", "boat",
+			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "extra", "hook", "wanted"]:
+		for part: String in ["say", "stuck"]:
+			var line: String = main.words.guide[id].get(part, "")
+			check(line == "" or how.search(line) != null or id in ["gather", "one_seed", "one_more"] and part == "stuck", "%s says what to do: \"%s\"" % [id, line])
+
+
+## In an activity what comes next is on a button or a line, the way out says that it is one, and neither is where the other is.
+func case_what_comes_next_is_on_show() -> void:
+	sim.state.visit.number = 4
+	var cup: Pastime = main.pastimes.named("cup")
+	cup.kept().merge({"at": "rod", "scene": ""}, true)
+	cup.begin()
+	cup.start()
+	for want: String in ["down", "up", "tip", "down"]:
+		var says: String = main.words.what_next.cup[want]
+		await until(func() -> bool: return main.pastimes._step.get("say", "") == says and main.pastimes._next.modulate.a >= 1.0, "the cup offers \"%s\"" % says, 60.0)
+		check(not main.pastimes._next.get_rect().intersects(main.pastimes._button.get_rect().grow(8.0)), "the way out is not beside a thumb on \"%s\"" % says)
+		await tap_at(main.pastimes._next.get_rect().get_center())
+		check(cup.on, "\"%s\" doesn't end it" % says)
+	await until(func() -> bool: return cup.low == 1.0, "it is down in the sea", 60.0)
+	await tap_at(main.pastimes._button.get_rect().get_center())
+	check(not cup.on, "the way out does")
+	await wait(2.0)
+	await tap_at(on_screen(cup._rod.global_transform * (SeaCupModels.LINE[1] as Vector3)))
+	await until(func() -> bool: return cup.on, "a touch on the rod begins again", 5.0)
+	cup.leave()
+
+
+## Every way of saying it fits beside the way out.
+func case_every_step_has_words_that_fit() -> void:
+	var bold: Font = Paper.font("Alegreya", 700)
+	for id: String in main.words.what_next:
+		if main.words.what_next[id] is Dictionary:
+			check(main.pastimes.named(id) != null, "%s is something to do" % id)
+			for step: String in main.words.what_next[id]:
+				var says: String = main.words.what_next[id][step]
+				check(bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if step == "out" else 20).x <= (90.0 if step == "out" else 174.0), "\"%s\" is short enough" % says)
+
+
+## Two parts of the words with the same name: the second hides the first
+## without an error, and whoever asks for the first one's words stops there.
+func case_no_part_of_the_words_hides_another() -> void:
+	var seen := {}
+	for line: String in FileAccess.get_file_as_string("res://data/words.json").split("\n"):
+		if line.begins_with(" \""):
+			var part := line.get_slice("\"", 1)
+			check(not seen.has(part), "the words have only one part called %s" % part)
+			seen[part] = true
+	check(seen.size() > 40, "the parts of the words were found")

@@ -143,7 +143,7 @@ func _touch_tray(thing: Dictionary) -> void:
 	if game.person.action in PersonModel.SITS and game.person.position.distance_to(node_of(thing).position) < 2.0 and not game.walker.is_walking():
 		then.call()
 	else:
-		go_to(thing, then)
+		go_to(thing, then, false)
 
 
 func _fill_tea(cloth: Cloth) -> void:
