@@ -16,6 +16,7 @@ var busy := false  ## The crab is answering.
 var untouched := 0.0  ## Seconds since the last touch.
 var pointing := ""
 var facing_it := false
+var announced := ""  ## The place whose name was said as the crab walked in, since the game was opened.
 var _up := {}  ## How far each landmark is up.
 var _sweep := 0.0
 var _tuck := 0.0
@@ -515,6 +516,7 @@ func _stamp(run: int) -> void:
 
 
 func arrived() -> void:
+	announced = place()
 	game.crab.rise = 0.0
 	if seated:
 		untouched = 0.6

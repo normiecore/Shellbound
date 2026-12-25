@@ -216,6 +216,8 @@ func _wait_by_the_pond(dt: float) -> void:
 ## The first time there is something to see, Nipper says what it is. Before that, once each, what is missing.
 func _mention() -> void:
 	var sim: Sim = game.sim
+	if not Residents.unmet(sim).is_empty() and Residents.first_words(sim) != "late":  # Not in the middle of meeting the four, on the day they come.
+		return
 	var plant := Links.by_the_pond(sim)
 	for each: Array in [
 			["bees", not _pairs.is_empty()],

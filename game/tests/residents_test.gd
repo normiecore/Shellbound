@@ -18,7 +18,9 @@ func _initialize() -> void:
 		await they_come()
 		await nobody_in_the_way()
 		await the_paper_is_touched()
+		check(not bees_are_news(), "Nipper keeps the bees for after the four have said hello")
 		await hello("here")
+		check(bees_are_news(), "and then tells of them")
 		await afterwards()
 		await a_hat_for_pim()
 		await later()
@@ -37,6 +39,16 @@ func _initialize() -> void:
 	print("Residents test passed" if failures.is_empty() else "Residents test failed")
 	quit(0 if failures.is_empty() else 1)
 
+
+
+## Whether Nipper would say now that there are bees between two flowers.
+func bees_are_news() -> bool:
+	sim.state.steps_seen.erase("link:bees")
+	main.links._pairs = [[]]
+	main.links._mention()
+	main.nipper._queue.clear()
+	main.links._look_round()
+	return sim.seen("link:bees")
 
 
 ## A red hat out of the sewing basket, let go over the one in front.
