@@ -490,9 +490,9 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var fresh_place: Array = ask.filter(func(p: String) -> bool: return not sim.state.places.has(p))
 		var half_seen: Array = ask.filter(func(p: String) -> bool: return unfinished(sim, p))
 		if not fresh_place.is_empty():
-			_add(out, "see", "face", {"place": sim.content.place_in(fresh_place[0])})
+			_add(out, "see", "face", {"place": sim.content.place_in(fresh_place[0])}, {"to": fresh_place[0]})
 		elif not half_seen.is_empty() and sim.seen("made") and not unfinished(sim, place):
-			_add(out, "see_again", "face", {"place": sim.content.place_in(half_seen[0])})
+			_add(out, "see_again", "face", {"place": sim.content.place_in(half_seen[0])}, {"to": half_seen[0]})
 	if sim.seen("made"):
 		_nice_to_try(sim, out)
 		_things_to_try(sim, out)

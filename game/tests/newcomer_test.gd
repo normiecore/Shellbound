@@ -82,10 +82,7 @@ func line_at_the_top() -> void:
 		main.nipper._asked = false
 		main.nipper._rethink()
 		await wait(1.5)
-		await tap_at(main.hud._goal.position + Vector2(24, 14))  # The line unrolls the ideas, and this one is the first.
-		await wait(1.0)
-		check(main.hud.note.open and main.hud.note.rows[0].key == main.nipper._key(main.nipper.idea), "%s is first on the cloth" % what)
-		await tap_at(main.hud.note._boxes[0].get_center())
+		await tap_at(main.hud._goal.position + Vector2(24, 14))
 		await wait(1.0)
 		var cloth: Cloth = main.hud.cloth
 		var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == found[0].show)
