@@ -87,6 +87,29 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			if state.berg.has(flag) and state.berg[flag] is not bool:
 				said.append("berg." + flag)
 				state.berg.erase(flag)
+		_only(state.berg.taken, "berg.taken", said, is_number)
+		for i: int in state.berg.finds.size():  # Known by their places, so another lies there instead.
+			if not state.berg.finds[i] is String:
+				said.append("berg.finds[%d]" % i)
+				state.berg.finds[i] = "driftwood"
+	if state.get("patterns_new") is Array:
+		_only(state.patterns_new, "patterns_new", said, func(v: Variant) -> bool: return v is String)
+	if state.has("quiet"):
+		for pastime: String in Pastimes.ALL:
+			if state.quiet.has(pastime) and not state.quiet[pastime] is Dictionary:
+				said.append("quiet." + pastime)
+				state.quiet.erase(pastime)
+		for part: Array in [["sand", "stop", ""], ["prints", "at", 0], ["lamps", "aims", []], ["frogs", "aims", []], ["vanes", "right", []]] + Guide.FINDS.values().map(func(find: Array) -> Array: return [find[0], "seen", []]):  # What is read for other things, too.
+			var its: Dictionary = state.quiet.get(part[0], {})
+			if its.has(part[1]) and not _alike(its[part[1]], part[2]):
+				said.append("quiet.%s.%s" % [part[0], part[1]])
+				its.erase(part[1])
+		for part: Array in [["lamps", "aims", 0], ["frogs", "aims", 0], ["vanes", "right", false]]:
+			var each: Array = state.quiet.get(part[0], {}).get(part[1], [])
+			for i: int in each.size():
+				if not each[i] is bool and not is_number(each[i]):
+					said.append("quiet.%s.%s[%d]" % [part[0], part[1], i])
+					each[i] = part[2]
 	if state.has("patterns_days") and not ["n", "began_utc", "left"].all(func(key: String) -> bool: return is_number(state.patterns_days.get(key))):
 		said.append("patterns_days")
 		state.erase("patterns_days")
@@ -96,6 +119,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
+	if state.has("friends"):
+		_presents(state, content, said)
 	_only(state.steps_seen, "steps_seen", said, func(v: Variant) -> bool: return v is String)
 	_only(state.secrets, "secrets", said, func(v: Variant) -> bool: return v is String)
 	_only(state.events, "events", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("t")) and v.get("type") is String and v.get("id") is String)
@@ -357,6 +382,23 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if item.has(part) and not (item[part] is Dictionary and item[part].values().all(func(n: Variant) -> bool: return is_number(n) and n >= 0 and n <= 9)):
 			said.append("%s.%s" % [item.id, part])
 			item[part] = {}
+	if item.get("look") != null and not item.look is Dictionary:
+		said.append("%s.look" % item.id)
+		item.erase("look")
+	if item.has("on") and not item.on is bool:
+		said.append("%s.on" % item.id)
+		item.erase("on")
+	if item.get("holds") != null and not _is_one(item.holds):
+		said.append("%s.holds" % item.id)
+		item.erase("holds")
+	if item.has("shows"):
+		if item.shows is Array:
+			_only(item.shows, "%s.shows" % item.id, said, func(id: Variant) -> bool: return id is String)
+		else:
+			said.append("%s.shows" % item.id)
+			item.erase("shows")
+	if item.get("look") is Dictionary:
+		_look(item, said)
 	if item.id == "feeder" and item.get("look") is Dictionary:
 		var look: Dictionary = item.look
 		for part: String in ["food", "left"]:
@@ -372,6 +414,150 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if item.has(part) and not item[part] is Dictionary:
 			said.append("%s.%s" % [item.id, part])
 			item.erase(part)
+
+
+## What is kept on a thing: each in a place of its own, so a place whose dish or flower can't be read is a free one.
+static func _look(item: Dictionary, said: PackedStringArray) -> void:
+	var look: Dictionary = item.look
+	if Holds.ROOM.has(item.id) and look.has("on"):
+		if not look.on is Array:
+			said.append("%s.look.on" % item.id)
+			look.erase("on")
+		else:
+			for i: int in look.on.size():
+				var each: Variant = look.on[i]
+				if each != null and not _is_one(each):
+					said.append("%s.look.on[%d]" % [item.id, i])
+					look.on[i] = null
+				elif each != null and not is_number(each.get("t")):
+					said.append("%s.look.on[%d].t" % [item.id, i])
+					each.t = 0.0
+	if item.id == "picnic_blanket" and look.has("dishes"):
+		if look.dishes is Array:
+			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)
+		else:
+			said.append("%s.look.dishes" % item.id)
+			look.erase("dishes")
+
+
+## Something that can be held, given or stood somewhere.
+static func _is_one(v: Variant) -> bool:
+	return v is Dictionary and v.get("kind") is String and v.get("id") is String
+
+
+## What is on its way to somebody, and visits to friends who are out (core/visits.gd). A present whose record can't be read
+## comes back to the satchel.
+static func _presents(state: Dictionary, content: Content, said: PackedStringArray) -> void:
+	var friends: Dictionary = state.friends
+	if friends.has("on_way") and not friends.on_way is Array:
+		said.append("friends.on_way")
+		friends.erase("on_way")
+	for sent: Variant in friends.get("on_way", []):
+		if sent is Dictionary and sent.has("item"):
+			if not (sent.item is Dictionary and sent.item.get("id") is String):
+				said.append("friends.on_way.item")
+				sent.erase("item")
+				continue
+			_thing(sent.item, said)
+			if not _is_one(sent):
+				said.append("friends.on_way.id")
+				sent.merge({"kind": "stored", "id": sent.item.id}, true)
+	_only(friends.get("on_way", []), "friends.on_way", said, _is_one)
+	if friends.has("away") and not friends.away is Dictionary:
+		said.append("friends.away")
+		friends.erase("away")
+	if not friends.has("away"):
+		return
+	var sim := Sim.new(content, 1)
+	sim.state = state
+	var comes_back := func(gift: Variant) -> void:
+		if _is_one(gift):
+			Kitchen.ensure(sim)
+			Friends.receive(sim, gift)
+	var away: Dictionary = friends.away
+	for key: String in Visits.EMPTY:
+		if (away.has(key) or away.size() >= Visits.EMPTY.size()) and not _alike(away.get(key), Visits.EMPTY[key]):  # A home from before there was one gets it from Visits.of.
+			said.append("friends.away." + key)
+			away[key] = Visits.EMPTY[key].duplicate(true) if Visits.EMPTY[key] is Dictionary or Visits.EMPTY[key] is Array else Visits.EMPTY[key]
+	var lock: Dictionary = away.get("lock", {})
+	if not lock.is_empty() and not (lock.get("open") is String and lock.get("shut") is String):
+		said.append("friends.away.lock.open")
+		away.lock = {}
+	elif not lock.is_empty() and "friends.away.code" in said:  # The code goes with the lock.
+		away.code = Visits.code_for(lock.shut)
+	for key: String in ["let_go", "prints", "paired", "gone"]:
+		_only(away.get(key, []), "friends.away." + key, said, func(v: Variant) -> bool:
+			return v is String if key != "prints" else v is Dictionary and ["from", "t", "until_utc"].all(func(k: String) -> bool: return is_number(v.get(k))))
+	for p: Dictionary in away.get("prints", []):
+		if not p.has("tile"):
+			p.tile = null  # Then they are by the gate.
+	_keep(away.get("door", {}), "friends.away.door", said, func(v: Variant) -> bool: return v is Dictionary and v.get("code") is String and is_number(v.get("n")))
+	_only(away.get("knocks", []), "friends.away.knocks", said, func(v: Variant) -> bool: return v is Dictionary and v.get("code") is String and is_number(v.get("slot")))
+	for k: Dictionary in away.get("knocks", []):
+		_fill(k, {"name": ""}, "friends.away.knocks", said)
+		_texts(k, ["shut"], "friends.away.knocks", said)
+	_only(away.get("back", []), "friends.away.back", said, func(v: Variant) -> bool:
+		if v is Dictionary and _is_one(v.get("gift")) and v.get("home") is String and v.get("note") is String and ["to", "slot", "n"].all(func(k: String) -> bool: return is_number(v.get(k))):
+			return true
+		if v is Dictionary:
+			comes_back.call(v.get("gift"))
+		return false)
+	for b: Dictionary in away.get("back", []):
+		_fill(b, {"tile": [2, 4]}, "friends.away.back", said)
+		if b.has("saved") and not (is_number(b.saved) and is_number(b.get("asked_utc"))):
+			said.append("friends.away.back.saved")
+			b.erase("saved")
+	_only(away.get("pals", []), "friends.away.pals", said, func(v: Variant) -> bool:
+		if v is Dictionary and v.get("code") is String:
+			return true
+		if v is Dictionary and v.get("acts") is Array:
+			for act: Variant in v.acts:
+				if act is Dictionary:
+					comes_back.call(act.get("gift"))
+		return false)
+	var most := int(away.get("next_uid", 1)) - 1
+	for pal: Dictionary in away.get("pals", []):
+		most = maxi(most, int(pal.uid) if is_number(pal.get("uid")) else 0)
+	for pal: Dictionary in away.get("pals", []):
+		if not is_number(pal.get("uid")):
+			said.append("friends.away.pals.uid")
+			most += 1
+			pal.uid = most
+		_pal(pal, comes_back, said)
+	if most >= int(away.get("next_uid", 1)):
+		said.append("friends.away.next_uid")
+		away.next_uid = most + 1
+
+
+static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray) -> void:
+	var where := "friends.away.pals"
+	_fill(pal, {"name": "", "since_utc": 0.0, "slot": -1, "n": 0, "sent": 0, "acts": []}, where, said)
+	_texts(pal, ["key", "has", "shut"], where, said)
+	if pal.has("yes") and not (pal.yes is Dictionary and pal.yes.get("key") is String and pal.yes.get("text") is String):
+		said.append(where + ".yes")
+		pal.erase("yes")
+	for key: String in ["tried", "seen_utc", "visited_utc"]:
+		if pal.get(key) != null and not is_number(pal[key]) or key == "tried" and pal.has(key) and pal[key] == null:
+			said.append("%s.%s" % [where, key])
+			pal.erase(key)
+	_only(pal.acts, where + ".acts", said, func(v: Variant) -> bool:
+		if not v is Dictionary:
+			return false
+		var sound: bool = v.get("do") is String and is_number(v.get("n"))
+		if sound and v.do == "gift":
+			sound = _is_one(v.get("gift")) and v.get("tile") is Array
+		elif sound and v.do == "water":
+			sound = is_number(v.get("uid")) and is_number(v.get("stage"))
+		if not sound:
+			comes_back.call(v.get("gift"))
+		return sound)
+
+
+static func _texts(part: Dictionary, keys: Array, where: String, said: PackedStringArray) -> void:
+	for key: String in keys:
+		if part.has(key) and not part[key] is String:
+			said.append("%s.%s" % [where, key])
+			part.erase(key)
 
 
 ## A plant has all that growing takes.

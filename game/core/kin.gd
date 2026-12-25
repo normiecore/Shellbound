@@ -335,10 +335,10 @@ static func step(sim: Sim, now: float) -> void:
 			_new_day(sim, c, today, now)
 		if not is_somebody(c):
 			if c.name == "" and c.from in ["settled", "born"]:  # It comes with one, and the player can give it another on its page.
-				c.name = Given.pick(sim, [data.settled[c.creature].called, data.names], int(c.uid))
+				c.name = Given.pick(sim, [data.settled.get(c.creature, {}).get("called", []), data.names], int(c.uid))
 				sim.dirty = true
 			continue
-		if c.name == "" and c.from == "settled" and Named.is_met(sim, data.settled[c.creature].who):
+		if c.name == "" and c.from == "settled" and Named.is_met(sim, _who(c)):
 			give_name(sim, c, own_name(c), now)
 		elif c.name not in ["", own_name(c)]:  # Players could name the little one themselves for a while.
 			c.name = own_name(c)
@@ -453,6 +453,7 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 		if c.age not in ["little", "young", "grown"]:
 			said.append("kin.mine.%s.age" % c.id)
 			c.age = "little"
+		Mend._only(c.parents, "kin.mine.parents", said, Mend.is_number)
 		Mend._keep(c.seen, "kin.mine.seen", said, Mend.is_number)
 		Mend._keep(c.made, "kin.mine.made", said, func(v: Variant) -> bool: return v is Dictionary)
 		Mend._only(c.moments, "kin.mine.moments", said, func(m: Variant) -> bool: return m is Dictionary and m.get("what") is String and Mend.is_number(m.get("t")) and m.get("thing") is String)
