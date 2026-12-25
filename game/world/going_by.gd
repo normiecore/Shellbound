@@ -76,7 +76,7 @@ func pass_by(which := "") -> bool:
 	var can := able(which)
 	while not can.is_empty():
 		var total := 0.0
-		var weight := func(a: Dictionary) -> float: return Wildlife.OFTEN[a.often] * (1.0 if Wildlife.has_met(game.sim, a.id) else 0.5)
+		var weight := func(a: Dictionary) -> float: return Wildlife.OFTEN[a.often] * Season.favours(game.clock.now(), a) * (1.0 if Wildlife.has_met(game.sim, a.id) else 0.5)
 		for a: Dictionary in can:
 			total += weight.call(a)
 		var at := _r.randf() * total

@@ -18,6 +18,7 @@ global uniform vec4 g_whale;
 global uniform vec2 g_fog;
 global uniform float g_wind;  // How strong the breeze is: 1 is an ordinary day.
 global uniform float g_wet;  // 1 in the rain: what faces up is darker and shinier.
+global uniform float g_green;  // Wild grass: 1 is fresh after the winter's rain, -1 dry at the end of summer.
 global uniform vec4 g_tone;  // Shadow depth, colour strength in light, dark edges, colour strength in shade.
 uniform float wet_below = 0.0;  // Where the water stands. Lower than the sea beside a pool that has been let down.
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
@@ -106,6 +107,10 @@ void vertex() {
 	soft = vec4((mix(sky_lo * vec3(0.44, 0.40, 0.38), sky_hi * 0.35 + vec3(0.18, 0.24, 0.34) * mix(0.35, 1.0, day), up) * COLOR.a * COLOR.a + KEY * 0.06) * mix(2.3, 1.0, day), COLOR.a);
 	vec3 c = lin(clamp(COLOR.rgb, 0.0, 1.0));
 	paint_ = vec4(max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.22), vec3(0.0)) * 0.80 + max(COLOR.rgb - 1.0, 0.0) * 4.0, CUSTOM0.y);
+	if (UV2.y < -1.5 && UV2.y > -2.0) {
+		float home_ = step(148.0 * 148.0, dot(world_pos.xz, world_pos.xz));  // Somebody lives there, so it never gets as dry.
+		paint_.rgb = in_season(paint_.rgb, g_green < 0.0 ? g_green * mix(1.0, 0.35, home_) : g_green);
+	}
 	lamp_ = vec4(0.0);
 	if (g_night > 0.0) {
 		for (int i = 0; i < 6; i++) {
