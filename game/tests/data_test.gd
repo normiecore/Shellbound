@@ -196,6 +196,9 @@ func test_can_be_made() -> void:
 				continue
 			var fault := Deeds.fault(content, group[id].get("after", []))
 			check((not Patterns.waits(group[id]) or id in comes) and fault == "", "%s can be learnt some day %s" % [id, fault])
+	for ware: String in Wares.all():
+		var fault := Deeds.fault(content, Wares.all()[ware].get("after", []))
+		check(fault == "", "%s can be made some day %s" % [ware, fault])
 	for id: String in content.objects:
 		if not content.objects[id].get("found", false):
 			var pockets: Array = content.sets.filter(func(pocket: Dictionary) -> bool: return id in pocket.things)

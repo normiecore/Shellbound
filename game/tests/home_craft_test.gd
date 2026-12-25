@@ -195,6 +195,7 @@ func kinds() -> void:
 	for kind: Dictionary in Wares.kinds():
 		if kind.has("piece"):
 			Tides.of(sim).seen_utc[kind.piece] = 1.0
+	sim.mark_seen("made:bricks")
 	await sit_at_wheel()
 	check(page().could == ["pot", "bowl", "plate"] and page().kinds.size() == Wares.kinds().size() + 1, "every kind that was found is there, and nobody needs a nest")
 	await picture("all_kinds")
@@ -223,7 +224,7 @@ func kinds() -> void:
 	var shape := str(page().clay().rings)
 	await tap_at(kind_at("japan"))
 	await wait(0.8)
-	check(str(page().clay().rings) == shape and page().ware == "takokarakusa", "another kind leaves alone what a hand has shaped")
+	check(str(page().clay().rings) == shape and page().ware == Wares.kind("japan").wares.back().id, "another kind leaves alone what a hand has shaped")
 	await picture("kind_shaped")
 	var was := page().clay()
 	await tap_at(Vector2(60, 60))
@@ -235,7 +236,7 @@ func kinds() -> void:
 	await tap_at(page().keep_box().get_center())
 	await until(func() -> bool: return page() == null, "it is kept")
 	await back_to_normal("after keeping the plate")
-	check(stored("clay_plate").size() == 1 and stored("clay_plate")[0].look.ware == "takokarakusa", "a plate, with its pattern")
+	check(stored("clay_plate").size() == 1 and stored("clay_plate")[0].look.ware == was.ware, "a plate, with its pattern")
 	sim.pick_stored(Sim.look_key(stored("clay_plate")[0]))
 	var plate := sim.place_stored("clay_plate", Vector2i(4, 4), 0, main.clock.now())
 	main.home.refresh()
