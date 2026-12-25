@@ -41,7 +41,7 @@ func _all_tabs() -> Array:
 func _heading(_here: String) -> void:
 	var tabs := GridContainer.new()
 	tabs.columns = _all_tabs().size() if Paper.text < 1.3 else 3  # Six large words don't fit side by side.
-	tabs.add_theme_constant_override("h_separation", 4)
+	tabs.add_theme_constant_override("h_separation", 0)
 	tabs.add_theme_constant_override("v_separation", 4)
 	for t: Array in _all_tabs():
 		var b := _answer(t[1], func() -> void:
