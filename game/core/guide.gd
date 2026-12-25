@@ -490,9 +490,9 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var fresh_place: Array = ask.filter(func(p: String) -> bool: return not sim.state.places.has(p))
 		var half_seen: Array = ask.filter(func(p: String) -> bool: return unfinished(sim, p))
 		if not fresh_place.is_empty():
-			_add(out, "see", "face", {"place": sim.content.place_in(fresh_place[0])})
+			_add(out, "see", "face", {"place": sim.content.place_in(fresh_place[0])}, {"to": fresh_place[0]})
 		elif not half_seen.is_empty() and sim.seen("made") and not unfinished(sim, place):
-			_add(out, "see_again", "face", {"place": sim.content.place_in(half_seen[0])})
+			_add(out, "see_again", "face", {"place": sim.content.place_in(half_seen[0])}, {"to": half_seen[0]})
 	if sim.seen("made"):
 		_nice_to_try(sim, out)
 		_things_to_try(sim, out)
@@ -541,13 +541,14 @@ static func _kin(sim: Sim, out: Array) -> void:
 static func _family(sim: Sim, out: Array) -> void:
 	var egg := Young.egg(sim)
 	var nest := Young.nest(sim)
-	if not egg.is_empty():
-		var by := Kin.by_uid(sim, int(egg.parent))
-		if not egg.done and not nest.is_empty() and not by.is_empty():
-			_add(out, "young_warm", "thing", {"name": Kin.called(by)}, {"uid": int(nest.uid), "have": int(egg.days), "need": Young.HATCHES})
+	var parent := Young.parent(sim) if egg.is_empty() else Kin.by_uid(sim, int(egg.parent))
+	if parent.is_empty():
 		return
-	var parent := Young.parent(sim)
-	if parent.is_empty() or not nest.is_empty():
+	if not egg.is_empty() and not nest.is_empty():
+		if not egg.done:
+			_add(out, "young_warm", "thing", {"name": Kin.called(parent)}, {"uid": int(nest.uid), "have": int(egg.days), "need": Young.HATCHES})
+		return
+	if Young.has_nest(sim):  # Also one that waits for them out in the garden.
 		return
 	if sim.stored_count(Kin.HOUSE.nest) > 0:
 		_add(out, "young_put", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
@@ -771,7 +772,8 @@ static func creature_parts(sim: Sim, id: String) -> Array:
 
 ## How many things and plants at home are of the kind an animal wants.
 static func how_many(sim: Sim, want: Dictionary) -> int:
-	return (sim.state.home.items + sim.state.home.plants).filter(func(thing: Dictionary) -> bool: return Names.fits(sim.content, thing.id, want)).size()
+	var good := sim.content.that_suit(want)
+	return (sim.state.home.items + sim.state.home.plants).filter(func(thing: Dictionary) -> bool: return good.has(thing.id)).size()
 
 
 ## The next thing that will happen by itself, so there is something to look forward to.

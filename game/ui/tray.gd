@@ -14,6 +14,7 @@ const LIT := Color("32727b")  ## A hollow that is chosen or switched on: the gla
 const RIM := Color("fff4dc")
 const CLAY := Color("b98a5c")
 const INK := Color("1d3a52")
+const LACKS := Color("ffb27a")  ## What there is not enough of. It is underlined as well, or says so in words.
 const CORNER := 24
 const RUNS := 90.0  ## How far down the glaze goes from TOP to DEEP.
 const PAD := 14.0  ## From the sides of the screen to what lies on the tray.
@@ -139,6 +140,6 @@ static func cost(on: CanvasItem, font: Font, middle: Vector2, wide: float, wants
 		x += side
 		var long := font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 		if lacks:
-			on.draw_line(Vector2(x, middle.y + points * 0.5 + 2.0), Vector2(x + long, middle.y + points * 0.5 + 2.0), Color("ffb27a"), 1.6)
-		on.draw_string(font, Vector2(x, middle.y + points * 0.35), n, HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color("ffb27a") if lacks else Cloth.SOFT)
+			on.draw_line(Vector2(x, middle.y + points * 0.5 + 2.0), Vector2(x + long, middle.y + points * 0.5 + 2.0), LACKS, 1.6)
+		on.draw_string(font, Vector2(x, middle.y + points * 0.35), n, HORIZONTAL_ALIGNMENT_LEFT, -1, points, LACKS if lacks else Cloth.SOFT)
 		x += long + 7.0 * fits

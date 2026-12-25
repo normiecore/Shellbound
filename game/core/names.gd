@@ -81,16 +81,20 @@ static func fits(content: Content, id: String, want: Dictionary) -> bool:
 ## home already, or else something they know, or else the first there is.
 static func wants(sim: Sim, animal: String) -> Array:
 	var out := []
+	var here := {}
+	for thing: Dictionary in sim.state.home.plants + sim.state.home.items:
+		here[thing.id] = true
 	for want: Dictionary in sim.content.creatures[animal].needs:
-		var good: Array = (sim.content.plants.keys() + sim.content.objects.keys()).filter(func(id: String) -> bool: return fits(sim.content, id, want))
 		var best := ""
 		var most := -1
-		for id: String in good:
+		for id: String in sim.content.that_suit(want):
 			var plant: bool = sim.content.plants.has(id)
-			var worth := 3 if not at_home(sim, id).is_empty() else (2 if known(sim, id) and (plant or not sim.content.objects[id].cost.is_empty() and Patterns.knows(sim, id)) else int(plant))
+			var worth := 3 if here.has(id) else (2 if known(sim, id) and (plant or not sim.content.objects[id].cost.is_empty() and Patterns.knows(sim, id)) else int(plant))
 			if worth > most:
 				most = worth
 				best = id
+			if most == 3:  # Nothing is worth more.
+				break
 		out.append({"id": best, "tag": want.get("tag", ""), "have": mini(Guide.how_many(sim, want), int(want.count)), "need": int(want.count)})
 	return out
 

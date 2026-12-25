@@ -102,11 +102,7 @@ func fill(cloth: Cloth) -> void:
 	var sim: Sim = game.sim
 	var thumbs: Dictionary = game.hud.thumbs
 	if not pot.is_empty():
-		var known := Kitchen.dish_from(pot, _at_oven())
-		var tried: bool = sim.state.kitchen.recipes_utc.has(known)
-		var place := "bread_oven" if _at_oven() else "fire_ring"
-		cloth.things.append({"kind": "cook", "id": "cook", "picture": picture(known) if tried else game.satchel.picture_of(place), "paint": "" if tried else place,
-			"under": "%d in the %s" % [pot.size(), "oven" if _at_oven() else "pot"], "name": "Bake it" if _at_oven() else "Cook it"})
+		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("satchel"), "under": "%d in the %s" % [pot.size(), "oven" if _at_oven() else "pot"], "name": "Take it back"})
 	if pot.size() < Kitchen.MOST:
 		for id: String in Kitchen.larder(sim):
 			var left := int(sim.state.bag.gifts[id]) - pot.count(id)
@@ -118,8 +114,15 @@ func fill(cloth: Cloth) -> void:
 			cloth.things.append({"kind": "new", "id": "new", "picture": thumbs.get("gift:" + fresh[0]), "under": " + ".join(fresh.map(_word)), "name": "Try new"})
 		cloth.things.append_array(_recipes())
 		cloth.things.append({"kind": "out", "id": "out", "picture": thumbs.get("fire_ring"), "under": "", "name": "Put it out"})
-	else:
-		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("satchel"), "under": "", "name": "Take it back"})
+
+
+## The button over the tray, once there is something in the pot. It names a dish that has been made before.
+func offer() -> Dictionary:
+	if pot.is_empty():
+		return {}
+	var known := Kitchen.dish_from(pot, _at_oven())
+	var called: String = Kitchen.about(known).name.to_lower() if game.sim.state.kitchen.recipes_utc.has(known) else "it"
+	return {"says": ("Bake " if _at_oven() else "Cook ") + called}
 
 
 ## What has been made before: the ones there is enough for, newest first, then a few that need something.
@@ -182,8 +185,6 @@ func act(thing: Dictionary) -> void:
 			pot.assign(Kitchen.untried(game.sim, _at_oven()))
 			for i in pot.size():
 				_toss(pot[i], i)
-			start()
-		"cook":
 			start()
 		"empty":
 			pot.clear()

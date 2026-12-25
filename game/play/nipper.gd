@@ -249,7 +249,7 @@ func step(dt: float) -> void:
 	var doing: bool = game.hud.cloth.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_wanted = doing or not _queue.is_empty()
-	var busy: bool = doing or _worth_watching() or game.hud.toast_text() != "" or game.hud.is_open()
+	var busy: bool = doing or _worth_watching() or game.hud.toast_text() != "" or game.hud.is_open() or game.arrivals.is_showing()
 	_calm = 0.0 if busy else _calm + dt
 	_hush = 0.0 if game.hud.toast_text() != "" else _hush + dt
 	_calling -= dt
@@ -313,8 +313,34 @@ func _rethink() -> void:
 		_move_in = 0.0
 		_asked = false
 	idea = now
-	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on else "", _row(idea))
+	show_line()
 	game.hud.cog_wants = float(idea.id == "sky" and game.ideas_on)
+
+
+## The line at the top, unless what it would say has still to arrive (play/arrivals.gd).
+func show_line() -> void:
+	var held: bool = game.arrivals.holds(idea, _key(idea))
+	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on and not held else "", _row(idea))
+	game.hud.note.cue = _cue() if not game.sim.seen("went") else ""
+
+
+func key_now() -> String:
+	return _key(idea)
+
+
+func row_of(of: Dictionary) -> Dictionary:
+	return _row(of)
+
+
+## Seconds in which nothing has been going on.
+func calm_for() -> float:
+	return _calm
+
+
+## Something new to do comes from him, so he is seen to have noticed it.
+func points_out() -> void:
+	_hop_up()
+	body.wave(1.2)
 
 
 ## An idea as the note at the top left shows it.
@@ -354,7 +380,8 @@ func rows() -> Array:
 	return out
 
 
-## Picked from the cloth. He shows that one, as if he had been asked about it. By now it may have been done.
+## Touched at the top, or picked from the tray. He shows that one, as if he had been asked about it, and the player sets off
+## there. By now it may have been done.
 func choose(key: String) -> void:
 	var at := _all.find_custom(func(i: Dictionary) -> bool: return _key(i) == key)
 	if key != _key(idea):
@@ -367,6 +394,7 @@ func choose(key: String) -> void:
 		game.open_settings()
 		return
 	_asked = false
+	game.arrivals.know(idea)
 	ask(true, true)
 
 
@@ -846,7 +874,8 @@ func lead() -> bool:
 
 
 ## Touched. He says what he is thinking of, and touched again, something else. A touch on the line at the top that is
-## about the satchel also opens it there, and one about where to go leads there.
+## about the satchel also opens it there, and one about somewhere to be goes there: over the ground, down to the beach, up
+## again, or along the coast. Any touch elsewhere on the way means something else, as on every walk.
 func ask(line := false, chosen := false) -> void:
 	if _wonders and not line and game.mode == game.Mode.HOME and game.shore == null:
 		_wonders = false
@@ -859,6 +888,8 @@ func ask(line := false, chosen := false) -> void:
 	if line and game.mode == game.Mode.SHORE and idea.get("at", "") == "crab" and (_pick == 0 or chosen):  # It may be round the corner of a cave.
 		game.ashore.go_up()
 		return
+	if line and _go_far():
+		return
 	if game.travel.seated and not _from_seat(idea):  # It is up in the garden or down on the beach.
 		game.travel.leave()
 	if _asked and _time - _asked_at < 15.0:  # Much later, it means "where was that again?".
@@ -869,12 +900,19 @@ func ask(line := false, chosen := false) -> void:
 	_rethink()
 	_asked = true
 	_asked_at = _time
+	game.arrivals.know(idea)
 	_told = 1
 	_said_once[_key(idea)] = true
 	_hop_up()
 	game.hud.hush()
 	if line and game.mode == game.Mode.HOME and not game.hands.busy() and game.hud.satchel_shown():
-		if idea.at == "satchel" or idea.id == "give":
+		if idea.id == "choose":  # Straight to what there is to choose from.
+			game.hopes.open_page(true)
+			return
+		elif idea.id == "book":
+			game.satchel.open_shelf("book")
+			return
+		elif idea.at == "satchel" or idea.id == "give":
 			game.satchel.open("", idea.get("show", ""))
 		elif idea.at == "line":
 			game.residents.talk_next()
@@ -884,12 +922,128 @@ func ask(line := false, chosen := false) -> void:
 			if idea.id == "room" and game.build.on:
 				game.build.show_tab(1)
 		elif idea.id in ["see", "see_again", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
-			game.travel.go()
+			if idea.has("to") and not game.crab_is_moving():
+				game.travel.go_and_show(idea.to)
+			else:
+				game.travel.go()
+	var goes := line and _walk_there()
 	life.show_place()
 	var lines: Dictionary = game.words.guide[idea.id]
-	var words: String = lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say
+	var beside := line and not goes and is_ashore(idea.at)  # They are there already, so it is time to say how.
+	var words: String = lines.stuck if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else lines.say
 	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
-	show_it()
+	if not goes:
+		show_it()
+
+
+# --- Going there ------------------------------------------------------------------------------------------------------
+
+
+const AT_HOME := ["thing", "kin", "tile", "hook", "cup", "doorstep"]  ## What can be walked up to in the garden.
+const PEOPLE := ["bartle", "nell", "ines", "olive"]
+
+
+## What a touch on the line does, for the small words under it.
+func _cue() -> String:
+	var said: Dictionary = game.words.mind.touch
+	var at: String = idea.get("at", "")
+	if game.shore:
+		return said.up if at == "crab" else (said.talk if at in PEOPLE else (said.there if is_ashore(at) else ""))
+	if game.mode != game.Mode.HOME:
+		return ""
+	return said.there if at == "beach" or at in AT_HOME else (said.open if at == "satchel" else "")
+
+
+## Down to the beach, or to somebody who is waiting for something, wherever that is. Returns whether it went.
+func _go_far() -> bool:
+	if game.hands.busy() or game.mode not in [game.Mode.HOME, game.Mode.SHORE, game.Mode.PROW]:
+		return false
+	if game.shore == null and idea.get("at", "") == "beach" and not game.is_coming_in():
+		game.sim.mark_seen("went")
+		game.ashore.go_down()
+		return true
+	return idea.get("id", "") == "hope_favour" and _go_to_somebody()
+
+
+## What they asked for is ready, so it is time to see them. Before that there is nowhere to go for it.
+func _go_to_somebody() -> bool:
+	var id := Hopes.id_of(game.sim.state.hope)
+	var f := Hopes.favour(game.sim, id)
+	if f.is_empty() or f.place == "" or not (Favours.all()[id].has("to") or Favours.is_met(game.sim, id)):
+		return false
+	var stop: String = game.content.landing_of(f.place)
+	var said: Dictionary = game.words.mind
+	if stop == game.sim.state.crab.place and not game.crab_is_moving():
+		if game.shore == null:
+			game.ashore.go_down()
+		elif game.shore.people.has(f.who):
+			game.ashore.go_and_talk(f.who)
+		else:
+			return false
+	elif game.shore:  # Up first. The crab goes when it is asked again, so nobody is taken off a beach by one touch.
+		game.ashore.go_up()
+		later(said.at.format({"place": game.content.place_in(f.place)}))
+	elif game.crab_is_moving():
+		say(said.going)
+	else:
+		game.travel.go_and_show(stop)
+	return true
+
+
+## Sets off on foot to what the idea is about, and turns the view to it there. Returns whether there is any way to go.
+func _walk_there() -> bool:
+	var at: String = idea.get("at", "")
+	if game.hands.busy() or game.mode != (game.Mode.SHORE if game.shore else game.Mode.HOME) or not (is_ashore(at) if game.shore else at in AT_HOME):
+		return false
+	if game.shore and at in PEOPLE and game.shore.people.has(at) and game.shore.people[at].visible:
+		game.sim.mark_seen("went")
+		game.ashore.go_and_talk(at)
+		return true
+	var to := _walk_goal()
+	var off: Vector2i = to - game.walker.tile
+	if maxi(absi(off.x), absi(off.y)) <= 1:
+		return false
+	game.sim.mark_seen("went")
+	game.sound.play("step")
+	var key := _key(idea)
+	var ground: Object = game.shore
+	game.walker.go([to] as Array[Vector2i], at != "path", func() -> void:
+		if game.shore == ground and _key(idea) == key and not game.hud.is_open():
+			show_it())
+	return true
+
+
+func _walk_goal() -> Vector2i:
+	match idea.at:
+		"cup":
+			var cup: Vector3 = game.pastimes.named("cup").idea().get("at", Vector3.INF)
+			return _nearest_open(game.home.to_local(cup)) if cup != Vector3.INF else game.walker.tile
+		"hook", "doorstep":
+			return game.ashore.hook_tile() if idea.at == "hook" else _nearest_open(game.home.tile_middle(_goal_tile()))
+		"path":  # On past the end of the beach, to where the other place begins.
+			var from := _goal_tile()
+			for y in range(from.y, from.y - 14, -1):
+				for x: int in [0, -1, 1, -2, 2, -3, 3]:
+					var t := Vector2i(from.x + x, y)
+					if Shore.part_at(game.shore.place, y + 1) != game.shore.place and game.shore.can_walk(t):
+						return t
+			return from
+	return _goal_tile()
+
+
+## The place in the garden nearest to something that hangs over its edge.
+func _nearest_open(to: Vector3) -> Vector2i:
+	var best: Vector2i = game.walker.tile
+	var near := INF
+	for x in range(-3, 10):
+		for y in range(-13, 7):
+			var t := Vector2i(x, y)
+			if game.open_at_home(t):
+				var gap := Vector2(_middle(t).x - to.x, _middle(t).z - to.z).length()
+				if gap < near:
+					near = gap
+					best = t
+	return best
 
 
 ## Where to get what he is on about: the nearest wood, stone or grass, or where a seedling turns up.
