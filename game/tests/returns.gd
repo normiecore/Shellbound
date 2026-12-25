@@ -194,7 +194,7 @@ func greeted(light: String, when: String) -> void:
 		if "{" in said or "  " in said or ".." in said:
 			fault("reads badly: " + said, when)
 		var task := Known.unfinished(sim, words)
-		if Known.is_news(task):
+		if not task.is_empty() and Known.is_news(task):
 			var id: String = task.id.trim_prefix("news_")
 			if id not in seen_at(task.place, light):
 				fault("sent to %s (%s), who isn't there: %s, %s" % [id, Named.ready(sim, id, t).get("id", "?"), task.place, light], when)

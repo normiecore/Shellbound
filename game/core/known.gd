@@ -52,7 +52,7 @@ static func _animal(sim: Sim, id: String) -> Dictionary:
 			if not plain.is_empty():
 				said = plain
 				at = float(told[c.id])
-	return {"id": id, "kind": "named", "name": Named.about(id).name, "place": _seen(sim, Named.place_of(sim, id)), "said": _end(said), "at": at, "asks": ""}
+	return {"id": id, "kind": "named", "name": Named.about(id).name, "place": _seen(sim, Tasks.where_now(sim, id)), "said": _end(said), "at": at, "asks": ""}
 
 
 static func _is_plain(say: Array) -> bool:

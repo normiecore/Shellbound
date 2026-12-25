@@ -142,6 +142,67 @@ func case_after_a_very_long_time() -> void:
 	check(main.known.names() == "", "but not after a few days")
 
 
+## Doris goes under the hill as soon as she has said what she would like, and says the next thing only once some of it is dug.
+func case_whoever_has_gone_ahead_is_listed_there() -> void:
+	var made := Sim.new(sim.content, 7)
+	made.start_new(GameClock.time())
+	for place: String in ["long_sand", "burrows"]:
+		made.state.places[place] = {"refills_utc": 0.0, "visits": 1, "spots": []}
+	var listed := func() -> String: return Known.all(made).filter(func(o: Dictionary) -> bool: return o.id == "doris")[0].place
+	var told := {}
+	for c: Dictionary in Named.chapters("doris"):
+		if c.id == "digs":
+			break
+		if c.id == "wants":
+			made.state.neighbours = {"doris": Named.NEW.duplicate(true).merged({"told": told.duplicate()}, true)}
+			check(listed.call() == "long_sand", "Doris is at Long Sand to begin with")
+		told[c.id] = made.state.last_seen_utc - 9.0 * 86400.0
+	made.state.neighbours.doris.told = told
+	check(listed.call() == "burrows", "and under the hill once she has said what she would like: " + listed.call())
+
+
+## She has never set foot on the beach the ice lies at, so looking for her there would be no use.
+func case_news_from_the_ice() -> void:
+	var s := _half_way(5.0 * 86400.0)
+	s.neighbours = {"ingrid": Named.NEW.duplicate(true)}
+	s.neighbours.ingrid.told = {"met": float(s.last_seen_utc) - 9000.0}
+	s.options = {"text": 1.45}
+	await open_home(s)
+	Berg.arrive(sim, main.clock.now(), "")
+	var where: String = main.known.reminder()
+	check("Ingrid the penguin has something to tell you, out on the ice at " in where, "he says so: " + where)
+	await until(func() -> bool: return main.hud.toast_text() != "", "he says hello", 60.0)
+	main.hud.say(where, 20.0)
+	await wait(1.0)
+	await picture("known_ice")
+
+
+## A little one that has had its drink today still has a line on the page, and so has everything under it.
+func case_in_mind_when_all_is_done_for_today() -> void:
+	await open_home(_half_way(5.0 * 86400.0))
+	Kin.of(sim).came = true
+	var c := Kin._new(sim, "quokka", "alone", main.clock.now(), {"age": "little", "met": true, "who": "little_one"})
+	c.name = "Pocket"
+	c.made = {"bowl": {}, "nest": {}}
+	c.cared = 1
+	c.want = "water"
+	c.pleased = true
+	var open := Tasks.open(sim, main.words)
+	var mine: Array = open.filter(func(t: Dictionary) -> bool: return t.id == "kin_%d" % int(c.uid))
+	check(mine.size() == 1 and Tasks.next_step(mine[0]).is_empty(), "nothing more can be done for it today")
+	main.hopes.open_page()
+	await wait(1.0)
+	var page: HopePage = main.hopes.page
+	var lines := page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.is_queued_for_deletion()).map(func(b: Button) -> String: return b.get_meta("says", ""))
+	check(open.all(func(t: Dictionary) -> bool: return t.title in lines), "everything in mind has a line: %s" % [lines])
+	var small := page.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == main.words.mind.for_today)
+	check(small, "and it says that is all for today")
+	page._unrolled = mine[0].id
+	page._lay(false)
+	await wait(0.5)
+	await picture("mind_for_today")
+
+
 func case_after_an_evening() -> void:
 	await open_home(_half_way(20.0 * 3600.0))
 	check(main.known.reminder() == "" and main.known.names() == "", "nobody needs reminding of yesterday")
