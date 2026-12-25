@@ -530,7 +530,7 @@
    {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I have Dot's bag, one day a week. I've put an apron over it. It kept looking at the door."},
    {"where": "cove", "after": [{"heard": "m_dominoes"}], "say": "I won at dominoes. I was only looking for somewhere to put one down. Olive's sent her loaf back."},
    {"where": "cove", "after": [{"heard": "m_chairs_two"}], "say": "Two buns go down to the chairs of a morning. They swap halves. It's the same bun."},
-   {"where": ["beach", "cove"], "after": [{"met": "tam"}], "say": "Fitch's Tam's back. I said, 'You haven't changed a bit, love.' I don't think it was the right thing."}
+   {"where": ["beach", "cove"], "after": [{"met": "tam"}, {"not": [{"told": "m_tam_tries"}]}], "say": "Fitch's Tam's back. I said, 'You haven't changed a bit, love.' I don't think it was the right thing."}
   ],
   "choir_low": [
    {"where": "cove", "after": [{"heard": "monty:opening"}, {"chose": "monty:show", "is": "music"}], "say": "I was the wind, at Monty's. People said they'd felt it."},
@@ -656,7 +656,7 @@
    "Page four had me worried. It was fine.",
    {"after": [{"not": [{"told": "m_real_holiday"}]}], "say": "I'm told there's a view. I'm facing this way for now."},
    "I was going to swim. Then I sat down.",
-   "I came with a list of things to see. I've seen the list.",
+   {"after": [{"not": [{"told": "m_chair"}]}], "say": "I came with a list of things to see. I've seen the list."},
    {"after": [{"night": true}], "say": "They've turned the sun off. I don't mind. I'd finished with it."},
    {"after": [{"tide": "dolphins"}], "say": "Dolphins, were there? I heard clapping. I thought it was for somebody else."},
    {"after": [{"told": "r_dace"}], "say": "I tried that beach over there. Same sun. Different angle. Lovely."},
