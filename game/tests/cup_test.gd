@@ -102,13 +102,20 @@ func bites() -> void:
 	cup.begin()
 
 
-## Not on the first visit, and an old home without a word about it opens as usual.
+## Not before the first beach, and an old home without a word about it opens as usual.
 func not_yet() -> void:
 	sim.state.visit.number = 1
+	var been: bool = sim.seen("shore")
+	sim.state.steps_seen.erase("shore")
 	sim.state.erase("quiet")
 	cup.begin()
-	check(not cup._root.visible and cup.idea().is_empty(), "there is no cup on the first visit")
+	check(not cup._root.visible and cup.idea().is_empty(), "there is no cup before the first beach")
 	check(not cup.tap_home(on_screen(cup._cup.global_position), Vector3.ZERO, Vector3.DOWN), "and nothing to touch")
+	sim.mark_seen("shore")
+	await wait(0.5)
+	check(cup._root.visible, "it is hung out while they are down there, on the same visit")
+	if not been:
+		sim.state.steps_seen.erase("shore")
 	sim.state.visit.number = 2
 	sim.state.erase("quiet")
 	cup.begin()

@@ -196,7 +196,7 @@
   "go_down": "Go down to the beach",
   "stay": "Ask {crab} to stay here a while",
   "pools": ["A starfish, and a very small fish that thinks you can't see it. You put a hand in, and take it out again.", "The water is warm at the top and cold underneath. Everybody in here lives here, so you only look.", "Something shut its shell when your shadow went over. It opens again once you keep still."],
-  "about_the_sea": ["Seeing who's in the sea? There's a rod at home for that, with a cup on it. I'll have it out at the edge of the garden the next time you come back.", "Seeing who's in the sea? There's a cup on a rod for that, up at the edge of the garden. Touch it and let it down."],
+  "about_the_sea": ["Seeing who's in the sea? There's a rod at home for that, with a cup on it. I'll have it out at the edge of the garden by the time you're up from the beach.", "Seeing who's in the sea? There's a cup on a rod for that, up at the edge of the garden. Touch it and let it down."],
   "bits": {
    "shell": ["An empty shell. You put it back, in case somebody small is looking for one.", "This one has a chip in it. It stays with the others."],
    "weed": ["Weed from the last tide. The next one will be back for it."],

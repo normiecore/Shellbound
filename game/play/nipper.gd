@@ -18,6 +18,7 @@ const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nic
 const TIME_TO_TRY := 12.0  ## Seconds of the first walk in that must be left for something new to be brought up,
 const NEARLY_IN := 3.0  ## and that are left when looking round makes way for the beach.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
+const STILL := 4.0  ## Seconds without a touch before he may turn the view.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
@@ -444,8 +445,8 @@ func points_at_crab() -> bool:
 func _fill(text: String, about: Dictionary) -> String:
 	var gaps := {"have": about.get("have", 0), "need": about.get("need", 0)}
 	gaps.merge(about.get("words", {}), true)
-	if about.get("at", "") == "pickup" and game.shore:
-		gaps.found = game.words.nipper.kinds[_nearest_spot(about).get_slice(":", 0)]
+	if about.get("at", "") == "pickup":  # Without a beach they are on the way up, and it still has to be a word.
+		gaps.found = game.words.nipper.kinds.get((_nearest_spot(about) if game.shore else str(about.get("kind", ""))).get_slice(":", 0), game.words.nipper.kinds.driftwood)
 	gaps.crab = game.crab_name()
 	gaps.Crab = game.sentence_name()
 	gaps.you = Friends.me(game.sim)
@@ -726,7 +727,10 @@ func _look_in() -> void:
 		game.hud.bump()
 	elif idea.get("at", "") == "build":
 		game.build.bump()
-	show_it()
+	# The view comes round once for each idea, and never under somebody who is looking about. He has said where it is.
+	if game.travel.untouched > STILL and not _said_once.has("shown " + _key(idea)):
+		_said_once["shown " + _key(idea)] = true
+		show_it()
 
 
 ## Whether an idea is for someone sitting between the crab's eyes.
