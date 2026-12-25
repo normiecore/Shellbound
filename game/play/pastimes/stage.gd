@@ -175,6 +175,7 @@ func _pick_up(i: int) -> void:
 	game.person.look_at_point(on.global_transform * Vector3(0, 0.6, 0), 2.6)
 	game.person.action = "pick"
 	did(i)
+	_hopping = -1  # One that was in the air goes with the stage it hung on.
 	_all_but(river, i)
 	on = PoolStage.root(river)
 	var node: MeshInstance3D = game.look.put(m, on, Vector3.ZERO, false)

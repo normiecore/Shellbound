@@ -100,7 +100,11 @@ func the_planks() -> void:
 	await wait(1.5)
 	for i in PoolStage.PLANKS:
 		var at := river.global_transform * (PoolStage.lying(river, i) * Vector3(0, 0.5, 0))
-		await tap_at(on_screen(at))
+		if i == 1:  # A blue thing is still in the air when this one is taken up.
+			stage._hop(4)
+			stage._pick_up(i)
+		else:
+			await tap_at(on_screen(at))
 		await until(func() -> bool: return PoolStage.is_up(sim, i), "branch %d is picked up" % (i + 1), 15.0)
 		await process_frame
 		var swings := PoolStage.root(river).get_instance_id()
@@ -112,6 +116,7 @@ func the_planks() -> void:
 		check(PoolStage.root(river).get_instance_id() == swings, "and is seen going up, and not put there at once")
 		await until(func() -> bool: return not stage._busy, "and stands", 3.4)  # Before the watch over it lets go.
 		check(main.person.action != "pick", "and nobody stays bent over")
+		check(stage._hopping < 0, "and the blue things can hop again")
 		check(PoolStage.planks(sim) == i + 1, "%d are up" % (i + 1))
 		if i < 2:
 			await look("planks_%d" % (i + 1))
