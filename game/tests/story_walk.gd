@@ -214,4 +214,6 @@ func _by_hand(id: String) -> void:
 			if w.has("did"):
 				while Named.did(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1)) < Deeds.need(w):
 					Named.do(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1), main.clock.now())
+			elif w.has("seen") and str(w.seen).begins_with("through_"):
+				sim.mark_seen(w.seen)
 		return

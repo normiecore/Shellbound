@@ -20,7 +20,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 			await Cover.breath()
 	for id: String in content.plants:
 		jobs["seed:" + id] = [[PlantModels.body(id, 0)], 0.8, 0.3]
-		jobs["gift:" + id] = [[PlantModels.gift(id)], maxf(0.7, PlantModels.height(id, 2) * 0.75), PlantModels.height(id, 2)]
+		jobs["gift:" + id] = _gift_job(id)
 		await Cover.breath()
 	for kind: String in Materials.PLAIN:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
@@ -110,6 +110,16 @@ static func _kept(build: String) -> Dictionary:
 			return {}  # Cut short, perhaps. They are painted again.
 		out[key] = ImageTexture.create_from_image(Image.create_from_data(PIXELS, PIXELS, false, kept[1], kept[2][key]))
 	return out
+
+
+## What a plant bears, as large as it can be. On a tall one it hangs in one corner, and a coconut was a dot.
+static func _gift_job(id: String) -> Array:
+	var gift := PlantModels.gift(id)
+	var high := PlantModels.height(id, 2)
+	var wide := maxf(0.7, high * 0.75)
+	var box := gift.get_aabb()
+	var close := maxf(0.4, box.size.length() * 0.85)
+	return [[gift], close, box.get_center().y / 0.42] if close < wide else [[gift], wide, high]
 
 
 static func thing_job(content: Content, id: String, dye := "") -> Array:

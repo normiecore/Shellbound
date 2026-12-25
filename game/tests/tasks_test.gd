@@ -5,7 +5,7 @@ extends SceneTree
 const Homes := preload("res://tests/homes.gd")
 const PASSING := ["ashore", "dunes_home", "burrows_home", "beds_back", "travel", "show", "ride", "climb", "back", "bare", "bare_up", "pool_again", "new_beach", "pool_home", "berg", "ice", "see_again", "story_here", "gather", "gather_in", "kin_find", "wanted", "extra", "more", "beach",
 	"tide", "tide_home", "one_seed", "one_more", "friends", "postcard", "make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "build", "room", "dresser", "hope_begin", "hope_make",
-	"plant", "pick", "pick_some", "water", "water_some", "cook", "cook_new", "bench", "cross", "young_nest", "young_wheel", "young_put", "young_warm", "eat", "give", "shell", "book", "look", "sky", "wear", "lift", "dig", "cup", "rest", "choose", "wait",
+	"plant", "pick", "pick_some", "water", "water_some", "cook", "cook_new", "bench", "cross", "young_nest", "young_wheel", "young_put", "young_warm", "young_back", "house_back", "eat", "give", "shell", "book", "look", "sky", "wear", "lift", "dig", "cup", "rest", "choose", "wait",
 	"listen", "wind", "plug"]  ## Said while they can be done, or things that are only nice to try. They are not kept.
 
 var content := Content.new()
@@ -62,7 +62,7 @@ func the_data() -> void:
 		if id in PASSING or id.begins_with("use_") or id.begins_with("hope_") or content.creatures.has(id):
 			continue
 		var kept: bool = Tasks._data.any(func(t: Dictionary) -> bool: return t.steps.any(func(s: Dictionary) -> bool: return s.idea == id))
-		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id.begins_with("kin_") or id in ["line_new", "line_late", "line_rest", "see", "socks", "sock", "pair", "terrace", "big_shell", "beds"])
+		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id.begins_with("kin_") or id in ["line_new", "line_late", "line_rest", "see", "socks", "sock", "sock_line", "sock_inside", "pair", "terrace", "big_shell", "beds"])
 
 
 func animals() -> void:
@@ -137,6 +137,9 @@ func stories() -> void:
 	check("the odd sock is at the cove", by_id(Tasks.open(sim, words)).sock.place == "washing_cove")
 	Tales.take_sock(sim)
 	check("and then at home", by_id(Tasks.open(sim, words)).sock.place == Tasks.HOME and by_id(Tasks.open(sim, words)).sock.steps.size() == 2)
+	var line: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "washing_line")[0]
+	sim.put_away(line)
+	check("with the line put away, that comes first", Tasks.next_step(by_id(Tasks.open(sim, words)).sock).idea == "sock_line" and Guide.ideas(sim, 1782000000.0).any(func(i: Dictionary) -> bool: return i.id == "sock_line"))
 
 
 func favours() -> void:
@@ -158,6 +161,11 @@ func favours() -> void:
 	check("Hetty is looked for at the cove", by_id(Tasks.open(sim, words)).f_oven.place == "washing_cove")
 	Folk.of(sim).caller = {"who": "baker", "visit": int(Folk.of(sim).visit)}
 	check("and at home while she has tea there", by_id(Tasks.open(sim, words)).f_oven.place == Tasks.HOME)
+	Favours.ask(sim, "f_river", t0)
+	var fitch := func() -> String: return by_id(Tasks.open(sim, words)).f_river.place
+	check("whoever walks about is looked for along the coast", fitch.call() == Tasks.ABOUT)
+	Folk.of(sim).caller = {"who": "mapmaker", "visit": int(Folk.of(sim).visit)}
+	check("and at home while they are there", fitch.call() == Tasks.HOME)
 	Favours.finish(sim, "f_line", t0 + 5)
 	check("finished, it is among what is done", by_id(Tasks.finished(sim, words)).f_line.when == t0 + 5)
 

@@ -433,6 +433,10 @@ func by_hand(place: String) -> void:
 		for c: Dictionary in Named.chapters(id):
 			if not Named.is_told(sim, id, c.id):
 				for w: Dictionary in c.get("after", []):
+					if w.has("seen") and str(w.seen).begins_with("through_"):  # A ride over, once the basket has come.
+						var way: String = w.seen.trim_prefix("through_")
+						if Ways.at(place).has(way) and Ways.can_go(sim, way):
+							sim.mark_seen(w.seen)
 					if not w.has("did"):
 						continue
 					if not DONE_AT.has(w.did):

@@ -227,7 +227,8 @@ func later() -> void:
 		await wait(0.6)
 		await tap_at(Vector2(195, 300))
 	await wait(0.6)
-	main.residents._answer("pim", Named.ready(sim, "pim", main.clock.now()).choice.options[0])
+	var asked := Named.ready(sim, "pim", main.clock.now())
+	main.residents._answer("pim", asked.choice.options[0], asked)
 	await read()
 	check(Named.chosen(sim, "pim", "charge") == "garden" and pim.told.has("charge"), "an answer is kept")
 	var apart := line.one("dilly").position.distance_to(line.one("tuck").position)
@@ -235,3 +236,8 @@ func later() -> void:
 	await wait(2.5)
 	check(line.gap() == Vector3.INF and (not line._wide or line.is_marching() or line.one("dilly").position.distance_to(line.one("tuck").position) < apart - 0.2), "in the end nobody is missing")
 	pim.told.erase("place")
+	pim.told.merge({"charge": long_ago, "sorry": long_ago, "gap": long_ago}, true)
+	await wait(0.5)
+	check(Named.ready(sim, "pim", main.clock.now()).get("id", "") == "place" and line.gap() == Vector3.INF, "and they have closed up by the time she tells of it")
+	for each: String in ["sorry", "gap"]:
+		pim.told.erase(each)

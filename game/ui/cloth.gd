@@ -93,7 +93,7 @@ func pile_room() -> float:
 ## The room one page has. They share the width until they would be too narrow to read, and slide from there on. The five of
 ## the satchel fit the narrowest phone with the largest words.
 func page_room() -> float:
-	return maxf((size.x - 12.0) / maxi(1, pages.size()), 50.0 * Paper.text)
+	return maxf((size.x - 12.0) / maxi(1, pages.size()), (50.0 if pages.size() <= 5 else 56.0) * Paper.text)
 
 
 func widest_pages() -> float:
@@ -225,7 +225,7 @@ func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
 	draw_string(_bold, Vector2(cx - each() * 0.5, line), t.name, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, t.name, 16), Color(CREAM, lerpf(0.6, 1.0, faint)))
 	line += 17.0 * Paper.text
 	if t.has("cost"):
-		Tray.cost(self, _small, Vector2(cx, line - 4.5 * Paper.text), each() - 6.0, t.cost, stuff, purse_of)
+		Tray.cost(self, _small, Vector2(cx, line - 4.5 * Paper.text), each() - 5.0, t.cost, stuff, purse_of)
 		return
 	var lines := [t.under]
 	var size := _fit(_small, t.under, 13)
