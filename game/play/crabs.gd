@@ -32,6 +32,7 @@ var _on_beach: Shore
 var _part: Shore  ## The part of it the player is in, or the place further in. The shells above are the ones lying here.
 var _others := {}  ## What lies in the parts they are not in: Shore to [who, shell, its tile, spare, its tile].
 var _scene := false  ## Somebody is coming out, or moving house.
+var _scene_at := Vector2i.ZERO  ## Where the shell they move into is.
 var _run := 0
 var _hurry := false
 var _pressed: SmallCrabs.Pal
@@ -867,7 +868,7 @@ func _pal_at(at: Vector2, within := 28.0) -> SmallCrabs.Pal:
 	if group and is_instance_valid(group):
 		for p in group.pals:
 			var gap: float = game.screen_gap(p.middle(), at)
-			if gap < within and p.node.visible and (game.shore or not game.hands.hides(p.middle())):
+			if gap < within and p.node.visible and (game.shore or not game.hands.hides(p.middle()) and not game.home.covers(game.view.global_position, p.middle())):
 				within = gap
 				best = p
 	return best
@@ -999,7 +1000,9 @@ func touch_thing(thing: Dictionary) -> bool:
 			game.home.pop(int(thing.uid), 0.10, false)
 			game.hands.touched(thing.id)
 			var line := rules.line_for(int(thing.uid))
-			if line.is_empty():
+			if House.is_up(Sim.tile_of(thing)):
+				game.hud.say(say("shell_up"), 5.0)
+			elif line.is_empty():
 				var change: bool = rules.out().any(rules.wants_shell)
 				game.hud.say(say("shell_wait" if change else "shell_idle"), 5.0)
 			else:
@@ -1019,6 +1022,21 @@ func _come_home() -> void:
 			if is_instance_valid(at_home) and p in at_home.pals:
 				p.joy = 0.6
 			return
+
+
+## A bell has been rung, and all of ours that are out come to see. Returns how many.
+func call_all() -> int:
+	var n := 0
+	if at_home == null or game.shore or _scene:
+		return n
+	for p in at_home.pals:
+		if p.held or p.stay or p.c.has("by"):
+			continue
+		at_home.games.leave(p)
+		at_home.come(p, {"for": 5.0, "pose": "peer"})
+		at_home.look_at_person(p, 7.0)
+		n += 1
+	return n
 
 
 # --- Lifting and feeding ------------------------------------------------------------------------------------------
@@ -1169,6 +1187,7 @@ func move_house(shell_uid: int) -> void:
 	if line.is_empty() or not game.home.things.has(shell_uid):
 		return
 	_scene = true
+	_scene_at = Sim.tile_of(game.sim.by_uid(shell_uid))
 	_hurry = false
 	unpress()
 	game.hands.unpress()
@@ -1204,7 +1223,7 @@ func move_house(shell_uid: int) -> void:
 		p.perch = {}
 		at_home.set_pose(p, "", 99.0)
 		p.held = true
-		_slide(p, spots[i + 1], 0.7 + 0.12 * i, 0.35, run)
+		_slide(p, spots[i + 1], 0.7 + 0.12 * i, 0.35, run, _by_the_door(p, spots[i + 1]))
 	await _pause(1.5 + 0.12 * n)
 	if run != _run:
 		return
@@ -1288,12 +1307,15 @@ func clear_view(middle: Vector3, way: Vector3) -> float:
 
 func _tile_at(p: SmallCrabs.Pal) -> Vector2i:
 	var best := p.tile
+	var here: Vector2i = game.home.tile_at(p.node.position)
 	var least := INF
 	for x in range(-3, 9):
 		for y in range(-10, 6):
 			var t := Vector2i(x, y)
 			if game.sim.terrace_of(t) != "" and at_home.is_free(t, p):
 				var gap: float = game.home.tile_middle(t).distance_to(p.node.position)
+				if gap < least and game.home.is_walled(here, t):
+					gap += 4.0
 				if gap < least:
 					least = gap
 					best = t
@@ -1336,21 +1358,68 @@ func _watch(at: Vector3, tile: Vector2i, line: Array) -> void:
 		at_home.look_at_spot(p, at + Vector3(0, 0.3, 0), 14.0)
 
 
-## Straight to a point in little hops.
-func _slide(p: SmallCrabs.Pal, to: Vector3, secs: float, high: float, run: int) -> void:
+## The tile to look into a house for, while somebody moves house in it. Otherwise that of whoever is asked about.
+func looks_in(on: Vector2i) -> Vector2i:
+	return _scene_at if _scene and game.shore == null else on
+
+
+## The points on the way to a place with a wall before it, or nothing if it can go straight there.
+func _by_the_door(p: SmallCrabs.Pal, to: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var from: Vector2i = game.home.tile_at(p.node.position)
+	var tile: Vector2i = game.home.tile_at(to)
+	if game.home.is_walled(from, tile):
+		var ends := {tile: true}
+		if not game.open_at_home(tile):  # Somewhere beside it, on the same side of the wall.
+			ends = {}
+			for d: Vector2i in Critters.AROUND:
+				if game.open_at_home(tile + d) and game.home.can_cross(tile, d):
+					ends[tile + d] = true
+		for t: Vector2i in game.walker.find_path(from, ends):
+			out.append(game.home.tile_middle(t))
+	return out
+
+
+## Straight to a point in little hops, or past the points in `by`. With a wall before it and no way round, it draws itself in
+## here and comes out there.
+func _slide(p: SmallCrabs.Pal, to: Vector3, secs: float, high: float, run: int, by: Array[Vector3] = []) -> void:
 	var from := p.node.position
 	var d := to - from
 	if Vector2(d.x, d.z).length() > 0.05:
 		p.yaw = atan2(d.x, d.z)
 	var hops := maxf(1.0, roundf(d.length() / 1.1))
+	if not by.is_empty() or game.home.is_walled(game.home.tile_at(from), game.home.tile_at(to)):
+		_go_past(p, [from] + by + [to], secs, high, run)
+		return
 	p.node.create_tween().tween_method(func(k: float) -> void:
 		if run == _run:
 			p.flying = k < 1.0
 			p.node.position = from.lerp(to, k) + Vector3(0, absf(sin(k * PI * hops)) * high * 0.6, 0), 0.0, 1.0, secs)
 
 
+func _go_past(p: SmallCrabs.Pal, points: Array, secs: float, high: float, run: int) -> void:
+	var slips := points.size() == 2
+	var size := p.node.scale
+	var n := points.size() - 1
+	p.node.create_tween().tween_method(func(k: float) -> void:
+		if run != _run:
+			p.node.scale = size
+			return
+		p.flying = k < 1.0
+		if slips:
+			p.node.position = points[0] if k < 0.5 else points[1]
+			p.node.scale = size * maxf(absf(2.0 * k - 1.0), 0.04)
+			return
+		var i := mini(int(k * n), n - 1)
+		var at := k * n - i
+		var way: Vector3 = points[i + 1] - points[i]
+		if Vector2(way.x, way.z).length() > 0.05:
+			p.yaw = atan2(way.x, way.z)
+		p.node.position = points[i] + way * at + Vector3(0, absf(sin(at * PI)) * high * 0.4, 0), 0.0, 1.0, secs)
+
+
 ## The way the line goes from the shell, one step for each crab: wherever there is most room, straight if it can be, and
-## round one corner rather than over the edge of the garden.
+## round one corner rather than over the edge of the garden or through a wall.
 func _line_way(tile: Vector2i, n: int) -> Array[Vector2i]:
 	var best: Array[Vector2i] = []
 	var most := -INF
@@ -1363,10 +1432,11 @@ func _line_way(tile: Vector2i, n: int) -> Array[Vector2i]:
 				var t := tile
 				var back := false
 				for i in n:  # Where even the bent line would run off the edge, it bends once more and comes back.
-					back = back or i > corner and game.sim.terrace_of(t + turn) != level
+					back = back or i > corner and (game.sim.terrace_of(t + turn) != level or not game.home.can_cross(t, turn))
 					steps.append(d if i < corner else (-d if back else turn))
+					var walled: bool = not game.home.can_cross(t, steps[-1])
 					t += steps[-1]
-					if game.sim.terrace_of(t) != level:
+					if walled or game.sim.terrace_of(t) != level:
 						room -= 10.0
 					elif game.open_at_home(t) and t != game.walker.tile:
 						room += 1.0

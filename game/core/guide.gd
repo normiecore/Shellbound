@@ -575,6 +575,8 @@ static func _kin(sim: Sim, out: Array) -> void:
 		var wheels: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 		if sim.stored_count(made) > 0:
 			_add(out, "kin_put", "satchel", {"name": Kin.called(c), "thing": wish}, {"show": made})
+		elif not Kin.upstairs(sim, made).is_empty():
+			_add(out, "kin_down", "thing", {"name": Kin.called(c), "thing": wish}, {"uid": int(Kin.upstairs(sim, made).uid)})
 		elif _behind_a_door(sim, out, made, "kin_inside", {"name": Kin.called(c), "thing": wish}):
 			pass
 		elif not wheels.is_empty():
@@ -606,6 +608,9 @@ static func _family(sim: Sim, out: Array) -> void:
 		_add(out, "young_put" if egg.is_empty() else "young_back", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
 		return
 	if not egg.is_empty() and _behind_a_door(sim, out, Kin.HOUSE.nest, "kin_inside", {"name": Kin.called(parent), "thing": "nest"}):
+		return
+	if not Kin.upstairs(sim, Kin.HOUSE.nest).is_empty():
+		_add(out, "kin_down", "thing", {"name": Kin.called(parent), "thing": "nest"}, {"uid": int(Kin.upstairs(sim, Kin.HOUSE.nest).uid)})
 		return
 	for item: Dictionary in sim.state.home.items:
 		if item.id == Kin.WHEEL:
@@ -653,7 +658,7 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 		_add(out, "pattern", "satchel", {"thing": sim.content.name_of(fresh[0]).to_lower(), "idea": sim.content.objects[fresh[0]].get("idea", "")}, {"show": fresh[0]})
 	# One thing they have made and never tried.
 	for id: String in placed:
-		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id):
+		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id) and not (id == "feeder" and Rooms.is_inside(sim)):
 			_add(out, "use_" + id, "thing", {}, {"uid": placed[id]})
 			break
 
@@ -802,7 +807,7 @@ static func _in_the_way(sim: Sim, now: float) -> Dictionary:
 ## The one that has still to open, or "".
 static func next_terrace(sim: Sim) -> String:
 	for id: String in sim.content.terraces:
-		if id not in sim.state.home.terraces:
+		if id not in Rooms.garden(sim).terraces:
 			return id
 	return ""
 
@@ -829,7 +834,7 @@ static func creature_parts(sim: Sim, id: String) -> Array:
 ## How many things and plants at home are of the kind an animal wants.
 static func how_many(sim: Sim, want: Dictionary) -> int:
 	var good := sim.content.that_suit(want)
-	return (sim.state.home.items + sim.state.home.plants).filter(func(thing: Dictionary) -> bool: return good.has(thing.id)).size()
+	return (Rooms.garden(sim).items + Rooms.garden(sim).plants).filter(func(thing: Dictionary) -> bool: return good.has(thing.id)).size()
 
 
 ## The next thing that will happen by itself, so there is something to look forward to.

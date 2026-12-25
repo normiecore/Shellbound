@@ -152,6 +152,10 @@ func trail() -> Dictionary:
 	return {"id": "nurse", "path": path, "any": true}
 
 
+func next_step() -> Dictionary:
+	return step_of("wind") if _part == "splint" and _laid and not _busy else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		_last = event.position if event.pressed else Vector2.INF

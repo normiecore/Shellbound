@@ -79,9 +79,15 @@ static func make(sim: Sim, job: String, look: Dictionary) -> Array:
 # --- Glass ------------------------------------------------------------------------------------------------------------
 
 
-## How long something takes on this square of the garden, of what it takes in the open.
-static func haste(sim: Sim, tile: Vector2i) -> float:
-	for item: Dictionary in Rooms.garden(sim).items:
+## How long something takes on this square, of what it takes in the open: where the player is, or where this `plant` grows.
+## Every room has the same squares, so a plant is looked for in each.
+static func haste(sim: Sim, tile: Vector2i, plant := {}) -> float:
+	var home: Dictionary = sim.state.home
+	if not plant.is_empty():
+		for each: Dictionary in [Rooms.garden(sim)] + Rooms.all(sim).values():
+			if each.plants.any(func(p: Dictionary) -> bool: return is_same(p, plant)):
+				home = each
+	for item: Dictionary in home.items:
 		if item.id == "glasshouse" and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 			return UNDER_GLASS
 	return 1.0

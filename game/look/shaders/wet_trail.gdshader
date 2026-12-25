@@ -7,7 +7,7 @@ render_mode unshaded, blend_premul_alpha, shadows_disabled, depth_draw_never, sk
 uniform sampler2D wet : repeat_disable, filter_linear;  // Red: when the water was last there. Green: how wet it stays.
 uniform sampler2D prints : repeat_disable, filter_linear_mipmap;  // How deep each print is.
 uniform vec4 rect = vec4(-4.5, -4.0, 9.0, 11.2);  // Corner and size of the sheet, in metres.
-uniform vec4 pools[4];  // x, z, how wide, how full.
+uniform vec4 pools[5];  // x, z, how wide, how full.
 uniform vec2 front = vec2(0.0);  // The head of the water that is running now.
 uniform float runs = 0.0;
 uniform float now = 100.0;
@@ -41,12 +41,16 @@ void fragment() {
 	vec2 step_ = vec2(0.020) / rect.zw;
 	float deep = texture(prints, uv).r;
 	float lit_side = texture(prints, uv + step_ * vec2(-1.0, -1.0)).r - texture(prints, uv + step_).r;
-	float a = damp * 0.36;
-	vec3 c = vec3(0.115, 0.060, 0.022) * damp * 0.36;
+	float a = damp * 0.52;
+	vec3 c = vec3(0.115, 0.066, 0.036) * damp * 0.52;
 	float dent = damp * deep;
 	c = mix(c, vec3(0.075, 0.036, 0.015), dent * 0.85);
 	a = mix(a, 0.86, dent * 0.90);
 	c += vec3(0.42, 0.31, 0.18) * max(lit_side, 0.0) * damp * 0.80;
+	// A little of the sea stays in each, so that they are lighter than the wet sand and nobody takes them for a shadow.
+	float holds = damp * smoothstep(0.62, 0.90, deep);
+	c = mix(c, vec3(0.50, 0.74, 0.74), holds * 0.78);
+	a = mix(a, 1.0, holds * 0.78);
 	// Water that has only just come.
 	float film = smoothstep(2.6, 0.2, age + ragged * 1.4) * step(0.001, w.r);
 	float edge = smoothstep(0.02, 0.20, film) * smoothstep(0.75, 0.25, film);
@@ -59,7 +63,7 @@ void fragment() {
 	float d = length(at - front) + ragged * 0.30;
 	foam = max(foam, runs * smoothstep(0.62, 0.50, d) * smoothstep(0.30, 0.46, d) * (0.6 + 0.4 * bubbles));
 	// The hollows that have been filled stay full.
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 5; i++) {
 		vec4 p = pools[i];
 		if (p.w <= 0.0) continue;
 		float r = length((at - p.xy) * vec2(1.0, 1.25)) / (p.z * p.w) + ragged * 0.22;

@@ -114,9 +114,16 @@ func next_tile() -> Vector2i:
 	return _path[0] if _t > 0.0 and not _path.is_empty() else tile
 
 
-## Whether nothing has been put where they stand or are about to walk.
+## Whether nothing has been put where they stand or are about to walk, and no wall between.
 func is_way_open() -> bool:
-	return ([tile] + _path).all(func(t: Vector2i) -> bool: return _open.call(t) or _is_stair(t))
+	var way: Array = [tile] + _path
+	for i in way.size():
+		var on_stairs := i < way.size() - 1 and _is_stair(way[i]) and (i == 0 or _other_end(way[i]) in way)  # Not where they stay, nor stairs that came up in their way.
+		if not on_stairs and not _open.call(way[i]):
+			return false
+		if i > 0 and (way[i] - way[i - 1]).length_squared() <= 2 and not can_cross(way[i - 1], way[i] - way[i - 1]):
+			return false
+	return true
 
 
 func _is_stair(t: Vector2i) -> bool:
@@ -124,10 +131,26 @@ func _is_stair(t: Vector2i) -> bool:
 	return ground is Home and House.is_stair((ground as Home).sim, t)
 
 
+func _other_end(t: Vector2i) -> Vector2i:
+	return House.other_end((_middle.get_object() as Home).sim, t)
+
+
+## Part of the way up or down the stairs.
+func _is_climbing() -> bool:
+	return _t > 0.0 and not _path.is_empty() and House.is_up(tile) != House.is_up(_path[0]) and _is_stair(tile)
+
+
+## Whether only stairs could lead there. Those of a floor of one square don't exist, and others may be shut in.
+func _is_out_of_reach(t: Vector2i) -> bool:
+	var ground: Object = _middle.get_object()
+	return ground is Home and House.is_up(t) and not House.is_same_floor((ground as Home).sim, t, tile)
+
+
 ## Go to a tile, or beside it if `beside`, then face it and call `then`.
 func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 	errand += 1
 	get_up()
+	var climbed := _t if _is_climbing() else 0.0
 	var ends := {}
 	for t in targets:
 		if beside:
@@ -153,6 +176,8 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		# Walled in. Rather than refuse, squeeze through to the nearest place it could stand.
 		var best: Variant = null
 		for e: Vector2i in ends:
+			if _is_out_of_reach(e):
+				continue
 			if best == null or (e - tile).length_squared() < (best - tile).length_squared():
 				best = e
 		if best != null:
@@ -164,6 +189,14 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 	_then = then
 	if _path.is_empty():
 		_finish()
+	elif climbed > 0.0:  # On from where they are on the stairs, or back again.
+		if _path[0] != _other_end(tile):
+			if _path[0] != tile:
+				_path.push_front(tile)
+			tile = _other_end(tile)
+			climbed = 1.0 - climbed
+		_from = _middle.call(tile)
+		_t = climbed
 	elif start != tile:
 		tile = start
 
@@ -194,6 +227,9 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 	var out: Array[Vector2i] = []
 	if ends.has(start):
 		return out
+	if climbs and _is_stair(start):  # Already on them.
+		came[_other_end(start)] = start
+		queue.append(_other_end(start))
 	var head := 0
 	while head < queue.size():
 		var here := queue[head]
@@ -203,7 +239,7 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 			if came.has(next) or avoid.has(next):
 				continue
 			if climbs and not (d.x and d.y) and _is_stair(next) and can_cross(here, d):
-				var far := House.other_end((_middle.get_object() as Home).sim, next)
+				var far := _other_end(next)
 				if not came.has(far):
 					came[next] = here
 					came[far] = next
