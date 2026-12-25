@@ -61,6 +61,7 @@ var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
 var wildlife := AnimalPlay.new(self)
 var kin := KinPlay.new(self)
+var housemates := Housemates.new(self)
 var together := Together.new(self)
 var crab_button := CrabButton.new(self)
 var turn_button := CrabButton.new(self, true)
@@ -152,7 +153,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -280,6 +281,7 @@ func _start(begin_again := false) -> void:
 	whereabouts.begin()
 	wildlife.begin()
 	kin.begin()
+	housemates.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -756,6 +758,7 @@ func _come_back(now: float) -> void:
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	wildlife.begin()
 	kin.begin()
+	housemates.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -1901,6 +1904,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell) and here_home().can_cross(cell, front * side):
 				from.append(t)
 	var stood := [Sim.tile_of(item), int(item.turn)]
+	(housemates if rooms.on() else kin).make_room(int(item.uid))
 	var on := func() -> void:
 		var now := at.by_uid(int(item.uid))
 		if not now.is_empty() and [Sim.tile_of(now), int(now.turn)] != stood:  # It has been moved since. Go after it.

@@ -83,6 +83,7 @@ func _put_up(uid: int, n: int) -> void:
 	# It faces the way the crab does, as the light and the shade under a carried thing expect.
 	room.global_transform = Transform3D(Basis(Vector3.UP, game.crab.yaw()), Vector3(game.crab.position.x, 0, game.crab.position.z))
 	game.home = room
+	game.housemates.go_in(uid)
 	game.person.action = ""
 	game.person.visible = true
 	game.person.reparent(room, false)
@@ -116,6 +117,7 @@ func out_now() -> void:
 	_turns += 1
 	if not on():
 		return
+	game.housemates.go_out()
 	game.shelf.finish()
 	game.hands.cancel()
 	game.arrange.clear()
@@ -147,6 +149,7 @@ func out_now() -> void:
 	game.walker.enter(game.free_tile_near(step), game.home.tile_middle, game.open_at_home)
 	if not house.is_empty():
 		game.person.rotation.y = -int(house.turn) * PI * 0.5
+	game.housemates.follow_out()
 	game.view.recentre()
 	game.view.cut()
 	for each: Array in _missed:
@@ -205,6 +208,7 @@ func step(dt: float) -> void:
 	game.build.step(dt)
 	game.cooking.step(dt)
 	game.furniture.step(dt)
+	game.housemates.step(dt)
 	game.postcards.step(dt)
 	if not on():
 		return
@@ -238,6 +242,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var near: float = game.hands.gap_to_thing
 	if not thing.is_empty() and game.chores.help(int(thing.uid)):
 		game._call(thing)
+		return
+	if game.housemates.tap(at, minf(34.0, near - 6.0)):
 		return
 	var tile: Variant = room.tile_under(origin, ray)
 	if tile != null:

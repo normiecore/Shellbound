@@ -934,7 +934,7 @@ func pet(p: SmallCrabs.Pal) -> void:
 	if c.has("by"):  # A friend's.
 		game.together.pet_visitor(p)
 		return
-	var group := ashore if game.shore else at_home
+	var group: SmallCrabs = game.housemates.crabs if game.rooms.on() else (ashore if game.shore else at_home)
 	var first: bool = c.get("extra_day", "") != Crabs.day_of(game.clock.now())
 	rules.be_kind(c, game.clock.now())
 	if group == at_home:
@@ -1188,16 +1188,22 @@ func under(at: Vector2, finger: Vector2) -> SmallCrabs.Pal:
 
 
 func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
-	if game.rooms.on():  # They are all outside.
+	if game.rooms.on():  # Whoever came in is asked by play/housemates.gd.
 		return false
 	var p := under(at, finger)
-	if p == null or not rules.feed(p.c, plant_id, game.clock.now()):
+	return p != null and feed(at_home, p, plant_id)
+
+
+## Gives it to one of a group, here or in a house. False if it isn't for them.
+func feed(group: SmallCrabs, p: SmallCrabs.Pal, plant_id: String) -> bool:
+	if not rules.feed(p.c, plant_id, game.clock.now()):
 		return false
-	at_home.games.leave(p)
-	at_home.eat(p, PlantModels.gift(plant_id))
+	if group.games:
+		group.games.leave(p)
+	group.eat(p, PlantModels.gift(plant_id))
 	p.joy = 1.0
 	p.squash = 0.6
-	at_home.face(p, game.person.position)
+	group.face(p, game.person.position)
 	game.sound.effect("chirp", 1.15, 0.8)
 	game.munch(3, 1.5, 0.35)
 	game.buzz(0.3)
