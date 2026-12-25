@@ -41,9 +41,12 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 	var along := 0.0
 	for i in line.size() - 1:
 		along += line[i].distance_to(line[i + 1])
-	var number := Stuffs.number(ware.stuff)
+	var number := Stuffs.number(ware.get("stuff", "smooth"))
 	var plain := Stuffs.number("smooth")
-	var times := 1.0 if ware.get("once", false) else maxf(2.0, roundf(TAU * wide * 0.92 / along)) if not plate else PLATE_TIMES
+	var painted: Array = ware.get("stuffs", [])  # More than one colour: [low, high] for each picture round the pot, by turns.
+	var times: float = 1.0 if ware.get("once", false) else maxf(ware.get("round", 2.0), roundf(TAU * wide * 0.92 / along)) if not plate else PLATE_TIMES
+	if not painted.is_empty():  # Each picture ends where a side does, or two of them would share one and lie over each other.
+		sides = int(ceilf(sides / times) * times)
 	var body := Color(ware.body)
 	var thin := Color(ware.thin)
 	var coat := Color(ware.coat)
@@ -70,7 +73,11 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 	for i in sides + 1:
 		angles.append(float(i % sides) / sides * TAU)
 		ways.append(Vector2.from_angle(angles[i]))
-	var out_number := float(plain if plate else number)
+	var number_at := func(i: int, t: float) -> float:  # The corner that a triangle takes its picture from is its first.
+		if painted.is_empty():
+			return number
+		var pair: Array = painted[int(floorf(float(i % sides) / sides * times + 0.001)) % painted.size()]
+		return Stuffs.number(pair[int(t >= 0.5)])
 	for on_glaze: bool in [false, true] if glazed else [true]:
 		var rows := 13 if on_glaze else 2
 		for k in rows + 1:
@@ -100,7 +107,7 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 				bones.normals.append(Vector3(way.x, -leans[int(fine)], way.y).normalized())
 				bones.colors.append(shade)
 				bones.on.append(Vector2(a / TAU * times if not whole else float(i) / sides * times, t))
-				bones.stuff.append(out_number if on_glaze else float(plain))
+				bones.stuff.append(number_at.call(i, t) if on_glaze and not plate else float(plain))
 				bones.stuff.append(0.0)
 				bones.extras.append(Vector2(0, LIT))
 	# Over the rim and down inside: [how wide, how high, which way it faces, how much light gets there, how far up the pattern].
@@ -135,7 +142,7 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 			bones.normals.append(Vector3(way.x * faces.x, faces.y, way.y * faces.x))
 			bones.colors.append(shade)
 			bones.on.append(Vector2(a / TAU * times if not whole else float(i) / sides * times, row[4] if row[4] >= 0.0 else row[1] / tall))
-			bones.stuff.append_array([float(number if row[4] >= 0.0 else plain), 0.0])
+			bones.stuff.append_array([number_at.call(i, row[4]) if row[4] >= 0.0 else float(plain), 0.0])
 			bones.extras.append(Vector2(0, LIT))
 	return _whole(bones, sides)
 
@@ -185,6 +192,32 @@ static func broken(kind: String, lies: Transform3D) -> ArrayMesh:
 			var c := from + k * 2
 			for corner: int in ([0, 1, 2, 2, 1, 3] if side == 0 else [0, 2, 1, 2, 3, 1]):
 				tris.append(c + corner)
+	var painted: Array = Wares.all()[ware].get("stuffs", [])
+	if not painted.is_empty():
+		# The breaks go in and out, so its sides don't end where the pictures do. Here each triangle has corners of its own,
+		# which all say the picture that its middle lies in.
+		var numbers := painted.map(func(pair: Array) -> Array: return pair.map(func(stuff: String) -> float: return Stuffs.number(stuff)))
+		var apart := [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedFloat32Array()]
+		for k in tris.size():
+			var c := tris[k]
+			apart[0].append(points[c])
+			apart[1].append(normals[c])
+			apart[2].append(colors[c])
+			apart[3].append(on[c])
+			apart[4].append(extras[c])
+			var first := k - k % 3
+			var number: float = made[tris[first] * 2]
+			var part := 0 if numbers.any(func(pair: Array) -> bool: return pair[0] == number) else 1
+			if numbers.any(func(pair: Array) -> bool: return pair[part] == number):
+				number = numbers[posmod(floori((on[tris[first]].x + on[tris[first + 1]].x + on[tris[first + 2]].x) / 3.0), numbers.size())][part]
+			apart[5].append_array([number, 0.0])
+		points = apart[0]
+		normals = apart[1]
+		colors = apart[2]
+		on = apart[3]
+		extras = apart[4]
+		made = apart[5]
+		tris = PackedInt32Array(range(points.size()))
 	for i in points.size():
 		points[i] = lies * points[i]
 		normals[i] = (lies.basis * normals[i]).normalized()

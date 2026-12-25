@@ -67,7 +67,10 @@ func _read() -> void:
 		say("no_tales")
 		return
 	_tale = (_tale + 1) % all.size()
-	game.hud.open_talk("", all[_tale], game.hud.close)
+	var with := Evenings.gather(game)  # Whoever is in the room comes over to hear it.
+	game.hud.open_talk("", all[_tale], func() -> void:
+		game.hud.close()
+		Evenings.heard(game, with, "tale"))
 
 
 # --- The walls --------------------------------------------------------------------------------------------------------

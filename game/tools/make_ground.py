@@ -27,7 +27,7 @@ STEP, PAD, SIDE_SEA = .05, 3, 4.0        # raster in metres, tiles added round t
 MATT, GLAZED = -1.75, 0.0
 INNER = ('green_pool', 'dunes', 'middle', 'burrows')      # reached on foot, all of them at one height rule
 ALONE = {'middle': -32, 'burrows': -16}                 # made by themselves: how far in their first row is, moved there at the end
-BESIDE = {'far_sand': 'long_sand'}                      # carries on from the last column of the other, along the shore, and is moved there at the end
+BESIDE = {'far_sand': 'long_sand', 'far_shoulder': 'grass_shoulder'}                      # carries on from the last column of the other, along the shore, and is moved there at the end
 
 
 def rgb(h): return np.array([int(h[i:i+2], 16) for i in (0, 2, 4)])/255.
@@ -58,6 +58,8 @@ LOOK = {
                        rim='98b46a', drip='2c5238', earth=['5c5a50', '474a45', '6c6656'], hard=0., rock=.5),
     'grass_shoulder': dict(sand='e9c194', pale='f8dab0', damp='bd9068', wet='7f5f42', turf=['e2c88c', 'd6ba7c', 'c6ad74'], patch='b59a5e', worn='d9ab7c',
                            rim='f2dfac', drip='85683c', earth=['a57658', '7c5644', 'b98c68'], hard=.4),
+    # The same headland, further along.
+    'far_shoulder': 'grass_shoulder',
     'sounding_caves': dict(sand='dfaa80', pale='f2c496', damp='a26e54', wet='7f4b3e', turf=['bd8262', 'a56c52', '91594a'], patch='9c624c', worn='d59c70',
                            rim='e2b08a', drip='6e3e34', earth=['a5614a', '7a4338', 'c2825c', '8a5242'], hard=.4, rock=1.),
     'washing_cove': dict(sand='f6e2c6', pale='fff8ea', damp='c8a888', wet='85705a', turf=['98b06c', '7f9f62', '698e58'], patch='66875a', worn='eadcbc',
@@ -116,8 +118,9 @@ class Board:
         a = gaussian_filter(np.random.default_rng(self.seed+int(size*100)).normal(size=self.big.shape), size/STEP)
         a /= a.std()
         if self.places[-1] in BESIDE:            # The same as the other board has where they meet, so that nothing steps there.
-            deep = 2                             # the other one is made with what lies behind it: two places, one behind the other
-            rows, k = 16*deep+2*PAD, round(1/STEP); wide = 2*PAD*k; seed = 7+5*13+ord('d')
+            with_ = {'long_sand': ['dunes', 'long_sand']}.get(BESIDE[self.places[-1]], [BESIDE[self.places[-1]]])
+            deep = len(with_)                    # the other one may be made with what lies behind it: two places, one behind the other
+            rows, k = 16*deep+2*PAD, round(1/STEP); wide = 2*PAD*k; seed = 7+len(with_[0])*13+ord(with_[0][0])
             o = gaussian_filter(np.random.default_rng(seed+int(size*100)).normal(size=(rows*k, self.big.shape[1])), size/STEP); o /= o.std()
             o = o[-a.shape[0]:, -wide:]; t = np.clip((np.arange(wide)*STEP-PAD-.3)/2.2, 0, 1); t = t*t*(3-2*t)
             a[:, :wide] = o*(1-t)+a[:, :wide]*t
@@ -399,7 +402,7 @@ def make_sand(b, soft, hard_shape):
         if k != 3: c = mix(c, paler, np.clip(hump[used]*9, 0, .8)); c = c*(1-np.clip(-hump[used]*5.0, 0, .30))[:, None]
         if k < 2: c = mix(c*(1-.13*(rip[used]*(1-crest[used])))[:, None], paler, .35*rip[used]*crest[used])
         b.add(np.c_[p[:, 0], y[used], p[:, 1]], t, c, GLAZED if k == 3 else MATT, N[used])
-    skirt(b, v, f, y, look['sand'], turf=turfy.buffer(.03) if b.places[0] in BESIDE else None)
+    skirt(b, v, f, y, look['sand'], turf=turfy.buffer(.03) if b.places[0] == 'far_sand' else None)
     if not turfy.is_empty:                      # blades along the edge of the dune turf
         for l in lines_of(turfy.boundary.intersection(box(-7.9, b.z0+.1, 7.9, 8))):
             l = LineString(l)
@@ -806,5 +809,5 @@ def make(places, folder):
 
 if __name__ == '__main__':
     Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
-    for places in (['middle'], ['burrows'], ['dunes', 'long_sand'], ['far_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['sounding_caves'], ['washing_cove']):
+    for places in (['middle'], ['burrows'], ['dunes', 'long_sand'], ['far_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['far_shoulder'], ['sounding_caves'], ['washing_cove']):
         if len(sys.argv) < 3 or places[-1] in sys.argv[2:]: make(places, sys.argv[1])

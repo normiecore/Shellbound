@@ -26,6 +26,7 @@ enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE }
 ## entry is written like one in content.json. What it may also say:
 ##   about    one line about it, for the satchel and for a touch that does nothing else
 ##   short    a shorter name for the cloth
+##   turn     whose turn it is when several could be learnt, the lowest first and one at a time (core/unfold.gd)
 ##   day      the first day played on which it can be learnt (core/patterns.gd), with "after" for what comes before it
 ##   idea     what Nipper says when it has been learnt
 ##   try      {goal, say, stuck}: Nipper's idea once it stands in the garden, until it has been used
@@ -33,7 +34,7 @@ enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE }
 ##   joins    whether it is laid in rows, if its name says otherwise (core/groups.gd)
 ##   big      takes more than a visit to gather for
 ##   pocket   the pocket it is kept in, if that is not the one named after its file
-const HOME_SETS := ["rest", "light", "kitchen", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop", "yard"]
+const HOME_SETS := ["rest", "light", "kitchen", "dining", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop", "yard"]
 
 var rules: Dictionary
 var places := {}

@@ -466,7 +466,10 @@ func refresh() -> void:
 			if fresh and thing.id == Friends.BLANKET:
 				_sew_on(thing)
 			elif fresh and sim.content.layer_of(thing.id) not in [Content.LAND, Content.SURFACE, Content.HOUSE]:  # The ground stays where it is under what stands on it.
-				pop(uid)
+				if thing.id == Meals.TABLE:
+					pop(uid, 0.02, false)  # It changes with every bite, and would keep jumping and going pale.
+				else:
+					pop(uid)
 		if still or _batch.held.has(uid) or falling.has(uid):
 			continue
 		var node: Node3D = things[uid]

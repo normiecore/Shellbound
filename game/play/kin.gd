@@ -513,7 +513,7 @@ func _come_in(one: Critters.One) -> bool:
 ## Up to the table with the player, when something is laid at another chair. Not before they have sat down: until then it may
 ## be meant for them.
 func _sit_up(one: Critters.One) -> bool:
-	if not (game.person.action in PersonModel.SEATS and game.furniture.sets.has("dining")):
+	if game.person.action not in PersonModel.SEATS:
 		return false
 	for each: Dictionary in game.furniture.sets.dining.guest_places():
 		var chair: Dictionary = game.sim.by_uid(each.seat) if each.seat >= 0 else {}

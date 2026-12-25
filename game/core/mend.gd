@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "unfold": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -121,6 +121,10 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Layouts.mend(state, said)
 	if state.has("revive"):
 		_revive(state.revive, said)
+	if state.has("fields"):
+		Fields.mend(state, said)
+	if state.has("unfold"):
+		Unfold.mend(state, said)
 	if state.has("wild"):
 		Wild.mend(state, said)
 	_crab(state.crab, content, now, said)
@@ -441,9 +445,18 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 				if each != null and not _is_one(each):
 					said.append("%s.look.on[%d]" % [item.id, i])
 					look.on[i] = null
-				elif each != null and not is_number(each.get("t")):
-					said.append("%s.look.on[%d].t" % [item.id, i])
-					each.t = 0.0
+				elif each != null:
+					if not is_number(each.get("t")):
+						said.append("%s.look.on[%d].t" % [item.id, i])
+						each.t = 0.0
+					if each.has("done") and not is_number(each.done):
+						said.append("%s.look.on[%d].done" % [item.id, i])
+						each.erase("done")
+					if each.kind == "thing" and not (each.get("item") is Dictionary and each.item.get("id") is String):
+						said.append("%s.look.on[%d].item" % [item.id, i])
+						each.item = {"id": each.id, "from_place": "long_sand", "skin": null}
+					elif each.kind == "thing":
+						_thing(each.item, said)
 	if item.id == "picnic_blanket" and look.has("dishes"):
 		if look.dishes is Array:
 			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)

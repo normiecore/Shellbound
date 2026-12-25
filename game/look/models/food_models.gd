@@ -12,6 +12,7 @@ const BITS := Color(0.0, 0.0, 1.0)
 const CREAM_STRAW := Color("f2e6cc")
 
 static var _made := {}
+static var _bare := false  ## While only what is in a bowl is being drawn.
 
 
 static func bowl(dish: String) -> ArrayMesh:
@@ -26,12 +27,30 @@ static func bowl(dish: String) -> ArrayMesh:
 	return _made[dish]
 
 
-static func form(id: String) -> ArrayMesh:
-	var key := "form:" + id
+static func form(id: String, bare := false) -> ArrayMesh:
+	var key := ("bare:" if bare else "form:") + id
 	if not _made.has(key):
 		var m := MeshKit.new(FORMS.find(id) + 40)
+		_bare = bare
 		_form(m, id)
+		_bare = false
 		_made[key] = m.mesh()
+	return _made[key]
+
+
+## A dish without its bowl or its plate, for one of the player's own.
+static func contents(dish: String) -> ArrayMesh:
+	var key := "in:" + dish
+	if not _made.has(key):
+		var about := Kitchen.about(dish)
+		if about.has("form"):
+			_made[key] = _painted(form(about.form, true), Color(about.color), Color(about.bits))
+		else:
+			var m := MeshKit.new(hash(dish) % 1000)
+			_bare = true
+			_bowl(m, dish, about)
+			_bare = false
+			_made[key] = m.mesh()
 	return _made[key]
 
 
@@ -47,16 +66,19 @@ static func _painted(mesh: Mesh, food: Color, bits: Color) -> ArrayMesh:
 
 ## The bowl itself, with what is in it up to a little under the rim.
 static func _clay(m: MeshKit, fill: Color) -> void:
-	m.surf(18, 8, func(u: float, v: float) -> Vector3:
-		var r: float = [0.0, 0.075, 0.085, 0.13, 0.165, 0.18, 0.165, 0.155, 0.15][roundi(v * 8)]
-		var y: float = [0.0, 0.0, 0.02, 0.045, 0.085, 0.13, 0.132, 0.115, 0.11][roundi(v * 8)]
-		return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
-			return Color("f3ead6") if v > 0.55 else Color("6fa0a8"), true)
+	if not _bare:
+		m.surf(18, 8, func(u: float, v: float) -> Vector3:
+			var r: float = [0.0, 0.075, 0.085, 0.13, 0.165, 0.18, 0.165, 0.155, 0.15][roundi(v * 8)]
+			var y: float = [0.0, 0.0, 0.02, 0.045, 0.085, 0.13, 0.132, 0.115, 0.11][roundi(v * 8)]
+			return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+				return Color("f3ead6") if v > 0.55 else Color("6fa0a8"), true)
 	m.ball(Vector3(0, 0.108, 0), Vector3(0.155, 0.022, 0.155), fill, 14, 5)
 
 
 ## A plain plate for things that stand up, and a cup for things to drink. Both sit where the bowl would.
 static func _plate(m: MeshKit) -> void:
+	if _bare:
+		return
 	m.surf(20, 7, func(u: float, v: float) -> Vector3:
 		var r: float = [0.0, 0.09, 0.10, 0.175, 0.19, 0.175, 0.10, 0.0][roundi(v * 7)]
 		var y: float = [0.0, 0.0, 0.018, 0.052, 0.062, 0.062, 0.042, 0.040][roundi(v * 7)]
@@ -213,11 +235,12 @@ static func _form(m: MeshKit, id: String) -> void:
 static func _bowl(m: MeshKit, dish: String, about: Dictionary) -> void:
 	var food := Color(about.color)
 	var bits := Color(about.bits)
-	m.surf(18, 8, func(u: float, v: float) -> Vector3:
-		var r: float = [0.0, 0.075, 0.085, 0.13, 0.165, 0.18, 0.165, 0.155, 0.15][roundi(v * 8)]
-		var y: float = [0.0, 0.0, 0.02, 0.045, 0.085, 0.13, 0.132, 0.115, 0.11][roundi(v * 8)]
-		return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
-			return Color("f3ead6") if v > 0.55 else Color("6fa0a8"), true)
+	if not _bare:
+		m.surf(18, 8, func(u: float, v: float) -> Vector3:
+			var r: float = [0.0, 0.075, 0.085, 0.13, 0.165, 0.18, 0.165, 0.155, 0.15][roundi(v * 8)]
+			var y: float = [0.0, 0.0, 0.02, 0.045, 0.085, 0.13, 0.132, 0.115, 0.11][roundi(v * 8)]
+			return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+				return Color("f3ead6") if v > 0.55 else Color("6fa0a8"), true)
 	m.ball(Vector3(0, 0.108, 0), Vector3(0.155, 0.022, 0.155), food, 14, 5)
 	match dish:
 		"roast_taro", "rosemary_taro":
@@ -259,11 +282,23 @@ static func _bowl(m: MeshKit, dish: String, about: Dictionary) -> void:
 		m.blade(Vector3(0.0, 0.12, 0.01), Vector3(-0.05, 0.08, 0.03), 0.032, Color("5f9a50"), Color("a3ca5f"), 0.2, 0.0)
 
 
+## A mended plate, lying flat. What it is painted with goes along with it, see Look.put_mesh.
+static func plate(id: String) -> ArrayMesh:
+	if not _made.has(id):
+		var number := int(id.get_slice(":", 2))
+		var mesh := PlateModels.whole(number, Plates.pieces(number))
+		mesh.set_meta("paint", PlateModels.paint(Plates.painting(id)))
+		_made[id] = mesh
+	return _made[id]
+
+
 # --- Keepsakes --------------------------------------------------------------------------------------------------------
 
 
 ## What the sea brings that is only for keeping.
 static func keepsake(id: String) -> ArrayMesh:
+	if Plates.is_one(id):
+		return plate(id)
 	if not _made.has(id):
 		var m := MeshKit.new(hash(id) % 1000)
 		match id:

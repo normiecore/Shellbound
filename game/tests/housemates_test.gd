@@ -163,9 +163,6 @@ func case_a_bowl_indoors() -> void:
 
 ## Something laid at the other chair is for whoever is in, once the player sits. Nobody goes near it before that.
 func case_up_to_the_table() -> void:
-	if not main.furniture.sets.has("dining"):
-		print("There are no tables to eat at yet.")
-		return
 	await quiet_home([["cottage", 1, 1]])
 	company()
 	await go_in("cottage")
