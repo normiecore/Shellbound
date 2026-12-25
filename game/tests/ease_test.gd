@@ -101,14 +101,25 @@ func drawn_soon() -> bool:
 
 
 func words() -> void:
-	check(Paper.text == 1.0, "an older home opens with normal text")
+	check(Paper.text == Paper.NORMAL, "an older home opens with normal text")
 	check(sim.state.get("options", {}).get("text") == null, "and nothing is chosen yet")
 	await settings("Text: normal")
-	check(is_equal_approx(Paper.text, 1.22), "one touch makes the text larger")
+	check(is_equal_approx(Paper.text, 1.02), "one touch makes the text large")
+	await press("Text: large")
+	check(is_equal_approx(Paper.text, 1.22), "a second makes it larger")
 	await fits("larger settings")
 	await press("Text: larger")
-	check(is_equal_approx(Paper.text, 1.45), "a second makes it largest")
+	check(is_equal_approx(Paper.text, 1.45), "a third makes it largest")
 	await fits("largest settings")
+	await press("Text: largest")
+	check(is_equal_approx(Paper.text, 0.74) and Paper.pt(12) == 11, "then small, with no letter under 11 points")
+	await fits("small settings")
+	await press("Text: small")
+	sim.state.options.text = 1.0
+	check(main.text_size() == Paper.NORMAL, "whoever chose normal before has the normal there is now")
+	sim.state.options.text = 1.45
+	main.apply_wishes()
+	main.open_settings()
 	main.open_testing()
 	await fits("testing")
 	await press("Back")
