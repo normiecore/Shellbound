@@ -290,21 +290,18 @@ func case_a_full_garden_does_not_slow_the_game() -> void:
 	check(crowded.call() == 0, "once there is room, they take it")
 
 
-## The least time each of these takes, in milliseconds. They take turns, so a moment when the machine is busy with other
-## tests slows them all and not only one. Forty turns once all fell in one busy moment on
-## GitHub, so there are five lots with a pause between. No pause inside a lot: whatever comes after one is slow to start.
-func least(what: Array[Callable]) -> Array[float]:
-	var out: Array[float] = []
-	out.resize(what.size())
-	out.fill(INF)
-	for i in 200:
-		if i % 40 == 0:
-			OS.delay_msec(200)
-		for n in what.size():
-			var from := Time.get_ticks_usec()
-			what[n].call()
-			out[n] = minf(out[n], (Time.get_ticks_usec() - from) / 1000.0)
-	return out
+## The rules, counting how often everything in the garden is gone through for what stands on one square. Counted and not
+## timed, because a machine that is busy with other tests says nothing about time.
+class Counting extends Sim:
+	var searches := 0
+
+	func item_at(tile: Vector2i, ground := false) -> Dictionary:
+		searches += 1
+		return super(tile, ground)
+
+	func plant_at(tile: Vector2i) -> Dictionary:
+		searches += 1
+		return super(tile)
 
 
 ## Once a second every plant looked twice through everything in the garden for a pot under it. With eighty things standing
@@ -316,14 +313,12 @@ func case_looking_after_a_full_garden_takes_no_time() -> void:
 	for i in 30:  # As many as grow in the garden of somebody who likes plants.
 		plants.append(plants[i % 6].merged({"uid": 5000 + i}, true))
 	main.home.refresh()
-	var search := func() -> void:
-		for plant: Dictionary in plants:
-			sim.item_at(Sim.tile_of(plant))
-	var took := least([search, main.home.refresh])
-	var once := took[0]
-	var all := took[1]
-	# Usually 1.4. One search more for each plant makes it 2.6.
-	check(all < once * 2.0, "looking after them all takes %.2f ms, and one search for each plant %.2f" % [all, once])
+	var counting := Counting.new(sim.content, 7)
+	counting.state = sim.state
+	main.home.sim = counting
+	main.home.refresh()
+	main.home.sim = sim
+	check(counting.searches < 10, "looking after %d plants goes through the whole garden %d times" % [plants.size(), counting.searches])
 	plants.resize(plants.size() - 30)
 	var pot: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "pot")[0]
 	var plant: Dictionary = plants[0]

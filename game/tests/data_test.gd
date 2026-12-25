@@ -19,7 +19,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	content.give_words(words)
-	for test: String in ["better_meshes", "places", "room_to_stand", "plants", "objects", "can_be_made", "fits_its_tiles", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
+	for test: String in ["better_meshes", "places", "room_to_stand", "plants", "objects", "can_be_made", "fits_its_tiles", "quick_answers", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
 			"ideas", "cards", "nothing_left_over", "every_line_reads_well"]:
 		var before := failures
 		var began := Time.get_ticks_msec()
@@ -34,6 +34,22 @@ func read(file: String) -> Dictionary:
 
 func holds_something(mesh: Mesh) -> bool:
 	return mesh != null and mesh.get_surface_count() > 0
+
+
+## What is asked of every tile many times a frame takes short cuts. In a full home it still finds what going through
+## everything does.
+func test_quick_answers() -> void:
+	var sim := Sim.new(content, 7)
+	sim.resume(preload("res://tests/homes.gd").full(content), GameClock.time())
+	var there := sim.standing()
+	for x in range(-12, 16):
+		for y in range(-16, 14):
+			var tile := Vector2i(x, y)
+			var found := sim.item_at(tile)
+			if found.is_empty():
+				found = sim.plant_at(tile)
+			check(int(found.get("uid", -1)) == int(there[0].get(tile, {}).get("uid", -1)), "%s holds what stands there" % tile)
+			check(int(sim.item_at(tile, true).get("uid", -1)) == int(there[1].get(tile, {}).get("uid", -1)), "%s holds what lies there" % tile)
 
 
 ## Everything written in the scripts, for what is only named there.

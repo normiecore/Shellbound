@@ -49,6 +49,7 @@ var sets := []  ## The pockets things to make are kept in: {id, name, picture, t
 var said := {}  ## Lines that belong to a set of things: {set: {key: line}}.
 var _planters := {}
 var _layers := {}
+var _widest := 0
 
 
 ## Entries that are built but not open to players yet, by id. For tests and pictures: set it before the game starts.
@@ -171,6 +172,16 @@ func further(landing: String) -> Array:
 func size_of(id: String, turn: int) -> Vector2i:
 	var size: Array = objects.get(id, {}).get("size", [1, 1])
 	return Vector2i(int(size[1]), int(size[0])) if turn % 2 else Vector2i(int(size[0]), int(size[1]))
+
+
+## The most tiles that anything reaches along one side. Nothing further from its corner than that can cover a tile.
+func widest() -> int:
+	if _widest == 0:
+		_widest = 1
+		for id: String in objects:
+			var size := size_of(id, 0)
+			_widest = maxi(_widest, maxi(size.x, size.y))
+	return _widest
 
 
 func is_ground(id: String) -> bool:
