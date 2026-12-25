@@ -15,6 +15,8 @@ const HOME := "home"
 const FAR := "far"
 const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
 
+const Norris := preload("res://world/neighbours/norris.gd")
+
 static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json")).tasks
 
 
@@ -189,6 +191,8 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 				var have := mini(Deeds.count(sim, want), Deeds.need(want))
 				if have < Deeds.need(want):
 					_add(out, "do_%s_%s" % [id, waits.id], waits.get("at", place), "meet", said.with.format(called), [_step(waits.do, false, "", have, Deeds.need(want))])
+		if id == "norris":
+			place = Norris.place_now(sim)
 		var next := Named.ready(sim, id, now)
 		var by_day := not next.is_empty()
 		if not by_day:

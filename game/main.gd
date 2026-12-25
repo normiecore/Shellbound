@@ -128,6 +128,7 @@ var _wished := []
 var _captioned := {}
 var _close_on := Vector3.INF  ## The one changed thing the view starts on after some hours away.
 var _close_for := 0.0
+var _catching_up := false  ## What happened while nobody was here is being worked out. Nipper tells it, once.
 var _sea_asked := 0
 var _looked_at := {}  ## How many times each thing has been tapped, to tell something else each time.
 var _bridge: JavaScriptObject
@@ -399,7 +400,9 @@ func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionar
 	var stages := {}
 	for plant: Dictionary in before.home.plants:
 		stages[int(plant.uid)] = [int(plant.stage), plant.gift_ready_utc]
+	_catching_up = true
 	bring_up_to_date.call()
+	_catching_up = false
 	var now := clock.now()
 	var first := {}
 	nipper.news.clear()
@@ -1965,6 +1968,8 @@ func _on_happened(kind: String, id: String) -> void:
 					home.show_animals()
 			elif mode not in [Mode.WAKING, Mode.NAMING] and not shore:
 				home.show_animals()
+				if _catching_up:
+					return
 				hud.say(words.creatures_home[id][sim.creature_step(id)], 6.0)
 				sound.play("chirp")
 		"standing":
@@ -1983,6 +1988,8 @@ func _on_happened(kind: String, id: String) -> void:
 			travel.arrived()
 		"terrace":
 			home.open_terrace(id)
+			if _catching_up:
+				return
 			shake(1.5)
 			sound.play("rumble")
 			hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
