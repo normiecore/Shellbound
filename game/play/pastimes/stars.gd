@@ -667,7 +667,7 @@ func _name(from: Array) -> void:
 	var line: String = some.pick_random() if not some.is_empty() else ""
 	if line == "":
 		return
-	_spoken = [_spoken[1], line]
+	_spoken.append(line)
 	say(line, 4.5, "Nipper")
 
 

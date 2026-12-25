@@ -134,6 +134,8 @@ var _wished := []
 var _captioned := {}
 var _close_on := Vector3.INF  ## The one changed thing the view starts on after some hours away.
 var _close_for := 0.0
+var _nudges := 0  ## How often the seedling has been shown to somebody who touched something else.
+var _said_going := ""  ## Where the crab has just been said to be going.
 var _catching_up := false  ## What happened while nobody was here is being worked out. Nipper tells it, once.
 var _sea_asked := 0
 var _looked_at := {}  ## How many times each thing has been tapped, to tell something else each time.
@@ -394,6 +396,7 @@ func _meet_nipper() -> void:
 func _wake_up() -> void:
 	_woken = false
 	_watered = false
+	_nudges = 0
 	mode = Mode.WAKING
 	_approach = 30.0
 	crab.sit = 1.0
@@ -1597,12 +1600,19 @@ func _first_touch(at: Vector2) -> void:
 			walker.go([tile] as Array[Vector2i], false)
 		if tile == null or not hands.thing_at(at).is_empty():  # The young tree has green leaves and soil round it, so it is easily mistaken for the seedling.
 			travel.untouched = -4.0
-			nipper.say(words.nipper.nudge)
+			_nudge()
 			_show_seedling()
 		return
 	_watered = true
 	hud.hush()
 	walker.go([Sim.tile_of(plant)] as Array[Vector2i], true, _first_water.bind(plant))
+
+
+## The first time in words, and then only now and again: the seedling stirs each time, and Nipper points at it.
+func _nudge() -> void:
+	if _nudges % 4 == 0:
+		nipper.say(words.nipper.nudge)
+	_nudges += 1
 
 
 ## Which one is thirsty, without words: it stirs and Nipper points at it. Whoever has turned or moved the view until it is
@@ -2080,13 +2090,18 @@ func _on_happened(kind: String, id: String) -> void:
 				shake(0.8)
 				sound.play("rumble")
 				hud.say("%s is standing up. It means to go to %s." % [sentence_name(), content.place_in(id)])
+				_said_going = id
 		"left":
-			if not travel.seated:
+			if not travel.seated and _said_going != id:  # Once for each walk.
 				hud.say("%s is off to %s." % [sentence_name(), content.place_in(id)], 5.0)
 		"arrived":
 			if sim.is_first_visit() and quiet.resting():  # They sat and watched the whole way, and would go on waiting.
 				quiet.wake()
-			hud.say(Sayings.next(sim, "arrive " + id, words.arrive.get(id, content.name_of(id))), 5.0)
+			if _knows_well(id):
+				hud.say(content.name_of(id) + ".", 2.6)
+			else:
+				hud.say(Sayings.next(sim, "arrive " + id, words.arrive.get(id, content.name_of(id))), 5.0)
+			_said_going = ""
 			sound.play("arrive")
 			travel.arrived()
 		"terrace":
@@ -2166,6 +2181,12 @@ func _animate_drops(dt: float) -> void:
 		_drop_t = -1.0
 
 
+## Whether they were at this place not long ago. Then its name is enough.
+func _knows_well(place: String) -> bool:
+	var last: Variant = sim.state.crab.get("last_visit_utc", {}).get(place)
+	return last != null and clock.now() - float(last) < 4.0 * Sim.DAY
+
+
 ## Words for the very first scene, and for the front seat, only once the player has paused.
 func _guide() -> void:
 	if travel.untouched < 5.0 or hud.toast_text() != "" or hud.is_open():
@@ -2173,7 +2194,7 @@ func _guide() -> void:
 	if mode == Mode.WAKING and not _watered:
 		travel.untouched = -4.0
 		if _woken:
-			nipper.say(words.nipper.nudge)
+			_nudge()
 			_show_seedling()
 		else:
 			hud.say(words.hints.wake, 6.0)
