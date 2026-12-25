@@ -14,7 +14,7 @@ const MADE_UP := {
 
 
 func ready_home() -> Array:
-	Named.all().merge(MADE_UP, true)
+	Named.all().merge(MADE_UP.duplicate(true), true)
 	await open_home(Homes.full(main.content))
 	main.light_override = "day"
 	main.nipper._queue.clear()
@@ -113,3 +113,20 @@ func case_somebody_who_wont_talk_yet() -> void:
 	main.neighbours.talk("test_two", who)
 	await wait(0.2)
 	check(main.hud.toast_text() != first and not Named.is_met(sim, "test_two"), "and does something else the next time")
+
+
+## Somebody who can be seen to be hurt has no small talk while they wait. They ask again.
+func case_put_off_with_something_to_see() -> void:
+	var who: Node3D = (await ready_home())[0]
+	Named._kept(sim, "test_one").told.met = main.clock.now() - 86400.0
+	Named.about("test_one").chapters[1].scene = true
+	for i in 2:
+		main.neighbours.talk("test_one", who)
+		await wait(0.2)
+		check(main.hud.toast_text().contains("look at the sea"), "asked %d times, it is the same question" % (i + 1))
+		await on()
+		await press("Another day")
+		await wait(1.0)
+	check(main.neighbours.manner("test_one") == "talks", "but nobody is beckoned over for it")
+	sim.state.save_id = "another"
+	check(main.neighbours.manner("test_one") == "news", "in another home nobody has been asked to wait")

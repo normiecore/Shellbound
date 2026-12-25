@@ -40,8 +40,8 @@ static func comes(sim: Sim, id: String) -> bool:
 	return id == "keith" or Named.is_met(sim, id) and (id != "walter" or Named.is_told(sim, "walter", "voice"))
 
 
-static func here(sim: Sim, place: String, light: String) -> Dictionary:
-	if place != "long_sand" or light not in ["dusk", "night"] or not is_on(sim):
+static func here(sim: Sim, place: String, _light: String) -> Dictionary:
+	if place != "long_sand" or not is_on(sim):  # By the clock, whatever light has been set by hand.
 		return {}
 	var out := {}
 	for id: String in STANDS:
@@ -50,6 +50,17 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	if out.has("sid"):
 		out.sid.live = _sid
 	return out
+
+
+## Whether somebody is one of the company on the sand just now, with the player there too.
+static func stands_by(sim: Sim, id: String) -> bool:
+	return sim.ashore and sim.state.crab.place == "long_sand" and STANDS.has(id) and is_on(sim) and comes(sim, id)
+
+
+## As Named.manner, but the night is the turtle's to tell of. What anybody else there has to say keeps until they are home.
+static func manner(sim: Sim, id: String, now: float) -> String:
+	var out := Named.manner(sim, id, now)
+	return "talks" if out == "news" and stands_by(sim, id) else out
 
 
 ## There is no moon to speak of, so they throw no shadows, and a phone has less to draw.

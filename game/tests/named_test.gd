@@ -21,6 +21,9 @@ func _initialize() -> void:
 	island()
 	in_mind()
 	passing_lines()
+	what_is_there_stays()
+	the_night_lasts_till_morning()
+	told_as_it_is()
 	whole_story()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
@@ -241,6 +244,15 @@ func passing_lines() -> void:
 	check("nor from up here", not said.call("walter", "Button's bothering me"))
 	Named._kept(sim, "walter").choice.home = "bath_house"
 	check("and again once he lives there", said.call("walter", "Button's bothering me"))
+	sim.state.neighbours.walter = Named.NEW.duplicate(true)
+	var bath := func() -> Array:
+		var all: Array = Named.chapters("button").filter(func(c: Dictionary) -> bool: return c.id in ["sits", "up"]).map(func(c: Dictionary) -> String: return " ".join(Named.lines(sim, c)))
+		return all.map(func(l: String) -> bool: return "let me have the warm end" in l and "every night" in l or "Walter's teaching" in l)
+	check("Button shares the bath while Walter is in it", bath.call() == [true, true])
+	tell.call("pearl:brings")
+	check("not once he has gone to the caves", bath.call() == [false, false] and Named.lines(sim, Named.chapters("button").filter(func(c: Dictionary) -> bool: return c.id == "sits")[0]).size() == 3)
+	Named._kept(sim, "walter").choice.home = "bath_house"
+	check("and again once he lives there", bath.call() == [true, true])
 	tell.call("button:splint")
 	check("Norris looks in on Button", said.call("norris", "I walked past that Button's"))
 	tell.call("button:up")
@@ -251,6 +263,84 @@ func passing_lines() -> void:
 	check("until it has taken him home", not said.call("bartle", "I might come and sit up"))
 	tell.call("norris:low")
 	check("and tells nobody about waving before the player knows of it", not said.call("bartle", "I had a word with that Norris"))
+
+
+## A home in which each has heard all of these up to the one named, twenty days ago. Those left out haven't been met.
+func _heard(upto: Dictionary, hour := 12.0) -> Sim:
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0 - 90 * DAY)
+	sim.state.last_seen_utc = (floorf((T0 + GameClock.zone()) / DAY)) * DAY - GameClock.zone() + hour * 3600.0
+	sim.by_night = hour > 20.0
+	for who: String in upto:
+		for c: Dictionary in Named.chapters(who):
+			if c.id == upto[who]:
+				break
+			Named._kept(sim, who).told[c.id] = float(sim.state.last_seen_utc) - 20 * DAY
+	return sim
+
+
+## What can be seen before it is told is still there when somebody else has told something sad that day.
+func what_is_there_stays() -> void:
+	for each: Array in [
+			[{"button": "fall", "monty": "stage_down"}, 12.0, func(sim: Sim) -> bool: return PoolDays.here(sim, PoolDays.POOL, "day").button.act == "lie"],
+			[{"button": "sits", "monty": "stage_down"}, 12.0, func(sim: Sim) -> bool: return PoolStage.state(sim) == "down"],
+			[{"doris": "sorry", "sid": "stops"}, 12.0, Hoard.is_stopping],
+			[{"agnes": "night", "sid": "brother", "doris": ""}, 22.0, StrandNight.is_on],
+			[{"walter": "voice", "pearl": "home"}, 12.0, func(sim: Sim) -> bool: return PoolDays.here(sim, PoolDays.CAVES, "day").has("walter")],
+			[{"walter": "little", "pearl": "home"}, 12.0, func(sim: Sim) -> bool: return PoolDays.young(sim, PoolDays.POOL) == "asleep"]]:
+		var sim := _heard(each[0].merged({"norris": "told"}), each[1])
+		if each[0].get("walter", "") == "little":
+			sim.state.neighbours.walter.at = PoolDays.POOL
+		var before: bool = each[2].call(sim)
+		sim.state.neighbours.norris.told.low = float(sim.state.last_seen_utc)
+		check("%s: it is there before and after somebody else's sad story" % [each[0]], before and Named.was_tender(sim, sim.state.last_seen_utc) and each[2].call(sim))
+
+
+## What is told of the night before waits until that night is over, and midnight isn't the end of it.
+func the_night_lasts_till_morning() -> void:
+	var sim := _heard({"agnes": "night", "sid": "brother", "doris": ""}, 22.0)
+	for who: String in ["walter", "pearl"]:
+		Named._kept(sim, who).told.assign({"met": T0 - 60 * DAY, "voice": T0 - 60 * DAY})
+		sim.state.neighbours[who].at = PoolDays.HOME
+	sim.state.crab.place = "river_mouth"
+	check("whoever lives on the crab is in the garden", PoolDays.here(sim, PoolDays.HOME, "dusk").has_all(["walter", "pearl"]))
+	sim.state.crab.place = "long_sand"
+	check("and not there too when they stand on the sand below", PoolDays.here(sim, PoolDays.HOME, "dusk").is_empty() and StrandNight.here(sim, "long_sand", "dusk").has_all(["walter", "pearl"]))
+	var at := float(sim.state.last_seen_utc)
+	while TurtleNights.is_hers(sim, TurtleNights.night_of(at)):
+		sim.state.save_id = str(sim.state.save_id) + "x"
+	var heard := Named.ready(sim, "agnes", at)
+	sim.by_night = false
+	var kept: Dictionary = sim.state.neighbours.duplicate(true)
+	check("what was begun in the dark counts, though it has got light", Named.tell(sim, "agnes", at, "", heard) and Named.is_told(sim, "agnes", "night") and not Named.tell(sim, "agnes", at, "", heard))
+	sim.state.neighbours = kept
+	sim.by_night = true
+	var agnes: GDScript = load("res://world/neighbours/agnes.gd")
+	check("she and the others come by the clock, also with the light set to day", agnes.here(sim, "long_sand", "day").has("agnes") and StrandNight.here(sim, "long_sand", "day").has("sid"))
+	sim.by_night = false
+	check("and not at noon", agnes.here(sim, "long_sand", "day").is_empty() and StrandNight.here(sim, "long_sand", "day").is_empty())
+	sim.by_night = true
+	check("she has the night to tell of", TurtleNights.is_here(sim, at) and Named.tell(sim, "agnes", at))
+	check("and stays once she has, also on a night that isn't one of hers", TurtleNights.is_here(sim, at + 60.0))
+	sim.by_night = false
+	check("her tracks are there in the morning, and not the next", TurtleNights.has_tracks(sim, at + 11.0 * 3600) and not TurtleNights.has_tracks(sim, at + 35.0 * 3600))
+	sim.by_night = true
+	check("after midnight it is still that night", StrandNight.is_on(sim) and Named.ready(sim, "agnes", at + 2.1 * 3600).is_empty())
+	check("and the next evening it is over", Named.ready(sim, "agnes", at + 20.0 * 3600).get("id", "") == "after")
+	sim.state.neighbours.agnes.told.night = at + 3.0 * 3600
+	check("also if it was heard in the small hours", Named.ready(sim, "agnes", at + 20.0 * 3600).get("id", "") == "after")
+
+
+## What somebody speaks of as already so can be seen when they do.
+func told_as_it_is() -> void:
+	var sim := _heard({"sid": "leaf", "monty": "opening"})
+	check("the leaf is gone from the seat and lies in the row", PoolDays.next(sim, "sid") == "leaf" and "leaf" in Hoard.row(sim) and PoolStage.seat(sim) == "empty")
+	sim = _heard({"sid": "leaf", "monty": "told"})
+	check("and not before its time", "leaf" not in Hoard.row(sim) and PoolStage.seat(sim) == "leaf")
+	for each: Array in [["len", "about", true], ["gone", "", true]]:
+		sim = _heard({"walter": each[0], "pearl": "len"})
+		sim.state.neighbours.walter.at = PoolDays.POOL
+		check("with '%s' to tell: %s" % [each[0], each], PoolDays.next(sim, "walter") == each[0] and PoolDays.young(sim, PoolDays.POOL) == each[1] and PoolDays.has_shelf(sim, PoolDays.POOL) == each[2])
 
 
 ## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one
@@ -267,6 +357,7 @@ func whole_story() -> void:
 		sim.state.home.items.append({"id": "bench", "from_place": "long_sand", "skin": null, "uid": 900, "tile": [0, 0], "turn": 0, "placed_utc": T0})
 		var night := 0
 		var sad := {}
+		var again := false
 		var came := {}
 		while night < 500 and not Named.all().keys().all(func(id: String) -> bool: return Named.is_over(sim, id)):
 			night += way[0]
@@ -283,12 +374,13 @@ func whole_story() -> void:
 				if not Named.is_met(sim, id):
 					came[id] = night
 				if c.has("tender"):
-					sad[night] = int(sad.get(night, 0)) + 1
+					again = again or sad.has(night) and not c.get("scene", false)
+					sad[night] = true
 				heard += int(Named.tell(sim, id, now, c.choice.options[way[2]].id if c.has("choice") else ""))
 		var left := Named.all().keys().filter(func(id: String) -> bool: return not Named.is_over(sim, id)).map(func(id: String) -> String: return "%s after %d" % [id, Named.step(sim, id)])
 		print("  every %d nights, %d at a time, answer %d: %d nights, came %s" % [way[0], way[1], way[2], night, came])
 		check("the whole story can be told to the end %s" % [left], left.is_empty())
-		check("never two sad things in one day", sad.values().all(func(n: int) -> bool: return n == 1))
+		check("no second sad thing in one day, unless it is there to be seen", not again)
 		check("somebody new comes one at a time", Named.in_turn().filter(func(id: String) -> bool: return came.has(id)).size() == Named.in_turn().size())
 		check("everybody has come as far as they can with everybody", Ties.all().keys().all(func(id: String) -> bool: return Ties.tie(sim, id) == Ties.all()[id].stages[-1]))
 		check("Keith hasn't changed his mind", Named.manner(sim, "keith", T0 + 500 * DAY) in ["not_yet", ""])
