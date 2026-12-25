@@ -241,6 +241,8 @@ const TOGETHER := [
 	preload("res://play/ashore.gd"),
 	preload("res://play/beckon.gd"),
 	preload("res://play/beds.gd"),
+	preload("res://play/crab_meeting.gd"),
+	preload("res://play/crab_moving.gd"),
 	preload("res://play/pastimes/room_pastime.gd"),
 	preload("res://play/seeking.gd"),
 	preload("res://play/surroundings.gd"),
