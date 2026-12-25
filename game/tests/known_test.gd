@@ -74,6 +74,21 @@ func case_after_some_days() -> void:
 	check("days" not in where and "away" not in where and "long" not in where.to_lower().replace("long sand", "").replace("along", ""), "and never how long it was")
 
 
+## Whoever has news comes before a favour that can stay the same for weeks, with where to find them.
+func case_somebody_has_news() -> void:
+	var s := _half_way(5.0 * 86400.0)
+	s.neighbours = {}
+	for id: String in ["button", "norris"]:
+		s.neighbours[id] = Named.NEW.duplicate(true)
+		s.neighbours[id].told = {"met": float(s.last_seen_utc) - (9000.0 if id == "button" else 99000.0)}
+	s.places.green_pool = {"refills_utc": 0.0, "visits": 1, "spots": []}
+	await open_home(s)
+	var where: String = main.known.reminder()
+	check("Button has something to tell you, at the Green Pool." in where, "the one heard from last: " + where)
+	Named.tell(sim, "button", main.clock.now())
+	check("Norris has something to tell you, at the Sounding Caves." in main.known.reminder(), "then the other: " + main.known.reminder())
+
+
 func case_after_an_evening() -> void:
 	await open_home(_half_way(20.0 * 3600.0))
 	check(main.known.reminder() == "" and main.known.names() == "", "nobody needs reminding of yesterday")

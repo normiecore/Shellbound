@@ -14,6 +14,7 @@ extends RefCounted
 ## A line can also be {after, say}: it is said only if that holds. "bo: " in front means Bo says it, "~ " that it happens.
 ## `at` is where they live from then on, or {who: place} if others move too.
 ## `aside` is a chapter that nothing after it waits for: it is told whenever it fits, or never.
+## `find` is {after, do}: once that holds somebody has spoken of them, and the page "In mind" says to go and see who it is.
 ## `do` is how the page "In mind" puts what a chapter waits for, if that is something done by hand.
 ## `tender` is what they say before something sad, so that the player can say "another day". Then it is asked again.
 ##
@@ -81,6 +82,13 @@ static func is_told(sim: Sim, id: String, chapter: String) -> bool:
 
 static func is_met(sim: Sim, id: String) -> bool:
 	return step(sim, id) > 0
+
+
+## Whether the player knows who they are: met, or there and speaking in a chapter somebody else has told.
+static func is_known(sim: Sim, id: String) -> bool:
+	return is_met(sim, id) or all().keys().any(func(other: String) -> bool:
+		return chapters(other).any(func(c: Dictionary) -> bool:
+			return is_told(sim, other, c.id) and c.get("says", []).any(func(l: Variant) -> bool: return l is String and l.begins_with(id + ": "))))
 
 
 static func is_over(sim: Sim, id: String) -> bool:
@@ -295,12 +303,20 @@ static func to_do(sim: Sim, id: String) -> Dictionary:
 	return {}
 
 
+## Those somebody has sent the player to find, in a place where the player has been, and who haven't been met yet.
+static func to_find(sim: Sim) -> Array:
+	return all().keys().filter(func(id: String) -> bool:
+		return about(id).has("find") and not is_met(sim, id) and sim.been_to(place_of(sim, id)) and Deeds.met(sim, about(id).find.after))
+
+
 ## What is wrong with the data, or "". For tests.
 static func fault(content: Content) -> String:
 	for id: String in all():
 		if not about(id).has("name") or ":" in id:
 			return id + " has no name, or a colon in the id"
 		var said: Array = _words(about(id).get("before", []) + about(id).get("lines", [])) + about(id).get("things", {}).values()
+		if about(id).has("find") and Deeds.fault(content, about(id).find.after) != "":
+			return "%s: %s" % [id, Deeds.fault(content, about(id).find.after)]
 		var asked := []
 		var told := []
 		for l: Variant in about(id).get("lines", []):
