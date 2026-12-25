@@ -30,8 +30,12 @@ func play() -> void:
 		await wait(1.6)
 	check(Ways.can_go(sim, "rope") and pool.extras.basket_far < 0.01, "three pulls bring it")
 	await picture("here")
+	sim.state.places.middle = {"visits": 1, "last_utc": main.clock.now(), "spots": [], "refills_utc": 0.0}  # Been there through the hill.
+	main.hud.hush()
 	ways._arrive("rope")
 	await until(func() -> bool: return sim.here() == "middle" and main.mode == main.Mode.SHORE, "over the hill", 60.0)
+	check("through_rope" in sim.state.steps_seen, "the ride is remembered")
+	check(main.hud.toast_text() != Named.about("doris").things.through.trim_prefix("~ "), "and nobody is told that they came through the hill")
 	await wait(1.5)
 	check(sim.state.crab.place == "long_sand", "and the crab has walked round")
 	check(main.shore.can_walk(main.walker.tile), "on ground that can be stood on")

@@ -115,6 +115,13 @@ func tea() -> void:
 	check(them != null, "Hetty is at the table")
 	if them == null:
 		return
+	var at_table := func() -> int: return main.nipper._queue.filter(func(l: String) -> bool: return "Hetty" in l).size()
+	main.nipper._queue.clear()
+	main.islanders.begin()
+	check(at_table.call() == 1, "Nipper says who is here: %s" % [main.nipper._queue])
+	main.nipper._queue.clear()
+	main.islanders.begin()
+	check(at_table.call() == 0, "and not again each time the game is picked up")
 	await wait(1.0)
 	await picture("tea")
 	var tile: Vector2i = main.islanders._caller_at

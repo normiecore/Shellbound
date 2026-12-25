@@ -591,7 +591,7 @@
          ]
         }
        ],
-       "say": "Walter's left me the warm end. He said I could have both ends."
+       "say": "Walter left me the warm end. He used to say I was bothering him."
       },
       {
        "after": [
@@ -612,22 +612,6 @@
         }
        ],
        "say": "He's been bothered every night till I'm asleep."
-      },
-      {
-       "after": [
-        {
-         "chapter": "pearl:brings"
-        },
-        {
-         "not": [
-          {
-           "chose": "walter:home",
-           "is": "bath_house"
-          }
-         ]
-        }
-       ],
-       "say": "Nobody's said I'm bothering them. I keep checking."
       },
       "Will you do the list with me? Put 'fig'. I've been there. Put 'down'. I've been there as well."
      ],
@@ -673,7 +657,7 @@
          ]
         }
        ],
-       "say": "Walter teaches me swimming when he's by. I can do four strokes. He says five, but one was sinking."
+       "say": "Walter taught me swimming. I can do four strokes. He said five, but one was sinking."
       }
      ]
     },
@@ -1558,6 +1542,9 @@
       {
        "did": "monty:rope",
        "n": 3
+      },
+      {
+       "seen": "through_rope"
       }
      ],
      "says": [

@@ -149,6 +149,10 @@ func the_bed() -> void:
 	nurse.back()
 	await wait(0.5)
 	check(not nurse.on and main.mode == main.Mode.SHORE, "and the player can go")
+	check(nurse._needs() == "sit", "and sit there again")
+	told({"button": upto("button", "sits"), "walter": ["met"]}, {"button": ["splint", "sat"]})
+	await wait(2.0)
+	check(nurse._bed() != null and nurse._him() != null and nurse._needs() == "", "once he is up nobody sits down beside an empty bed")
 	light("day")
 
 
