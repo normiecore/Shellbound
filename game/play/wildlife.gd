@@ -394,13 +394,32 @@ func call_from(id: String, at: Vector3, loud: float) -> void:
 # --- Touches ------------------------------------------------------------------------------------------------------
 
 
-func tap_ashore(at: Vector2, most := INF) -> bool:
+func tap_ashore(at: Vector2) -> bool:
+	var found := _under(at)
+	if found.is_empty():
+		return tap_passing(at)
+	_touch(found[1], found[2])
+	return true
+
+
+## The same for those that only go by, far out or high up. Anything on the beach comes before them.
+func tap_passing(at: Vector2) -> bool:
+	return going_by.tap(at)
+
+
+func gap_ashore(at: Vector2) -> float:
+	var found := _under(at)
+	return INF if found.is_empty() else found[0]
+
+
+## The nearest to a touch on a beach: [how far, who, among whom], or nothing.
+func _under(at: Vector2) -> Array:
+	var best := []
 	for where: Critters in ashore.values() + ([on_ice] if is_instance_valid(on_ice) else []):
-		var one: Critters.One = where.nearest(game.screen_gap.bind(at), minf(most, game.REACH * 1.1))
+		var one: Critters.One = where.nearest(game.screen_gap.bind(at), best[0] if best else game.REACH * 1.1)
 		if one:
-			_touch(one, where)
-			return true
-	return most > game.REACH * 1.1 and going_by.tap(at)
+			best = [game.screen_gap(one.middle(), at), one, where]
+	return best
 
 
 ## `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.
