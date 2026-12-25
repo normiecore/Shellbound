@@ -85,7 +85,10 @@ first two change, and players see none of them.
 - What a thing is, what it's for and how to undo it must be plain by touching it. `explains_itself_test.gd` holds the quick
   rules: a name and a word for everything, and a refusal that says where a thing goes instead (`takes` in `play/home_set.gd`).
   Before a build run `scripts/test.py --stranger`, which touches everything, takes back what it put down and runs errands
-  at every place (`tests/stranger.gd`).
+  at every place (`tests/stranger.gd`). Its `hearing` part fails where a touch makes no sound; with `SAY=1`
+  it prints what each one sounds like.
+- What a thing at home sounds like when touched is in `play/touch_sounds.gd`, what an animal answers with in `Sound.answer`, and
+  what the place, the ground and everything living nearby add in `play/surroundings.gd`. All three volumes are in `Sound.loudness`.
 - Before a major release `scripts/speed.py` measures the whole game against its limits: every place, the fullest gardens, script
   time, what piles up in a long sitting and the size. `--before OLD.json` sets it beside the last one.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft

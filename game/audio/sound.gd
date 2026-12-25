@@ -10,19 +10,19 @@ signal heard(what: String, words: String)  ## An animal calls. For the words tha
 const PARTS := ["Music", "Nature", "Small"]
 const WAYS := {"glad": "glad", "proud": "glad", "surprised": "glad", "curious": "ask", "sad": "low", "shy": "low", "tired": "low", "cross": "cross", "wary": "cross"}  ## Mood to way of speaking.
 const TOLD := "~ "  ## Begins a line about somebody instead of from them.
+const MUSIC_OF := {"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}  ## Places that share the pieces of another.
 const VOICE_REST := 0.7  ## Seconds from the start of one voice until the next may begin.
 
 var on := true:
 	set(value):
 		on = value
 		AudioServer.set_bus_mute(0, not on)
-		small.on = on
-		nature.on = on
-		music.on = on and music_on
+		_balance()
 var music_on := true:
 	set(value):
 		music_on = value
-		music.on = on and music_on
+		_balance()
+var loudness := {"Music": 1.0, "Nature": 1.0, "Small": 1.0}  ## Each part as the player likes it, from 0, which is off, to 1. Change it with set_loudness.
 var others := false:  ## Something else is playing on the phone, such as the news. Our music waits, and the sea goes on quietly.
 	set(value):
 		others = value
@@ -49,7 +49,7 @@ var indoors := false:  ## The sea and the birds are heard through a wall.
 		if value != indoors:
 			indoors = value
 			AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Nature"), 0, value)
-			AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Nature"), -7.0 if value else 0.0)
+			_balance()
 var small: SmallSounds
 var nature: PlaceSounds
 var music: Node
@@ -60,6 +60,7 @@ func _init() -> void:
 	small = SmallSounds.new()
 	nature = PlaceSounds.new()
 	music = _music()
+	_balance()
 
 
 func _ready() -> void:
@@ -105,6 +106,27 @@ static func _make_buses() -> void:
 		var guard := AudioEffectHardLimiter.new()
 		guard.ceiling_db = -1.0
 		AudioServer.add_bus_effect(0, guard)
+
+
+func set_loudness(part: String, value: float) -> void:
+	loudness[part] = clampf(value, 0.0, 1.0)
+	_balance()
+
+
+## Whether a part can be heard at all. What can't is told in words where it matters.
+func is_heard(part: String) -> bool:
+	return on and loudness[part] > 0.0 and (part != "Music" or music_on)
+
+
+## The buses belong to the whole program, so they are set even where nothing has changed. An ear hears the middle of the way
+## as about half as loud.
+func _balance() -> void:
+	small.on = is_heard("Small")
+	nature.on = is_heard("Nature")
+	music.on = is_heard("Music")
+	for part: String in PARTS:
+		var wall := -7.0 if part == "Nature" and indoors else 0.0
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(part), linear_to_db(maxf(0.0001, pow(loudness[part], 1.6))) + wall)
 
 
 ## Chance for sounds alone. The game's own is not even asked for a number to begin with, so everything else goes as it
@@ -203,6 +225,17 @@ func creature(id: String, loud := 1.0, pitch := 1.0) -> void:
 	small.effect("creature_" + id, pitch, loud)
 
 
+## An animal answers a touch: with its own voice, or if it has none with what can be heard of it. Only one we know nothing of
+## squeaks. Somebody with a name who has just begun to speak needs no other sound.
+func answer(id: String, loud := 1.0) -> void:
+	if small.time_since_voice() < 0.1:
+		return
+	if small.has("creature_" + id):
+		creature(id, loud)
+	else:
+		small.effect("answer_" + id if small.has("answer_" + id) else "chirp", 1.0, loud)
+
+
 ## Somebody begins to say `line`: a small murmur of their own, never words. How it sounds follows from the line, and otherwise
 ## from their mood, one of Face.MOODS. A line that tells what they do is silent, and so is anybody without a voice.
 ## `loud` is for somebody who is only heard from somewhere else.
@@ -228,10 +261,11 @@ func shimmer(seconds: float) -> void:
 	music.shimmer(seconds)
 
 
-func set_scene(place: String, light: String, walking: bool) -> void:
-	small.place = place
+## `on_ice` is out on an iceberg that has run aground there. The music stays that of the beach, or it would change with a step.
+func set_scene(place: String, light: String, walking: bool, on_ice := false) -> void:
+	small.place = "iceberg" if on_ice else place
 	nature.music = music.playing()
-	nature.set_scene(place, light, walking)
-	music.play_near(place, light, walking)
+	nature.set_scene(small.place, light, walking)
+	music.play_near(MUSIC_OF.get(place, place), light, walking)
 	if walking and place == "sea":
 		keep("walking", 0.6)

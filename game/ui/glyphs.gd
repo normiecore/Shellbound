@@ -13,7 +13,7 @@ const FOOT := Color("b98a5c")  ## The bare clay under the glaze.
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends"]
+const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends", "volume", "nature", "touch_sound"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -213,6 +213,22 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 		"more":
 			for x: float in [-0.66, 0.0, 0.66]:
 				dot.call(x, 0, 0.21)
+		"volume":  # Three grooves, each with its bead somewhere else.
+			for row: Array in [[-0.62, 0.35], [0.0, -0.40], [0.62, 0.10]]:
+				line.call([Vector2(-0.90, row[0]), Vector2(0.90, row[0])], w * 0.8)
+				dot.call(row[1], row[0], 0.27)
+		"nature":  # A leaf.
+			var edge := func(side: float) -> Array: return range(9).map(func(i: int) -> Vector2: return Vector2(-0.62, 0.62).lerp(Vector2(0.80, -0.80), i / 8.0) + Vector2(1, 1) * 0.40 * side * sin(i * PI / 8.0))
+			var back: Array = edge.call(-1.0)
+			back.reverse()
+			shape.call(edge.call(1.0) + back.slice(1, -1))
+			line.call([Vector2(-0.92, 0.92), Vector2(0.30, -0.30)], w * 0.8)
+			var rib := func(points: Array) -> void: on.draw_polyline(PackedVector2Array(points.map(func(v: Vector2) -> Vector2: return at + v * r)), behind, w * 0.5, true)
+			rib.call([Vector2(-0.56, 0.56), Vector2(0.44, -0.44)])
+		"touch_sound":  # Something small has just been touched.
+			dot.call(0, 0.40, 0.34)
+			for a: float in [-2.45, -1.57, -0.69]:
+				line.call([Vector2(0, 0.40) + Vector2.from_angle(a) * 0.62, Vector2(0, 0.40) + Vector2.from_angle(a) * 1.10], w)
 		"cloud":
 			dot.call(-0.50, 0.20, 0.42)
 			dot.call(0.02, -0.16, 0.56)

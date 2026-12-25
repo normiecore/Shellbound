@@ -43,7 +43,7 @@ func use(thing: Dictionary) -> bool:
 		if thing.id in LAMPS and visit.party == null:
 			return false
 		game.here_home().pop(int(thing.uid), 0.10, false)
-		game.hands.thud(thing.id, 0.45)
+		game.hands.touched(thing.id)
 		_go_to(thing)
 		return true
 	if not visit.hosting() or visit.others().is_empty() or thing.id in LAMPS:
@@ -272,7 +272,7 @@ func tap_animal(at: Vector2) -> bool:
 	for id: String in home.animals:
 		if home.animals[id].visible and game.screen_gap(home.animal_middle(id), at) < minf(game.REACH * 0.75, game.hands.gap_to_thing - 12.0):
 			game.hud.say(about_animal(id), 4.5)
-			game.sound.play("chirp")
+			game.sound.answer(Regulars.IDS.get(id, id))
 			return true
 	return false
 
