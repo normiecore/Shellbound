@@ -52,7 +52,7 @@ static func _animal(sim: Sim, id: String) -> Dictionary:
 			if not plain.is_empty():
 				said = plain
 				at = float(told[c.id])
-	return {"id": id, "kind": "named", "name": Named.about(id).name, "place": _seen(sim, Named.place_of(sim, id)), "said": _end(said), "at": at, "asks": ""}
+	return {"id": id, "kind": "named", "name": Named.about(id).name, "place": _seen(sim, Tasks.where_now(sim, id)), "said": _end(said), "at": at, "asks": ""}
 
 
 static func _is_plain(say: Array) -> bool:
@@ -113,3 +113,15 @@ static func _news_from(sim: Sim, task: Dictionary) -> float:
 
 static func is_news(task: Dictionary) -> bool:
 	return task.id.begins_with("news_")
+
+
+## Whether whoever has the news is out on the ice, and not on the beach it lies at.
+static func is_on_ice(sim: Sim, task: Dictionary) -> bool:
+	return Named.place_of(sim, task.id.trim_prefix("news_")) == Berg.ICE
+
+
+## What a task is called, with what somebody is beside their name: after some days away a name alone says too little.
+static func with_kind(task: Dictionary, words: Dictionary) -> String:
+	var about := Named.about(task.id.trim_prefix("news_")) if is_news(task) else {}
+	var kind: String = words.known.kinds.get(about.get("animal", ""), "")
+	return task.title if kind == "" else (task.title as String).replace(about.name, "%s the %s" % [about.name, kind])
