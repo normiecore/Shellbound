@@ -750,7 +750,7 @@ func _touch(event: InputEvent) -> void:
 			elif _page_on >= 0:
 				_tell(cloth.pages[_page_on])
 			elif _from.y < cloth.position.y:
-				if mode == "cooking" and not game.cooking.pot.is_empty() and game.hands.thing_at(_from).get("id", "") in ["fire_ring", "bread_oven"]:
+				if mode == "cooking" and not game.cooking.pot.is_empty() and game.hands.thing_at(_from).get("id", "") in ["fire_ring", "stove", "bread_oven"]:
 					game.cooking.start()
 				elif mode == "shelf" and game.shelf.tap(_from):
 					pass

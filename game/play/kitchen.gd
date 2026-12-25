@@ -45,15 +45,19 @@ func _at_oven() -> bool:
 	return game.sim.by_uid(_fire).get("id") == "bread_oven"
 
 
-## The top of the pot or the mouth of the oven, and where the steam comes out, in the garden's own space.
+## The top of the pot, the kettle on the stove or the mouth of the oven, and where the steam comes out, in the garden's own space.
 func _pot_at() -> Vector3:
 	var node: Node3D = game.home.things[_fire]
-	return node.position + (node.basis.orthonormalized() * preload("res://look/models/home/kitchen.gd").MOUTH if _at_oven() else Vector3(0, 0.66, 0))
+	return node.position + node.basis.orthonormalized() * (preload("res://look/models/home/kitchen.gd").MOUTH if _at_oven() else _top())
 
 
 func _steam_at() -> Vector3:
 	var node: Node3D = game.home.things[_fire]
-	return node.global_position + (node.global_basis.orthonormalized() * preload("res://look/models/home/kitchen.gd").CHIMNEY if _at_oven() else Vector3(0, 0.66, 0))
+	return node.global_position + node.global_basis.orthonormalized() * (preload("res://look/models/home/kitchen.gd").CHIMNEY if _at_oven() else _top())
+
+
+func _top() -> Vector3:
+	return preload("res://look/models/home/indoors.gd").KETTLE if game.sim.by_uid(_fire).get("id") == "stove" else Vector3(0, 0.66, 0)
 
 
 ## The home is being changed for another. Nothing on the fire or in the hand goes along.
@@ -92,7 +96,12 @@ func _switch(fire: Dictionary) -> void:
 	game.buzz(0.2)
 	if on:
 		game.sound.effect("grow", 0.5, 0.6)
-		if not game.sim.seen("fire_lit"):
+		if fire.id == "stove":  # Somebody who has cooked on a fire may not think of a stove as one.
+			game.sim.mark_seen("fire_lit")
+			if not game.sim.seen("told:stove_cooks"):
+				game.sim.mark_seen("told:stove_cooks")
+				game.hud.say(game.content.said.indoors.stove, 4.0)
+		elif not game.sim.seen("fire_lit"):
 			game.sim.mark_seen("fire_lit")
 			game.hud.say(game.words.home.fire_lit if fire.id == "fire_ring" else game.content.said.kitchen.oven_lit, 4.0)
 
@@ -396,7 +405,7 @@ func tick() -> void:
 	if game.shore or game.travel.seated:
 		return
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id in ["fire_ring", "bread_oven"] and game.sim.is_on(item) and game.home.things.has(int(item.uid)) \
+		if item.id in ["fire_ring", "stove", "bread_oven"] and game.sim.is_on(item) and game.home.things.has(int(item.uid)) \
 				and game.home.things[int(item.uid)].position.distance_to(game.person.position) < 2.4:
 			Kitchen.warm_up(game.sim, game.clock.now())
 			return
