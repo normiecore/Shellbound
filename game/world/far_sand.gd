@@ -57,9 +57,18 @@ static func water(look: Look) -> MeshInstance3D:
 	return node
 
 
+## Whether the water covers a tile.
+static func is_under(tile: Vector2i, high: float) -> bool:
+	return Shore.tile_height("long_sand", tile) < _stands(high)
+
+
+static func _stands(high: float) -> float:
+	return lerpf(DRY, FULL, smoothstep(0.25, 0.75, high))
+
+
 ## How high the water stands over the flat, 0 to 1. `shore` is Long Sand, or the far end itself.
 static func show_tide(shore: Shore, high: float) -> void:
 	var sheet: MeshInstance3D = (shore.aside if shore.aside else shore).extras.get("flats")
 	if sheet:
-		sheet.position.y = lerpf(DRY, FULL, smoothstep(0.25, 0.75, high))
+		sheet.position.y = _stands(high)
 		sheet.visible = high > 0.3

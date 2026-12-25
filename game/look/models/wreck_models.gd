@@ -20,7 +20,7 @@ static func hull(u: float, a: float, out := 0.0) -> Vector3:
 	var top := 0.62 * pow(fore, 1.8) + 0.20 * aft * aft
 	var t := a * 1.36
 	var z := sin(t) / sin(1.36) * wide
-	var y := top - pow(cos(t) - cos(1.36) * absf(a), 0.85) * deep
+	var y := top - pow(maxf(0.0, cos(t) - cos(1.36) * absf(a)), 0.85) * deep
 	return Vector3((u - 0.5) * LONG + 0.35 * fore * (y - top) * -0.6, y, z) + Vector3(0, -cos(t), sin(t)) * out
 
 
