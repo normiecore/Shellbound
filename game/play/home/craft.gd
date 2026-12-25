@@ -151,6 +151,7 @@ func _begin(uid: int) -> void:
 	_slowing.erase(uid)
 	game.sound.effect("clay", 0.9, 0.7)
 	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe)
+	potting.flowers = game.hud.thumbs
 	potting.place = func(y: float) -> Vector2: return game.view.unproject_position(node_of(_pot).to_global(Models.HEAD + Vector3(0, y, 0)))
 	potting.changed.connect(_changed)
 	potting.felt.connect(_felt)
