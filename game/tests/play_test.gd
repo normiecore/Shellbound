@@ -512,6 +512,14 @@ func touch_hook() -> void:
 		await drag(Vector2(120, 380), Vector2(200, 380))
 		await wait(0.8)
 	await tap_at(at.call())
+	# Somebody small may be standing in front of it. Hear them out, then touch
+	# it again, as anybody would.
+	for i in 3:
+		await wait(1.5)
+		if not main.hud.is_open() or "s_hook" in sim.state.secrets:
+			break
+		await end_talk("what somebody in front of the hook had to say")
+		await tap_at(at.call())
 	await until(func() -> bool: return "s_hook" in sim.state.secrets, "reaching the lamp hook from the garden", 25.0)
 	await end_talk("the story of the hook")
 	await picture("hook")
