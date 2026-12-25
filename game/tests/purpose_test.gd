@@ -5,9 +5,40 @@ extends "res://tests/inner_walls_test.gd"
 
 
 func play() -> void:
+	read_again()
 	rules_of_rooms()
 	await used_by_touch()
 	await in_a_hut()
+
+
+## What hangs keeps the door away from its wall, whichever of them the door would go to if nothing hung there yet. So a home
+## that is read has to hang all of it at once, or the first curtains are in the satchel after every opening.
+func read_again() -> void:
+	draw_house()
+	var door := func() -> Array: return House.plan(sim).sides.values().filter(func(l: Array) -> bool: return l[2] == "door")[0]
+	var first: Array = door.call()
+	var pot := put("pot", first[0] + Rims.SIDES[first[1]])  # With something before it, the door goes elsewhere.
+	check(door.call() != first, "the door is somewhere else now: %s, and it was %s" % [door.call(), first])
+	for id: String in ["curtains", "wall_lamp"]:
+		for p: Array in Hanging.places(sim, -1, id):
+			if p[1] != 3:
+				put(id, p[0], p[1])
+	sim.put_away(pot)
+	House.forget()
+	check(not Hanging.at(sim, first[0], first[1]).is_empty() and Hanging.astray(sim).is_empty(), "what hangs where the door was stays there when the way is free again")
+	var again := SaveFile.decode(SaveFile.encode(sim.state))
+	House.forget()
+	var said := Mend.home(again, sim.content, main.clock.now())
+	House.forget()
+	check(said.is_empty(), "and the home is read as it was left, with %d things on its walls: %s" % [Hanging.all(sim).size(), said])
+	for part: Dictionary in sim.state.home.items.duplicate():
+		if Hanging.is_on_wall(sim, part):
+			sim.put_away(part)
+	main.build.take_down(Vector2i(2, 2))
+	sim.state.home.items.clear()
+	sim.state.bag.stored_items.clear()
+	House.forget()
+	main.home.refresh()
 
 
 func rules_of_rooms() -> void:

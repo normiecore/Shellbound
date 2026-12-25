@@ -150,3 +150,22 @@ static func all(sim: Sim) -> Dictionary:
 ## Whatever hangs where there is no wall any more.
 static func astray(sim: Sim) -> Array:
 	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return sim.content.layer_of(i.id) == Content.WALL and (wall_at(sim, Sim.tile_of(i), int(i.turn)) != wants(i.id) or House.is_stair(sim, Sim.tile_of(i))))
+
+
+## Hangs all of this at once, in a home that is being read and where everything else stands already. One after another won't
+## do: a wall only keeps free of a door by itself because of what hangs on it. Returns what can't stay, which has no wall there.
+static func hang_all(rules: Sim, things: Array) -> Array:
+	var gone := []
+	for thing: Dictionary in things:
+		if at(rules, Sim.tile_of(thing), int(thing.turn)).is_empty():
+			rules.state.home.items.append(thing)
+		else:
+			gone.append(thing)
+	House.forget()
+	var loose := astray(rules)
+	while not loose.is_empty():  # Without it another wall may get the door, so look again.
+		gone.append_array(loose)
+		rules.state.home.items = rules.state.home.items.filter(func(i: Dictionary) -> bool: return not loose.any(func(l: Dictionary) -> bool: return is_same(l, i)))
+		House.forget()
+		loose = astray(rules)
+	return gone

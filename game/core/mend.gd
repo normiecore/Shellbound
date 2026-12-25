@@ -322,23 +322,29 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		return thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(is_number)
 	for item: Dictionary in g.items + state.bag.stored_items:
 		_thing(item, said)
+	var into_satchel := func(item: Dictionary) -> void:
+		said.append("%s.tile" % item.id)
+		if Groundwork.is_drawn(item):  # It was never a thing of its own, so what it cost comes back.
+			Groundwork.hand_back(state, item)
+			return
+		for key: String in ["uid", "tile", "turn", "on"]:
+			item.erase(key)
+		if item.id == Land.LAWN:
+			item.id = Land.BOARDS
+			state.bag.stored_items.append({"id": Land.SEED, "from_place": item.get("from_place", "long_sand"), "skin": null})
+		state.bag.stored_items.append(item)
+	var hung := []
 	for item: Dictionary in _ground_first(g.items, content, stands):
 		if not is_number(item.get("turn")):
 			item.turn = 0
-		if stands.call(item) and sim.can_place(item.id, Sim.tile_of(item), int(item.turn)):
+		if stands.call(item) and content.layer_of(item.id) == Content.WALL:
+			number.call(item)
+			hung.append(item)
+		elif stands.call(item) and sim.can_place(item.id, Sim.tile_of(item), int(item.turn)):
 			number.call(item)
 			sim.state.home.items.append(item)
 		else:
-			said.append("%s.tile" % item.id)
-			if Groundwork.is_drawn(item):  # It was never a thing of its own, so what it cost comes back.
-				Groundwork.hand_back(state, item)
-				continue
-			for key: String in ["uid", "tile", "turn", "on"]:
-				item.erase(key)
-			if item.id == Land.LAWN:
-				item.id = Land.BOARDS
-				state.bag.stored_items.append({"id": Land.SEED, "from_place": item.get("from_place", "long_sand"), "skin": null})
-			state.bag.stored_items.append(item)
+			into_satchel.call(item)
 	var stages := int(content.rules.growth_stages)
 	for plant: Dictionary in g.plants:
 		_plant(plant, stages, now, said)
@@ -352,6 +358,8 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		plant.tile = [tile.x, tile.y]
 		number.call(plant)
 		sim.state.home.plants.append(plant)
+	for item: Dictionary in Hanging.hang_all(sim, hung):  # Last, since a plant before a door sends it to another wall.
+		into_satchel.call(item)
 	g.items = sim.state.home.items  # What stands there. erase() would take any that is just like the one meant.
 	g.plants = sim.state.home.plants
 	for thing: Dictionary in g.items + g.plants:  # Counted again, because a number given just now is not in `most`.
