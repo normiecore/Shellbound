@@ -72,10 +72,12 @@ func words(what: String, fill := {}) -> String:
 
 ## The first time the home is opened to friends there is a book.
 func set_out() -> void:
+	var room := Rooms.step_out(game.sim)  # It belongs in the garden, also when friends are let in from indoors.
 	var item := GuestBook.set_out(game.sim, NEAR, game.clock.now(), {game.walker.tile: true})
+	Rooms.step_in(game.sim, room)
 	if item.is_empty():
 		return
-	if item.has("uid"):
+	if item.has("uid") and not game.rooms.on():
 		game.home.refresh()
 		game.home.pop(int(item.uid), 0.2)
 	game.nipper.later(words("out" if item.has("uid") else "out_stored"))

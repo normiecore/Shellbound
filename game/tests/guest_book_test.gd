@@ -52,6 +52,17 @@ func rules() -> void:
 	for s: Array in GuestBook.stamps():
 		check(Stamps.INKS.has(s[0]), "there is a picture of %s" % s[0])
 	var first := GuestBook.begin(sim, "n_fern", "moss", 5.0)
+	var main: Node = phones.cat.main  # Friends can be let in from inside the hut.
+	var garden: int = main.sim.state.home.items.size()
+	main.sim.state.rooms["1"] = {"items": [], "plants": [], "terraces": ["room_hut"], "next_uid": 1, "style": 0}
+	Rooms.step_in(main.sim, main.sim.state.rooms["1"])
+	main.together.guests.set_out()
+	check(main.sim.state.home.items.is_empty(), "the book isn't put in the room")
+	Rooms.step_out(main.sim)
+	check(main.sim.state.home.items.size() == garden + 1, "but in the garden")
+	main.sim.state.home.items.pop_back()
+	main.sim.state.rooms.erase("1")
+	main.home.refresh()
 	GuestBook.write(sim, first, {"n": 9, "s": "shell", "l": ""})
 	for i in 300:
 		GuestBook.begin(sim, "n_pip", "", 10.0 + i)
