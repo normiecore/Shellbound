@@ -144,7 +144,7 @@ func free_near(tile: Vector2i, but := "me") -> Vector2i:
 					ring.append(t)
 		if not ring.is_empty():
 			return ring.pick_random()
-	return tile
+	return free_near(House.down(tile), but) if House.is_up(tile) else tile  # The floor has gone.
 
 
 func walk(id: String, tile: Vector2i) -> void:

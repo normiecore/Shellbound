@@ -163,7 +163,7 @@ class Phone:
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
-	await play([meet, walk_about, words, gifts, water, sit, crabs, pot, build, hands, beach, dropping, goodnight, after])
+	await play([meet, walk_about, words, gifts, water, sit, crabs, pot, build, hands, houses, beach, dropping, goodnight, after])
 	finish("Together test")
 
 
@@ -555,6 +555,64 @@ func hands() -> void:
 	await picture("ann", "hands")
 	await tap_person("ben", "ann")
 	await until(func() -> bool: return company("ann").hands.is_empty() and company("cat").hands.is_empty() and ann.person.holding == null, "and he lets go")
+
+
+## Ann takes a house down and puts a hut away while Ben stands in the one and Cat looks on. Undo brings both back for all.
+func houses() -> void:
+	var ann: Sim = phones.ann.sim
+	var main: Node = phones.ann.main
+	var had: Array = ann.state.home.items.duplicate(true)
+	var grew: Array = ann.state.home.plants
+	ann.state.home.plants = []
+	for item: Dictionary in ann.state.home.items.duplicate():  # A house needs room, too.
+		if not Groundwork.is_drawn(item):
+			ann.put_away(item)
+	ann.state.bag.materials = {"driftwood": 90, "stone": 90, "fibre": 90}
+	var hall := []
+	for t: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+		if Groundwork.change(ann, "wall_timber+tile", t, main.clock.now()) == "":
+			hall.append(t)
+	for t: Vector2i in hall.slice(0, 4):
+		Groundwork.change(ann, "wall_lime+tile", House.up(t), main.clock.now())
+	House.settle(ann)
+	check(House.floors(ann).size() == 4, "a house of two floors: %s" % [House.map(ann).keys()])
+	main.home.refresh()
+	var cottage := put("hut")
+	if cottage.is_empty():
+		return
+	Rooms.number_of(ann, cottage)
+	await until(func() -> bool: return away("ben").home.things.has(int(cottage.uid)) and House.floors(away("ben").sim).size() == 4, "the guests see both houses")
+	var up: Vector2i = House.up(hall.filter(func(t: Vector2i) -> bool: return not House.is_stair(ann, t))[0])
+	phones.ben.main.walker.enter(up, away("ben").home.tile_middle, phones.ben.main.open_at_home)
+	await wait(1.5)
+	main.arrange.put_away([cottage])
+	main.build.take_down(hall[0])
+	await until(func() -> bool: return not away("ben").home.things.has(int(cottage.uid)) and House.map(away("ben").sim).is_empty() and House.map(away("cat").sim).is_empty(), "they are gone for the guests as well")
+	await wait(2.0)
+	check(away("ben").sim.terrace_of(phones.ben.main.walker.tile) != "" and not House.is_up(phones.ben.main.walker.tile), "Ben isn't left hanging in the air: %s" % phones.ben.main.walker.tile)
+	main.build.go_back()
+	main.build.go_back()
+	await until(func() -> bool: return away("ben").home.things.has(int(cottage.uid)) and House.floors(away("cat").sim).size() == 4, "Undo brings both back for everybody")
+	check(int(ann.by_uid(int(cottage.uid)).get("room", 0)) > 0 and Rooms.holds_any(ann, {"room": ann.by_uid(int(cottage.uid)).room}), "with what was inside")
+	main.arrange.put_away([ann.by_uid(int(cottage.uid))])
+	main.build.take_down(hall[0])
+	cottage = put("cottage")  # There is room for it now.
+	if not cottage.is_empty():
+		var n := Rooms.number_of(ann, cottage)
+		var inside: Dictionary = Rooms.all(ann)[str(n)].duplicate(true)
+		await until(func() -> bool: return away("ben").home.things.has(int(cottage.uid)), "the guests see a cottage")
+		main.arrange.put_away([cottage])
+		await until(func() -> bool: return not away("ben").home.things.has(int(cottage.uid)) and not away("cat").home.things.has(int(cottage.uid)), "it goes for them too")
+		main.arrange._bring_out()
+		await until(func() -> bool: return away("ben").home.things.has(int(cottage.uid)) and away("cat").home.things.has(int(cottage.uid)), "and comes back")
+		check(Rooms.all(ann)[str(n)] == inside, "with its room as it was")
+		main.arrange.put_away([ann.by_uid(int(cottage.uid))])
+	ann.state.home.items = had
+	ann.state.home.plants = grew
+	ann.state.home.next_uid = int(ann.state.home.next_uid) + 1
+	main.home.refresh()
+	await until(func() -> bool: return House.map(away("ben").sim).is_empty(), "and all is as before")
+	await wait(1.0)
 
 
 func beach() -> void:
