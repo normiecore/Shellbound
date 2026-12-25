@@ -231,7 +231,7 @@ func _start(begin_again := false) -> void:
 	elif "water" not in saved.steps_seen:
 		sim.sleep_on(saved, now)
 	else:
-		_set_dark(GameClock.light_at(clock.local_hour()))
+		_set_dark(GameClock.light_at(clock.light_hour()))
 		var away: float = now - saved.last_seen_utc  # Resuming puts it to now.
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
@@ -623,7 +623,7 @@ func time() -> float:
 
 ## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
 func shown_hour(dt: float) -> float:
-	var to := Look.hour_of(light_override) if light_override != "" else clock.local_hour()
+	var to := Look.hour_of(light_override) if light_override != "" else clock.light_hour()
 	if _sweep >= 1.0:
 		return to
 	_sweep = minf(1.0, _sweep + dt / 2.4)
@@ -637,14 +637,14 @@ func turn_light() -> void:
 
 
 func light_says() -> String:
-	var own := GameClock.light_at(clock.local_hour())
+	var own := GameClock.light_at(clock.light_hour())
 	return words.lights[light_now()] + (words.lights.own if light_now() == own else words.lights.other)
 
 
 func set_light(next: String) -> void:
 	_sweep_from = hud.dial.hour
 	_sweep = 0.0
-	light_override = "" if next == GameClock.light_at(clock.local_hour()) else next
+	light_override = "" if next == GameClock.light_at(clock.light_hour()) else next
 	sound.play("tap")
 	home.show_animals()
 	hud.show_light(light_now(), light_says())
@@ -658,7 +658,7 @@ func _set_dark(light: String) -> void:
 
 
 func light_now() -> String:
-	return light_override if light_override != "" else GameClock.light_at(clock.local_hour())
+	return light_override if light_override != "" else GameClock.light_at(clock.light_hour())
 
 
 func crab_is_moving() -> bool:
@@ -680,7 +680,7 @@ func _tick() -> void:
 	if now - sim.state.last_seen_utc > 120.0:
 		_come_back(now)
 		return
-	_set_dark(GameClock.light_at(clock.local_hour()))
+	_set_dark(GameClock.light_at(clock.light_hour()))
 	sim.tick(now)
 	home.refresh()
 	cooking.tick()
@@ -711,7 +711,7 @@ func _come_back(now: float) -> void:
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
 	hud.hush()
 	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
-	_set_dark(GameClock.light_at(clock.local_hour()))
+	_set_dark(GameClock.light_at(clock.light_hour()))
 	moods.opened(now - state.last_seen_utc)
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()

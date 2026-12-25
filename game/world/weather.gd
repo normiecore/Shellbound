@@ -5,6 +5,8 @@ extends Node3D
 ## same. It is settled when the player or the crab arrives, and again when the hour changes. A shower passes and does not
 ## come twice in one hour.
 ## Nothing begins or changes while somebody is ashore, except that a shower goes on and ends there.
+## The time of year makes each kind more or less likely (core/season.gd). Some winter showers are storms: more cloud, a gale
+## with leaves in it, and always a rainbow after one by day. A storm harms nothing.
 ## The sky, the sea and the paint look after themselves from g_wet, g_cover and g_wind. Here are only the rain, the mist,
 ## the drifting things and the rainbow: never more than three drawings at once.
 
@@ -16,6 +18,10 @@ const SHARE := {"cloudy": 15.0, "breeze": 8.0, "mist": 16.0, "shower": 6.0}
 const SHARE_AT := {"grass_shoulder": {"breeze": 18.0}, "river_mouth": {"shower": 11.0}}
 ## How much cloud, wind and mist belong to each.
 const COVER := {"clear": 0.0, "cloudy": 0.8, "breeze": 0.3, "mist": 0.35, "shower": 0.9}
+## How many times likelier each is in the middle of summer and of winter. Half way between, both count half.
+const IN_SUMMER := {"cloudy": 0.6, "breeze": 1.4, "mist": 0.6, "shower": 0.4}
+const IN_WINTER := {"cloudy": 1.4, "breeze": 0.8, "mist": 1.1, "shower": 1.6}
+const STORMS := 0.45  ## Of the showers in the middle of winter.
 const FIRST_DAY := 86400.0  ## A new home has clear weather for this long.
 const COME := 45.0  ## Seconds that any change takes, so that the light never jumps.
 const DRY := 240.0  ## Seconds until the ground is dry again.
@@ -34,10 +40,12 @@ const DRIFTS := {
 	"bubbles": {"count": 16, "box": Vector3(15, 5.0, 11), "from": Vector3(-7.5, 0.8, -5), "way": Vector3(0.20, 0.34, 0.12), "wobble": 0.45, "tumble": 0.0, "groups": 5, "face": 1.0},
 	"clocks": {"count": 26, "box": Vector3(24, 3.6, 24), "from": Vector3(-12, 0.7, -13), "way": Vector3(0.55, 0, 0.3), "wobble": 0.5, "tumble": 0.0, "groups": 6, "face": 1.0},
 	"blossom": {"count": 22, "box": Vector3(22, 4.4, 22), "from": Vector3(-10, 10.0, -14), "way": Vector3(0.65, -0.16, 0.35), "wobble": 0.6, "tumble": 1.0, "groups": 5},
+	"wattle": {"count": 40, "box": Vector3(22, 4.4, 22), "from": Vector3(-10, 10.0, -14), "way": Vector3(0.5, -0.12, 0.28), "wobble": 0.5, "tumble": 0.8, "groups": 5},
 	"leaves": {"count": 54, "box": Vector3(30, 4.2, 26), "from": Vector3(-15, 0.4, -13), "way": Vector3(3.1, -0.10, 0.9), "wobble": 0.55, "tumble": 2.1, "groups": 7},
 }
 const DRIFT_AT := {"long_sand": "foam", "river_mouth": "clocks", "green_pool": "petals", "dunes": "seeds", "grass_shoulder": "seeds", "sounding_caves": "dust", "washing_cove": "bubbles", "home": "blossom"}
 
+static var want_storm := false  ## The shower that must come is a storm.
 static var want := ""  ## A kind that must come, for tests and pictures.
 
 var game: Node
@@ -47,6 +55,7 @@ var wet := 0.0
 var cover := 0.0
 var wind := 1.0
 var mist := 0.0
+var stormy := false  ## The shower is a storm.
 var _place := ""
 var _hour := 0  ## The hour the weather was settled in.
 var _rained := ""  ## The hour and place whose shower is over.
@@ -56,6 +65,7 @@ var _left := 0.0  ## Seconds of the shower still to come, from when it has begun
 var _bow_due := false
 var _bow_t := -1.0
 var _water_in := 0.0
+var _green := 9.0
 var _shown := [-1.0, -1.0, -1.0]
 var _rain_node: MeshInstance3D
 var _rain_paint := ShaderMaterial.new()
@@ -98,18 +108,31 @@ static func _luck_of(what: String, hour: int, place: String) -> RandomNumberGene
 static func kind_at(hour: int, place: String) -> String:
 	var at := posmod(hour, 24)
 	var roll := _luck_of("weather", hour, place).randf() * 100.0
+	var summer := 0.5 + 0.5 * Season.warmth(hour * 3600.0)
 	for kind_: String in ["shower", "breeze", "cloudy", "mist"]:
 		if kind_ == "mist" and at >= 8 and at < 20:
 			continue
-		roll -= float(SHARE_AT.get(place, {}).get(kind_, SHARE[kind_]))
+		roll -= float(SHARE_AT.get(place, {}).get(kind_, SHARE[kind_])) * lerpf(IN_WINTER[kind_], IN_SUMMER[kind_], summer)
 		if roll < 0.0:
 			return kind_
 	return "clear"
 
 
+## Whether a shower in that hour is a storm. Only in the colder half of the year.
+static func is_storm(hour: int, place: String) -> bool:
+	return _luck_of("storm", hour, place).randf() < STORMS * smoothstep(0.1, 0.8, -Season.warmth(hour * 3600.0))
+
+
+## What belongs in the air of a place at that time of year.
+static func drift_of(place: String, utc: float) -> String:
+	if place == "home" and Season.within(utc, Season.WATTLE) > 0.0:
+		return "wattle"
+	return DRIFT_AT.get(place, "")
+
+
 ## What drifts in the air there, or "". Not on every visit.
 static func drift_at(hour: int, place: String) -> String:
-	return DRIFT_AT.get(place, "") if _luck_of("air", hour, place).randf() < 0.5 else ""
+	return drift_of(place, hour * 3600.0) if _luck_of("air", hour, place).randf() < 0.5 else ""
 
 
 func is_raining() -> bool:
@@ -154,7 +177,10 @@ func next_kind(minutes: float) -> String:
 func _become(to: String) -> void:
 	if to == "shower":
 		_left = _luck.randf_range(180.0, 360.0) - COME
-		_bow_due = _luck.randf() < 0.6
+		stormy = _storm_due()
+		_bow_due = _luck.randf() < 0.6 or stormy
+	else:
+		stormy = false
 	if to == kind:
 		return
 	kind = to
@@ -166,6 +192,7 @@ func _jump() -> void:
 	cover = _cover_of(kind)
 	wind = 1.0
 	mist = float(kind == "mist")
+	game.look.gloom = 0.0
 	rain = 0.0
 	wet = 0.0
 	_bow_t = -1.0
@@ -182,8 +209,9 @@ func show_now(what: String) -> void:
 	if _air_wanted() != "":
 		_hang_up(_air_wanted(), _ground_name())
 		_air_on = 1.0
-	if want == "breeze":
+	if want == "breeze" or stormy:
 		wind = _breeze()
+	game.look.gloom = float(stormy)
 	if want == "shower":
 		rain = 1.0
 		wet = 1.0
@@ -196,7 +224,16 @@ func show_now(what: String) -> void:
 		pass
 
 
+## Clouds from the kettle never bring one.
+func _storm_due() -> bool:
+	if want != "":
+		return want_storm
+	return is_storm(_hour, _place) and _expected(game.clock.now(), _place) == "shower"
+
+
 func _cover_of(what: String) -> float:
+	if stormy:
+		return 1.0
 	return COVER[what] + (0.2 * _luck_of("cover", _hour, _place).randf() if what in ["clear", "breeze"] else 0.0)
 
 
@@ -216,11 +253,13 @@ func step(dt: float) -> void:
 	cover = move_toward(cover, _cover_of(kind), rate)
 	mist = move_toward(mist, float(kind == "mist"), rate)
 	var still: bool = game.less_motion()
-	wind = move_toward(wind, _breeze() if kind == "breeze" and not still else 1.0, rate)
+	wind = move_toward(wind, _breeze() if (kind == "breeze" or stormy) and not still else 1.0, rate)
 	_shower(dt, ashore)
 	_dry(dt)
 	_tell_shaders()
+	game.look.gloom = move_toward(game.look.gloom, float(stormy and rain > 0.0), rate)
 	_show_rain(dt, still)
+	_tint_grass()
 	_show_mist()
 	_show_air(dt, still)
 	_show_bow(dt)
@@ -280,6 +319,14 @@ func _tell_shaders() -> void:
 		if not is_equal_approx(_shown[i], now[i]):
 			_shown[i] = now[i]
 			RenderingServer.global_shader_parameter_set(["g_wet", "g_cover", "g_wind"][i], now[i])
+
+
+## Greener or drier wild grass. It moves so little in a day that nobody sees it change.
+func _tint_grass() -> void:
+	var now := snappedf(Season.green(game.clock.now()), 0.01)
+	if now != _green:
+		_green = now
+		RenderingServer.global_shader_parameter_set("g_green", now)
 
 
 # --- The ground the rain falls on -------------------------------------------------------------------------------------
@@ -460,16 +507,16 @@ static func mist_mesh() -> ArrayMesh:
 
 ## What should be in the air where the player is.
 func _air_wanted() -> String:
-	if kind in ["mist", "shower"] or game.together.away.on():
+	if kind == "mist" or kind == "shower" and not (stormy and rain > 0.0) or game.together.away.on():
 		return ""
 	var shore: Shore = game.shore
 	if shore == null and game.mode not in [game.Mode.HOME, game.Mode.LOOKING, game.Mode.WAKING, game.Mode.NAMING]:
 		return ""
 	var where: String = game.ashore.part().place if shore else "home"
-	if kind == "breeze" and where not in ["sounding_caves", "grass_shoulder"]:
+	if (kind == "breeze" or stormy) and where not in ["sounding_caves", "grass_shoulder"]:
 		return "leaves"
 	if want != "":
-		return DRIFT_AT[where]
+		return drift_of(where, game.clock.now())
 	return drift_at(_hour, where)
 
 
@@ -678,6 +725,10 @@ class Bits:
 	func _blossom(i: int) -> void:
 		var c: Color = [Color("ee7f8e"), Color("f7e3d2"), Color("f0a48c")][i % 3]
 		_cup(0.20, 0.14, 0.05, c.darkened(0.1), c)
+
+	## Wattle: a loose golden ball.
+	func _wattle(i: int) -> void:
+		_gem([0.065, 0.05, 0.08][i % 3], [Color("f7c52e"), Color("fbd95a"), Color("eeb021")][i % 3])
 
 	func _leaves(i: int) -> void:
 		var c: Color = [Color("c9a13c"), Color("7f9a3e"), Color("b8603a"), Color("dcc070")][i % 4]
