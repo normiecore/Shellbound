@@ -7,6 +7,7 @@ extends RefCounted
 const FLOOR := 0.036  ## Above the soft shadow under it, which lies on the ground and would show in the bottom of a bowl.
 const LIT := -2.05  ## Shining, with the pattern at full strength.
 
+const FINE := 64
 const PLATE_FLOOR := 0.030
 const PLATE_TIMES := 7.0  ## How often a pattern goes round one.
 
@@ -54,37 +55,53 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 		var a := float(i % sides) / sides * TAU
 		stops.append(clampf(maxf(ware.stops[0], 1.0 - poured) + ware.stops[1] * (sin(a * 2.0 + 1.0) + 0.6 * sin(a * 5.0 + 2.0) + 0.4 * sin(a * 9.0)), 0.0, 0.99))
 	var glazed: bool = ware.stops[0] > 0.0 or poured < 1.0
-	var parts := []  # [from, to, rows, which coat]
-	if glazed:
-		parts.append([func(_i: int) -> float: return 0.0, func(i: int) -> float: return stops[i], 2, 0])
-	parts.append([func(i: int) -> float: return stops[i] if glazed else 0.0, func(_i: int) -> float: return 1.0, 13, 1])
-	for part: Array in parts:
-		for k in int(part[2]) + 1:
-			var s: float = float(k) / part[2]
+	# How wide it is, and how it leans, at FINE places from the foot to the rim: looked up below for every corner, many
+	# times a frame while a pot is being shaped.
+	var wides := PackedFloat32Array()
+	var leans := PackedFloat32Array()
+	for k in FINE + 2:
+		var y := minf(float(k) / FINE, 1.0) * tall
+		var up := minf(y + 0.008, tall)
+		var down := maxf(y - 0.008, 0.0)
+		wides.append(Pottery.wide_at(line, y))
+		leans.append((Pottery.wide_at(line, up) - Pottery.wide_at(line, down)) / (up - down))
+	var ways := PackedVector2Array()
+	var angles := PackedFloat32Array()
+	for i in sides + 1:
+		angles.append(float(i % sides) / sides * TAU)
+		ways.append(Vector2.from_angle(angles[i]))
+	var out_number := float(plain if plate else number)
+	for on_glaze: bool in [false, true] if glazed else [true]:
+		var rows := 13 if on_glaze else 2
+		for k in rows + 1:
+			var s := float(k) / rows
 			for i in sides + 1:
-				var low: float = part[0].call(i)
-				var high: float = part[1].call(i)
-				var t := lerpf(low, high, s)
-				var a := _angle(i, sides, t, whole)
-				var y := t * tall
-				var r := Pottery.wide_at(line, y)
-				var slope := (Pottery.wide_at(line, minf(y + 0.008, tall)) - Pottery.wide_at(line, maxf(y - 0.008, 0.0))) / (minf(y + 0.008, tall) - maxf(y - 0.008, 0.0))
+				var low: float = stops[i] if on_glaze and glazed else 0.0
+				var t := lerpf(low, 1.0 if on_glaze else stops[i], s)
+				var a := angles[i]
+				var way := ways[i]
+				if not whole:
+					a = _angle(i, sides, t, false)
+					way = Vector2.from_angle(a)
+				var fine := t * FINE
+				var r := lerpf(wides[int(fine)], wides[int(fine) + 1], fine - int(fine))
 				var shade := body
-				var lies := 0.0
-				if part[3] == 1:
-					shade = coat.lerp(deep, 0.75 * pow(1.0 - (t - low) / maxf(1.0 - low, 0.01), 1.8))
-					# On the very edge of it a glaze gathers in a roll.
-					var roll := exp(-(t - low) * tall / 0.012) if glazed else 0.0
-					shade = shade.lerp(deep, 0.8 * roll)
-					lies = 0.0022 + 0.0030 * roll if glazed else 0.0
-					shade = shade.lerp(thin, smoothstep(0.93, 0.995, t))
-				shade.a = lerpf(0.62, 1.0, smoothstep(0.0, 0.16, t))
-				var way := Vector2(cos(a), sin(a))
-				bones.points.append(Vector3(way.x * (r + lies), y, way.y * (r + lies)) * grows)
-				bones.normals.append(Vector3(way.x, -slope, way.y).normalized())
+				if on_glaze:
+					shade = coat.lerp(deep, 0.75 * pow(1.0 - s, 1.8))
+					if glazed:  # On the very edge of it a glaze gathers in a roll.
+						var roll := exp(-(t - low) * tall / 0.012)
+						shade = shade.lerp(deep, 0.8 * roll)
+						r += 0.0022 + 0.0030 * roll
+					if t > 0.93:
+						shade = shade.lerp(thin, smoothstep(0.93, 0.995, t))
+				if t < 0.16:
+					shade.a = lerpf(0.62, 1.0, smoothstep(0.0, 0.16, t))
+				bones.points.append(Vector3(way.x * r, t * tall, way.y * r) * grows)
+				bones.normals.append(Vector3(way.x, -leans[int(fine)], way.y).normalized())
 				bones.colors.append(shade)
 				bones.on.append(Vector2(a / TAU * times if not whole else float(i) / sides * times, t))
-				bones.stuff.append_array([float(number if part[3] == 1 and not plate else plain), 0.0])
+				bones.stuff.append(out_number if on_glaze else float(plain))
+				bones.stuff.append(0.0)
 				bones.extras.append(Vector2(0, LIT))
 	# Over the rim and down inside: [how wide, how high, which way it faces, how much light gets there, how far up the pattern].
 	var rim: float = rings[-1][1]
