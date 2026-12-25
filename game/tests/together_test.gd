@@ -596,6 +596,17 @@ func houses() -> void:
 	check(int(ann.by_uid(int(cottage.uid)).get("room", 0)) > 0 and Rooms.holds_any(ann, {"room": ann.by_uid(int(cottage.uid)).room}), "with what was inside")
 	main.arrange.put_away([ann.by_uid(int(cottage.uid))])
 	main.build.take_down(hall[0])
+	cottage = put("cottage")  # There is room for it now.
+	if not cottage.is_empty():
+		var n := Rooms.number_of(ann, cottage)
+		var inside: Dictionary = Rooms.all(ann)[str(n)].duplicate(true)
+		await until(func() -> bool: return away("ben").home.things.has(int(cottage.uid)), "the guests see a cottage")
+		main.arrange.put_away([cottage])
+		await until(func() -> bool: return not away("ben").home.things.has(int(cottage.uid)) and not away("cat").home.things.has(int(cottage.uid)), "it goes for them too")
+		main.arrange._bring_out()
+		await until(func() -> bool: return away("ben").home.things.has(int(cottage.uid)) and away("cat").home.things.has(int(cottage.uid)), "and comes back")
+		check(Rooms.all(ann)[str(n)] == inside, "with its room as it was")
+		main.arrange.put_away([ann.by_uid(int(cottage.uid))])
 	ann.state.home.items = had
 	ann.state.home.plants = grew
 	ann.state.home.next_uid = int(ann.state.home.next_uid) + 1

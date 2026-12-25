@@ -415,7 +415,7 @@ func take_down(tile: Vector2i) -> void:
 	var above := House.upstairs(game.sim, tiles)
 	if above.any(func(t: Dictionary) -> bool: return Sites.is_site(t.id) or t.id in [Friends.PARCEL, Bond.SHELL]):
 		game.sound.effect("tap", 0.7, 0.7)
-		game.hud.say(game.words.things.stays, 4.0)
+		game.hud.say(game.words.hints.house_site if above.any(func(t: Dictionary) -> bool: return Sites.is_site(t.id)) else game.words.things.stays, 4.0)
 		return
 	if not above.is_empty():
 		things._carry_out({"stow": above})

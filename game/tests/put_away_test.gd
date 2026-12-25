@@ -287,6 +287,94 @@ func case_a_layout_kept_with_an_upper_floor() -> void:
 	check(sim.stored_count("pot") == 1 and find("pot").is_empty(), "the pot waits in the satchel")
 
 
+## Edging and tall things can stand in a cottage. It goes with them, waits with them, and comes back with them.
+func case_a_cottage_with_edging_in_it() -> void:
+	await open_home(with_cottage())
+	var at: Vector2i = Content.rect_of("room_cottage").position
+	Rooms.enter(sim, 1)
+	for one: Array in [["log_edging", at + Vector2i(2, 2)], ["flag", at + Vector2i(3, 3)]]:
+		sim.state.bag.stored_items.append({"id": one[0], "from_place": "long_sand", "skin": null})
+		check(not sim.place_stored(one[0], one[1], 0, main.clock.now()).is_empty(), "%s stands inside" % one[0])
+	Rooms.leave(sim)
+	put("table", main.stories.doorstep(find("cottage")))
+	main.home.refresh()
+	var room: Dictionary = sim.state.rooms["1"].duplicate(true)
+	var cottage := find("cottage").duplicate(true)
+	var all := Goes.owned(sim.state)
+	main.arrange.put_away([find("cottage")])
+	await wait(0.4)
+	check(find("cottage").is_empty() and not find("table").is_empty(), "it goes, and what stood at its door stays")
+	main.save()
+	check(int(main.save_file.read().save_version) == 3, "older builds leave the home alone while it lies in the satchel")
+	await close_and_open(30.0)
+	check(same(sim.state.rooms["1"], room), "nothing in it has changed when the game is opened again")
+	var it := sim.place_stored("cottage", Sim.tile_of(cottage), int(cottage.turn), main.clock.now())
+	main.home.refresh()
+	check(int(it.get("room", 0)) == 1 and same(sim.state.rooms["1"], room), "it is put out with its own room")
+	check(Goes.gone(all, Goes.owned(sim.state)).is_empty(), "and nothing is lost: %s" % [Goes.gone(all, Goes.owned(sim.state))])
+	main.arrange.put_away([find("cottage")])
+	await wait(0.4)
+	Rooms.empty(sim, sim.next_stored("cottage"), main.clock.now())
+	check(sim.stored_count("log_edging") == 1 and sim.stored_count("flag") == 1, "emptied, the edging and the flag are in the satchel")
+	check(Goes.gone(all, Goes.owned(sim.state)).is_empty(), "and nothing is lost then: %s" % [Goes.gone(all, Goes.owned(sim.state))])
+	main.save()
+	check(int(main.save_file.read().save_version) == 1, "and any build can open the home")
+
+
+## A drawn house with edging on both floors, something tall, and something large still being built.
+func case_a_drawn_house_with_everything_new() -> void:
+	await furnished()
+	sim.state.home.items = sim.state.home.items.filter(func(t: Dictionary) -> bool: return Groundwork.is_drawn(t))
+	Kin.of(sim).came = true
+	for tile: Vector2i in HALL:
+		Groundwork.change(sim, "wall_lime+tile", House.up(tile), main.clock.now())
+	House.settle(sim)
+	for id: String in ["lighthouse", "site_bread_oven"]:
+		var spot := HALL.filter(func(t: Vector2i) -> bool: return sim.can_place(id, t, 0) and sim.cells(id, t, 0).all(func(c: Vector2i) -> bool: return not House.at(sim, c).is_empty()))
+		if spot.is_empty():
+			print("no room downstairs for ", id)
+		else:
+			put(id, spot[0])
+	var edges := 0
+	for high: bool in [false, true]:
+		for t: Vector2i in HALL:
+			var tile: Vector2i = House.up(t) if high else t
+			for turn in 4:
+				if edges < (4 if high else 2) and Rims.fits(sim, tile, turn):
+					put("log_edging", tile)
+					sim.state.home.items[-1].turn = turn
+					edges += 1
+	var site := {}
+	for t: Vector2i in HALL:
+		if site.is_empty() and sim.can_place("site_bread_oven", House.up(t), 0):
+			put("site_bread_oven", House.up(t))
+			site = sim.state.home.items[-1]
+	main.home.refresh()
+	check(edges == 4, "edging lies on both floors")
+	await picture("everything_new")
+	if not site.is_empty():
+		var before := House.map(sim).size()
+		main.build.take_down(HALL[0])
+		check(House.map(sim).size() == before and main.hud.toast_text() == main.words.hints.house_site, "it says what to put away first: %s" % main.hud.toast_text())
+		main.arrange.put_away([site])
+		await wait(0.4)
+	else:
+		check(false, "a site finds room upstairs")
+	var stood := Layouts.places(sim)
+	var low: Array = sim.state.home.items.filter(func(t: Dictionary) -> bool: return not Groundwork.is_drawn(t) and not House.is_up(Sim.tile_of(t))).map(func(t: Dictionary) -> int: return int(t.uid))
+	var squares := House.map(sim).size()
+	var all := Goes.owned(sim.state)
+	main.build.take_down(HALL[0])
+	await wait(0.6)
+	check(House.map(sim).is_empty(), "all of the house goes")
+	check(low.all(func(uid: int) -> bool: return not sim.by_uid(uid).is_empty()) and sim.state.home.items.all(func(t: Dictionary) -> bool: return not House.is_up(Sim.tile_of(t))), "what was below stays, edging too, and nothing is left above")
+	check(sim.stored_count("log_edging") == 2, "the edging from upstairs is in the satchel")
+	main.build.go_back()
+	await wait(0.6)
+	check(House.map(sim).size() == squares and Layouts.places(sim) == stood, "one Undo brings all of it back")
+	check(Goes.gone(all, Goes.owned(sim.state)).is_empty(), "and nothing is lost: %s" % [Goes.gone(all, Goes.owned(sim.state))])
+
+
 ## Undo is not offered once it could no longer be true to its word, or says that it can't.
 func case_undo_after_the_satchel_was_used() -> void:
 	await open_home(garden([["bench", 2, 2]]))
@@ -377,13 +465,41 @@ func case_full_homes_lose_nothing() -> void:
 	Land.forget()
 
 
-func case_large_words_leave_room() -> void:
+func case_every_size_of_words_leaves_room() -> void:
 	var was := Paper.text
-	await open_home(garden([["bench", 2, 2]]))
-	Paper.text = Paper.SIZES[-1]
-	await ask(find("bench"))
-	var r: float = main.arrange.radius()
-	for t: Dictionary in main.arrange.tokens:
-		check(Rect2(0, 0, 390, 844).encloses(Rect2(t.at - Vector2(r, r), Vector2(r, r) * 2.0)), "%s is on the screen" % t.kind)
-	await picture("large_words")
+	for size: float in [Paper.SIZES[0], Paper.SIZES[-1]]:
+		var called := "small" if size == Paper.SIZES[0] else "large"
+		await furnished([["table", 0, 5]])
+		Paper.text = size  # A home that opens goes by the settings.
+		main.hud.resize_words()
+		await ask(find("table"))
+		var r: float = main.arrange.radius()
+		for t: Dictionary in main.arrange.tokens:
+			check(r >= 22.0 and Rect2(0, 0, 390, 844).encloses(Rect2(t.at - Vector2(r, r), Vector2(r, r) * 2.0)), "%s is on the screen, and large enough" % t.kind)
+		await picture(called + "_words")
+		await open_tray()
+		await open_tab(1)
+		await choose(House.REMOVE)
+		await wait(0.4)
+		await picture(called + "_remove")
+		main.hud.say(main.words.hints.ground_most.room, 6.0)
+		await wait(0.4)
+		await picture(called + "_full")
+		await choose(House.WHOLE)
+		await wait(0.4)
+		check(main.build.what == House.WHOLE, "All of it can be touched")
+		await picture(called + "_whole")
+		await open_home(with_cottage())
+		main.arrange.put_away([find("cottage")])
+		Paper.text = size
+		main.satchel.only = "stored"
+		main.satchel.open("", "cottage")
+		await wait(1.0)
+		var cloth: Cloth = main.hud.cloth
+		var i := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == "cottage" and t.kind == "stored")
+		main.satchel._choose(cloth.things[i], i)
+		await wait(0.4)
+		check(cloth.more_box("see").size.y >= 34.0, "Empty it is large enough: %s" % cloth.more_box("see"))
+		await picture(called + "_empty_it")
 	Paper.text = was
+	main.hud.resize_words()
