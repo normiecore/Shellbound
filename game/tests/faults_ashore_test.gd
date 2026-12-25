@@ -187,6 +187,22 @@ func case_a_rock_pool_answers_and_says_where_catching_is() -> void:
 
 
 ## "Good for sitting", and nobody could.
+func case_a_stone_seat_is_for_sitting() -> void:
+	await home_at("long_sand")
+	Revive.set_step(sim, "dunes", Revive.LAST, main.clock.now())
+	await down()
+	await until(func() -> bool: return main.shore.parts().any(func(p: Shore) -> bool: return p.place == "middle"), "the Middle is there", 30.0)
+	for part: Shore in main.shore.parts():
+		if part.place == "middle":
+			var stone := Vector2i(6, 10) + part._origin
+			main.walker.enter(part.spot("meet_1"), main.shore.at, main.shore.can_walk)
+			await wait(0.5)
+			main.walker.go([stone] as Array[Vector2i], true, main.ashore._look_at.bind(stone))
+			await until(func() -> bool: return main.person.action == "sit", "sitting on the stone", 20.0)
+			await wait(1.0)
+			await picture("stone_seat")
+
+
 func case_a_log_is_for_sitting() -> void:
 	await home_at("long_sand")
 	await down()
