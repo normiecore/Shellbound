@@ -806,7 +806,8 @@ func open_choice(question: String, options: Array, outside := Callable()) -> voi
 	_open(parts, outside)
 
 
-## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same.
+## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same. While a name is
+## being typed, that touch only puts the keyboard away.
 func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"], later := Callable()) -> void:
 	var field := LineEdit.new()
 	field.placeholder_text = "or type a name"
@@ -835,7 +836,11 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 	use.visible = false
 	field.set_meta("use", use)
 	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3 if Paper.text < 1.3 else 2),
-		field, use, _answer("Not now", later, 18) if later.is_valid() else _answer("You choose", chosen.bind(names.pick_random()), 18)], later)
+		field, use, _answer("Not now", later, 18) if later.is_valid() else _answer("You choose", chosen.bind(names.pick_random()), 18)], (func() -> void:
+			if field.has_focus() and field.text.strip_edges() != "":
+				field.release_focus()
+			else:
+				later.call()) if later.is_valid() else later)
 	_sheet.set_meta("naming", true)
 
 

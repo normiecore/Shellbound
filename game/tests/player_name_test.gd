@@ -31,6 +31,10 @@ func play() -> void:
 	var field: LineEdit = main.hud._sheet.find_children("*", "LineEdit", true, false)[0]
 	field.text = "  {Zoë}\n "
 	field.text_changed.emit(field.text)
+	field.grab_focus()
+	await tap_at(Vector2(195, 120))
+	await wait(0.6)
+	check(main.hud.is_open() and is_instance_valid(field) and not field.has_focus(), "a touch on the world only puts the keyboard away while a name is typed")
 	await press("Use this name")
 	check(Friends.me(sim) == first, "it is theirs: " + first)
 	await wait(1.0)
@@ -39,7 +43,9 @@ func play() -> void:
 	main._on_settings("you")
 	await wait(0.6)
 	await picture("again")
-	await press("Not now")
+	await tap_at(Vector2(195, 120))
+	await wait(0.6)
+	check(not main.hud.is_open(), "with nothing typed it closes the page")
 	check(Friends.me(sim) == first, "only looking changes nothing")
 	check(sim.state.friends.name == "", "friends see nothing before the player was told")
 	check(not SaveFile.encode(Friends.for_friends(sim.state)).contains(first), "and it isn't in the home as friends get it")
