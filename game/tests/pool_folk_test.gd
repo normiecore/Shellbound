@@ -113,6 +113,13 @@ func the_jug() -> void:
 	await wait(1.6)
 	await picture("pouring")
 	await until(func() -> bool: return not pastime("warm")._busy, "and it is put back", 12.0)
+	await wait(1.0)
+	pastime("warm")._pour()
+	await wait(0.4)
+	main.pastimes.begin()  # As when the phone was put away just then, and is taken up again.
+	await wait(3.0)
+	check(river.extras.jug.transform.is_equal_approx(Transform3D(Basis.IDENTITY, SpringModels.JUG)), "called away in the middle, it doesn't stay in the air")
+	check(main.person.action != "pat", "and nobody goes on reaching for it")
 	check(Named.ready(sim, "walter", main.clock.now()).get("id", "") == "bath", "and he has something to say to that")
 	await through_file()
 	check(Named.did(sim, "walter", "warm") == 1, "it is kept with the home")
