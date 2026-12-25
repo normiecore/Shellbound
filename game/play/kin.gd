@@ -23,6 +23,7 @@ var out: Critters
 var page: KinBook
 var _home: Home
 var _errand := {}  ## By uid: {what, tile, at, uid, tries, t}. `t` counts down once it is there.
+var _sipped := {}  ## Who has gone to a water bowl by itself since the home was opened, by uid.
 var _idle := {}  ## By uid: seconds since anybody last had to do with it.
 var _tick := 0.0
 var _look_in := 0.0
@@ -374,7 +375,7 @@ func _way_round(one: Critters.One, to: Vector2i) -> Vector2i:
 
 func _begin(one: Critters.One, job: Dictionary) -> void:
 	match job.what:
-		"drink":
+		"drink", "sip":
 			out._do(one, "drink", DRINKS + 1.0)
 			game.sound.effect("water", 1.4, 0.35)
 			job.t = DRINKS
@@ -408,6 +409,8 @@ func _done(one: Critters.One, job: Dictionary) -> void:
 			else:
 				_tell(say("bowl_again", c))
 			game.save()
+		"sip":
+			_tell(say("sips", c), 5.0)
 		"nest":
 			one.again = 99.0
 			out._do(one, "sleep", 30.0)
@@ -471,6 +474,14 @@ func _house(what: String) -> Dictionary:
 	return found
 
 
+## A water bowl that was made for anybody, or {}. It does for a drink, though not for a bowl of its own.
+func _any_water() -> Dictionary:
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id == "water_bowl" and _home.things.has(int(item.uid)):
+			return item
+	return {}
+
+
 static func _is_new(c: Dictionary, what: String, thing: Dictionary) -> bool:
 	return not c.made.has(what) or JSON.stringify(Pottery.tidy(thing.get("look"))) != JSON.stringify(Pottery.tidy(c.made[what]))
 
@@ -523,6 +534,9 @@ func _twice_a_second() -> void:
 				game.sim.dirty = true
 				_home.refresh()
 			_send(one, "drink", bowl)
+		elif c.from != "born" and not c.made.has("bowl") and not _sipped.has(int(c.uid)) and not _any_water().is_empty():  # Thirsty is thirsty.
+			_sipped[int(c.uid)] = true
+			_send(one, "sip", _any_water())
 		elif c.made.has("bowl") and c.name == "" and _here > 6.0 and _lines.is_empty() and game.hud.toast_text() == "":
 			_name(c)
 		elif not nest.is_empty() and c.from != "born" and c.name != "" and (_is_new(c, "nest", nest) or one.spot != "nest" and _idle[int(c.uid)] > NAP_AFTER):
@@ -722,7 +736,11 @@ func _stroked(one: Critters.One) -> void:
 	if Kin.be_kind(game.sim, c, "stroke"):
 		_please(one)
 	if not c.made.has("bowl") and c.from != "born":
-		_tell(say("again", c))
+		var any := _any_water()
+		if any.is_empty():
+			_tell(say("again", c))
+		else:
+			_send(one, "sip", any)
 	else:
 		_tell(say("stroke", c), 4.0)
 

@@ -19,6 +19,7 @@
  "say": {
   "came": "A quokka, and a very small one. It turned up by itself, and it's thirsty.",
   "again": "It looks up at you, then at the ground where a bowl might be.",
+  "sips": "It drinks from the water bowl with both feet in. It's a big bowl for somebody so small. One of its own would fit.",
   "drinks": "It drinks for a long time, both hands on the rim. Then it looks up to see whose bowl this is.",
   "named": "{name}. It turned round when you said it.",
   "named_many": "{name}. They both turned round when you said it.",
