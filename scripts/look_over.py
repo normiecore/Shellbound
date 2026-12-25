@@ -35,12 +35,15 @@ PLACES = [f"{p}_{light}" for p in [
 ] for light in ("day", "night")]
 CLOCK = 1798020000
 TIDE = (24 * 60 + 50) * 60 // 2  # Seconds from one high water to the next, as in core/wildlife.gd.
+SEASONS = {"summer": 20, "autumn": 105, "winter": 237, "spring": 285}  # Days of the year: driest, between, greenest, and spring.
 EACH = 12  # Pictures from one game, before another is started.
 
 
-def take(program: str, out: Path, phone: str, words: str, light: str, shots: list, clock: int) -> list:
+def take(program: str, out: Path, phone: str, words: str, light: str, shots: list, clock: int, season: str = "") -> list:
     wide, high, notch = PHONES[phone]
     env = {**os.environ, "TZ": "UTC", "TEST_CLOCK": str(clock), "LP_NUM_THREADS": "2", "NOTCH": notch, "TEXT": str(WORDS[words]), "LIGHT": light}
+    if season:
+        env["DAY_OF_YEAR"] = str(SEASONS[season])
     if "VK_ICD_FILENAMES" not in env and Path("/opt/lavapipe/lvp_icd.json").exists():
         env["VK_ICD_FILENAMES"] = "/opt/lavapipe/lvp_icd.json"
     with tempfile.TemporaryDirectory() as own:
@@ -79,6 +82,7 @@ def main() -> int:
     ask.add_argument("--words", nargs="+", choices=WORDS, default=list(WORDS))
     ask.add_argument("--light", default="day", choices=["dawn", "day", "dusk", "night"])
     ask.add_argument("--tide", choices=["low", "high"], help="the first such water after the time the other pictures have")
+    ask.add_argument("--season", default="", choices=SEASONS, help="otherwise the time of year is late December")
     ask.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) * 3 // 4))
     a = ask.parse_args()
     shots = a.only or PAGES + (PLACES if a.places else [])
@@ -90,12 +94,12 @@ def main() -> int:
     work = []
     for phone in a.phones:
         for words in a.words:
-            out = a.out.resolve() / f"{phone}_{words}_{a.light}"
+            out = a.out.resolve() / f"{phone}_{words}_{a.season or a.light}"
             out.mkdir(parents=True, exist_ok=True)
             work += [(out, phone, words, shots[i:i + EACH]) for i in range(0, len(shots), EACH)]
     found = {}
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        for job, wrong in zip(work, pool.map(lambda j: take(program, j[0], j[1], j[2], a.light, j[3], clock), work)):
+        for job, wrong in zip(work, pool.map(lambda j: take(program, j[0], j[1], j[2], a.light, j[3], clock, a.season), work)):
             for line in wrong:
                 found.setdefault(line, []).append(f"{job[1]} {job[2]}")
     for out, phone in {(j[0], j[1]) for j in work}:
