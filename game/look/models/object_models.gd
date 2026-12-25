@@ -167,12 +167,15 @@ static func peg(i: int) -> Vector3:
 
 ## Where finds stand on a thing that has places for some (core/shelf.gd).
 static func shelf(id: String) -> Array:
+	if id == "table":
+		return BESIDE
 	var later: Variant = FurnitureModels.fact("SHELF", id)
 	return later if later != null else (BuildModels.SHELF if not FurnitureModels.has(id) else [])
 
 
 ## Where the thing on a table stands.
 const PLATE := Vector3(-0.16, 0.56, -0.06)
+const BESIDE := [Vector3(0.27, 0.53, -0.22), Vector3(-0.26, 0.53, 0.25), Vector3(0.16, 0.53, 0.26)]  ## And a find or two round it.
 
 
 ## The points by which a thing is known to be touched: its middle, or several for something wide.

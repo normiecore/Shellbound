@@ -671,6 +671,8 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 		out.holds = {"kind": held.kind, "id": held.id}
 	if Shelf.room(t) > 0:
 		out.shows = _list(t.get("shows")).slice(0, Shelf.room(t)).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
+		if t.get("spots") is Array and out.shows.size() == _list(t.get("shows")).size():
+			out.spots = Shelf.spots({"id": t.id, "shows": out.shows, "spots": t.spots})
 	return out
 
 

@@ -156,7 +156,7 @@ func picture(dish: String) -> Texture2D:
 
 func _paint(dish: String) -> void:
 	await Thumbs.add_dish(game.hud.thumbs, game.look, self, dish)
-	if game.hud.cloth.open and (game.satchel.mode in ["", "cooking", "table"] or game.satchel.mode.begins_with("home:")):
+	if game.hud.cloth.open and (game.satchel.mode in ["", "cooking", "shelf"] or game.satchel.mode.begins_with("home:")):
 		game.satchel.fill()
 
 

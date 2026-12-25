@@ -89,6 +89,8 @@ func is_high() -> bool:
 ## stays there until what came out of it is let go, or the ground would slide away under the finger just as somebody
 ## aims. A present goes to the crab's face, which hangs in front of the garden, so that comes up a little further.
 func lift_view() -> float:
+	if game.close.has_view():
+		return 0.0
 	if carrying.get("how", "") in ["gift", "dish"] or _facing > 0.0:
 		return FACE_LIFT
 	if game.hud.cloth.open or carrying.get("how", "") in ["seed", "potted", "stored", "made", "keepsake", "dye", "garment"]:
@@ -951,7 +953,7 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		var under := thing_at(where)
 		if job.how == "keepsake" and under.get("id") != "table" and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
 			return true
-		var table: Dictionary = game.uses.table_at(where)
+		var table: Dictionary = game.uses.table_at(where, job.how)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
 		if not under.is_empty() and not under.has("stage") and (game.uses.given(under, job.how, job.id) or game.furniture.given(under, job.how, job.id)):
