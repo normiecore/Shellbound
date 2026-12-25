@@ -350,6 +350,14 @@ func trail() -> Dictionary:
 	return {"id": "bath", "path": path, "any": true}
 
 
+func next_step() -> Dictionary:
+	if _busy or _told() >= 3:
+		return {}
+	if _wiping:
+		return step_of("wipe") if _fogged > 0.9 and _cleared < ENOUGH else {}
+	return step_of("tap", Callable(), {"after": 6.0})
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		if _wiping:

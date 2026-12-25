@@ -552,6 +552,10 @@ func _lights() -> void:
 # --- Touches ----------------------------------------------------------------------------------------------------------
 
 
+func next_step() -> Dictionary:
+	return step_of("open", answer, {"after": 2.0}) if _waits and not _busy and not _held else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		if _pressed.is_finite() and not _held and event.position.distance_to(_pressed) > 14.0:
