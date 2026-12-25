@@ -467,6 +467,7 @@ func case_whoever_gets_off_is_in_one_place() -> void:
 	check(twice[0] < 0.1, "Hetty was in two places for %.1f s" % twice[0])
 	await wait(4.0)
 	check(main.shore.people.has("baker") and main.shore.people.baker.visible, "and she is there in the end")
+	check(not main.shore.is_far, "with the beach drawn as for somebody who stands on it")
 
 
 # --- Small crabs ------------------------------------------------------------------------------------------------------

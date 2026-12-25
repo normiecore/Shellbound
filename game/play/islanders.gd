@@ -234,7 +234,7 @@ func _see_off(who: String) -> void:
 		t.tween_property(p, "position", Home.LADDER + Vector3(0, -5.0, 0.85), 2.4)
 		t.tween_callback(func() -> void:
 			p.queue_free()
-			if game.shore == null and not game.sim.is_walking():
+			if game.shore == null and game.mode != game.Mode.MOVING and not game.sim.is_walking():  # Going ashore has laid the beach out already.
 				game.ashore.dress()))
 
 
