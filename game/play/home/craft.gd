@@ -41,7 +41,7 @@ func _ready() -> void:
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
 		"workbench":
-			go_to(thing, _to_bench.bind(int(thing.uid)))
+			go_to(thing, _to_bench.bind(int(thing.uid)), false)
 			return true
 		"easel":
 			if _easel_t > 0.0:
@@ -59,7 +59,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 			if own(thing, "clay") == null and not Pottery.can_pay(game.sim):
 				say("no_clay")
 				return true
-			sit(thing, _begin.bind(int(thing.uid)))
+			game.uses.sit(thing, _begin.bind(int(thing.uid)))
 			return true
 		"clay_vase":
 			_vase(thing)
@@ -449,6 +449,7 @@ func _keep_pot() -> void:
 	game.look.put_mesh(PotteryModels.made(pot.id, pot.look), flying).scale = Vector3.ONE / (Pottery.NEST_GROWS if makes == "nest" else Pottery.GROWS)
 	flying.global_position = from
 	_open = 0.0
+	used(wheel)
 	_leave()
 	wheel.look.erase("clay")
 	wheel.look.erase("open")
@@ -536,7 +537,7 @@ func _to_loom(loom: Dictionary) -> void:
 	var along: Vector2i = own_cells[1] - own_cells[0]
 	var ends: Array[Vector2i] = []
 	for tile: Vector2i in [own_cells[0] - along, own_cells[1] + along]:
-		if game.open_at_home(tile) and game.sim.terrace_of(tile) == game.sim.terrace_of(own_cells[0]):
+		if game.open_at_home(tile) and game.home.can_cross(tile, along if tile == own_cells[0] - along else -along) and game.sim.terrace_of(tile) == game.sim.terrace_of(own_cells[0]):
 			ends.append(tile)
 	var at_loom := func() -> void:
 		var node := node_of(loom)
@@ -544,7 +545,6 @@ func _to_loom(loom: Dictionary) -> void:
 			return
 		var to: Vector3 = node.position - game.person.position
 		game.person.rotation.y = atan2(to.x, to.z)
-		used(loom)
 		_filling = -1
 		_web = loom
 		_rows = 1.0
@@ -553,7 +553,7 @@ func _to_loom(loom: Dictionary) -> void:
 		if Models.stripes_of(loom.get("look")).is_empty() and not game.sim.seen("wove"):
 			say("weave")
 	if ends.is_empty() or game.walker.tile not in ends and game.walker.find_path(game.walker.tile, {ends[0]: true, ends[-1]: true}).is_empty():
-		go_to(loom, at_loom)
+		go_to(loom, at_loom, false)
 	else:
 		game.walker.go(ends, false, at_loom)
 
@@ -623,6 +623,7 @@ func act(choice: Dictionary) -> void:
 			_rows = 0.0
 			_weaving = true
 			game.sim.mark_seen("wove")
+			used(_web)
 			game.hud.hush()
 			game.sound.effect("cloth", 1.1, 0.6)
 			if stripes.size() == 5:

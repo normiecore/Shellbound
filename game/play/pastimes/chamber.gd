@@ -342,6 +342,12 @@ func _go_by(dt: float) -> void:
 # --- Touches ----------------------------------------------------------------------------------------------------------
 
 
+func next_step() -> Dictionary:
+	if _busy or _floats or _told() >= 3:
+		return {}
+	return step_of("bell", Callable(), {"after": 8.0})
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		if _pressed.is_finite() and event.position.distance_to(_pressed) > 30.0:

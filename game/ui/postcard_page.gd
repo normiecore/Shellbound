@@ -118,14 +118,13 @@ func show_answers(crab: bool) -> void:
 		old.queue_free()
 	var answers := [["Back", "back"], ["Take the picture", "take"]]
 	if crab:
-		answers = [["Back", "back"], ["Send it", "send"]]
+		answers = [["Back", "back"], ["Send or save", "send"]]
 	elif taken:
-		answers = [["Done", "back"], ["Take another", "again"], ["Send it", "send"]]
+		answers = [["Done", "back"], ["Take another", "again"], ["Send or save", "send"]]
 	for a: Array in answers:
-		var b := _hud._answer(a[0], func() -> void: wants.emit(a[1]), roundi(22.0 * minf(1.0, 1.12 / Paper.text)))
+		var b := _hud._answer(a[0], func() -> void: wants.emit(a[1]), roundi(20.0 * minf(1.0, 1.12 / Paper.text)))
+		Tray.dress(b, a[1] in ["take", "send"])
 		b.size_flags_stretch_ratio = 0.6 if a[1] == "back" else 1.0
-		if a[1] == "back":
-			b.modulate.a = 0.75
 		_row.add_child(b)
 
 

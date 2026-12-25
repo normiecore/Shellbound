@@ -44,7 +44,7 @@ func show_kinds() -> void:
 	_add_row(HeadModels.SHADES.keys().map(func(id: String) -> Button: return _dot("shade", id, Color(HeadModels.SHADES[id]))))
 	_add_row(HeadModels.EYES.keys().map(func(id: String) -> Button: return _eye(id))
 			+ range(HeadModels.EXTRAS.size()).map(func(i: int) -> Button: return _head("extras", HeadModels.EXTRAS[i], HeadModels.STYLES.size() + i)))
-	_column.add_child(_answer("Close", play.close_book))
+	_column.add_child(_answer("Done", play.close_book))
 	_to_draw.assign(range(_holders.size()))
 	_heads.render_target_update_mode = SubViewport.UPDATE_ONCE
 

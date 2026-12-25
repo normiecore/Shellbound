@@ -68,13 +68,12 @@ func _ready() -> void:
 		add_child(part)
 	nature.heard.connect(heard.emit)
 	_end_a_little_sooner(music)
-	set_process(DisplayServer.get_name() == "headless")
 
 
-## In tests only, where thousands of frames go by in a second. Godot 4.8 throws away the last loudness of a sound two
-## frames after it has changed, and its own sound thread may still be reading it if the computer let that thread rest
-## meanwhile. Then the whole program ends. Here the game waits for the thread once a frame. At 60 frames a second there
-## are 33 thousandths of a second for something that takes less than one millionth.
+## Godot 4.8 throws away the last loudness of a sound two frames after it has changed, and its own sound thread may still be
+## reading it if that thread was made to rest meanwhile. Then the whole program ends. So the game waits for the thread once a
+## frame, which costs next to nothing. Tests ended that way often, where thousands of frames go by in a second. On a phone
+## the thread would have to rest for 33 thousandths of a second, as it may when a call comes in or the phone is very busy.
 func _process(_dt: float) -> void:
 	AudioServer.lock()
 	AudioServer.unlock()

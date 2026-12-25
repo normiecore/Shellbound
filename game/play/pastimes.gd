@@ -1,10 +1,13 @@
 class_name Pastimes
 extends Node
 ## Keeps the small quiet things to do in play/pastimes/ together: passes touches on to them, holds the view and the
-## words while one is being done, and has the one button that ends it.
+## words while one is being done, and has its two buttons: what comes next, in the middle under a thumb, and the way out in
+## the satchel's place. They never change places, and each says what it does.
 
 const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
-const LEAVE := 54.0  ## Size of the button.
+const LEAVE := 54.0  ## Size of the button that ends it.
+const NEXT := 54.0  ## Height of the one for what comes next.
+const BESIDE := 108.0  ## Kept clear for the other one on both sides, so that it stays in the middle for either hand.
 const CREAM := Color("fff4dc")
 const NONE := -99
 
@@ -20,6 +23,15 @@ var _finger := NONE  ## The one that is listened to.
 var _last := Vector2.ZERO  ## And where it was last.
 var _on_button := false
 var _on_cog := false
+var _next := Control.new()
+var _step := {}  ## What is on it: see Pastime.next_step().
+var _wanted := ""  ## What it is to say, and for how long nothing has happened since.
+var _still_for := 0.0
+var _press_next := 0.0
+var _on_next := false
+var _calls := 0.0
+var _bold: Font
+var _said_out := ""  ## While it fades.
 
 
 func _init(main: Node) -> void:
@@ -40,6 +52,12 @@ func build() -> void:
 	_button.modulate.a = 0.0
 	_button.draw.connect(_draw_button)
 	game.hud.add_over(_button)
+	_bold = Paper.font("Alegreya", 700)
+	_next.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_next.modulate.a = 0.0
+	_next.visible = false
+	_next.draw.connect(_draw_next)
+	game.hud.add_over(_next)
 	for each in all:
 		await Cover.breath()
 		each.build()
@@ -66,13 +84,61 @@ func step(dt: float) -> void:
 		each.step(dt)
 	_press = move_toward(_press, 0.0, dt * 3.5)
 	# It stays faintly there, so nobody has to look for the way out.
-	var want := 0.0 if now == null or game.hud.is_open() else (1.0 if game.travel.untouched < 8.0 else 0.35)
+	var want := 0.0 if now == null or game.hud.is_open() else (1.0 if game.travel.untouched < 8.0 else 0.6)
 	_button.modulate.a = move_toward(_button.modulate.a, want, dt * 2.5)
 	_button.visible = _button.modulate.a > 0.0
 	if _button.visible:
-		_button.position = game.hud.satchel.position + (game.hud.satchel.size - _button.size) * 0.5
+		_button.position = _middle() - _button.size * 0.5
 		_button.scale = Vector2.ONE * (1.0 - 0.14 * sin(_press * PI))
 		_button.queue_redraw()
+	_step_next(dt)
+
+
+## The button or line for what comes next. One gives way to another by fading, never by changing under a finger.
+func _step_next(dt: float) -> void:
+	var step_: Dictionary = {} if now == null or game.hud.is_open() else now.next_step()
+	if not step_.is_empty() and not step_.has("do") and step_.has("id") and game.hints.knows(step_.id):
+		step_ = {}
+	var says: String = step_.get("say", "")
+	if says != _wanted:
+		_wanted = says
+		_still_for = 0.0
+	_still_for = _still_for + dt if _finger == NONE else 0.0
+	var due: bool = says != "" and (_still_for >= float(step_.get("after", 0.0)) or _next.modulate.a > 0.0 and _step.get("say", "") == says)
+	if due and (_next.modulate.a <= 0.0 or _step.get("say", "") == says):
+		if _step.get("say", "") != says:
+			_calls = 0.0
+		_step = step_
+	else:
+		due = false
+	_press_next = move_toward(_press_next, 0.0, dt * 3.5)
+	_next.modulate.a = move_toward(_next.modulate.a, float(due), dt * 5.0)
+	_next.visible = _next.modulate.a > 0.0
+	if not _next.visible:
+		return
+	_calls = _calls + dt if _step.get("calls", false) else 0.0
+	var screen := _next.get_viewport_rect().size
+	var points := _points()
+	var wide := _bold.get_string_size(_step.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x + (44.0 if _step.has("do") else 0.0)
+	_next.size = Vector2(maxf(wide, 128.0 if _step.has("do") else 0.0), NEXT)
+	_next.pivot_offset = _next.size * 0.5
+	_next.position = Vector2((screen.x - _next.size.x) * 0.5, _middle().y - NEXT * 0.5)
+	var swell := 0.0 if game.view.still else 0.07 * absf(sin(_calls * 5.0))
+	_next.scale = Vector2.ONE * (1.0 + swell - 0.08 * sin(_press_next * PI))
+	_next.queue_redraw()
+
+
+## Smaller for a long one in large words, rather than under the way out.
+func _points() -> int:
+	var points := Paper.pt(20)
+	var room: float = _next.get_viewport_rect().size.x - BESIDE * 2.0 - (44.0 if _step.has("do") else 0.0)
+	var wide := _bold.get_string_size(_step.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	return points if wide <= room else maxi(13, floori(points * room / wide))
+
+
+## Where the satchel is otherwise.
+func _middle() -> Vector2:
+	return game.hud.satchel.position + game.hud.satchel.size * 0.5 - Vector2(0, 8)
 
 
 # --- Beginning and ending -------------------------------------------------------------------------------------------
@@ -141,6 +207,7 @@ func takes(event: InputEvent) -> bool:
 	if _finger == NONE and event is InputEventScreenTouch and event.pressed:
 		_finger = event.index
 		_on_button = _has_button(event.position)
+		_on_next = not _on_button and _has_next(event.position)
 		_on_cog = game.hud.cog_has(event.position)
 	elif event.index != _finger:  # One thumb is all it takes, and all it listens to.
 		return true
@@ -157,15 +224,23 @@ func takes(event: InputEvent) -> bool:
 			game.sound.play("tap")
 			now.back()
 		return true
+	if _on_next:
+		_on_next = not ends
+		if ends and not event.canceled and _has_next(event.position):
+			_press_next = 1.0
+			_still_for = 0.0
+			_step.do.call()
+		return true
 	now.touched(event)
 	return true
 
 
 ## The phone has taken the finger away. Whatever it held is put down where it was, and a button is not pressed.
 func lose_finger() -> void:
-	var held := _finger != NONE and now != null and not _on_button and not _on_cog
+	var held := _finger != NONE and now != null and not _on_button and not _on_cog and not _on_next
 	_finger = NONE
 	_on_button = false
+	_on_next = false
 	_on_cog = false
 	if held:
 		var up := InputEventScreenTouch.new()
@@ -176,6 +251,11 @@ func lose_finger() -> void:
 
 func _has_button(at: Vector2) -> bool:
 	return _button.visible and Rect2(_button.position, _button.size).grow(12).has_point(at)
+
+
+## Only while it is a button, and is there to be seen.
+func _has_next(at: Vector2) -> bool:
+	return _next.modulate.a > 0.5 and _step.has("do") and _step.get("say", "") == _wanted and Rect2(_next.position, _next.size).grow(6).has_point(at)
 
 
 func use(thing: Dictionary) -> bool:
@@ -251,6 +331,24 @@ func bring() -> String:
 # --- The button -------------------------------------------------------------------------------------------------------
 
 
+## A bar of glazed clay with what it does on it, or only the words.
+func _draw_next() -> void:
+	var box := Rect2(Vector2.ZERO, _next.size)
+	var points := _points()
+	var wide := _bold.get_string_size(_step.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	var at := Vector2((box.size.x - wide) * 0.5, box.size.y * 0.5 + points * 0.31)
+	if _step.has("do"):
+		_next.draw_style_box(Tray._plain(Color(0.02, 0.06, 0.10, 0.28), 28), box.grow_individual(1, -1, 1, 4))
+		_next.draw_style_box(Tray._plain(Tray.CLAY, 27), box.grow_individual(0, 0, 0, 1.5))
+		_next.draw_style_box(Tray._plain(Tray.RIM, 27), box)
+		_next.draw_style_box(Tray._plain(Glyphs.GLAZE.darkened(0.30), 25), box.grow(-2.5))
+		_next.draw_style_box(Tray._plain(Glyphs.GLAZE.darkened(0.16), 24), box.grow_individual(-3.5, -3.0, -3.5, -5.5))
+		_next.draw_arc(Vector2(27, 27), 19.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.45), 2.0, true)
+	else:
+		_next.draw_string_outline(_bold, at, _step.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 8, Color(Hud.NIGHT, 0.75))
+	_next.draw_string(_bold, at, _step.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points, CREAM)
+
+
 ## A small footprint path home: a disc like the one for settings, with an arrow that turns back.
 func _draw_button() -> void:
 	var c := Vector2.ONE * LEAVE * 0.5
@@ -266,3 +364,9 @@ func _draw_button() -> void:
 	line.append(c + Vector2(-6.0, 6.5))
 	_button.draw_polyline(line, CREAM, 3.4, true)
 	_button.draw_colored_polygon(PackedVector2Array([c + Vector2(-15.0, -8.5), c + Vector2(-6.5, -15.0), c + Vector2(-6.5, -2.0)]), CREAM)
+	var says := now.way_out() if now else _said_out
+	_said_out = says
+	var points := Paper.pt(15)
+	var at := Vector2(c.x - _bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x * 0.5, LEAVE + points * 1.05)
+	_button.draw_string_outline(_bold, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 6, Color(Hud.NIGHT, 0.75))
+	_button.draw_string(_bold, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, CREAM)

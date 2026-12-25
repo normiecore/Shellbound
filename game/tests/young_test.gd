@@ -169,7 +169,10 @@ func nothing_lost() -> void:
 	Kin.step(s, T0 + DAY)
 	Young.warm(s)
 	check(said(s) == "" and mine(s)[0].steps[1].done, "nothing to do today but wait")
-	s.state.bag.stored_items.append(s.state.home.items.pop_back())
+	var laid := Young.nest(s)  # The one it lies in, whichever stood there first.
+	s.state.home.items.erase(laid)
+	laid.erase("tile")
+	s.state.bag.stored_items.append(laid)
 	Kin.step(s, T0 + 2 * DAY)
 	check(not Young.egg(s).is_empty() and Young.born(s).is_empty(), "with the nest put away it waits")
 	var next := func() -> Dictionary: return Tasks.next_step(mine(s)[0])

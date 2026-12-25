@@ -42,14 +42,15 @@ func _heading(_here: String) -> void:
 	var tabs := GridContainer.new()
 	tabs.columns = _all_tabs().size() if Paper.text < 1.3 else 3  # Six large words don't fit side by side.
 	tabs.add_theme_constant_override("h_separation", 0)
-	tabs.add_theme_constant_override("v_separation", 0)
+	tabs.add_theme_constant_override("v_separation", 4)
 	for t: Array in _all_tabs():
 		var b := _answer(t[1], func() -> void:
 			tab = t[0]
 			show_kinds(), 20 if Paper.text < 1.2 else 17)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.x = 0
-		_mark_tab(b, t[0] == tab)
+		if t[0] == tab:
+			Tray.dress(b, true)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 

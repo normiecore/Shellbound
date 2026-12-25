@@ -76,6 +76,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	for pair: Array in [["tides", "seen_utc"], ["tides", "last_utc"], ["tides", "times"], ["kitchen", "dishes"], ["kitchen", "recipes_utc"]]:
 		if state.has(pair[0]):
 			_keep(state[pair[0]][pair[1]], ".".join(pair), said, is_number)
+	if state.has("handy"):
+		_keep(state.handy, "handy", said, is_number)
 	if state.has("options"):
 		_keep(state.options, "options", said, func(v: Variant) -> bool: return v is bool or is_number(v))
 	if state.has("berg") and state.berg.place != null \
@@ -339,7 +341,8 @@ static func _ground_first(items: Array, content: Content, stands: Callable) -> A
 			out.append(squares[t])
 			squares.erase(t)
 			for way in Land.WAYS:
-				reached.append(t + way)
+				if Content.land_level(t + way) == Content.land_level(t):  # What lies beside another terrace hangs on that one.
+					reached.append(t + way)
 	for high: bool in [false, true]:
 		out.append_array(rooms.filter(func(i: Dictionary) -> bool: return House.is_up(Sim.tile_of(i)) == high))
 	return out + items.filter(func(i: Dictionary) -> bool: return not out.any(func(o: Dictionary) -> bool: return is_same(o, i)))
@@ -366,6 +369,9 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if look.get("eats_utc") != null and not is_number(look.eats_utc):
 			said.append("feeder.look.eats_utc")
 			look.eats_utc = null
+	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
+		said.append("%s.egg" % item.id)
+		item.erase("egg")
 	if House.is_house(item) and not House.mend(item):
 		said.append("%s.made_of" % item.id)
 	for part: String in ["given", "brought"]:
