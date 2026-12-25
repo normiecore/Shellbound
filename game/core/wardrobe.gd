@@ -3,7 +3,7 @@ extends RefCounted
 ## The rules for clothes. A garment is worn, on a washing line, on a scarecrow, on a friend, or in the sewing basket, and is never lost.
 ## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid, loved}.
 ## What an animal wears is one of these garments with at = "friend" and who = its key: "crab:<uid>" for a small crab,
-## "animal:<uid>" for one of core/kin.gd, and "named:<id>" for one of core/named.gd. Nothing about clothes is saved with the animal itself.
+## "animal:<uid>" for one of core/kin.gd, and "named:<id>" for one of core/named.gd, at home too: see Kin.key(). Nothing about clothes is saved with the animal itself.
 ## `loved` has the kinds whose favourite the player has found. A garment may also have "own", the key of somebody who came
 ## with it, and later "material" and "finish", which look_of passes on to whoever draws it.
 
@@ -162,6 +162,16 @@ static func lend_to(sim: Sim, uid: int, who: String) -> bool:
 	sim.mark_seen("dressed_friend")
 	sim.dirty = true
 	return true
+
+
+## Somebody has turned out to be somebody else. They keep on what they would have there too, and the rest goes into the basket.
+static func move_over(sim: Sim, from: String, who: String) -> void:
+	for item: Dictionary in items_on(sim, from):
+		var slot: String = about(item.id).slot
+		var has_on := on(sim, who)
+		var room: bool = slot in Outfit.slots(who.get_slice(":", 1)) and not has_on.has(slot) and (has_on.is_empty() or not taste(who, "").get("one", false))
+		if not room or answer(sim, item, who, who) == "wont" or not lend_to(sim, int(item.uid), who):
+			take_off(sim, int(item.uid))
 
 
 ## Somebody turns up with something of their own on. Safe to call again: it is given once, whatever became of it since.

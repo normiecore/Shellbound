@@ -7,7 +7,7 @@ extends Node
 signal started(what: String, file: String, pitch: float, db: float)  ## What was asked to play, for tests and listening.
 signal heard(what: String, words: String)  ## An animal calls, and there are words for it. Sent with the sound off too.
 
-const TABLES := ["res://audio/nature_water.json", "res://audio/nature_life.json"]
+const TABLES := ["res://audio/nature_water.json", "res://audio/nature_life.json", "res://audio/nature_more.json"]
 const FOLDER := "res://audio/nature/"
 const MELT := 5.0  ## Seconds in which a bed turns into another part of itself.
 const GLIDE := 2.5  ## Seconds in which the place changes around you.
@@ -17,7 +17,10 @@ const BREATH := 4.0  ## Decibels a bed sinks and rises again, over a minute or s
 const LET_GO := 0.5  ## A bed that was asked for by name, and that nobody has asked for this long, goes.
 const VOICES := 6  ## Waves, gusts and animals at the same time.
 ## Under a roof of rock the weather is further away.
-const WEATHER_IN := {"sounding_caves": 0.4, "washing_cove": 0.85}
+const WEATHER_IN := {"sounding_caves": 0.4, "washing_cove": 0.85, "burrows": 0.12}
+const BEYOND := 0.35  ## How much of the beach is heard from the back of the crab that rests there.
+const OWN_SEA := ["sea_far", "lap", "shore", "ice"]  ## The crab's back has the sea all round already.
+const LIVING := ["insects_night", "insects_dusk", "birds_far", "frogs_far", "bees"]  ## What sits out the rain.
 
 var on := true:
 	set(value):
@@ -34,6 +37,8 @@ var luck := RandomNumberGenerator.new()  ## Our own, so that a sound never chang
 var place := ""
 var light := ""
 var walking := false
+var alive := {}  ## Beds that whatever lives here adds to the place, {bed: how loud}.
+var beyond := ""  ## The place that lies just outside this one, or "".
 var _beds := {}  ## Name to {line, want, level, speed, now, then, from, left, melt}: two players, the one heard and the one it melts into.
 var _asked := {}  ## Beds asked for by name: [how loud, when last].
 var _swells := {}  ## Name to {line, want, wait, path}.
@@ -137,9 +142,10 @@ func _process(dt: float) -> void:
 func _look_about() -> void:
 	_look_again = 0.25
 	var here: Dictionary = _places.get(place, _places.get("sea", {"beds": {}, "swells": {}}))
+	var beds := _all_beds(here.beds)
 	for what: String in _beds:
 		var bed: Dictionary = _beds[what]
-		var want := _bed_here(what, here.beds)
+		var want := _bed_here(what, beds)
 		if _asked.has(what):
 			if _time - _asked[what][1] > LET_GO:
 				_asked.erase(what)
@@ -157,6 +163,20 @@ func _look_about() -> void:
 		if before <= 0.0 and swell.want > 0.0:
 			swell.path = ""  # New here, so the first should not keep you waiting.
 	_let_go()
+
+
+## Those of the place, what lives there, and a little of what lies outside it.
+func _all_beds(own: Dictionary) -> Dictionary:
+	if alive.is_empty() and beyond == "":
+		return own
+	var all := own.duplicate()
+	var outside: Dictionary = _places.get(beyond, {}).get("beds", {})
+	for what: String in outside:
+		if what not in OWN_SEA:
+			all[what] = maxf(all.get(what, 0.0), outside[what] * BEYOND)
+	for what: String in alive:
+		all[what] = maxf(all.get(what, 0.0), alive[what])
+	return all
 
 
 ## What was read for a place we have left before it was its turn. One that is still being read is let go when it is there.
@@ -195,7 +215,7 @@ func _bed_here(what: String, beds: Dictionary) -> float:
 		"wind":
 			return smoothstep(0.0, 1.0, wind) * _weather_here()
 	var want: float = beds.get(what, 0.0)
-	if TABLES[1] == _beds[what].table:
+	if what in LIVING:
 		return want * (1.0 - 0.9 * smoothstep(0.2, 0.8, rain))  # Insects, frogs and birds sit out the rain.
 	return want * (1.0 + 0.12 * clampf(resting, 0.0, 1.0))  # A little closer when there is time to listen.
 
@@ -207,7 +227,7 @@ func _swell_here(what: String, swells: Dictionary) -> float:
 			return 0.7 * rain * _weather_here() if rain > 0.1 else 0.0
 		"gust":
 			return maxf(usual, wind * _weather_here() if wind > 0.15 and not swells.has("gust_grass") else 0.0)
-		"gust_grass":
+		"gust_grass", "gust_sand":
 			return minf(1.0, usual * (1.0 + 0.4 * wind))
 		"thunder":
 			return 0.5 + rain * 0.4 if rain > 0.75 else 0.0

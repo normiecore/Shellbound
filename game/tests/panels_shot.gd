@@ -29,6 +29,33 @@ func _set_up(main: Node, shot: String) -> void:
 	match parts[1]:
 		"satchel": main.satchel.open()
 		"make": main.satchel.open("making")
+		"chosen", "short", "cook":  # The button that does what comes next.
+			if "large" in parts:
+				main._keep_option("text", 1.6)
+				main.apply_wishes()
+			if parts[1] == "cook":
+				main.satchel.open("cooking")
+				main.cooking.pot.assign(["taro", "sea_spinach"])
+			else:
+				if parts[1] == "short":
+					sim.state.bag.materials = {"driftwood": 1, "stone": 0, "fibre": 0}
+				main.satchel.open("making" if parts[1] == "short" else "")
+			main.satchel.fill()
+			await create_timer(0.6).timeout
+			if parts[1] != "cook":
+				main.satchel._choose(main.hud.cloth.things[0], 0)
+		"wheel", "bench":
+			var id: String = {"wheel": "potters_wheel", "bench": "workbench"}[parts[1]]
+			var there := {}
+			sim.state.home.items = []
+			sim.state.bag.stored_items = [{"id": id, "from_place": "long_sand", "skin": null}]
+			sim.state.bag.materials = {"driftwood": 1, "stone": 6, "fibre": 6}
+			for t: Vector2i in sim.tiles_for(id, "terrace_1") if there.is_empty() else []:
+				there = sim.place_stored(id, t, 0, main.clock.now()) if there.is_empty() else there
+			main.home.refresh()
+			await create_timer(0.5).timeout
+			main.furniture.sets.craft._begin(int(there.uid)) if parts[1] == "wheel" else main.furniture.sets.craft._to_bench(int(there.uid))
+			await create_timer(2.0).timeout
 		"sew": main.satchel.open("sewing")
 		"dress":
 			sim.crabs.data.waiting["long_sand"] = {"kind": "pebble", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
@@ -48,6 +75,13 @@ func _set_up(main: Node, shot: String) -> void:
 				main._keep_option("text", 1.6)
 				main.apply_wishes()
 			main.open_settings()
+		"volume":
+			if "large" in parts:
+				main._keep_option("text", 1.6)
+				main.apply_wishes()
+			main._on_volume("Nature", 0.6)
+			main._on_volume("Music", 0.0 if "quiet" in parts else 0.85)
+			main.open_volume()
 		"more":
 			main.open_settings()
 			for b: Button in main.hud._sheet.find_children("*", "Button", true, false):

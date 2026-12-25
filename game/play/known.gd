@@ -9,14 +9,16 @@ const SEVERAL := 3  ## With this many to remember, Nipper mentions the page, onc
 
 var game: Node
 var page: NeighbourBook
+var seek: Seeking  ## The way to any of them.
 
 
 func _init(main: Node) -> void:
 	game = main
+	seek = Seeking.new(main)
 
 
 func is_ready() -> bool:
-	return not game.together.away.on() and not Known.all(game.sim).is_empty()
+	return not game.together.away.on() and Known.how_many(game.sim) > 0
 
 
 func open_page() -> void:
@@ -46,7 +48,7 @@ func reminder() -> String:
 ## And where to look if the names have gone. Said once, and again after a very long time.
 func names() -> String:
 	var sim: Sim = game.sim
-	if sim.away_for < LONG or sim.seen("neighbours") and sim.away_for < LONGER or Known.all(sim).size() < SEVERAL:
+	if sim.away_for < LONG or sim.seen("neighbours") and sim.away_for < LONGER or Known.how_many(sim) < SEVERAL:
 		return ""
 	sim.mark_seen("neighbours")
 	return game.words.known.names

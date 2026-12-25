@@ -99,6 +99,7 @@ func _title(place: String) -> String:
 	match place:
 		Tasks.HOME: return _said().home
 		Tasks.FAR: return _said().far
+		Tasks.ABOUT: return _said().somewhere
 	var called: String = play.game.content.name_of(place)
 	return _said().here.format({"place": called}) if place == _here() else called
 
@@ -111,6 +112,10 @@ func _scroll_to(down: int) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(_list):
 		(_list.get_parent() as ScrollContainer).scroll_vertical = down
+
+
+func go_to_offers() -> void:
+	_scroll_to.call_deferred(1000000)
 
 
 # --- One under another --------------------------------------------------------------------------------------------

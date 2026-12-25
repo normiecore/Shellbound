@@ -10,7 +10,6 @@ const SOFT := Color("b4d3ce")
 const PICTURE := 74.0
 
 var open := false
-var busy := false  ## Something is being cooked over it, so a touch above does that and doesn't close it.
 var out := 0.0  ## 0 is rolled up, 1 is laid out.
 var slide := 0.0
 var glide := 0.0  ## How fast it is still sliding after a flick, so the far end of a full satchel is one or two flicks away.
@@ -20,6 +19,9 @@ var stuff := {}  ## Pictures of wood, stone and so on, for what things cost.
 var purse_of := {}  ## How much there is of each.
 var note := ""  ## What it says when nothing lies on it.
 var held := -1
+var chosen := -1  ## What was touched last, which the button is about.
+var act := {}  ## The one button over the rim, in the middle: says, and short if it can't be done yet. Empty if there is nothing to do.
+var act_held := false
 var pages := []  ## The same, for the books and Settings. They keep their place along the top while everything else slides.
 var page_held := -1
 var page_slide := 0.0  ## How far the pages are slid along, when there are more of them than fit.
@@ -109,6 +111,19 @@ func middle_of_page(i: int) -> Vector2:
 	return position + Vector2(6.0 + page_room() * (i + 0.5) - page_slide, 4.0 + row() * 0.5)
 
 
+## The button that does something with what has been chosen. It stands in the row of the one that closes the tray, away from it.
+func act_box() -> Rect2:
+	if act.is_empty():
+		return Rect2()
+	var most := size.x - 2.0 * (Tray.PAD + Tray.CLOSER * 2.0 + 10.0)
+	var wide := clampf(_bold.get_string_size(act.says, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(19)).x + 48.0, 118.0, most)
+	return Rect2((size.x - wide) * 0.5, -10.0 - Tray.CLOSER * 2.0, wide, Tray.CLOSER * 2.0)
+
+
+func act_has(p: Vector2) -> bool:
+	return not act.is_empty() and act_box().grow(6.0).has_point(p - position)
+
+
 ## Slides the pages so that one of them can be seen.
 func show_page(i: int) -> void:
 	page_slide = clampf(page_room() * (i + 0.5) - size.x * 0.5, 0.0, widest_pages())
@@ -140,6 +155,12 @@ func _draw() -> void:
 	if not pages.is_empty():
 		Tray.fade(self, 0.0, Tray.LIP + 4.0, row() - 2.0, w, page_slide > 1.0, page_slide < widest_pages() - 1.0)
 		Tray.line(self, row() + 1.0, w)
+	if not act.is_empty():
+		var box := act_box()
+		var ready: bool = not act.get("short", false)
+		Tray.well(self, box, ready, act_held)
+		var points := _fit(_bold, act.says, 19, box.size.x - 20.0)
+		draw_string(_bold, Vector2(box.position.x, box.get_center().y + points * 0.33), act.says, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, CREAM if ready else Tray.LACKS)
 	var px := Tray.PAD - 3.0
 	var side := minf(34.0, pile_room() * 0.55)
 	var y := row() + purse() * 0.5 + 3.0
@@ -153,6 +174,8 @@ func _draw() -> void:
 	for i in things.size():
 		var cx := 10.0 + i * each() - slide + each() * 0.5
 		if cx > -each() and cx < w + each():
+			if i == chosen:
+				Tray.well(self, Rect2(cx - each() * 0.5 + 2.0, row() + purse() + 1.0, each() - 4.0, tall() - purse() - 4.0), true)
 			_draw_thing(things[i], cx + (6.0 * sin(_nudge * 18.0) * _nudge if i == _nudged else 0.0), 10.0 if held == i else 0.0)
 	if things.is_empty() and note != "":
 		draw_string(_bold, Vector2(12.0, row() + purse() + PICTURE * 0.6), note, HORIZONTAL_ALIGNMENT_CENTER, w - 24.0, _fit(_bold, note, 18, w - 24.0), CREAM)

@@ -13,7 +13,7 @@ signal turned(by: float)
 
 const CREAM := Potting.CREAM
 const NIGHT := Potting.NIGHT
-const LACKS := Color("ffb27a")
+const LACKS := Tray.LACKS
 const NAMES := {"feeder": "A feeder", "channel": "A channel", "shelter": "A shelter", "lamp": "A lamp", "bell": "A bell", "glasshouse": "A glasshouse"}
 const EACH := 118.0  ## How wide a job is, when they don't all fit.
 const SLIP := 12.0
@@ -77,6 +77,7 @@ func of_middle(i: int) -> Vector2:
 
 func make_box() -> Rect2:
 	var wide := maxf(130.0, _font.get_string_size("Make it", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(22)).x + 44.0)
+	wide = minf(wide, maxf(118.0, size.x - of_box().end.x - 24.0))
 	return Rect2(size.x - wide - 14.0, of_box().position.y + 6.0, wide, 54.0)
 
 
@@ -224,7 +225,7 @@ func _draw() -> void:
 		draw_circle(at + Vector2(-5.5, -7.0), 3.6, Color(1, 1, 1, 0.55), true, -1.0, true)
 	var enough: bool = counts.call(look.of) >= Workshop.COST[job]
 	Tray.well(self, make_box(), enough, _press > 0.0)
-	_middle("Make it", make_box(), 21, CREAM if enough else Color(CREAM, 0.6))
+	_middle("Make it" if enough else "Needs %d more" % (Workshop.COST[job] - counts.call(look.of)), make_box(), 21, CREAM if enough else LACKS)
 	Glyphs.closer(self, closer(), "down")
 	if help != "":
 		var points := Paper.pt(20)

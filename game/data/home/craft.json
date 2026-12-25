@@ -28,7 +28,7 @@
 {"id": "woven_rug", "name": "Striped rug", "found": true, "cost": {"fibre": 2}, "size": [2, 2], "tags": ["ground"],
  "about": "Nobody else has this one. The loom has already forgotten how it went."}
 ], "say": {
-"shape": "Slide on the clay to shape it. Touch away from it to get up.",
+"shape": "Slide on the clay to shape it. When you like it, touch Keep it.",
 "for_pot": "A pot can be any height. Slide on the clay to shape it.",
 "for_bowl": "Something low, for a small nose. Slide on the clay to shape it, and touch a colour.",
 "for_nest": "Something round to sleep in. It comes out bigger in the garden.",

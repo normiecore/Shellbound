@@ -32,6 +32,7 @@ signal said(line: String)  ## The one that can be read now.
 var game: Node
 var also: Array[Callable] = []  ## Asked with {node, name, who} when somebody has finished: each gives [] or [words, what to do].
 var node: Node3D  ## Whoever is being talked to.
+var talks_to := ""  ## And what they are called.
 var _on := false
 var _framed := {}
 var _before := {}  ## What the player's own view was.
@@ -81,9 +82,14 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 		node = whom
 		_all = all
 		_measure()
+		if game.walker.is_walking() and not game.chores.busy():  # Whatever they were on their way to would end the talk.
+			game.walker.stop()
+		if game._close_for > 0.0 and about.get("view", true) and not game.crabs.busy():  # The game had just opened on something.
+			game._open_out(3.0)
 		if about.get("view", true) and _may_move():
 			_come_in()
 	_on = true
+	talks_to = called
 	_idle = 0
 	_ended = about.get("ended", _ended)
 	var left := lines.duplicate()

@@ -234,7 +234,7 @@ func step(dt: float) -> void:
 	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
-	game.sound.set_scene(game.shore.place if game.shore else "sea", light(), sim.is_walking())
+	game.surroundings.step(dt, game.shore.place if game.shore else "sea", light(), sim.is_walking())
 
 
 # --- Their beach --------------------------------------------------------------------------------------------------
@@ -388,7 +388,7 @@ func _use(thing: Dictionary) -> void:
 	if game.together.use(thing):
 		return
 	home.pop(int(thing.uid), 0.10, false)
-	game.hands.thud(thing.id, 0.45)
+	game.hands.touched(thing.id)
 	var host: String = game.together.host_name()
 	match thing.id:
 		_ when ObjectModels.is_seat(thing.id):

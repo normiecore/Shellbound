@@ -50,6 +50,8 @@ func begin() -> void:
 
 
 func say(what: String, c := {}, fill := {}) -> String:
+	if not c.is_empty():
+		what = Kin.line(Kin.data.say, what, c)
 	var line: Variant = Kin.data.say[what]
 	if line is Array:
 		line = Sayings._in_turn(game.sim, "kin " + what, line)
@@ -140,23 +142,30 @@ func _beginning(c: Dictionary) -> Vector2i:
 	return Sim.tile_of(nest) if not nest.is_empty() else Vector2i(4, 4)
 
 
-## A free tile near `by` with room to go about from, so that nobody is put down in a gap between flower pots.
+## A free tile near `by` with room to go about from, so that nobody is put down in a gap between flower pots, or on top of
+## somebody else. In a garden with hardly any room left it may be further off.
 func _roomy(by: Vector2i) -> Vector2i:
-	var best: Vector2i = game.free_tile_near(by)
-	var most := -INF
-	for x in range(-3, 4):
-		for y in range(-3, 4):
-			var t := by + Vector2i(x, y)
-			if t == game.walker.tile or out.shut.has(t) or not game.open_at_home(t):
-				continue
-			var good := -0.6 * Vector2(x, y).length()
-			for off in Critters.AROUND:
-				if game.open_at_home(t + off) and t + off != game.walker.tile:
-					good += 1.0
-			if good > most:
-				most = good
-				best = t
-	return best
+	var taken := {game.walker.tile: true}
+	for one: Critters.One in out.ones + out._coming:
+		taken[one.flight.get("tile", one.tile)] = true
+	for far: int in [3, 8]:
+		var best := by
+		var most := -INF
+		for x in range(-far, far + 1):
+			for y in range(-far, far + 1):
+				var t := by + Vector2i(x, y)
+				if taken.has(t) or out.shut.has(t) or not out.is_open(t):
+					continue
+				var good := -0.6 * Vector2(x, y).length()
+				for off in Critters.AROUND:
+					if out.is_open(t + off) and t + off != game.walker.tile:
+						good += 1.0
+				if good > most:
+					most = good
+					best = t
+		if most > -INF and game.open_at_home(best):
+			return best
+	return game.free_tile_near(by)
 
 
 ## The corner of the garden furthest from whoever is in it.
@@ -448,7 +457,8 @@ func _twice_a_second() -> void:
 		if is_instance_valid(_egg) and not e.told:
 			e.told = true
 			game.sim.dirty = true
-			_lines.append(say("egg", {}, {"parent": Kin.called(Kin.by_uid(game.sim, int(e.parent)))}))
+			var by := Kin.by_uid(game.sim, int(e.parent))
+			_lines.append(say("egg", by, {"parent": Kin.called(by)}))
 	_mention()
 	for one in out.ones:
 		var c := one.own
@@ -591,7 +601,7 @@ func _tell_of_page(c: Dictionary) -> void:
 
 ## Another name for somebody, asked for on their page, and then `then`.
 func ask_name(c: Dictionary, then: Callable) -> void:
-	var names: Array = Kin.data.settled.get(c.creature, {}).get("called", []) + Kin.data.names
+	var names: Array = Kin.names(c)[0] + Kin.names(c)[1]
 	names = names.filter(func(n: String) -> bool: return n not in Given.taken(game.sim))
 	names.shuffle()
 	names.push_front(c.name)  # Whoever only looked can keep the one it has.
