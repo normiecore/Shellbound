@@ -585,10 +585,11 @@ func own_cells(id: String, tile: Vector2i, turn: int) -> Array[Vector2i]:
 ## What stands on a tile, or lies there. Squares of ground are found with Land.at(), and rims have their own core/rims.gd.
 func item_at(tile: Vector2i, ground := false) -> Dictionary:
 	var layer := Content.GROUND if ground else Content.SOLID
+	var widest := content.widest()
 	for item: Dictionary in state.home.items:
 		var from: Array = item.tile  # Read here and not by tile_of(), which would cost more than all the rest.
 		var over := Vector2i(tile.x - int(from[0]), tile.y - int(from[1]))
-		if over.x < 0 or over.y < 0:  # Asked many times a frame, so most things are passed over quickly.
+		if over.x < 0 or over.y < 0 or over.x >= widest or over.y >= widest:  # Asked many times a frame, so most things are passed over quickly.
 			continue
 		var size := content.size_of(item.id, int(item.turn)) if over != Vector2i.ZERO else Vector2i.ONE
 		if over.x < size.x and over.y < size.y and content.layer_of(item.id) == layer:
@@ -626,7 +627,8 @@ func goes_under(item: Dictionary, tile: Vector2i) -> bool:
 
 func plant_at(tile: Vector2i) -> Dictionary:
 	for plant: Dictionary in state.home.plants:
-		if tile_of(plant) == tile:
+		var at: Array = plant.tile  # Read here for the same reason as in item_at().
+		if int(at[0]) == tile.x and int(at[1]) == tile.y:
 			return plant
 	return {}
 

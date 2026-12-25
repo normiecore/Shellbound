@@ -126,7 +126,7 @@ static func is_drawn(item: Dictionary) -> bool:
 
 ## Whether there is a Build button yet. It comes once a garden has begun, so that the first things to do come first.
 static func is_known(sim: Sim) -> bool:
-	return sim.seen("made") and (sim.things_placed() >= BEGUN or sim.seen("ground_drawn") or sim.state.home.terraces.size() > 1 or not Land.map(sim).is_empty())
+	return sim.seen("made") and (sim.seen("ground_drawn") or sim.state.home.terraces.size() > 1 or not Land.map(sim).is_empty() or sim.things_placed() >= BEGUN)  # Asked on every frame, so counting comes last.
 
 
 ## What there is to draw with: the surfaces, then what has been learnt.

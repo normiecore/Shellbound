@@ -14,6 +14,9 @@ var animals := {}
 var bartle: PersonModel
 var _basking := -1  ## The flat stone the water dragon has taken.
 var _look: Look
+var _penguin_out := false  ## Away from here with its neighbours.
+var _ask_in := 0.0  ## Seconds until it is asked again.
+var _asked_when := []  ## What was so then.
 var _shown := {}
 var _stood := 0  ## What House went by when this home was last looked at.
 var _rests := {}  ## uid to where it was put when it was last looked at.
@@ -34,6 +37,7 @@ var _stakes: MeshInstance3D  ## Where boards could be laid, while some are in th
 var _tweens := {}
 var _batch: Batch
 static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
+static var _lamp_points := {}  ## Where the light of each kind of thing is, or INF. Asked of everything here on every frame.
 var _contact := Contact.new()
 var houses := HouseView.new()  ## The rooms drawn with the Build button.
 var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
@@ -666,7 +670,9 @@ func show_thing(uid: int, on: bool) -> void:
 func lamps() -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	for item: Dictionary in sim.state.home.items:
-		var p := ObjectModels.lamp_point(item.id)
+		if not _lamp_points.has(item.id):
+			_lamp_points[item.id] = ObjectModels.lamp_point(item.id)
+		var p: Vector3 = _lamp_points[item.id]
 		if p != Vector3.INF and sim.is_on(item) and things.has(int(item.uid)) and not rising.has(int(item.uid)):
 			var beam: Node3D = things[int(item.uid)].get_node_or_null("beam")
 			if beam and beam.visible:  # What a lighthouse lights goes round with its beam.
@@ -879,7 +885,13 @@ func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 
 ## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
 func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
-	node.visible = _has("burrow") and not Whereabouts.is_out(sim, "penguin", "night" if night else "day")
+	var about := [sim.state.crab.place, sim.is_walking(), sim.ashore, night]
+	_ask_in -= dt
+	if _ask_in <= 0.0 or about != _asked_when:  # That goes through a good part of the stories, so not on every frame.
+		_ask_in = 0.5
+		_asked_when = about
+		_penguin_out = Whereabouts.is_out(sim, "penguin", "night" if night else "day")
+	node.visible = _has("burrow") and not _penguin_out
 	for item: Dictionary in sim.state.home.items:
 		if item.id != "burrow_box" or not things.has(int(item.uid)):
 			continue
