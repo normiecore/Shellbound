@@ -7,7 +7,7 @@ extends Node3D
 const SIZE := {"long_sand": 0.88, "dunes": 0.88, "grass_shoulder": 0.80}  ## Beside the same plant at home.
 const BROAD := {"banana": 0.7, "coconut": 0.7, "pandanus": 0.75, "banksia": 0.8, "lilly_pilly": 0.8}  ## These would hang over the next bed.
 const FINE := 0.014  ## How far a plant may be from its full shape, in metres.
-const TALL := 1.0  ## Metres. What is taller sinks out of the way when it hides the player, like any tree. The rest stays, or a field would look empty from close by.
+const TALL := 1.5  ## Metres. What is taller sinks out of the way when it hides the player, like any tree. The rest stays, or a field would look empty from close by.
 const WEED := Vector2i(18, 7)
 const GATE := Vector3(-3.4, 0.0, -22.0)  ## In the landing's own space, as everything here is.
 const WAY := [Vector2(-3.4, -21.9), Vector2(-3.0, -20.9), Vector2(-1.9, -19.6), Vector2(-1.3, -18.2), Vector2(-1.1, -16.9), Vector2(-0.5, -15.6), Vector2(0.0, -14.9)]

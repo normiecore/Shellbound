@@ -80,6 +80,10 @@ func long_sand() -> void:
 	await until(func() -> bool: return main.hud.is_open(), "and a second touch asks about digging", 20.0)
 	main.field._dig(place, "0_2")
 	check(not Fields.beds(sim, place).has("0_2") and MakeSpace.potted(sim, "pigface") == 1 and not main.hud.is_open(), "it comes out again")
+	await wait(3.0)
+	main.hud.got("Wood")
+	main.hud.got("Pigface flower, and a seed")
+	check(main.hud._got.text == "Wood\nPigface flower, and a seed", "what was picked quickly one after another can all be read")
 	var on_page: Array = Tasks.all(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "field")
 	check(on_page.size() == 1 and on_page[0].done, "it is on the page as done")
 

@@ -45,6 +45,7 @@ var _goal_shift := 0.0
 var _goal_glow := 0.0  ## It warms for a moment when what it asked for has been done.
 var _got := Label.new()  ## What was just picked up, beside the satchel it goes into. It never talks over anybody.
 var _got_left := 0.0
+const GOT_LINES := 3
 var _foot := TextureRect.new()  ## A soft darkening low on the screen, under words.
 var _satchel_on := false
 var _bump := 0.0
@@ -558,8 +559,11 @@ func warm_goal(whole := "") -> void:
 
 ## Names what has just gone into the satchel, small and beside it.
 func got(what: String) -> void:
-	_got.text = what
-	_got_left = 1.8
+	# Picked quickly one after another, they stand under each other, so that nothing goes into the satchel unread.
+	var lines := _got.text.split("\n", false) if _got_left > 0.0 else PackedStringArray()
+	lines.append_array(what.split("\n"))
+	_got.text = "\n".join(lines.slice(-GOT_LINES))
+	_got_left = 1.8 + 0.5 * (mini(lines.size(), GOT_LINES) - 1)
 
 
 func goal_has(at: Vector2) -> bool:
