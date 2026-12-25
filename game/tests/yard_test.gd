@@ -72,6 +72,7 @@ func order_rules() -> void:
 	check(s.where_is("bricks", T0).how == "made_workbench", "which comes after the workbench")
 	s.mark_seen("used:workbench")
 	check(Refine.waits_for(s, "storehouse")[0] == ["wait_seen_used_workbench", true], "after something was made at the workbench")
+	check(Refine.waits_for(s, "storehouse")[1] == ["wait_made_any", false], "and after five different things")
 	for id: String in Refine.NEXT:
 		for wait: Array in Refine.waits_for(s, id):
 			check(main.content.said.yard.has(wait[0]), "what %s waits for is said: %s" % [id, wait[0]])

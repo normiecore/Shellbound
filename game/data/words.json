@@ -1070,7 +1070,7 @@
       "made_to_make": "You can build what makes {what}. It's in the satchel, under Make.",
       "made_unknown": "Nothing here makes {what} yet. The storehouse shows what comes next.",
       "made_storehouse": "That begins with a storehouse. You can build one from the satchel, under Make.",
-      "made_workbench": "That begins with a storehouse, and you can build one once you've made something at a workbench.",
+      "made_workbench": "That begins with a storehouse, and you can build one once you've used a workbench and made a few things.",
       "later": "None nearby just now. There will be more {what} at {place} {when}."
     },
     "plant_where": "{thing} seedlings turn up at {places}.",

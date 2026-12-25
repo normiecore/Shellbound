@@ -4,7 +4,7 @@ extends RefCounted
 
 const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055}
 const SEATS := {
-	"pergola": [[Vector3(-0.98, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.98, 0.18, 0.0), -PI * 0.5, "sit"]],
+	"pergola": [[Vector3(-0.90, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.90, 0.18, 0.0), -PI * 0.5, "sit"]],
 	"tiled_pool": [[Vector3(0, 0.17, 0.74), PI, "sit"], [Vector3(0, 0.17, -0.74), 0.0, "sit"]],
 }
 const UNDER := {"storehouse": [1.10, 0.94, 0.80], "saw_bench": [0.96, 0.44, 0.62], "kiln": [0.62, 0.60, 0.85],
@@ -32,7 +32,7 @@ const MORTAR := Color("e2cfb0")
 const FULL := 4  ## How many heights each pile on the shelves has.
 const PILES := ["driftwood", "stone", "fibre", "planks", "bricks", "clay"]  ## What is seen on them, in the order state() has it.
 const STEPS := [1, 12, 40, 100]  ## So much of it makes the first, second, third and fourth height.
-const MOUTH := Vector3(0, 0.42, 0.44)  ## Of the kiln.
+const MOUTH := Vector3(0, 0.42, 0.435)  ## Of the kiln.
 const TOP := Vector3(0, 1.94, 0)  ## Where its smoke comes out.
 
 static var _shelves := {}
@@ -166,7 +166,7 @@ static func _storehouse(m: MeshKit) -> void:
 	for x: float in [-0.94, 0.94]:
 		for z: float in [-0.72, 0.76]:
 			m.stuff = "stone"
-			m.ball(Vector3(x, 0.02, z), Vector3(0.16, 0.11, 0.16), m.vary(HomeKit.STONE, 0.04), 10, 6, 0.05)
+			m.ball(Vector3(x * 0.945, 0.02, z), Vector3(0.112, 0.11, 0.15), m.vary(HomeKit.STONE, 0.04), 10, 6, 0.05)
 	m.part(2, "post")
 	m.stuff = "wood"
 	for x: float in [-0.94, 0.94]:
@@ -187,8 +187,8 @@ static func _storehouse(m: MeshKit) -> void:
 		m.box(Vector3(0, y - 0.005, -0.085), Vector3(1.88, 0.07, 0.03), DARK, Vector3.ZERO, 0.004)
 	m.stick(Vector3(0.05, 0.1, -0.12), Vector3(0.05, 1.68, -0.12), 0.034, DARK, 8)
 	m.part(6, "lay")
-	m.stick(Vector3(-1.04, 1.93, 0.78), Vector3(1.04, 1.93, 0.78), 0.052, DARK, 9)
-	m.stick(Vector3(-1.02, 1.56, -0.74), Vector3(1.02, 1.56, -0.74), 0.045, DARK, 8)
+	m.stick(Vector3(-1.0, 1.93, 0.78), Vector3(1.0, 1.93, 0.78), 0.052, DARK, 9)
+	m.stick(Vector3(-1.0, 1.56, -0.74), Vector3(1.0, 1.56, -0.74), 0.045, DARK, 8)
 	for x: float in [-0.94, 0.94]:
 		m.stick(Vector3(x, 1.95, 0.92), Vector3(x, 1.52, -0.86), 0.040, DARK, 8)
 	m.part(7, "hang")
@@ -196,8 +196,8 @@ static func _storehouse(m: MeshKit) -> void:
 	for row in 6:
 		var t := row / 5.0
 		for i in 8:
-			var x := -0.94 + i * 0.268 + 0.035 * (row % 2)
-			m.box(Vector3(x, lerpf(1.60, 2.03, t), lerpf(-0.86, 0.90, t)), Vector3(0.258, 0.040, 0.43), m.vary(ROOF, 0.05), Vector3(-0.235 + 0.02 * ((i + row) % 2), 0, 0), 0.008)
+			var x := -0.875 + i * 0.248 + 0.014 * (row % 2)
+			m.box(Vector3(x, lerpf(1.615, 2.0, t), lerpf(-0.79, 0.79, t)), Vector3(0.240, 0.040, 0.42), m.vary(ROOF, 0.05), Vector3(-0.235 + 0.02 * ((i + row) % 2), 0, 0), 0.008)
 	m.part(8, "hang")
 	m.stuff = "iron"
 	m.tube([Vector3(0.94, 1.66, 0.82), Vector3(0.94, 1.63, 0.90), Vector3(0.94, 1.56, 0.90), Vector3(0.94, 1.545, 0.85)], [0.012, 0.012, 0.012, 0.010], HomeKit.IRON, 6, 6)
@@ -259,7 +259,7 @@ static func _kiln(m: MeshKit) -> void:
 	m.stuff = "stone"
 	for i in 11:
 		var a := (i + 0.5) * TAU / 11.0
-		m.ball(Vector3(cos(a) * 0.42, 0.055, sin(a) * 0.40), Vector3(0.135, 0.085, 0.105), m.vary(HomeKit.STONE, 0.06), 7, 4, 0.04)
+		m.ball(Vector3(cos(a) * 0.37, 0.055, sin(a) * 0.38), Vector3(0.130, 0.085, 0.115), m.vary(HomeKit.STONE, 0.06), 7, 4, 0.04)
 	m.part(2, "shape")
 	m.stuff = "thrown"
 	var glaze := Color("e6c49a")
@@ -273,14 +273,19 @@ static func _kiln(m: MeshKit) -> void:
 	m.stuff = "clay"
 	for i in 9:  # Bricks round the mouth.
 		var a := PI * (i + 0.5) / 9.0
-		m.box(MOUTH + Vector3(cos(a) * 0.225, -0.02 + sin(a) * 0.235, 0.025), Vector3(0.105, 0.070, 0.10), m.vary(BRICK, 0.06), Vector3(0, 0, a), 0.006)
+		m.box(MOUTH + Vector3(cos(a) * 0.225, -0.02 + sin(a) * 0.235, 0.010), Vector3(0.105, 0.070, 0.10), m.vary(BRICK, 0.06), Vector3(0, 0, a), 0.006)
 	for x: float in [-0.225, 0.225]:
 		for i in 3:
-			m.box(MOUTH + Vector3(x, -0.08 - 0.092 * i, 0.025), Vector3(0.105, 0.084, 0.10), m.vary(BRICK, 0.06), Vector3.ZERO, 0.006)
+			m.box(MOUTH + Vector3(x, -0.08 - 0.092 * i, 0.010), Vector3(0.105, 0.084, 0.10), m.vary(BRICK, 0.06), Vector3.ZERO, 0.006)
 	m.stuff = "smooth"
-	m.ball(MOUTH + Vector3(0, -0.04, 0.012), Vector3(0.175, 0.225, 0.045), Color("3a1f18"), 14, 6)
+	m.surf(10, 5, func(u: float, v: float) -> Vector3:  # The dark inside lies on the round of the wall, arched at the top.
+		var x := (u - 0.5) * 0.40
+		var y := lerpf(0.15, 0.40 + sqrt(maxf(0.0, 0.042 - x * x)), v)
+		var out := remap(y, 0.06, 0.28, 0.455, 0.47) if y < 0.28 else remap(y, 0.28, 0.52, 0.47, 0.485)
+		return Vector3(x, y, minf(sqrt(out * out - x * x) + 0.022, 0.504)),
+		func(_u: float, _v: float, _p: Vector3) -> Color: return Color("3a1f18"), false, true)
 	m.stuff = "stone"
-	m.box(Vector3(0, 0.135, 0.52), Vector3(0.52, 0.045, 0.16), HomeKit.STONE, Vector3.ZERO, 0.008)
+	m.box(Vector3(0, 0.135, 0.42), Vector3(0.52, 0.045, 0.15), HomeKit.STONE, Vector3.ZERO, 0.008)
 	m.stuff = ""
 
 
@@ -305,7 +310,7 @@ static func _pergola(m: MeshKit) -> void:
 			m.box(Vector3(x, 0.96, z), Vector3(0.115, 1.92, 0.115), m.vary(PLANK, 0.04), Vector3.ZERO, 0.006)
 			m.box(Vector3(x, 0.07, z), Vector3(0.175, 0.14, 0.175), paint, Vector3.ZERO, 0.006)
 		m.part(2, "lay")
-		m.box(Vector3(x, 1.965, 0), Vector3(0.10, 0.13, 2.02), m.vary(PLANK.darkened(0.06), 0.03), Vector3.ZERO, 0.006)
+		m.box(Vector3(x, 1.965, 0), Vector3(0.10, 0.13, 1.99), m.vary(PLANK.darkened(0.06), 0.03), Vector3.ZERO, 0.006)
 		m.part(3, "lay")
 		var side := signf(x)
 		for i in 3:
@@ -313,8 +318,8 @@ static func _pergola(m: MeshKit) -> void:
 		for z: float in [-0.58, 0.58]:
 			m.box(Vector3(x - side * 0.25, 0.205, z), Vector3(0.36, 0.41, 0.07), m.vary(PLANK.darkened(0.10), 0.03), Vector3.ZERO, 0.005)
 		for i in 9:  # Slats behind it, with something painted in every third.
-			m.box(Vector3(x, 0.80, -0.66 + i * 0.165), Vector3(0.035, 0.62, 0.085), paint if i % 3 == 1 else m.vary(PLANK, 0.05), Vector3.ZERO, 0.004)
-		m.box(Vector3(x, 1.13, 0), Vector3(0.075, 0.055, 1.50), PLANK.darkened(0.08), Vector3.ZERO, 0.004)
+			m.box(Vector3(x, 0.745, -0.66 + i * 0.165), Vector3(0.035, 0.51, 0.085), paint if i % 3 == 1 else m.vary(PLANK, 0.05), Vector3.ZERO, 0.004)
+		m.box(Vector3(x, 1.02, 0), Vector3(0.075, 0.055, 1.50), PLANK.darkened(0.08), Vector3.ZERO, 0.004)
 	m.part(4, "lay")
 	for i in 7:
 		m.box(Vector3(0, 2.075, -0.90 + i * 0.30), Vector3(3.0 - 0.10 * (i % 2), 0.10, 0.065), m.vary(PLANK, 0.05), Vector3.ZERO, 0.006)
@@ -325,7 +330,7 @@ static func _pergola(m: MeshKit) -> void:
 	m.stuff = ""
 	for i in 34:  # Whatever climbs, climbed.
 		var t := i / 33.0
-		var at := Vector3(lerpf(-1.36, 0.70, pow(t, 0.8)), 2.18 + 0.03 * sin(i * 2.1), 0.80 - 0.55 * t + 0.16 * sin(i * 1.7)) if i > 11 else Vector3(-1.38 + 0.03 * sin(i * 2.0), 0.18 + i * 0.17, 0.84 + 0.03 * cos(i * 2.0))
+		var at := Vector3(lerpf(-1.36, 0.70, pow(t, 0.8)), 2.18 + 0.03 * sin(i * 2.1), 0.80 - 0.55 * t + 0.16 * sin(i * 1.7)) if i > 11 else Vector3(-1.36 + 0.03 * sin(i * 2.0), 0.18 + i * 0.17, 0.84 + 0.03 * cos(i * 2.0))
 		m.ball(at, Vector3(0.105, 0.030, 0.085), m.vary(Color("6b9450"), 0.08), 7, 4, 0.05)
 		if i % 5 == 3:
 			m.daisy(at + Vector3(0, 0.045, 0.03), 0.075, Color("fbf6e6"), Color("f6d36b"), 6)
@@ -406,7 +411,7 @@ static func _tiled_pool(m: MeshKit) -> void:
 			func(u: float, v: float, _p: Vector3) -> Color: return Color("7fd0d2").lerp(Color("3fa2b4"), 0.75 * (1.0 - 1.6 * maxf(absf(u - 0.5), absf(v - 0.5)))), false, true)
 	m.part(4, "hang")
 	m.stuff = "leaf"
-	for p: Array in [[Vector3(-0.40, 0.342, -0.34), 0.15], [Vector3(-0.16, 0.342, -0.46), 0.11], [Vector3(0.42, 0.342, 0.30), 0.12]]:
+	for p: Array in [[Vector3(-0.40, 0.342, -0.34), 0.15], [Vector3(-0.55, 0.342, -0.05), 0.11], [Vector3(0.42, 0.342, 0.30), 0.12]]:
 		m.ball(p[0], Vector3(p[1], 0.010, p[1]), m.vary(Color("5f9a58"), 0.05), 12, 4)
 	m.stuff = ""
 	m.daisy(Vector3(-0.38, 0.375, -0.32), 0.085, Color("f7c9d4"), Color("f6d36b"), 8)
@@ -422,6 +427,6 @@ static func _brick_path(m: MeshKit) -> void:
 		m.part(2 + column, "lay")
 		for i in 6:
 			var turned := -1.0 if column % 2 else 1.0
-			var at := Vector2(-0.375 + column * 0.25, -0.4167 + i * 0.16667)
+			var at := Vector2(-0.375 + column * 0.25, -0.39 + i * 0.156)
 			m.box(Vector3(at.x, 0.034, at.y), Vector3(0.255, 0.036, 0.105), m.vary(BRICK, 0.09), Vector3(0, turned * 0.62, 0), 0.004)
 	m.stuff = ""

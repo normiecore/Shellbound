@@ -1,5 +1,5 @@
 {"things": [
-{"id": "storehouse", "name": "Storehouse", "pocket": "craft", "cost": {"driftwood": 10, "stone": 6}, "size": [2, 2], "tags": ["store"], "after": [{"seen": "used:workbench"}],
+{"id": "storehouse", "name": "Storehouse", "pocket": "craft", "cost": {"driftwood": 10, "stone": 6}, "size": [2, 2], "tags": ["store"], "turn": 20, "after": [{"seen": "used:workbench"}, {"made": "any", "n": 5}],
  "about": "Built of boards off more boats than one. All you find is on its shelves, and in your hand when you want it.",
  "idea": "That satchel of yours is heavier than I am. A shed with shelves would do it good, and I know what I'd stand beside it.",
  "try": {"goal": "Look into the storehouse", "say": "Everything you've found is on those shelves. Touch the storehouse and I'll tell you what it's all for.", "stuck": "The storehouse is in the garden. Touch it, then touch anything on the shelves."}},
@@ -48,6 +48,7 @@
 "next": "Next: {name}",
 "known": "You can make this now. It's in the satchel, under Make.",
 "wait_seen_used_workbench": "Make something at the workbench first.",
+"wait_made_any": "Make five different things first.",
 "wait_made_storehouse": "It wants a storehouse to stand beside.",
 "wait_seen_made_planks": "It takes planks. Saw the first ones and I'll show you.",
 "wait_been_green_pool": "It takes clay, and that's up at the Green Pool.",
