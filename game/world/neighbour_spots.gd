@@ -31,6 +31,7 @@ class One:
 	var acts := []  ## Or several, one after another: [[act, seconds], ...]. "" among them is resting.
 	var mood := ""  ## Theirs for now, whatever the player is to them. One of Face.MOODS.
 	var live := Callable()  ## Called every frame with (spots, one, dt, person) while nobody talks to them, by whoever says what their day is like.
+	var with_them := Callable()  ## Called the same way, and during a talk too: for somebody small who is with them.
 	var path := []  ## Tiles or points they have still to come to.
 	var how := "go"
 	var pace := 1.0
@@ -203,6 +204,8 @@ func step(dt: float, person: Vector3) -> void:
 		var one: One = ones[id]
 		if one.live.is_valid() and not one.held:
 			one.live.call(self, one, dt, person)
+		if one.with_them.is_valid():
+			one.with_them.call(self, one, dt, person)
 		if one.node.visible:
 			_live(one, dt, person)
 

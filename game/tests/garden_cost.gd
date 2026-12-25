@@ -1,8 +1,8 @@
 extends "res://tests/shot.gd"
 ## What the fullest garden there can be costs to draw: a home after sixty days with every extra square laid, all of it
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
-##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall] [tower] [found] [budget] [middle_z34_t288]
-## The name of a view lists what it is made of.
+##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall] [tower] [found] [budget] [middle_z34_t288] [only]
+## The name of a view lists what it is made of (not with "pictures", for it takes a minute or two), and "only" leaves out the views that aren't named.
 ## "budget" lets the game keep each view within what a phone can draw, as it does when played. Without it, every view is drawn in full.
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
 ## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
@@ -63,6 +63,9 @@ func _initialize() -> void:
 		main.walker.enter(STANDS[stand], main.home.tile_middle, main.open_at_home)
 		for zoom: float in ZOOMS:
 			for i in TURNS:
+				var name := "%s_z%d_t%d" % [stand, zoom * 100, i * 360 / TURNS]
+				if "only" in args and name not in args:
+					continue
 				main.hud.hush()
 				main._close_for = 0.0  # Nor what the game would have shown by itself.
 				main.set_mode(main.Mode.HOME)
@@ -88,17 +91,18 @@ func _initialize() -> void:
 					for j in 2:
 						await process_frame
 				await RenderingServer.frame_post_draw
-				var name := "%s_z%d_t%d" % [stand, zoom * 100, i * 360 / TURNS]
 				var cost := [0, 0]
 				var each := ""
+				var drawn := 0  # Of the world. What is left of the draws is what lies over it: the satchel, the signs, words.
 				for kind: int in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
 					var draws := RenderingServer.viewport_get_render_info(stage, kind, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 					var corners := RenderingServer.viewport_get_render_info(stage, kind, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
-					each += " %6d" % corners
+					drawn += draws
+					each += " %3d %6d" % [draws, corners]
 				cost = [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))]
-				print("VIEW %-18s %4d %7d  seen, shadow:%s  off: %.1f" % [name, cost[0], cost[1], each, main.look.stage.mesh_lod_threshold])
+				print("VIEW %-18s %4d %7d  seen, shadow:%s  lying over: %d  off: %.1f" % [name, cost[0], cost[1], each, cost[0] - drawn, main.look.stage.mesh_lod_threshold])
 				worst = [maxi(worst[0], cost[0]), maxi(worst[1], cost[1])]
-				if name in args:
+				if name in args and "pictures" not in args:
 					await _who(main)
 				if "pictures" in args:
 					root.get_texture().get_image().save_png("%s/%s.png" % [args[0], name])
@@ -123,30 +127,45 @@ func _raise(main: Node) -> void:
 				twin.position.y = HouseView.STOREY * k
 
 
-## What one view is made of, dearest first: how much less there is to draw without each thing.
+## What one view is made of: how much less there is to draw without each thing, in triangles and in draws.
 func _who(main: Node) -> void:
 	main.process_mode = Node.PROCESS_MODE_DISABLED  # Or the view goes on settling.
-	var whole := await _triangles()
+	var whole := await _cost()
 	var found := []
-	for node: GeometryInstance3D in main.find_children("*", "GeometryInstance3D", true, false):
-		if not node.is_visible_in_tree() or node.layers == 0:
+	for node: Variant in main.find_children("*", "GeometryInstance3D", true, false):
+		if not is_instance_valid(node) or not node.is_visible_in_tree() or node.layers == 0:
 			continue
-		var was := node.layers
+		var was: int = node.layers
 		node.layers = 0  # What hangs under it stays.
-		var less := whole - await _triangles()
+		var less: Vector2i = whole - await _cost()
 		node.layers = was
-		if less > 700:
+		if less.x > 700 or less.y > 0:
 			var path := []
 			var at: Node = node
 			while at != main:
 				path.push_front(at.get_script().get_global_name() if at.get_script() else (at.name if not at.name.begins_with("@") else StringName("")))
 				at = at.get_parent()
-			var full: int = Better.parts_of(node.mesh)[0][Mesh.ARRAY_INDEX].size() / 3 if node is MeshInstance3D and node.mesh is ArrayMesh else 0
-			found.append([less, full, "/".join(path.filter(func(p: StringName) -> bool: return p != &"")) + (" (shadow)" if node.has_meta("shade") else "") + _copies(node)])
-	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	print("WHO %7d in all" % whole)
+			var full := 0
+			if node is MeshInstance3D and node.mesh is ArrayMesh:
+				var parts: Array = Better.parts_of(node.mesh)[0] if node.mesh.get_surface_count() > 0 else []
+				full = 0 if parts.is_empty() else (parts[Mesh.ARRAY_INDEX] if parts[Mesh.ARRAY_INDEX] else parts[Mesh.ARRAY_VERTEX]).size() / 3
+			found.append([less.y, less.x, full, "/".join(path.filter(func(p: StringName) -> bool: return p != &"")) + (" (shadow)" if node.has_meta("shade") else "") + (" [%s]" % str(node.mesh.get_meta("from")).get_file() if node is MeshInstance3D and node.mesh and node.mesh.has_meta("from") else "") + _copies(node)])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	print("WHO %d draws, %d triangles in all, what lies over the world included" % [whole.y, whole.x])
 	for each: Array in found:
-		print("WHO %7d of %6d  %s" % each)
+		print("WHO %3d draws %7d of %6d  %s" % each)
+	found = []  # What lies over the world. A thing inside another counts for both.
+	for item: Variant in main.find_children("*", "CanvasItem", true, false):
+		if not is_instance_valid(item) or not item.is_visible_in_tree():
+			continue
+		item.visible = false
+		var less: Vector2i = whole - await _cost()
+		item.visible = true
+		if less.y > 0:
+			found.append([less.y, str(main.get_path_to(item)) + " " + (str(item.get_script().get_global_name()) if item.get_script() else item.get_class())])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for each: Array in found:
+		print("OVER %3d draws  %s" % each)
 	main.process_mode = Node.PROCESS_MODE_INHERIT
 
 
@@ -162,11 +181,12 @@ func _copies(node: GeometryInstance3D) -> String:
 	return out
 
 
-func _triangles() -> int:
+## Triangles and draws.
+func _cost() -> Vector2i:
 	for k in 2:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	return int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 
 
 ## As many different things as there is room for, and plants on every tile that is left.

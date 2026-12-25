@@ -412,11 +412,12 @@ func _places_for(job: Dictionary) -> Array:
 ## Every line edging could lie on, as [tile, which side of it].
 func _lines_for(job: Dictionary) -> Array:
 	var out := []
+	var known := [Rims.all(game.sim), game.sim.standing()]
 	for level: String in game.sim.state.home.terraces:
 		for t: Vector2i in game.sim.tiles_of(level):
 			for side in 4:
 				# A line between two tiles is only counted from one of them.
-				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and game.sim.can_place(job.id, t, side, job.uid):
+				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and Rims.fits(game.sim, t, side, job.uid, known):
 					out.append([t, side])
 	return out
 
@@ -1064,6 +1065,12 @@ func thud(id: String, loud: float) -> void:
 		"cloth": game.sound.effect("place_cloth", 1.0, loud)
 		"metal": game.sound.effect("place_metal", 1.0, loud)
 		_: game.sound.effect("plant", randf_range(0.95, 1.05), loud)
+
+
+## A touch on something that stands there.
+func touched(id: String) -> void:
+	if not TouchSounds.touched(game.sound, id):
+		thud(id, 0.45)
 
 
 func puff(at: Vector3, size: float) -> void:

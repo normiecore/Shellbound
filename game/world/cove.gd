@@ -18,11 +18,19 @@ static func is_at_the_end(sim: Sim) -> bool:
 	return is_waiting(sim) and sim.seen("cup_found")
 
 
+## Whether she has something to do at home today: at the end of the jetty, or to say hello to Bartle or to Hetty when they get
+## off the crab. Whoever has just been said hello to finds her there for the rest of the visit.
+static func is_needed(sim: Sim) -> bool:
+	var told: Dictionary = Favours.of(sim).told
+	return is_at_the_end(sim) or Folk.is_aboard(sim, "bartle") or told.has("r_hetty") and not told.has("m_home_hetty") \
+			or ["r_bartle", "m_home_hetty"].any(func(id: String) -> bool: return float(told.get(id, 0.0)) > float(sim.state.visit.started_utc))
+
+
 ## Where Nell is today. If the boat is a nursery she walks, and is found on Long Sand every third visit.
 static func nell_place(sim: Sim) -> String:
 	if Folk.caller(sim) == "nell":  # Up at the table, with a cup of tea.
 		return ""
-	if is_at_the_end(sim):
+	if is_needed(sim):
 		return "washing_cove"
 	if sim.state.choices.get("c_boat", "") == "leave" and int(sim.state.visit.number) % 3 == 1 and not sim.has_just_chosen("c_boat"):
 		return "long_sand"

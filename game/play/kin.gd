@@ -50,6 +50,8 @@ func begin() -> void:
 
 
 func say(what: String, c := {}, fill := {}) -> String:
+	if not c.is_empty():
+		what = Kin.line(Kin.data.say, what, c)
 	var line: Variant = Kin.data.say[what]
 	if line is Array:
 		line = Sayings._in_turn(game.sim, "kin " + what, line)
@@ -455,7 +457,8 @@ func _twice_a_second() -> void:
 		if is_instance_valid(_egg) and not e.told:
 			e.told = true
 			game.sim.dirty = true
-			_lines.append(say("egg", {}, {"parent": Kin.called(Kin.by_uid(game.sim, int(e.parent)))}))
+			var by := Kin.by_uid(game.sim, int(e.parent))
+			_lines.append(say("egg", by, {"parent": Kin.called(by)}))
 	_mention()
 	for one in out.ones:
 		var c := one.own
@@ -598,7 +601,7 @@ func _tell_of_page(c: Dictionary) -> void:
 
 ## Another name for somebody, asked for on their page, and then `then`.
 func ask_name(c: Dictionary, then: Callable) -> void:
-	var names: Array = Kin.data.settled.get(c.creature, {}).get("called", []) + Kin.data.names
+	var names: Array = Kin.names(c)[0] + Kin.names(c)[1]
 	names = names.filter(func(n: String) -> bool: return n not in Given.taken(game.sim))
 	names.shuffle()
 	names.push_front(c.name)  # Whoever only looked can keep the one it has.
