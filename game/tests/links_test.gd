@@ -136,8 +136,15 @@ func seen() -> void:
 	Links.of(sim).seed_utc = main.clock.now() - 1.0
 	await until(func() -> bool: return main.links._seed.visible, "a seed lies by the pond", 10.0)
 	check(main.links._bird.visible, "with whoever brought it")
+	sim.state.steps_seen.erase("picked")  # Somebody new, who has never picked anything.
+	sim.state.visit.number = 1
+	main.links._look_round()
 	main.travel.untouched = 60.0
 	await until(func() -> bool: return main.links._stars.multimesh.visible_instance_count > 0, "what is ripe glints", 12.0)
+	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "pick"), "and picking is an idea until it is known")
+	sim.mark_seen("picked")
+	main.links._look_round()
+	check(main.links._ripe.is_empty() and not Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "pick"), "after that flowers are left to be looked at, and nothing asks for them")
 	main.walker.enter(Vector2i(4, 4), main.home.tile_middle, main.open_at_home)
 	await wait(0.5)
 	main.hud.hush()

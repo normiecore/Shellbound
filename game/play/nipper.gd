@@ -289,7 +289,7 @@ func _rethink() -> void:
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		var time: bool = game.coming_in_for() > TIME_TO_TRY or idea.get("id", "") == "wear"  # Nothing is begun that the beach would cut short.
-		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "pick_some", "water_some", "rest"] or i.id == "wear" and time)
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "water_some", "rest"] or i.id == "wear" and time)
 	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.

@@ -526,18 +526,20 @@ func tending(plant: Dictionary) -> void:
 	_tended = {}
 	if ready() and rest(plant).size() >= REST:
 		game.hands.keep_warm(int(plant.uid))
-		_tended = {"uid": int(plant.uid), "warmed": game.hands.warmed}
+		_tended = {"uid": int(plant.uid), "warmed": game.hands.warmed, "picks": game.sim.has_gift(plant, game.clock.now())}
 
 
 func _is_tending(uid: int) -> bool:
 	return _tended.get("uid", -1) == uid and _tended.warmed == game.hands.warmed
 
 
-## The others that want water or have something to pick, and are not yet to be seen to. The nearest comes first, and then the
+## The others that want what was just done, and are not yet to be seen to: whoever waters keeps their flowers. The nearest comes first, and then the
 ## nearest to that one, so that nobody walks to and fro.
 func rest(from := {}) -> Array:
+	var now: float = game.clock.now()
+	var picks: bool = game.sim.has_gift(from, now) if not from.is_empty() else _tended.get("picks", false)
 	var left: Array = game.sim.state.home.plants.filter(func(p: Dictionary) -> bool:
-		return int(p.uid) != int(from.get("uid", -1)) and game._is_ready(p) and not game.chores.has(int(p.uid)) and not game.chores.is_tending(int(p.uid)))
+		return int(p.uid) != int(from.get("uid", -1)) and game._is_ready(p) and game.sim.has_gift(p, now) == picks and not game.chores.has(int(p.uid)) and not game.chores.is_tending(int(p.uid)))
 	var at: Vector2i = Sim.tile_of(from) if not from.is_empty() else (Sim.tile_of(game.sim.by_uid(_uid)) if not game.sim.by_uid(_uid).is_empty() else game.walker.tile)
 	var out := []
 	while not left.is_empty():

@@ -1,8 +1,8 @@
 class_name Jobs
 extends RefCounted
 ## Small jobs that animals who go about the garden take over: picking what is ripe and watering what is thirsty. Nobody is
-## told to. Whoever sees the player do one of them often enough by hand wants to try it, and the young learn from the
-## others here. Each does one job, a few plants a day, while somebody is at home, and leaves the rest. Which one can be changed on its page.
+## told to. Whoever sees the player do one of them often enough by hand wants to try it, and the young learn watering from the
+## others here. Picking waits until the player says yes to it, because some would rather look at their flowers. Each does one job, a few plants a day, while somebody is at home, and leaves the rest. Which one can be changed on its page.
 ##
 ## Saved on each of state.kin.mine as `job`, "" for none, `can`, those it has learnt, `seen`, {job: times}, and `did`, how many today.
 
@@ -39,7 +39,8 @@ static func learn(sim: Sim, c: Dictionary, job: String, now: float) -> void:
 	if job in can(c):
 		return
 	c.can.append(job)
-	c.job = job
+	if job != "pick":  # Flowers stay where they are until the player says so on its page.
+		c.job = job
 	Kin._note(c, "job", now, job)
 	sim.dirty = true
 
@@ -56,7 +57,7 @@ static func new_day(sim: Sim, c: Dictionary, now: float) -> void:
 	if c.from != "born" or not is_old_enough(c) or not can(c).is_empty():
 		return
 	var others := Kin.about(sim).filter(func(o: Dictionary) -> bool: return int(o.uid) != int(c.uid))
-	var known := ALL.filter(func(job: String) -> bool: return others.any(func(o: Dictionary) -> bool: return job in can(o)))
+	var known := ALL.filter(func(job: String) -> bool: return others.any(func(o: Dictionary) -> bool: return job != "pick" and job in can(o)))
 	if known.is_empty():
 		return
 	var doing := func(job: String) -> int: return others.filter(func(o: Dictionary) -> bool: return o.job == job).size()
