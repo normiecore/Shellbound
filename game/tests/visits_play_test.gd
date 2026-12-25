@@ -308,14 +308,24 @@ func going_over() -> void:
 	check(away("ben").sim.can_care(away("ben").sim.by_uid(uid)), "something wants water")
 	await tap_thing("ben", uid)
 	await until(func() -> bool: return not away("ben").sim.can_care(away("ben").sim.by_uid(uid)), "Ben waters it")
-	await pull_out("ben", "gift", "ginger")
-	await until(func() -> bool: return int(phones.ben.sim.state.bag.gifts.ginger) == 2, "he leaves a present")
+	phones.ben.sim.state.bag.materials.driftwood = 9
+	var page: GiftPage = main.together.giving.page
+	page.begin()
+	await wait(0.5)
+	for t: GiftPage.Tile in page._tiles:
+		if t.line.id in ["ginger", "driftwood"] and t.line.kind in ["gift", "material"]:
+			page._put_in(t)
+	page._change(4)
+	await press("ben", "Give")
+	check(int(phones.ben.sim.state.bag.gifts.ginger) == 2 and int(phones.ben.sim.state.bag.materials.driftwood) == 4, "he leaves a present of two things")
 	check(away("ben").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "and it stands there")
 	await wait(1.0)
 	await picture("ben", "left_gift")
 	await pull_out("ben", "gift", "ginger")
 	await wait(1.0)
 	check(int(phones.ben.sim.state.bag.gifts.ginger) == 2, "one at a time")
+	page.begin()
+	check(not page.is_up() and toast("ben").contains("parcel"), "nor does he wrap one for nothing: " + toast("ben"))
 	await quiet("ben")
 	check(phones.ann.sim.can_care(plant), "at Ann's nothing has changed yet")
 
@@ -382,6 +392,8 @@ func found() -> void:
 	var parcel: Dictionary = ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "parcel")[0]
 	var had := int(ann.state.bag.gifts.get("ginger", 0))
 	await tap_thing("ann", int(parcel.uid))
+	await until(func() -> bool: return button("ann", "Take all") != null, "she sees what is in it")
+	await press("ann", "Take all")
 	await until(func() -> bool: return int(ann.state.bag.gifts.get("ginger", 0)) == had + 1, "she opens it")
 	await round_of("ann")
 	await round_of("ben")

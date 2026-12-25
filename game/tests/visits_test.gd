@@ -26,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "bundle", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -217,6 +217,33 @@ func test_one_gift() -> void:
 	check(Visits.leave_gift(ben, pal, {"kind": "gift", "id": "ginger"}, Vector2i(3, 4), NOW), "one")
 	check(not Visits.leave_gift(ben, pal, {"kind": "gift", "id": "ginger"}, Vector2i(3, 4), NOW), "not two")
 	check(int(ben.state.bag.gifts.ginger) == 2, "the second stays with Ben")
+
+
+## Several things in one present, by way of the saves and the note, and back again when it wasn't found.
+func test_bundle() -> void:
+	var pal: Dictionary = meet()[0]
+	Kitchen.ensure(ben)
+	MakeSpace.ensure(ben)
+	ben.state.bag.materials.driftwood = 9
+	ben.state.bag.potted = [{"id": "taro", "stage": 1, "cared_this_stage": true, "stage_ready_utc": 600.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": NOW - 50.0}]
+	ben.state.bag.stored_items.append({"id": "rug", "from_place": "long_sand", "skin": "pigface"})
+	var gift := {"kind": "bundle", "id": "bundle", "holds": [{"kind": "material", "id": "driftwood", "many": 5}, {"kind": "potted", "id": "taro"}, {"kind": "stored", "id": "rug", "key": "rug:pigface"}]}
+	check(Visits.leave_gift(ben, pal, gift.duplicate(true), Vector2i(3, 4), NOW), "Ben leaves three things")
+	check(int(ben.state.bag.materials.driftwood) == 4 and ben.state.bag.potted.is_empty(), "which were his")
+	ben = through_disk(ben, NOW + 10.0)
+	pal = Visits.pals(ben)[0]
+	check(deliver(pal).get("gifts") == 1, "Ann finds one parcel")
+	var parcel: Dictionary = ann.state.home.items[-1]
+	check(Presents.lines(parcel.gift).size() == 3 and not Presents.lines(parcel.gift)[2].has("key"), "with all three in it: %s" % [parcel.gift])
+	Presents.take_out(ann, parcel, [2])
+	check(ann.next_stored("rug").skin == "pigface" and Presents.lines(parcel.gift).size() == 2, "she takes the rug and leaves the rest")
+	# Another time the note never went.
+	pal.acts = []
+	pal.slot = -1
+	Visits.leave_gift(ben, pal, {"kind": "material", "id": "driftwood", "many": 4}, Vector2i(3, 4), NOW + 60.0)
+	check(int(ben.state.bag.materials.driftwood) == 0, "all of his wood is on its way")
+	Visits._take_back(ben, pal)
+	check(int(ben.state.bag.materials.driftwood) == 4, "and it is his again")
 
 
 ## Something made by hand is the same when it is unwrapped, and when it comes back.
