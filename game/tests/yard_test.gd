@@ -1,0 +1,174 @@
+extends "res://tests/home_base.gd"
+## The storehouse, the machines and what is made of planks and bricks: the rules, then by touch in the garden.
+## godot --headless --path game --fixed-fps 160 -s res://tests/yard_test.gd
+
+const T0 := 1782000000.0
+
+
+func play() -> void:
+	machine_rules()
+	order_rules()
+	await by_hand()
+
+
+func fresh() -> Sim:
+	var s := Sim.new(main.content, 7)
+	s.start_new(T0)
+	s.state.home.items = []
+	s.state.home.plants = []
+	s.state.bag.materials = {"driftwood": 21, "stone": 0, "fibre": 0, "clay": 3}
+	return s
+
+
+func lay(s: Sim, id: String, look: Variant = null) -> Dictionary:
+	var item := {"id": id, "from_place": "long_sand", "skin": null, "uid": 5000 + s.state.home.items.size(), "tile": [1 + s.state.home.items.size() * 2, 1], "turn": 0}
+	if look != null:
+		item.look = look
+	s.state.home.items.append(item)
+	return item
+
+
+func has(s: Sim, what: String) -> int:
+	return int(s.state.bag.materials.get(what, 0))
+
+
+func machine_rules() -> void:
+	var s := fresh()
+	var saw := lay(s, "saw_bench")
+	check(Refine.could_take(s, "saw_bench") == 8 and Refine.could_take(s, "kiln") == 3, "as much as it holds, or as there is")
+	check(Refine.fill(s, saw, 3, T0) == 3 and has(s, "driftwood") == 15 and Refine.is_working(s, saw, T0), "six pieces of wood go in")
+	check(Refine.fill(s, saw, 1, T0) == 0 and Refine.collect(s, saw, T0) == 0 and has(s, "driftwood") == 15, "one load at a time, and nothing before it is done")
+	check(Refine.take_back(s, saw) == 6 and has(s, "driftwood") == 21 and not saw.has("look"), "all of it can be had back")
+	Refine.fill(s, saw, 2, T0)
+	check(Refine.is_done(s, saw, T0 + s.walk_seconds() + 1.0), "it is done after as long as a walk takes")
+	s.state.crab.walks = int(s.state.crab.walks) + 1
+	check(Refine.is_done(s, saw, T0 + 1.0), "or when the crab has got somewhere")
+	check(Refine.collect(s, saw, T0 + 1.0) == 2 and has(s, "planks") == 2 and "planks" in Materials.shown(s), "two planks")
+	var kiln := lay(s, "kiln")
+	Refine.fill(s, kiln, 8, T0)
+	check(Refine.comes_of(kiln) == 6 and has(s, "clay") == 0, "a kiln takes what there is")
+	Refine.shift(s, -9000.0)
+	check(Refine.is_done(s, kiln, T0 - 9000.0 + s.walk_seconds() + 1.0) and not Refine.is_done(s, kiln, T0 - 9000.0), "the same when the clock was put back")
+	var again := Sim.new(main.content, 7)
+	again.resume(SaveFile.decode(SaveFile.encode(s.state)), T0 + 1000000.0)
+	kiln = again.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "kiln")[0]
+	check(Refine.comes_of(kiln) == 6 and Refine.is_done(again, kiln, T0 + 1000000.0), "it waits for somebody who was away for long")
+	again.put_away(kiln)
+	check(has(again, "bricks") == 6 and has(again, "clay") == 0, "and comes along when the kiln is put away")
+	Refine.fill(s, saw, 2, T0)
+	s.put_away(saw)
+	check(has(s, "driftwood") == 17 and s.stored_count("saw_bench") == 1, "what wasn't done comes back as it was")
+	for bad: Variant in [{"n": "x"}, {"n": 99}, {"n": -1, "walks": 2}, {"n": 2, "walks": "x", "done_utc": []}, {"n": 2}]:
+		var said := PackedStringArray()
+		var one := {"id": "saw_bench", "look": bad.duplicate()}
+		Refine.mend(one, said)
+		check(Refine.load_of(one) == (2 if bad.n is int and bad.n == 2 else 0) and (Refine.load_of(one) == 0 or Refine.is_done(s, one, T0)), "a damaged one is mended: %s" % [one])
+	check(Friends._tidy_look({"id": "kiln", "look": {"n": 400, "done_utc": T0, "walks": 3, "x": "words"}}) == {"n": 8, "done_utc": T0}, "friends see no more than they need")
+
+
+func order_rules() -> void:
+	var s := fresh()
+	check(Refine.next(s) == "storehouse" and not Patterns.knows(s, "storehouse"), "first a storehouse")
+	check(s.where_is("bricks", T0).how == "made_workbench", "which comes after the workbench")
+	s.mark_seen("used:workbench")
+	check(Refine.waits_for(s, "storehouse")[0] == ["wait_seen_used_workbench", true], "after something was made at the workbench")
+	check(Refine.waits_for(s, "storehouse")[1] == ["wait_made_any", false], "and after five different things")
+	for id: String in Refine.NEXT:
+		for wait: Array in Refine.waits_for(s, id):
+			check(main.content.said.yard.has(wait[0]), "what %s waits for is said: %s" % [id, wait[0]])
+	s._event("made", "storehouse", T0)
+	Patterns.learn(s, "storehouse", T0)
+	for made: String in Materials.MADE:
+		var id := Refine.maker_of(made)
+		check(Refine.where_is(s, made, T0).how == "made_unknown", "nobody knows yet how to make %s" % made)
+		Patterns.learn(s, id, T0)
+		check(s.where_is(made, T0).how == "made_to_make", "then it could be built")
+		var one := lay(s, id)
+		check(s.where_is(made, T0).how == "made_machine", "then it only has to be filled")
+		Refine.fill(s, one, 1, T0)
+		check(s.where_is(made, T0).how == "made_working" and s.where_is(made, T0 + 9999.0).how == "made_ready", "and then it is waited for")
+
+
+func page() -> YardPage:
+	return main.furniture.sets.yard.page
+
+
+func by_hand() -> void:
+	sim.state.bag.materials.merge({"clay": 9, "copper": 3, "glass": 2, "shells": 14}, true)
+	put("storehouse", Vector2i(1, 2))
+	put("saw_bench", Vector2i(4, 2))
+	sim.mark_seen("made:planks")
+	await wait(1.0)
+	await picture("yard")
+	await tap_thing("storehouse", Vector3(0, 0.9, 0))
+	await until(func() -> bool: return page() != null, "a touch on the storehouse opens its shelves")
+	await wait(1.5)
+	await picture("shelves")
+	await tap_at(page().cell_box(page().kinds.find("clay")).get_center())
+	check(page().help.contains("bricks"), "clay says what it is for: %s" % page().help)
+	check(page().next.get("id", "") == "kiln" and not page().next.known, "and it says what comes next")
+	await wait(0.4)
+	await picture("shelves_clay")
+	await tap_at(page().closer())
+	await until(func() -> bool: return page() == null and not main.hud.framing, "the button puts the tray away")
+	sim.state.steps_seen.erase("made:planks")
+	put("kiln", Vector2i(3, 4))
+	await tap_thing("saw_bench", Vector3(0, 0.9, 0))
+	await until(func() -> bool: return page() != null, "a touch on the saw opens it")
+	await wait(1.0)
+	await picture("saw")
+	check(page().times == 4, "four planks to begin with")
+	await tap_at(page().more_box().get_center())
+	await tap_at(page().more_box().get_center())
+	await tap_at(page().less_box().get_center())
+	check(page().times == 5, "more, more and one less")
+	var wood := int(sim.state.bag.materials.driftwood)
+	await tap_at(page().button_box().get_center())
+	check(int(sim.state.bag.materials.driftwood) == wood - 10 and page() == null, "ten pieces of wood go in")
+	await wait(1.6)
+	await picture("sawing")
+	check(absf(main.home.part_of(int(thing("saw_bench").uid), "saw").rotation.x) > 0.0, "it swings")
+	await tap_thing("saw_bench", Vector3(0, 0.9, 0))
+	await until(func() -> bool: return page() != null, "it can be looked at while it works")
+	await wait(1.0)
+	await picture("saw_working")
+	await tap_at(Vector2(195, 80))
+	await until(func() -> bool: return page() == null, "a touch beside it steps back")
+	await tap_thing("kiln", Vector3(0, 0.9, 0))
+	await until(func() -> bool: return page() != null, "so does the kiln")
+	await wait(1.0)
+	await picture("kiln")
+	await tap_at(page().button_box().get_center())
+	check(int(sim.state.bag.materials.clay) == 5, "four lumps of clay go in")
+	await wait(2.5)
+	await picture("baking")
+	sim.state.crab.walks = int(sim.state.crab.walks) + 1
+	await wait(1.5)
+	await picture("ready")
+	await tap_thing("saw_bench", Vector3(0, 0.9, 0))
+	await until(func() -> bool: return int(sim.state.bag.materials.get("planks", 0)) == 5, "a touch takes what is done")
+	await tap_thing("kiln", Vector3(0, 0.9, 0))
+	await until(func() -> bool: return int(sim.state.bag.materials.get("bricks", 0)) == 8, "and the bricks")
+	check(sim.seen("made:planks") and sim.seen("made:bricks"), "which is remembered")
+	await wait(1.0)
+	sim.state.home.items = []
+	put("pergola", Vector2i(1, 2))
+	for i in 4:
+		put("brick_path", Vector2i(1 + i, 4))
+	await tap_thing("pergola", Vector3(-1.0, 0.5, 0))
+	await until(func() -> bool: return main.furniture.sets.yard.is_on(thing("pergola")), "the pergola is sat in")
+	await wait(1.0)
+	await picture("pergola")
+	sim.state.home.items = []
+	put("brick_arch", Vector2i(1, 1))
+	put("tiled_pool", Vector2i(2, 3))
+	await wait(1.0)
+	await picture("made")
+	await tap_thing("tiled_pool", Vector3(0, 0.3, 0.8))
+	await until(func() -> bool: return main.person.action == "sit", "the rim of the pool is sat on")
+	await wait(1.0)
+	await picture("pool")
+	var arch := thing("brick_arch")
+	var lit: bool = sim.is_on(arch)
+	await tap_thing("brick_arch", Vector3(-1.05, 0.5, 0))
+	check(sim.is_on(arch) != lit, "the lamp in the arch is switched")

@@ -245,6 +245,7 @@ func _shift_pending(by: float) -> void:
 	Swamp.shift(self, by)
 	Unfold.shift(self, by)
 	Workshop.shift(self, by)
+	Refine.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -1033,6 +1034,7 @@ func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 	take_held(item)
 	Shelf.clear(self, item)
 	Holds.clear(self, item)
+	Refine.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
 	from.items.erase(item)
 	if Groundwork.is_drawn(item):
@@ -1256,6 +1258,8 @@ func _washes_up(place: String, kind: String) -> bool:
 ## Where the nearest wood, stone or grass is: {how, place, when}. `how` is "down_here", "here", "pool", "dunes", "heading", "near" or
 ## "later", and only "later" has a `when`, in words.
 func where_is(kind: String, now: float) -> Dictionary:
+	if kind in Materials.MADE:
+		return Refine.where_is(self, kind, now)
 	var at := here()
 	if ashore and has_lying(at, kind, now):
 		return {"how": "down_here", "place": at, "when": ""}
