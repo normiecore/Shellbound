@@ -195,6 +195,7 @@ func kinds() -> void:
 	for kind: Dictionary in Wares.kinds():
 		if kind.has("piece"):
 			Tides.of(sim).seen_utc[kind.piece] = 1.0
+	sim.mark_seen("made:bricks")
 	await sit_at_wheel()
 	check(page().could == ["pot", "bowl", "plate"] and page().kinds.size() == Wares.kinds().size() + 1, "every kind that was found is there, and nobody needs a nest")
 	await picture("all_kinds")

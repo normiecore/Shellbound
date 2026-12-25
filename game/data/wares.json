@@ -8,7 +8,8 @@
  "wares": [
   {"id": "tobikanna", "name": "Tobikanna", "about": "A springy iron held to the turning pot skips, and leaves these marks.", "glaze": "white", "body": "8b6a52", "thin": "b18a5c", "coat": "f3e8cf", "deep": "ddcaa4", "stops": [0.1, 0.004], "stuff": "tobikanna", "inside": true},
   {"id": "nagashi", "name": "Nagashi", "about": "Glaze is poured over the rim and left to run.", "glaze": "white", "body": "8b6a52", "thin": "7a5636", "coat": "efe3c6", "deep": "cfc39c", "stops": [0.1, 0.01], "stuff": "poured", "inside": true},
-  {"id": "takokarakusa", "name": "Octopus scroll", "about": "A vine in blue, with curls like an octopus's arms.", "glaze": "white", "body": "efe9dc", "thin": "ffffff", "coat": "ffffff", "deep": "e6eff4", "stops": [0.05, 0.002], "stuff": "takokarakusa"}]},
+  {"id": "takokarakusa", "name": "Octopus scroll", "about": "A vine in blue, with curls like an octopus's arms.", "glaze": "white", "body": "efe9dc", "thin": "ffffff", "coat": "ffffff", "deep": "e6eff4", "stops": [0.05, 0.002], "stuff": "takokarakusa"},
+  {"id": "gold_mended", "after": [{"seen": "made:bricks"}], "name": "Mended with gold", "about": "It broke, and somebody mended it with lacquer and gold, so that it would show.", "glaze": "white", "body": "5a4a42", "thin": "41607e", "coat": "2f4f74", "deep": "1d3350", "stops": [0.08, 0.006], "stuff": "gold_mended", "inside": true}]},
 {"id": "china", "name": "China", "piece": "piece_china",
  "forms": {
   "pot": [[0.0, 0.112], [0.0521, 0.126], [0.1043, 0.146], [0.1564, 0.17], [0.2086, 0.193], [0.2607, 0.205], [0.3129, 0.192], [0.365, 0.158]],
@@ -16,7 +17,8 @@
   "plate": [[0.0, 0.16], [0.0186, 0.17], [0.0371, 0.182], [0.0557, 0.196], [0.0743, 0.21], [0.0929, 0.223], [0.1114, 0.235], [0.13, 0.245]]},
  "wares": [
   {"id": "longquan", "name": "Longquan", "about": "Petals cut in the clay. The green glaze lies deepest in the cuts.", "glaze": "white", "body": "a0705a", "thin": "cbd8c0", "coat": "93bba5", "deep": "5e9484", "stops": [0.07, 0.003], "stuff": "carved_petals"},
-  {"id": "jun", "name": "Jun", "about": "Thick blue glaze. The purple is copper, splashed on before the firing.", "glaze": "white", "body": "77604f", "thin": "a99f7c", "coat": "9db9d3", "deep": "6b8fbd", "stops": [0.13, 0.018], "stuff": "copper_splash", "once": true}]},
+  {"id": "jun", "name": "Jun", "about": "Thick blue glaze. The purple is copper, splashed on before the firing.", "glaze": "white", "body": "77604f", "thin": "a99f7c", "coat": "9db9d3", "deep": "6b8fbd", "stops": [0.13, 0.018], "stuff": "copper_splash", "once": true},
+  {"id": "hares_fur", "after": [{"any": [{"made": "kiln"}, {"seen": "made:bricks"}]}], "name": "Hare's fur", "about": "Black iron glaze that runs in the fire, in streaks as fine as fur.", "glaze": "white", "body": "4d3b33", "thin": "8a5427", "coat": "1f1a1b", "deep": "0f0d10", "stops": [0.17, 0.022], "stuff": "hares_fur", "inside": true}]},
 {"id": "aztec", "name": "Aztec", "piece": "piece_aztec",
  "forms": {
   "pot": [[0.0, 0.122], [0.0386, 0.172], [0.0771, 0.212], [0.1157, 0.232], [0.1543, 0.228], [0.1929, 0.2], [0.2314, 0.172], [0.27, 0.176]],
