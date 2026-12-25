@@ -191,6 +191,8 @@ func look_at(top: Node) -> PackedStringArray:
 	for c: Control in (page if page and page.is_visible_in_tree() else top).find_children("*", "Control", true, false):  # What a page covers isn't seen.
 		if not c.is_visible_in_tree() or _clearness(c) < 0.3:
 			continue
+		if c == main.hud._fps:  # In test versions only.
+			continue
 		var text: String = c.text if c is Label or c is Button else (c.placeholder_text if c is LineEdit and c.text == "" else "")
 		if text.strip_edges() == "" and not (c is Button):
 			continue

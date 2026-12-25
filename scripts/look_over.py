@@ -28,7 +28,7 @@ PHONES = {"notch": (390, 844, "62,34"), "se": (474, 844, "25,0")}
 WORDS = {"normal": 1.0, "largest": 1.45}
 PAGES = re.findall(r'^\t"(\w+)": func\(\)', (ROOT / "game/tests/look_over.gd").read_text(), re.M)
 PLACES = [f"{p}_{light}" for p in [
-    "home", "built", "garden", "third", "home_berg", "prow", "beach_ashore", "beach_ashore_x7y3", "beach_ashore_mid", "beach_berg_ashore", "dunes_1", "dunes_3_planted", "middle",
+    "home", "built", "garden", "third", "home_berg", "prow", "beach_ashore", "beach_ashore_x6y4", "beach_ashore_mid", "beach_berg_ashore", "dunes_1", "dunes_3_planted", "middle",
     "river_ashore", "river_ashore_mid", "pool_near", "pool_bank", "pool_fern", "grass_ashore", "grass_ashore_mid", "caves_ashore", "caves_ashore_mid", "cove_ashore", "cove_ashore_mid",
 ] for light in ("day", "night")]
 EACH = 12  # Pictures from one game, before another is started.

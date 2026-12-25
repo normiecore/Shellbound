@@ -190,7 +190,7 @@ func _ink(l: Label, warm: float) -> void:
 		return
 	l.set_meta("ink", now)
 	l.add_theme_color_override("font_color", INK.lerp(CREAM, now.x).lerp(AMBER.lerp(THREAD, now.x), now.y))
-	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, now.x), 0.72))
+	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, now.x), 0.94))
 
 
 ## The player has chosen another size for words. Those that are always there change at once, and pages are made anew.
