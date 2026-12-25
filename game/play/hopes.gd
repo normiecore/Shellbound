@@ -37,7 +37,7 @@ func _on_it() -> Array:
 func open_page(offers := false) -> void:
 	offers = offers or game.nipper.idea.get("id", "") == "choose"
 	game.sim.mark_seen("hopes")
-	game.arrivals.know_all()
+	game.arrivals.know_all(true)
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
 	page = HopePage.new(game.crabs, game.hud._safe)
