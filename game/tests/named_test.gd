@@ -243,6 +243,15 @@ func passing_lines() -> void:
 	check("nor from up here", not said.call("walter", "Button's bothering me"))
 	Named._kept(sim, "walter").choice.home = "bath_house"
 	check("and again once he lives there", said.call("walter", "Button's bothering me"))
+	sim.state.neighbours.walter = Named.NEW.duplicate(true)
+	var bath := func() -> Array:
+		var all: Array = Named.chapters("button").filter(func(c: Dictionary) -> bool: return c.id in ["sits", "up"]).map(func(c: Dictionary) -> String: return " ".join(Named.lines(sim, c)))
+		return all.map(func(l: String) -> bool: return "let me have the warm end" in l and "every night" in l or "Walter's teaching" in l)
+	check("Button shares the bath while Walter is in it", bath.call() == [true, true])
+	tell.call("pearl:brings")
+	check("not once he has gone to the caves", bath.call() == [false, false] and Named.lines(sim, Named.chapters("button").filter(func(c: Dictionary) -> bool: return c.id == "sits")[0]).size() == 3)
+	Named._kept(sim, "walter").choice.home = "bath_house"
+	check("and again once he lives there", bath.call() == [true, true])
 	tell.call("button:splint")
 	check("Norris looks in on Button", said.call("norris", "I walked past that Button's"))
 	tell.call("button:up")

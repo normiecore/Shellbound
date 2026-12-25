@@ -557,8 +557,78 @@
       }
      ],
      "says": [
-      "Walter let me have the warm end. He says I'm bothering him.",
-      "He's been bothered every night till I'm asleep.",
+      {
+       "after": [
+        {
+         "not": [
+          {
+           "chapter": "pearl:brings"
+          },
+          {
+           "not": [
+            {
+             "chose": "walter:home",
+             "is": "bath_house"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "say": "Walter let me have the warm end. He says I'm bothering him."
+      },
+      {
+       "after": [
+        {
+         "chapter": "pearl:brings"
+        },
+        {
+         "not": [
+          {
+           "chose": "walter:home",
+           "is": "bath_house"
+          }
+         ]
+        }
+       ],
+       "say": "Walter's left me the warm end. He said I could have both ends."
+      },
+      {
+       "after": [
+        {
+         "not": [
+          {
+           "chapter": "pearl:brings"
+          },
+          {
+           "not": [
+            {
+             "chose": "walter:home",
+             "is": "bath_house"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "say": "He's been bothered every night till I'm asleep."
+      },
+      {
+       "after": [
+        {
+         "chapter": "pearl:brings"
+        },
+        {
+         "not": [
+          {
+           "chose": "walter:home",
+           "is": "bath_house"
+          }
+         ]
+        }
+       ],
+       "say": "Nobody's said I'm bothering them. I keep checking."
+      },
       "Will you do the list with me? Put 'fig'. I've been there. Put 'down'. I've been there as well."
      ],
      "do": "Sit with him for a bit"
@@ -569,7 +639,42 @@
      "says": [
       "Look! Look. No spoon. Watch.",
       "~ He walks to the fig and back. He'd like it known that he did the back bit as well.",
-      "Walter's teaching me swimming. I can do four strokes. He says five, but one was sinking."
+      {
+       "after": [
+        {
+         "not": [
+          {
+           "chapter": "pearl:brings"
+          },
+          {
+           "not": [
+            {
+             "chose": "walter:home",
+             "is": "bath_house"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "say": "Walter's teaching me swimming. I can do four strokes. He says five, but one was sinking."
+      },
+      {
+       "after": [
+        {
+         "chapter": "pearl:brings"
+        },
+        {
+         "not": [
+          {
+           "chose": "walter:home",
+           "is": "bath_house"
+          }
+         ]
+        }
+       ],
+       "say": "Walter teaches me swimming when he's by. I can do four strokes. He says five, but one was sinking."
+      }
      ]
     },
     {
