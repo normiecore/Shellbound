@@ -1328,6 +1328,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			chores.tend(thing, "water")
 		_call(thing)
 		return
+	var edge := thing if content.layer_of(thing.get("id", "")) == Content.RIM else {}
 	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM]:  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
 	if tides.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
@@ -1389,16 +1390,22 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		islanders.talk("bartle", "home")
 		return
 	if thing.get("id") == Friends.BLANKET:
+		_call(thing)
 		together.use(thing)
 		return
 	if tile != null and furniture.touch_ground(thing, tile, at):
+		_call(thing)
 		return
 	if tile != null and content.is_ground(thing.get("id", "")) and ObjectModels.is_seat(thing.id) and open_at_home(tile):
+		_call(thing)
 		uses.sit(thing, Callable(), tile)
 		return
 	if thing.is_empty() and together.neighbours.tap_prints(at):
 		return
-	if not thing.is_empty() and content.is_ground(thing.id) and walker.tile != tile:
+	if thing.is_empty() and tile != null:
+		thing = edge
+	if not thing.is_empty() and thing_to_walk_on(thing) and walker.tile != tile:
+		_call_once(thing)
 		thing = {}  # Paths are for walking on. Tap again when you are standing there.
 	if not thing.is_empty():
 		if thing.has("stage"):
@@ -1641,6 +1648,18 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 func _call(thing: Dictionary) -> void:
 	if thing.has("stage") and content.plants.has(thing.id) or content.objects.has(thing.get("id", "")):
 		_called = {"uid": int(thing.uid), "left": Hands.WARM if thing.has("stage") else NAMED}
+
+
+## What a tap walks to before it is about the thing itself: a path, and edging along a bed.
+func thing_to_walk_on(thing: Dictionary) -> bool:
+	return content.is_ground(thing.id) or content.layer_of(thing.id) == Content.RIM
+
+
+## Such a thing gives its name the first time only, or a stroll along a path would be one name after another.
+func _call_once(thing: Dictionary) -> void:
+	if not sim.seen("named:" + thing.id):
+		sim.mark_seen("named:" + thing.id)
+		_call(thing)
 
 
 ## Where that name goes, as Hud.show_labels wants it: {name: a point on the screen}. Nothing while something is in the hand.
@@ -2022,10 +2041,15 @@ func _guide() -> void:
 			hud.say(words.hints.wake, 6.0)
 
 
-func _label_things(dt: float) -> void:
+## The name of what was touched last, and nothing else. All there is to label in a room.
+func label_called(dt: float) -> Dictionary:
 	if not _called.is_empty():
 		_called.left -= dt
-	var at := _called_at()
+	return _called_at()
+
+
+func _label_things(dt: float) -> void:
+	var at := label_called(dt)
 	if hands.carrying.get("how") in ["gift", "dish"] and not view.is_position_behind(crab.face()):
 		at[crab_name()] = view.unproject_position(crab.face()) + Vector2(0, 12)  # Which crab is meant is never in doubt.
 	elif nipper.points_at_crab() and not view.is_position_behind(crab.eyes_position()):

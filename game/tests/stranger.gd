@@ -34,6 +34,11 @@ func solids() -> Array:
 	return part(main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) == Content.SOLID and id not in NOT_HERE))
 
 
+## What lies on the ground or along a bed. It is walked on, so it is easily forgotten.
+func flat() -> Array:
+	return part(main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) in [Content.GROUND, Content.RIM]))
+
+
 func alone_with(id: String) -> void:
 	await quiet_home([[id, 2, 2]])
 	main.nipper.body.visible = false
@@ -65,7 +70,7 @@ func from_close_by(id: String, how: String, what: String, had: int) -> bool:
 
 
 func case_toddler() -> void:
-	for id: String in solids():
+	for id: String in solids() + flat():
 		await alone_with(id)
 		check(not thing(id).is_empty(), "%s can stand in a garden" % id)
 		if thing(id).is_empty():
@@ -83,7 +88,7 @@ func case_toddler() -> void:
 
 func case_undo() -> void:
 	var dish: String = Kitchen.dishes().keys()[0]
-	for id: String in solids():
+	for id: String in solids() + flat():
 		await alone_with(id)
 		if thing(id).is_empty():
 			continue
