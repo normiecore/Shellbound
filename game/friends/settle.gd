@@ -1,8 +1,9 @@
 class_name Settle
 extends VisitPart
-## Sitting down beside somebody, the small crab that comes and finds you, and a scarf on loan for people dressed alike.
-## Where people sit travels as any stance does, and where a crab goes as any walk of theirs. The host's phone alone sends
-## the crabs and picks the scarves, and tells each guest with `yours` {u: their own crab} and `scarves` {me, host, others}.
+## Sitting down beside somebody, and the small crab that comes and finds you. Where people sit travels as any stance does,
+## and where a crab goes as any walk of theirs. The host's phone alone sends the crabs, and tells each guest which is their
+## own with `yours` {u}. Everybody wears just what they put on at home: an older game also says
+## `scarves`, which were lent to people dressed alike. Then a friend was in another colour here than on their own phone.
 ## Nothing here is ever saved.
 
 const NEXT_TO := 1.2  ## Metres to another seat that still counts as beside somebody.
@@ -13,17 +14,13 @@ const TRIES := 3
 
 const HELLO := 3.0  ## Seconds after somebody comes before a crab goes up to them.
 const NAP := 40.0
-const DYES := ["", "coast_rosemary", "moonflower", "beach_glory", "sea_spinach", "pigface", "sea_daisy", "coconut"]  ## What scarves there are to lend, the easiest to tell apart first.
 
 var mine := -1  ## A guest's own crab, as the host's phone numbers it.
-var lent := {}  ## Who has a scarf on loan, and its dye. "me" is the player.
 var _second := 0.0
 var _soon := 0.0
 var _say_again := 0
 var _shades := {}  ## The soft dark patch under each person on the grass. Their own has sunk into the ground with them.
 var _squeezed := 0  ## Seconds until I find another place, when somebody sat down where I am at the same moment.
-var _said := false
-var _to_say := false
 # Only on the host's phone:
 var _new := {}  ## Who has just come: seconds until a crab goes to them.
 var _greets := {}  ## A crab on its way to say hello.
@@ -33,7 +30,6 @@ var _next_nap := 30.0
 var _meeting := 0.0  ## Seconds that two crabs may still be playing, and should be left to it.
 var _last_meeting := 0.0
 var _told_yours := {}
-var _told_scarves := {}
 var _ways: Walker  ## Finds ways through the garden, also while the player's own feet are on the beach.
 
 
@@ -45,17 +41,13 @@ func began() -> void:
 func ended() -> void:
 	for uid: int in _naps:
 		_wake(uid)
-	for list: Dictionary in [lent, _new, _greets, _since, _naps, _told_yours, _told_scarves]:
+	for list: Dictionary in [_new, _greets, _since, _naps, _told_yours]:
 		list.clear()
 	for id: String in _shades.keys():
 		_lift_shade(id)
 	mine = -1
-	_said = false
-	_to_say = false
 	_squeezed = 0
 	_meeting = 0.0
-	if not visit.away.on():
-		game.dressing.refresh()
 
 
 func came(id: String) -> void:
@@ -65,7 +57,7 @@ func came(id: String) -> void:
 
 func went(id: String) -> void:
 	_lift_shade(id)
-	for list: Dictionary in [lent, _new, _since, _told_yours, _told_scarves]:
+	for list: Dictionary in [_new, _since, _told_yours]:
 		list.erase(id)
 
 
@@ -73,15 +65,12 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 	match what:
 		"hi":  # They have only now got the home up. What was said before may have been missed.
 			_told_yours.erase(id)
-			_told_scarves.erase(id)
 			return false
 		"yours":
 			if visit.away.on() and id == visit.party.host:
 				mine = Friends.whole(with.get("u"), -1)
 			return true
 		"scarves":
-			if visit.away.on() and id == visit.party.host:
-				_wear(_tidy_scarves(with))
 			return true
 	return false
 
@@ -99,11 +88,8 @@ func step(dt: float) -> void:
 	if _say_again == 0 and _sits("me"):
 		visit._stood = ""  # Late word of an old step can get somebody up on another phone. Hearing it again sits them down.
 	_make_room()
-	if _to_say and not _said and game.hud.toast_text() == "" and not game.hud.is_open():
-		_said = true
-		game.hud.say(Friends.say_in("settle", "lent"), 5.0)
 	if visit.hosting():
-		_lend()
+		_tell_yours()
 		_look_after_crabs()
 
 
@@ -451,81 +437,9 @@ func _send_to_nap(group: SmallCrabs) -> bool:
 	return true
 
 
-# --- Scarves on loan ----------------------------------------------------------------------------------------------
-
-
-## What somebody wears, with the scarf if they have one on loan. What they own is left as it is.
-func with_scarf(id: String, worn: Dictionary) -> Dictionary:
-	if not lent.has(id) or worn.has("neck"):
-		return worn
-	return worn.merged({"neck": {"id": "scarf", "dye": lent[id]}})
-
-
-## Everybody dressed just like somebody else gets a colour of their own, and keeps it for the visit.
-func _lend() -> void:
-	var worn := {"me": visit._me().worn}
+func _tell_yours() -> void:
 	for id: String in visit.others():
-		worn[id] = visit._card(id).worn
-	var now := {}
-	var used := []
-	var alike := {}
-	for id: String in worn:
-		var neck: Dictionary = worn[id].get("neck", {})
-		if not neck.is_empty():
-			used.append(neck.dye)
-			continue
-		if lent.has(id):
-			now[id] = lent[id]
-			used.append(lent[id])
-		alike.get_or_add(str(worn[id]), []).append(id)
-	for same: Array in alike.values():
-		for id: String in same if same.size() > 1 else []:
-			if not now.has(id):
-				now[id] = _free_dye(used, worn[id])
-				used.append(now[id])
-	_wear(now)
-	for id: String in visit.others():
-		if _told_scarves.get(id, {}) != now:
-			_told_scarves[id] = now.duplicate()
-			var others := now.duplicate()
-			others.erase("me")
-			others.erase(id)
-			visit.party.tell("scarves", {"me": now.get(id), "host": now.get("me"), "others": others}, id)
 		var own: int = visit._visitors[id].uid if visit._visitors.has(id) else -1
 		if _told_yours.get(id, -1) != own:
 			_told_yours[id] = own
 			visit.party.tell("yours", {"u": own}, id)
-
-
-## One that nobody has and that doesn't vanish against their own coat.
-func _free_dye(used: Array, worn: Dictionary) -> String:
-	for dye: String in DYES:
-		if dye not in used and (dye == "" or dye != worn.get("body", {}).get("dye", "")):
-			return dye
-	return ""
-
-
-## What a host's phone says, with only scarves that there are.
-func _tidy_scarves(with: Dictionary) -> Dictionary:
-	var out := {}
-	var others: Dictionary = with.others if with.get("others") is Dictionary else {}
-	for id: Variant in others.keys().slice(0, Party.MOST):
-		if id is String and id != "me" and others[id] is String and others[id] in DYES:
-			out[id] = others[id]
-	for who: Array in [["me", with.get("me")], [visit.party.host, with.get("host")]]:
-		if who[1] is String and who[1] in DYES:
-			out[who[0]] = who[1]
-	return out
-
-
-func _wear(now: Dictionary) -> void:
-	if now == lent:
-		return
-	var had := lent
-	lent = now
-	if had.get("me") != now.get("me"):
-		_to_say = now.has("me")
-		game.dressing.refresh()
-	for id: String in visit.company.people:
-		if had.get(id) != now.get(id):
-			visit.company.dress(id, visit._card(id))

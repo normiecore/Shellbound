@@ -96,7 +96,7 @@ func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 func dress(id: String, card: Dictionary) -> void:
 	if people.has(id):
 		people[id].person.looks = HeadModels.tidy(card.get("looks"))
-		people[id].person.dress(game.together.settle.with_scarf(id, card.worn), card.rosy)
+		people[id].person.dress(card.worn, card.rosy)
 
 
 func remove(id: String) -> void:
