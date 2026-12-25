@@ -6,7 +6,7 @@ extends "res://tests/faults_drawnrooms_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["a_cottage", "a_hut", "who_wants_the_bed", "the_bed_is_put_away", "a_bowl_indoors", "a_small_crab", "somebody_sits_down", "small_crabs_in_a_drawn_room", "a_drawn_room", "nobody_to_come", "what_they_like"]))
+		OS.set_environment("ONLY", ",".join(["a_cottage", "a_hut", "who_wants_the_bed", "the_bed_is_put_away", "a_bowl_indoors", "up_to_the_table", "a_small_crab", "somebody_sits_down", "small_crabs_in_a_drawn_room", "a_drawn_room", "nobody_to_come", "what_they_like"]))
 
 
 ## A grown quokka, a dragon and a frog live here, and a small crab.
@@ -158,6 +158,34 @@ func case_a_bowl_indoors() -> void:
 	thing("clay_bowl").look.full = false
 	main.kin.at_bowl(int(thing("clay_bowl").uid))
 	check(thing("clay_bowl").look.full, "the bowl can be filled in here")
+	await go_out()
+
+
+## Something laid at the other chair is for whoever is in, once the player sits. Nobody goes near it before that.
+func case_up_to_the_table() -> void:
+	if not main.furniture.sets.has("dining"):
+		print("There are no tables to eat at yet.")
+		return
+	await quiet_home([["cottage", 1, 1]])
+	company()
+	await go_in("cottage")
+	var r := Content.rect_of(main.rooms.room.level).position
+	sim.state.kitchen.dishes = {"roast_taro": 2}
+	furnish([["dining_table", r.x + 2, r.y + 2, 1], ["dining_chair", r.x + 1, r.y + 2], ["dining_chair", r.x + 3, r.y + 2]])
+	var dining: Node = main.furniture.sets.dining
+	check(dining.put(thing("dining_table"), "dish", "roast_taro") and dining.put(thing("dining_table"), "dish", "roast_taro"), "two dishes are laid")
+	check(dining.guest_places().size() == 2, "each at a chair")
+	await until(func() -> bool: return mates().size() == 1, "somebody comes in", 20.0)
+	await wait(15.0)
+	check(Holds.count(thing("dining_table")) == 2, "nobody helps themselves before the player sits")
+	dining.sit(thing("dining_chair"))
+	await until(func() -> bool: return main.person.action == "sit", "the player sits down", 30.0)
+	await until(func() -> bool: return mates().any(func(o: Critters.One) -> bool: return o.act == "drink"), "somebody sits up and eats", 40.0)
+	await until(func() -> bool: return dining.guest_places().is_empty(), "all of it", 20.0)
+	await wait(4.0)
+	check(sim.seen("told:at_table"), "and it is said once")
+	check(Holds.count(thing("dining_table")) == 1, "the player's own is still there")
+	apart("the table")
 	await go_out()
 
 

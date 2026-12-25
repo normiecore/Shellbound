@@ -18,6 +18,7 @@ const WARM := ["stove"]  ## Only while they are lit.
 const WATER := ["tin_bath", "water_bowl", "fish_bowl", "clay_bowl"]
 
 ## Who prefers what, the best first. Anybody else goes by the first line.
+const UP := {"dining_chair": 0.45, "log_stool": 0.47, "armchair": 0.45}  ## How high somebody sits who eats at a table.
 const USUAL := ["warm", "bed", "armchair", "floor_cushion", "patchwork_cushion", "rug"]
 const LIKES := {"water_dragon": ["warm", "rug"], "tree_frog": ["water", "floor_cushion", "patchwork_cushion", "rug"]}
 

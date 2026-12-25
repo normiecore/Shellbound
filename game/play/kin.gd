@@ -400,6 +400,16 @@ func _begin(one: Critters.One, job: Dictionary) -> void:
 		"cosy":
 			_lie_down(one, game.sim.by_uid(job.uid))
 			job.t = 0.8
+		"meal":
+			one.seat = Haunts._on_thing("nest", game.sim.by_uid(job.uid), _home, Vector3(0, Cosy.UP[game.sim.by_uid(job.uid).id], 0.08), 0.0).merged({"cosy": true, "stay": 40.0})
+			one.spot = "nest"
+			_hop(one, one.seat.at)
+			one.flight.seat = one.seat
+			one.flight.tile = _home.tile_at(one.seat.at)
+			job.t = 0.8
+		"eat":
+			out._do(one, "drink", DRINKS + 1.0)
+			job.t = DRINKS
 		_:
 			one.node.play("gentle", true)
 			one.gentle_left = 4.2
@@ -439,6 +449,18 @@ func _done(one: Critters.One, job: Dictionary) -> void:
 			game.save()
 		"cosy":
 			_settled_down(one, thing)
+		"meal":
+			if not thing.is_empty() and one.seat.get("cosy", false):  # Up on the chair. Now the bowl.
+				_errand[int(c.uid)] = job.merged({"what": "eat", "t": 0.0}, true)
+				_begin(one, _errand[int(c.uid)])
+		"eat":
+			_idle[int(c.uid)] = 0.0
+			one.again = 99.0
+			if one.seat.get("cosy", false) and game.furniture.sets.dining.guest_ate(job.table, job.place):
+				out._do(one, "rest", 40.0)
+				if not game.sim.seen("told:at_table"):
+					game.sim.mark_seen("told:at_table")
+					_tell(say("at_table", c), 5.0)
 		"stroke":
 			_stroked(one)
 		"job":
@@ -472,12 +494,30 @@ func _in_with(room: Dictionary) -> Array:
 ## Somebody comes in to where the player is, or finds another place to lie in there. Returns whether they went.
 func _come_in(one: Critters.One) -> bool:
 	var room := _room_here()
-	if room.is_empty() or _cosy_in > 0.0 or one.spot != "ground":
+	if room.is_empty() or one.spot != "ground":
 		return false
 	var inside := _in_with(room)
+	if one in inside and _sit_up(one):
+		return true
+	if _cosy_in > 0.0:
+		return false
 	if one not in inside and inside.size() >= Cosy.MOST:
 		return false
 	return _find_cosy(one, room)
+
+
+## Up to the table with the player, when something is laid at another chair. Not before they have sat down: until then it may
+## be meant for them.
+func _sit_up(one: Critters.One) -> bool:
+	if not (game.person.action in PersonModel.SEATS and game.furniture.sets.has("dining")):
+		return false
+	for each: Dictionary in game.furniture.sets.dining.guest_places():
+		var chair: Dictionary = game.sim.by_uid(each.seat) if each.seat >= 0 else {}
+		if Cosy.UP.has(chair.get("id", "")) and _off(each.at) < 2.5 and not _taken_things().has(int(chair.uid)) and _home.things.has(int(chair.uid)):
+			_send(one, "meal", chair)
+			_errand[int(one.own.uid)].merge({"table": each.table, "place": each.place, "yaw": each.yaw})
+			return true
+	return false
 
 
 func _find_cosy(one: Critters.One, room: Dictionary) -> bool:

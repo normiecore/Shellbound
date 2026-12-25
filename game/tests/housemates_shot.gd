@@ -65,3 +65,21 @@ func case_picture_of_a_drawn_room() -> void:
 	await until(func() -> bool: return is_instance_valid(main.kin.out) and main.kin.out.ones.size() > 0 and main.kin.out.ones[0].seat.get("cosy", false), "somebody lies down", 60.0)
 	await wait(5.0)
 	await shoot("drawn_room")
+
+
+func case_picture_of_a_guest() -> void:
+	await ready_to_draw()
+	await quiet_home([["cottage", 1, 1]])
+	company()
+	await go_in("cottage")
+	var r := Content.rect_of(main.rooms.room.level).position
+	sim.state.kitchen.dishes = {"roast_taro": 2}
+	furnish([["dining_table", r.x + 2, r.y + 2, 1], ["dining_chair", r.x + 1, r.y + 2], ["dining_chair", r.x + 3, r.y + 2], ["rug", r.x + 3, r.y]])
+	var dining: Node = main.furniture.sets.dining
+	for i in 2:
+		dining.put(thing("dining_table"), "dish", "roast_taro")
+	dining.sit(thing("dining_chair"))
+	main.housemates._next = 0.0
+	await until(func() -> bool: return mates().any(func(o: Critters.One) -> bool: return o.act == "drink"), "somebody eats", 60.0)
+	await wait(1.5)
+	await shoot("guest")

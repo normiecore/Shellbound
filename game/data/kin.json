@@ -65,6 +65,7 @@
   "cosy_bed": "{name} has tried your bed. It'll do.",
   "cosy_soft": "{name} has picked a spot, and it seems to be that one.",
   "cosy_water": "{name} sits by the water and looks quite at home.",
+  "at_table": "{name} has eaten all of it, sitting up, and is looking at yours.",
   "egg_many": "{parent} have been in the clay nest, and left something. Go and see.",
   "warm": "It's smooth, and warmer than you'd think. You hold on for a while.",
   "warm_move": "You hold on to it. Something inside turns over.",
