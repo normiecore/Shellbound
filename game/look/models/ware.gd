@@ -45,6 +45,8 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 	var plain := Stuffs.number("smooth")
 	var painted: Array = ware.get("stuffs", [])  # More than one colour: [low, high] for each picture round the pot, by turns.
 	var times: float = 1.0 if ware.get("once", false) else maxf(ware.get("round", 2.0), roundf(TAU * wide * 0.92 / along)) if not plate else PLATE_TIMES
+	if not painted.is_empty():  # Each picture ends where a side does, or two of them would share one and lie over each other.
+		sides = int(ceilf(sides / times) * times)
 	var body := Color(ware.body)
 	var thin := Color(ware.thin)
 	var coat := Color(ware.coat)
@@ -190,6 +192,32 @@ static func broken(kind: String, lies: Transform3D) -> ArrayMesh:
 			var c := from + k * 2
 			for corner: int in ([0, 1, 2, 2, 1, 3] if side == 0 else [0, 2, 1, 2, 3, 1]):
 				tris.append(c + corner)
+	var painted: Array = Wares.all()[ware].get("stuffs", [])
+	if not painted.is_empty():
+		# The breaks go in and out, so its sides don't end where the pictures do. Here each triangle has corners of its own,
+		# which all say the picture that its middle lies in.
+		var numbers := painted.map(func(pair: Array) -> Array: return pair.map(func(stuff: String) -> float: return Stuffs.number(stuff)))
+		var apart := [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedFloat32Array()]
+		for k in tris.size():
+			var c := tris[k]
+			apart[0].append(points[c])
+			apart[1].append(normals[c])
+			apart[2].append(colors[c])
+			apart[3].append(on[c])
+			apart[4].append(extras[c])
+			var first := k - k % 3
+			var number: float = made[tris[first] * 2]
+			var part := 0 if numbers.any(func(pair: Array) -> bool: return pair[0] == number) else 1
+			if numbers.any(func(pair: Array) -> bool: return pair[part] == number):
+				number = numbers[posmod(floori((on[tris[first]].x + on[tris[first + 1]].x + on[tris[first + 2]].x) / 3.0), numbers.size())][part]
+			apart[5].append_array([number, 0.0])
+		points = apart[0]
+		normals = apart[1]
+		colors = apart[2]
+		on = apart[3]
+		extras = apart[4]
+		made = apart[5]
+		tris = PackedInt32Array(range(points.size()))
 	for i in points.size():
 		points[i] = lies * points[i]
 		normals[i] = (lies.basis * normals[i]).normalized()
