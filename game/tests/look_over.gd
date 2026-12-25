@@ -76,6 +76,22 @@ var PAGES := {
 		main.together.open_page(),
 	"friends_words": func() -> void: main.together.open_words(),
 	"visits": func() -> void: main.together.neighbours.open_page(),
+	"guests": func() -> void:
+		_guests()
+		main.together.guests.open_page(),
+	"guests_one": func() -> void:
+		_guests()
+		main.together.guests.open_page()
+		main.crabs.book.show_one(int(GuestBook.pages(main.sim)[-1].uid)),
+	"guests_out": func() -> void:
+		_guests()
+		main.together.guests.open_page()
+		main.crabs.book._ask_take_out(int(GuestBook.pages(main.sim)[-1].uid)),
+	"guests_left": func() -> void:
+		_guests()
+		main.together.guests.open_page()
+		main.crabs.book.show_mine(),
+	"guests_line": func() -> void: main.together.guests._ask_line("shell"),
 	"code": func() -> void: main.together._ask_code("code", ""),
 	"card": func() -> void: main.cards.open("grass_tree"),
 	"card_animal": func() -> void: main.cards.open("honeyeater"),
@@ -95,6 +111,19 @@ var PAGES := {
 	"question": func() -> void: main.hud.open_choice("Would you send us how smoothly Teacup Tide runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]]),
 }
 var _is_home := false
+
+
+## Somebody with a long typed name who did everything there is to do, and a page left with them.
+func _guests() -> void:
+	if GuestBook.has_any(main.sim):
+		return
+	var page := GuestBook.begin(main.sim, "=Wilhelmina Rose", "moss", main.clock.now())
+	for what: String in GuestBook.DID:
+		GuestBook.did(main.sim, page, what)
+	GuestBook.write(main.sim, page, {"n": 5, "s": "wave", "l": GuestBook.lines()[1][0]})
+	GuestBook.answer(main.sim, page, "shell")
+	GuestBook.leave(main.sim, 6, "=Wilhelmina Rose", "crab", GuestBook.lines()[1][0], main.clock.now())
+	GuestBook.hear(main.sim, {"n": 6, "s": "cup"})
 
 
 ## Apple, who never answers.
