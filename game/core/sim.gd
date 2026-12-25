@@ -113,6 +113,7 @@ func _furnish(now: float) -> void:
 	Kin.ensure(self)
 	Named.ensure(self)
 	Hoard.ensure(self)
+	Layouts.ensure(self)
 	Handy.ensure(self)
 
 

@@ -63,6 +63,26 @@
   "whistle": "Somebody whistles for a bird.",
   "rain": "It's coming on to rain."
  },
+ "things": {
+  "choose": "Touch things to move together",
+  "one": "1 chosen. Drag it, or add more",
+  "some": "%d chosen. Drag one to move all",
+  "which": "Touch the one to forget",
+  "nothing": "Touch something that stands here, or draw a finger over several things.",
+  "names": {"all": "Everything", "keep": "Keep this", "turn": "Turn", "stow": "Put away", "none": "Let go"},
+  "no_turn": "There is no room to turn them here. Drag them somewhere with more room first.",
+  "stays": "What is still being built, or waiting to be opened, stays where it is.",
+  "kept": "This is how it stands now. Touch it here to come back to it.",
+  "kept_already": "You have kept it just like this already.",
+  "already": "It stands like that now.",
+  "full": "Three is as many as there's room for. Remove one first.",
+  "no_layout": "There is no room to put it all back like that just now.",
+  "stowed_one": "One thing that wasn't there then is in your satchel.",
+  "stowed": "%d things that weren't there then are in your satchel.",
+  "missing_one": "The %s isn't here any more.",
+  "missing": "%d things aren't here any more.",
+  "shifted": "What had no room went as near as it could."
+ },
  "hints": {
   "wake": "Touch anywhere to wake up.",
   "show": "Drag to look along the coast. Touch a place to show it to %s.",
@@ -92,8 +112,8 @@
   "house_above": "There is a floor on top of that. Take it down first.",
   "house_under": "A floor above needs a room under it.",
   "house_full": "Something stands on it. Move that first.",
-  "build_how": {"Ground": "Draw on the garden with a finger.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof.", "Doors": "Touch a wall to change it.",
-   "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move a thing, close this and hold it.", "remove_house": "Draw over a room to take it down.", "no_room": "Draw some walls first. Then choose their roof here."},
+  "build_how": {"Ground": "Draw on the garden with a finger.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof.", "Doors": "Touch a wall to change it.", "Things": "Draw a finger over several things, then drag one of them.",
+   "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move what stands there, choose Things.", "remove_house": "Draw over a room to take it down.", "no_room": "Draw some walls first. Then choose their roof here."},
   "house_side": "Touch the wall you want to change.",
   "ground_far": "Start at the edge of the garden and draw outwards.",
   "only_home": "Those are for the garden. They only stand on %s's back."
