@@ -60,7 +60,7 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 ## Puts the other books along the top, with this one marked. `all` is Satchel.shelf(). One book alone needs none of that.
 func stand_among(all: Array, this: String) -> void:
 	_shelf.visible = all.size() > 1
-	_shelf.columns = 2 if all.size() > 3 and Paper.text > 1.1 else maxi(all.size(), 1)  # Large words go two by two, so that they stay large.
+	_shelf.columns = 2 if all.size() > 3 and Paper.text > 1.1 else (3 if all.size() > 4 else maxi(all.size(), 1))  # Large words go two by two, so that they stay large.
 	for each: Array in all if _shelf.visible else []:
 		var b := _answer(each[1], func() -> void:
 			if each[0] != this:

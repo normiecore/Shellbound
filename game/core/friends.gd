@@ -183,7 +183,7 @@ static func listed(of: Array) -> String:
 ## business: the satchel, the diary, the settings.
 static func for_friends(state: Dictionary) -> Dictionary:
 	var out := state.duplicate()
-	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs", "rooms", "neighbours", "wildlife", "sayings", "tales", "paintings", "crosses"]:  # Before copying, because years of them take a while.
+	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs", "rooms", "neighbours", "wildlife", "sayings", "tales", "paintings", "crosses", "guests"]:  # Before copying, because years of them take a while.
 		out.erase(own)
 	out = out.duplicate(true)
 	out.crab.name = ""

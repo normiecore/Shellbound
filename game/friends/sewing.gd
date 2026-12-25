@@ -267,6 +267,7 @@ func _add_patch(item: Dictionary, id: String) -> void:
 	if sewn.length() >= Friends.PATCHES * 2:
 		return
 	var fresh := not _places.has(_place_key(item, id))
+	visit.guests.did(id, "sew")
 	item.sewn = sewn + "abcdefgh"[int(_dye[id])] + str(_place_of(item, id))
 	game.sim.dirty = true
 	if fresh:

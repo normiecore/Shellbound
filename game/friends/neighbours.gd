@@ -250,6 +250,8 @@ func _tell(news: Dictionary) -> void:
 		lines.append(Friends.say("called_water", {"name": name, "plant": _watered(news.watered)}))
 	elif news.printed:
 		lines.append(Friends.say("called_print", {"name": name}))
+	if news.wrote:
+		lines.append(Friends.say_in("guest_book", "came", {"name": name}))
 	for line: String in lines:
 		game.nipper.later(game.together._start_name(line))
 	game.home.refresh()
@@ -703,6 +705,7 @@ func _ask_first(then: Callable) -> void:
 			say("no_cloud")
 			return
 		Visits.take_lock(sim, lock)
+		game.together.guests.set_out()
 		_next = minf(_next, 1.0)
 		then.call()], ["Not now", game.hud.close]])
 

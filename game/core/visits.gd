@@ -711,6 +711,13 @@ static func leave_water(sim: Sim, pal: Dictionary, plant: Dictionary, now: float
 		sim.dirty = true
 
 
+## What was written in their guest book. There is one page for each visit, so a second goes in place of the first.
+static func leave_page(sim: Sim, pal: Dictionary, number: int, stamp: String, line: String, now: float) -> void:
+	pal.acts = pal.acts.filter(func(a: Dictionary) -> bool: return a.do != "page" or int(a.k) != number)
+	pal.acts.append({"n": _next_n(pal, now), "do": "page", "k": number, "s": stamp, "l": line})
+	sim.dirty = true
+
+
 ## One set of tracks, wherever they were last.
 static func leave_print(sim: Sim, pal: Dictionary, tile: Vector2i, now: float) -> void:
 	pal.acts = pal.acts.filter(func(a: Dictionary) -> bool: return a.do != "print")
@@ -773,11 +780,12 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		pal.has = has
 		sim.dirty = true
 	var crab: String = json.data.crab if sim.crabs.kinds.has(json.data.get("crab")) else ""
-	var out := {"pal": pal, "new": fresh, "gifts": 0, "watered": [], "printed": false}
+	var out := {"pal": pal, "new": fresh, "gifts": 0, "watered": [], "printed": false, "wrote": false}
 	var acts := Friends._list(json.data.get("acts")).slice(0, 50)
 	acts = acts.filter(func(a: Variant) -> bool: return a is Dictionary and _whole(a.get("n"), -1) > int(place.n) and _whole(a.n) <= LATEST)
 	acts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _whole(a.n) < _whole(b.n))
-	for act: Dictionary in acts.slice(0, MOST_WATERED + 2):
+	var page := {}  # Theirs in the guest book, for all that this note tells of.
+	for act: Dictionary in acts.slice(0, MOST_WATERED + 3):
 		match act.get("do"):
 			"gift":
 				# Without room it stays unread, and comes in when there is some. So does something only a newer game knows.
@@ -785,20 +793,35 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 					if not Friends.can_be_given(sim.content, act.get("gift")) or Friends.leave_parcel(sim, act.gift, _tile(act), name, now).is_empty():
 						break
 					out.gifts = 1
+					page = _page(sim, page, name, crab, now, "parcel")
 			"water":
 				var plant := sim.by_uid(_whole(act.get("uid"), -1))
 				if plant.has("stage") and int(plant.stage) == _whole(act.get("stage"), -1) and sim.care(plant, now):
 					out.watered.append(plant.id)
+					page = _page(sim, page, name, crab, now, "water")
+			"page":
+				var known := GuestBook.numbered(sim, GuestBook.number(act.get("k")))
+				page = known if not known.is_empty() else _page(sim, page, name, crab, now)
+				out.wrote = GuestBook.write(sim, page, {"n": act.get("k"), "s": act.get("s"), "l": act.get("l")}) or out.wrote
 			"print":
 				d.prints = d.prints.filter(func(p: Dictionary) -> bool: return p.from != int(pal.uid))
 				var tile := _tile(act)
 				d.prints.append({"tile": [tile.x, tile.y], "from": int(pal.uid), "crab": crab, "t": clampf(_whole(act.get("at"), int(now)), now - 30.0 * 86400.0, now), "until_utc": now + PRINTS_LAST})
 				d.prints = d.prints.slice(-MOST_PRINTS)
 				out.printed = true
+				page = _page(sim, page, name, crab, now)
 				sim.state.friends.hosted = int(sim.state.friends.hosted) + 1
 		place.n = _whole(act.n)
 		sim.dirty = true
-	return out if fresh or out.gifts > 0 or not out.watered.is_empty() or out.printed else {}
+	return out if fresh or out.gifts > 0 or not out.watered.is_empty() or out.printed or out.wrote else {}
+
+
+## The page of whoever this note is from, begun if there is none yet, with what else they did.
+static func _page(sim: Sim, page: Dictionary, name: String, crab: String, now: float, what := "") -> Dictionary:
+	if page.is_empty():
+		page = GuestBook.begin(sim, name, crab, now)
+	GuestBook.did(sim, page, what)
+	return page
 
 
 static func _hear_knock(sim: Sim, slot: int, code: String, name: String, shut: String) -> Dictionary:

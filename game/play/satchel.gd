@@ -355,6 +355,8 @@ func shelf() -> Array:
 		out.append(["animals", "Animals"])
 	if not Tides.met(game.sim).is_empty():
 		out.append(["tides", "The tide"])
+	if GuestBook.has_any(game.sim):
+		out.append(["guests", Friends.say_in("guest_book", "tab")])
 	return out
 
 
@@ -368,6 +370,7 @@ func open_shelf(id := "") -> void:
 		"neighbours": game.known.open_page()
 		"animals": game.wildlife.open_page()
 		"tides": game.tides.open_page()
+		"guests": game.together.guests.open_page()
 		_: game.crabs.open_book()
 
 

@@ -195,7 +195,7 @@ static func touch_points(id: String) -> Array[Vector3]:
 
 
 const LIT := {"fire_ring": "fire_ring_lit"}
-const UNLIT := {"lantern": "lantern_off", "lantern_string": "lantern_string_off", "small_lantern_string": "small_lantern_string_off", "half_shell": "half_shell_off", "door_lamp": "door_lamp_off"}
+const UNLIT := {"lantern": "lantern_off", "lantern_string": "lantern_string_off", "small_lantern_string": "small_lantern_string_off", "half_shell": "half_shell_off", "door_lamp": "door_lamp_off", "guest_book": "guest_book_off"}
 
 
 ## A thing that is switched on or off looks different.

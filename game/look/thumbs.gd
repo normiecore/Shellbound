@@ -44,6 +44,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.neighbours = SignModels.job("meet")
 	jobs.tides = [[TideModels.find("bottle")], 0.62, 0.40]
+	jobs.guests = [[SharedModels.book_alone()], 0.86, 0.40]
 	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]
 	var views := {}
