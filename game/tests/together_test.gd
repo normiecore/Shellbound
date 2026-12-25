@@ -462,6 +462,14 @@ func pot() -> void:
 		if who == "ben":
 			await picture("ben", "pot")
 		await tap_cloth(who, "food", "taro" if who == "ben" else "ginger")
+		if who == "ben":
+			await until(func() -> bool: return phones.ann.main.cooking.pot.size() == 1, "Ben's taro is in the pot")
+			var cloth: Cloth = phones.ann.main.hud.cloth
+			cloth.things.clear()
+			phones.ann.main.cooking.fill(cloth)
+			var offered := cloth.things.map(func(t: Dictionary) -> String: return t.kind)
+			cloth.things.clear()
+			check(not phones.ann.main.cooking.offer().is_empty() and "empty" not in offered, "Ann can cook it, and what Ben gave stays in: %s" % [offered])
 	await until(func() -> bool: return phones.ann.main.cooking.pot.size() == 2 or phones.ann.main.cooking.busy(), "both things are in Ann's pot")
 	await until(func() -> bool: return ["ann", "ben", "cat"].all(func(who: String) -> bool: return bowls.call(who) > had[who]), "everybody has a bowl", 40.0)
 	check(int(phones.ben.sim.state.bag.gifts.taro) == 1 and int(phones.cat.sim.state.bag.gifts.ginger) == 1, "for one thing each")
@@ -577,6 +585,18 @@ func dropping() -> void:
 	check(phones.cat.main.hud.find_children("*", "LineEdit", true, false)[-1].text == phones.ann.main.together.door.code_text(), "the code is there already")
 	await press("cat", "Go")
 	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.VISITING and company("ann").people.has("cat"), "she comes back with the same code", 40.0)
+
+
+## Somebody's line goes, `meanwhile` happens, and all the phones find each other again.
+func out_of_reach(who: String, meanwhile: Callable) -> void:
+	wire.drop(who)
+	await until(func() -> bool: return phones.keys().all(func(o: String) -> bool: return o == who or phones[o].main.together.party == null or phones[o].main.together.party.has_slipped(who)), who + " is out of reach")
+	await meanwhile.call()
+	await until(func() -> bool:
+		return phones.keys().all(func(o: String) -> bool:
+			var theirs: Party = phones[o].main.together.party
+			return o == who or theirs == null or wire.are_together(o, who) and not theirs.has_slipped(who) and not phones[who].main.together.party.has_slipped(o)), who + " is found again", 40.0)
+	await wait(2.0)
 
 
 ## Everybody stays where they are, the phones find each other again by themselves, and the present arrives once.

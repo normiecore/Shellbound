@@ -60,6 +60,7 @@ var _next_meeting := 14.0
 var _pals_told := ""
 var _about_told := 0
 var _pals_at := {}  ## Where each was last said to be going, and what it sits on there.
+var _owed := {}  ## Host: what was for somebody who had gone before it reached them. They have it when they are back in this visit.
 var _pot_wait := 0.0
 var _pot_shared := false
 var _waiting_text := ""  ## Said once the player is back at home.
@@ -292,6 +293,9 @@ func _person_came(id: String) -> void:
 		_tell_all_to(id)
 		for part in parts:
 			part.came(id)
+	for owed: Array in _owed.get(id, []):
+		_give(id, owed[0], owed[1], false)
+	_owed.erase(id)
 
 
 ## Stands them where they are, or near the way in until they have said.
@@ -364,6 +368,7 @@ func stop(text := "") -> void:
 	_mirror = null
 	_coming = {}
 	_giving.clear()
+	_owed.clear()
 	_too_new.clear()
 	_visitors.clear()
 	_offers.clear()
@@ -951,6 +956,8 @@ func _answered(n: int, ok: bool) -> void:
 	var is_too_new := _too_new.erase(given.to)
 	_giving.erase(n)
 	if not given.mine:
+		if not ok and not is_too_new and party and not party.is_over():
+			_owe(given.to, given.gift, given.why)
 		return
 	Friends.settle(game.sim, given.sent, ok)
 	if ok:
@@ -977,8 +984,15 @@ func _answered(n: int, ok: bool) -> void:
 				say("pot_full" if party and not party.is_over() else "gift_back", {"host": _name_now(given.to), "thing": thing}, 5.0)
 
 
+## A copy, a cushion or a bowl waits for them here. Nobody cheers over a blanket any more by then, so the cushion is just given.
+func _owe(to: String, gift: Dictionary, why: String) -> void:
+	_owed.get_or_add(to, []).append([gift, {"why": "" if why == "sewn" else why}])
+
+
 ## They do have it, though we had given up on them. `home` is the one it was given from.
 func _arrived_after_all(to: String, gift: Dictionary, with: Dictionary, home: Dictionary) -> void:
+	if _owed.has(to):
+		_owed[to] = _owed[to].filter(func(owed: Array) -> bool: return not is_same(owed[0], gift))
 	if with.get("why") not in ["parcel", "gift", "pot"] or not is_same(home, game.sim.state) or not Friends.let_go(game.sim, gift):
 		return
 	game.save()
@@ -1217,7 +1231,7 @@ func _set_site(to: Dictionary) -> void:
 			_site_node.queue_free()
 		_site_node = null
 		return
-	var fresh: bool = site.is_empty() or site.id != to.id or not is_instance_valid(_site_node)
+	var fresh: bool = site.is_empty() or site.id != to.id or Friends.tile(site.tile) != Friends.tile(to.tile) or not is_instance_valid(_site_node)
 	site = to
 	site.need = int(known.steps)
 	site.done = clampi(int(to.get("done", 0)), 0, site.need)
@@ -1261,15 +1275,16 @@ func _lend_a_hand() -> void:
 
 
 func _work(errand: int) -> void:
-	while party and not site.is_empty() and errand == game.walker.errand:
+	var on := _site_node
+	while party and not site.is_empty() and errand == game.walker.errand and on == _site_node:
 		var person: PersonModel = game.person
 		person.action = Chores.action_for(_site_node.how())
 		for i in 3:
 			person.strike = 1.0
 			await get_tree().create_timer(STEP / 3.0).timeout
-			if party == null or site.is_empty() or errand != game.walker.errand:
+			if party == null or site.is_empty() or errand != game.walker.errand or on != _site_node:
 				break
-		if party == null or site.is_empty() or errand != game.walker.errand:
+		if party == null or site.is_empty() or errand != game.walker.errand or on != _site_node:
 			break
 		if hosting():
 			_help("me")
@@ -1322,6 +1337,8 @@ func _help(id: String) -> void:
 			Friends.receive(game.sim, copy)
 		elif party.people.has(who):
 			_give(who, copy, {"why": "copy"}, false)
+		else:
+			_owe(who, copy, "copy")
 	for some: Dictionary in _mirror.changes(game.sim.state):  # So that it stands there as the site goes.
 		party.tell("now", some)
 	game.hands.look_again()
