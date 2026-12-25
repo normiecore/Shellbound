@@ -4,13 +4,18 @@ extends VisitPart
 ## one who lives there reads it whenever they like, and can press a picture beside it, which waits for the friend. The
 ## rules and what is kept are in core/guest_book.gd, and the book as it is read in ui/guest_page.gd.
 ## Said between phones: leaf {n, s, l} from a guest, what they wrote. leaves {ns} from a guest who has just come: the numbers
-## of the pages they left there before. pressed {n, s} from the host, to them alone: what stands beside one of those.
+## of the pages they left there before. kept {n, s, l} from the host, to them alone: that is what their page says now, and
+## until it comes the guest's phone tells again. pressed {n, s} from the host, to them alone: what stands beside one of those.
 
+const AGAIN := 3.0  ## Seconds until a page nobody has answered for is told again.
 const NEAR := Vector2i(3, 5)  ## By the way in.
 
 var _pages := {}  ## Host: whose page is whose, by ID.
 var _asked := {}  ## Host: the numbers each guest has asked about.
 var _mine := 0  ## Guest: the number of the page I have written on this visit.
+var _untold := {}  ## Guest: what I have written there that the host hasn't answered for, as it was sent.
+var _kept := {}  ## Guest: what the host's book is known to say.
+var _again := 0.0
 
 
 func began() -> void:
@@ -22,10 +27,28 @@ func began() -> void:
 
 
 func ended() -> void:
+	if not _untold.is_empty():  # It never got there, so it isn't among the pages the player left.
+		game.nipper.later(words("lost", {"host": Friends.name_of(GuestBook.left_as(game.sim, _mine).get("who", ""))}))
+		GuestBook.not_left(game.sim, _mine, _kept)
+		game.save()
+	_forget()
+
+
+func step(dt: float) -> void:
+	_again -= dt
+	if not _untold.is_empty() and _again <= 0.0 and not visit.party.has_slipped(visit.party.host):
+		_again = AGAIN
+		visit.ask_host("leaf", _untold)
+
+
+## At a friend's who is out, or home from there. That is a visit of its own, with a page of its own.
+func over_there() -> void:
 	_forget()
 
 
 func _forget() -> void:
+	_untold = {}
+	_kept = {}
 	_pages.clear()
 	_asked.clear()
 	_mine = 0
@@ -77,7 +100,7 @@ func did(id: String, what: String) -> void:
 
 
 func told(id: String, what: String, with: Dictionary) -> bool:
-	if what not in ["leaf", "leaves", "pressed"]:
+	if what not in ["leaf", "leaves", "kept", "pressed"]:
 		return false
 	if visit.hosting():
 		if not visit.party.may(id, "leaf", 8.0, 0.5):
@@ -88,6 +111,10 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 			_asked[id] = Friends._list(with.get("ns")).slice(0, GuestBook.MOST_ASKED).map(GuestBook.number)
 			for answer: Dictionary in GuestBook.answers_to(game.sim, _asked[id]):
 				visit.party.tell("pressed", answer, id)
+	elif what == "kept" and visit.away.on() and visit.party and id == visit.party.host:
+		if not _untold.is_empty() and GuestBook.number(with.get("n")) == _mine and with.get("s") == _untold.s and with.get("l") == _untold.l:
+			_kept = _untold
+			_untold = {}
 	elif what == "pressed" and visit.away.on() and visit.party and id == visit.party.host:
 		var page := GuestBook.hear(game.sim, with)
 		if not page.is_empty():
@@ -97,8 +124,13 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 
 
 func _written(id: String, with: Dictionary) -> void:
+	if page_of(id).is_empty():
+		came(id)  # So much has happened since that theirs has gone out of the book.
 	var page := page_of(id)
-	if page.is_empty() or not GuestBook.write(game.sim, page, with):
+	var is_new := GuestBook.write(game.sim, page, with)
+	if page.stamp != "" and int(page.n) == GuestBook.number(with.get("n")):
+		visit.party.tell("kept", {"n": int(page.n), "s": page.stamp, "l": page.line}, id)
+	if not is_new:
 		return
 	game.home.refresh()
 	game.save()
@@ -212,7 +244,9 @@ func write(stamp: String, line: String) -> void:
 	if not visit.away.pal.is_empty():
 		Visits.leave_page(game.sim, visit.away.pal, _mine, stamp, line, now)
 	else:
-		visit.ask_host("leaf", {"n": _mine, "s": stamp, "l": line})
+		_untold = {"n": _mine, "s": stamp, "l": line}
+		_again = AGAIN
+		visit.ask_host("leaf", _untold)
 	game.save()
 	game.hands.thud(GuestBook.BOOK, 0.7)
 	game.sound.effect("page", 1.15, 0.7)

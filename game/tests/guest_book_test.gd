@@ -8,7 +8,7 @@ extends "res://tests/together_test.gd"
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
 	Engine.time_scale = 8.0
-	await play([rules, damaged, stands_there, write_one, only_hers, read_and_answer, nonsense, comes_again, take_out] if pictures == "" or not OS.has_environment("SHOW") else [stands_there, shown])
+	await play([rules, damaged, stands_there, write_one, only_hers, read_and_answer, nonsense, line_down, full_book, comes_again, take_out, never_arrives] if pictures == "" or not OS.has_environment("SHOW") else [stands_there, shown])
 	finish("Guest book test")
 
 
@@ -57,6 +57,12 @@ func rules() -> void:
 		GuestBook.begin(sim, "n_pip", "", 10.0 + i)
 	check(GuestBook.pages(sim).size() == GuestBook.MOST_PAGES, "the book is never thicker than that")
 	check(GuestBook.pages(sim)[0] == first, "and a page somebody wrote on goes last")
+	for i in 60:
+		GuestBook.write(sim, GuestBook.begin(sim, "n_pip", "", 500.0), {"n": 100 + i, "s": "crab", "l": ""})
+	var here := GuestBook.begin(sim, "n_teal", "", 900.0)
+	for i in GuestBook.LATEST - 1:
+		GuestBook.write(sim, GuestBook.begin(sim, "n_pip", "", 900.0), {"n": 300 + i, "s": "crab", "l": ""})
+	check(GuestBook.pages(sim).has(here) and GuestBook.pages(sim).size() == GuestBook.MOST_PAGES, "whoever has just come keeps a blank page in a full book")
 	for i in 200:
 		GuestBook.leave(sim, i + 1, "n_pip", "crab", "", 10.0)
 	check(GuestBook.left(sim).size() == GuestBook.MOST_LEFT and GuestBook.numbers_for(sim, "n_pip").size() == GuestBook.MOST_ASKED, "nor is what the player left")
@@ -161,13 +167,50 @@ func nonsense() -> void:
 	check(pages_of("ann").size() == 2, "and nobody can have more than their own page")
 
 
+## What is sent while the line is down gets there when it is back.
+func line_down() -> void:
+	var parts: GuestPages = phones.ben.main.together.guests
+	wire.cut["ben"] = true
+	parts.write("wave", "")
+	await wait(1.0)
+	check(not parts._untold.is_empty() and not pages_of("ann").any(func(p: Dictionary) -> bool: return p.stamp == "wave"), "it hasn't reached Ann")
+	wire.cut.clear()
+	await until(func() -> bool: return pages_of("ann").any(func(p: Dictionary) -> bool: return p.stamp == "wave"), "it does once they hear each other", 30.0)
+	await until(func() -> bool: return parts._untold.is_empty(), "and Ben's phone knows")
+	check(pages_of("ann").size() == 2, "on the page he had")
+	parts.write("crab", "")
+	await until(func() -> bool: return parts._untold.is_empty() and pages_of("ann").any(func(p: Dictionary) -> bool: return p.stamp == "crab"), "and he changes it back")
+
+
+## A guest whose page has gone out of the book gets another when they write.
+func full_book() -> void:
+	var guests: GuestPages = phones.ann.main.together.guests
+	GuestBook.take_out(phones.ann.sim, guests.page_of("cat"))
+	phones.cat.main.together.guests.write("leaf", "")
+	await until(func() -> bool: return pages_of("ann").any(func(p: Dictionary) -> bool: return p.stamp == "leaf"), "Cat's page is there")
+	check(pages_of("ann").size() == 2, "once")
+
+
+func never_arrives() -> void:
+	var parts: GuestPages = phones.cat.main.together.guests
+	parts.write("moon", "")
+	await until(func() -> bool: return parts._untold.is_empty(), "one page of Cat's is there")
+	wire.cut["cat"] = true
+	parts.write("star", "")
+	await wait(0.5)
+	phones.cat.main.together.go_home()
+	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME, "Cat goes home", 40.0)
+	check(GuestBook.left(phones.cat.sim)[-1].stamp == "moon", "and keeps what Ann's book really says")
+	wire.cut.clear()
+
+
 func comes_again() -> void:
 	phones.ben.main.together.go_home()
 	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.HOME, "Ben goes home", 40.0)
 	await wait(2.0)
 	var page: Dictionary = pages_of("ann").filter(func(p: Dictionary) -> bool: return p.stamp == "crab")[0]
 	phones.ann.main.together.guests.answer(page, "star")
-	check(GuestBook.left(phones.ben.sim)[0].answer == "cup", "Ben can't know yet")
+	check(GuestBook.left(phones.ben.sim)[0].answer == "", "Ben can't know yet")
 	phones.ben.main.satchel.open()
 	await wait(0.8)
 	check(phones.ben.main.satchel.shelf().any(func(t: Array) -> bool: return t[0] == "guests"), "his satchel has the pages he left among its books")

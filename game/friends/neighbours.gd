@@ -548,6 +548,7 @@ func go(pal: Dictionary) -> void:
 	var away: Away = together.away
 	away.set_clock(game.clock.now(), game.clock.local_hour())
 	together.put_down()
+	together.guests.over_there()
 	await game._turn_page(func() -> void:
 		away.pal = pal
 		away.tide = copy.tide
@@ -571,6 +572,7 @@ func go_home() -> void:
 	game.together._waiting_text = game.together._start_name(Friends.say("copy_left_gift" if left else "copy_left", {"name": called(pal)}))
 	if is_same(copies.get(int(pal.uid)), _over):  # Unless there is a newer one, or none any more.
 		_over.state = away.sim.state
+	game.together.guests.over_there()
 	await game.together._walk_home()
 	_next = minf(_next, 1.0)
 

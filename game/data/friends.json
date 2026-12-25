@@ -517,6 +517,7 @@
   "ask_line": "And a few words to go with it?",
   "no_words": "Only the picture",
   "done": "Your page is in {host}'s guest book, for them to find.",
+  "lost": "The line went before your page reached {host}'s guest book. You can leave one next time you're there.",
   "answered": "{host} has pressed {stamp} beside your page in the guest book.",
   "came": "{name} has left a page in your guest book.",
   "door": "Leave a page in the guest book",

@@ -12,6 +12,7 @@ extends RefCounted
 
 const BOOK := "guest_book"
 const MOST_PAGES := 100  ## The oldest go first, those nobody wrote on before the others.
+const LATEST := 8  ## The last pages may belong to somebody who is here now, so they stay.
 const MOST_LEFT := 40
 const MOST_ASKED := 12  ## Pages of the player's that a friend's phone is asked about.
 const SAME_VISIT := 6.0 * 3600.0
@@ -121,7 +122,7 @@ static func numbered(sim: Sim, n: int) -> Dictionary:
 ## The last page of somebody who was here in the last few hours and has not written on it. One visit while the player is out
 ## may be told in several notes.
 static func lately(sim: Sim, who: String, now: float) -> Dictionary:
-	for p: Dictionary in pages(sim).slice(-8):
+	for p: Dictionary in pages(sim).slice(-LATEST):
 		if p.who == who and p.stamp == "" and absf(now - float(p.t)) < SAME_VISIT:
 			return p
 	return {}
@@ -135,8 +136,8 @@ static func begin(sim: Sim, who: String, crab: String, now: float) -> Dictionary
 	g.next_uid = page.uid + 1
 	g.pages.append(page)
 	while g.pages.size() > MOST_PAGES:
-		var plain: int = g.pages.find_custom(func(p: Dictionary) -> bool: return p.stamp == "")
-		g.pages.remove_at(plain if plain >= 0 and plain < g.pages.size() - 1 else 0)
+		var plain: int = g.pages.slice(0, -LATEST).find_custom(func(p: Dictionary) -> bool: return p.stamp == "")
+		g.pages.remove_at(maxi(plain, 0))
 	sim.dirty = true
 	return page
 
@@ -193,6 +194,16 @@ static func leave(sim: Sim, n: int, who: String, s: String, l: String, now: floa
 	g.left = g.left.filter(func(p: Dictionary) -> bool: return int(p.n) != n)
 	g.left.append({"n": n, "t": now, "who": Friends.known_name(who), "stamp": stamp(s), "line": line(l), "answer": ""})
 	g.left = g.left.slice(-MOST_LEFT)
+	sim.dirty = true
+
+
+## A page never reached them. What their book said before is what was left there, if it said anything.
+static func not_left(sim: Sim, n: int, before: Dictionary) -> void:
+	var page := left_as(sim, n)
+	if before.is_empty():
+		of(sim).left.erase(page)
+	else:
+		page.merge({"stamp": before.s, "line": before.l}, true)
 	sim.dirty = true
 
 
