@@ -78,3 +78,10 @@ func by_touch(ids: Array) -> void:
 	check(Tasks.open(sim, main.words).any(func(task: Dictionary) -> bool: return task.id == last), "it is on the page of things to do")
 	await wait(1.0)
 	check(not main.shore.patches.patch_boat.gift.visible, "the boat is empty until the next tide")
+	# What lies about: near by on the first evening, and some of it further off afterwards.
+	main.shore.goes_far = false
+	check(range(9).all(func(i: int) -> bool: return main.shore.pickup_tile(i).x < Shore.SIZE), "nothing lies far off on the first evening")
+	main.shore.goes_far = true
+	var tiles := range(9).map(main.shore.pickup_tile)
+	check(tiles.filter(func(tile: Vector2i) -> bool: return tile.x >= Shore.SIZE).size() == 3, "later some of it does")
+	check(tiles.all(func(tile: Vector2i) -> bool: return tiles.count(tile) == 1), "and no two lie in one spot")

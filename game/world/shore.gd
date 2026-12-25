@@ -206,10 +206,11 @@ const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
 const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the flying fox hangs.
+const FURTHER := {"long_sand": 5}  ## How many of a place's pickups, the last ones, lie further off. See goes_far.
 ## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
 const SPOTS := {
 	"long_sand": {
-		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [18, 9], [28, 9], [23, 13], [20, 6], [26, 12], [7, 12], [2, 11], [11, 7]],
+		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [18, 9], [28, 9], [23, 13], [20, 6], [26, 12]],
 		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1],
 	},
@@ -293,6 +294,7 @@ var is_far := false  ## Seen from the home on the crab. See set_far().
 var details: Array[Node3D] = []  ## See show_details().
 var inland: Shore  ## The place further in, if there is one.
 var behind: Shore  ## The same while it is not open yet: only drawn, and nobody can go there.
+var goes_far := false  ## Every third thing lies further off, once the player knows their way about. Not on the first evening, which is measured out by hand.
 var aside: Shore  ## The rest of this beach, if it is a long one. See ASIDE.
 var _origin := Vector2i.ZERO
 var _fern: Node3D
@@ -1115,7 +1117,9 @@ static func _star() -> MeshInstance3D:
 
 
 func pickup_tile(i: int) -> Vector2i:
-	var t: Array = SPOTS[place].pickups[i % SPOTS[place].pickups.size()]
+	var tiles: Array = SPOTS[place].pickups
+	var far: int = FURTHER.get(place, 0)
+	var t: Array = tiles[tiles.size() - far + i / 3 % far] if goes_far and far > 0 and i % 3 == 2 else tiles[i % tiles.size()]
 	return Vector2i(t[0], t[1]) + _origin
 
 
