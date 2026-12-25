@@ -8,6 +8,8 @@ extends CanvasLayer
 ## lets a frame be drawn when one is due and costs nothing at any other time. Godot can also be told to draw from the
 ## middle of the work (RenderingServer.force_draw), but an iPhone only lends three frames until the work is let go of.
 
+const SIZE := Vector2(1080, 2340)  ## Of the picture.
+const NAME_TOP := 219.0  ## How much may be cut off the top without the name coming too near the edge.
 const WORK := 26000  ## Microseconds of building between two frames, so that with the drawing it comes to 30 a second.
 const LAYERS := ["sea", "clouds", "name", "crab", "head", "half", "shut"]
 const BLINK := [[0.05, 1.0], [0.15, 2.0], [0.21, 1.0]]  ## Until when, and how far the lids are down.
@@ -33,11 +35,25 @@ func _init() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_picture.texture = load("res://cover/cover.png")
-	_picture.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_picture)
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+## Fills the screen from the middle, as the phone does with its own copy. The shape an iPad gives the game is so wide that
+## the name would be cut off, so there the picture hangs lower.
+func _fit() -> void:
+	var room := get_viewport().get_visible_rect().size
+	var scale_by := maxf(room.x / SIZE.x, room.y / SIZE.y)
+	_picture.size = SIZE * scale_by
+	_picture.position = (room - _picture.size) / 2.0
+	_picture.position.y = maxf(_picture.position.y, -NAME_TOP * scale_by)
 
 
 # --- While the game is built ------------------------------------------------------------------------------------------
