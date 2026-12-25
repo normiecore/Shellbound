@@ -30,6 +30,7 @@ func _initialize() -> void:
 	stops()
 	goes_round()
 	usual()
+	resting()
 	wants()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
@@ -91,6 +92,18 @@ func usual() -> void:
 	sim.state.berg.merge({"asked": "yes", "waits": 3})
 	Mend.home(sim.state, content, T0)
 	check("and a broken one is mended", sim.state.berg.asked is bool and sim.state.berg.waits is bool)
+
+
+## Somebody who sits still for hours is in a new visit without having looked away.
+func resting() -> void:
+	for ashore: bool in [true, false]:
+		var sim := home("long_sand")
+		sim.ashore = ashore
+		Calm.turn_over(sim, T0 + 8.0 * DAY, Vector2i.ZERO)
+		check("it doesn't appear beside somebody resting, ashore %s" % ashore, sim.state.berg.place == null)
+		sim.ashore = false
+		Berg.step(sim, T0 + 8.5 * DAY, true)
+		check("and is there when they next come back", sim.state.berg.place == "long_sand")
 
 
 func wants() -> void:

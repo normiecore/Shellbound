@@ -71,7 +71,7 @@ func place() -> void:
 		elif not Berg.is_at(game.sim, id) and shore.berg:
 			shore.berg.queue_free()
 			shore.berg = null
-	var state := "%s %s %s %s" % [game.sim.state.berg, is_warm(), game.shore != null, Berg.guests(game.sim)]
+	var state := _shown(is_warm())
 	if state != _shown_for:
 		_shown_for = state
 		_shown_warm = is_warm()
@@ -80,6 +80,11 @@ func place() -> void:
 				shore.berg.show_finds(game.sim, is_warm())
 				shore.berg.furnish(Berg.guests(game.sim) > 0, Berg.guests(game.sim) > 1)
 				shore.set_far(game.shore != shore)
+
+
+## What the finds and the seats on the ice are laid out by.
+func _shown(warm: bool) -> String:
+	return "%s %s %s %s" % [game.sim.state.berg, warm, game.shore != null, Berg.guests(game.sim)]
 
 
 func step(dt: float) -> void:
@@ -241,7 +246,7 @@ func _take(i: int) -> void:
 	var kind := Berg.take(game.sim, i, is_warm())
 	if kind == "":
 		return
-	_shown_for = "%s %s %s" % [game.sim.state.berg, _shown_warm, true]  # Whoever has only just grown warm is shown the rest in a moment.
+	_shown_for = _shown(_shown_warm)  # Whoever has only just grown warm is shown the rest in a moment.
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
 	game.sound.effect("note", 1.5, 0.4)

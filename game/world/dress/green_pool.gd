@@ -12,7 +12,8 @@ const ROCKS := [[-2.75, -6.5, 1.75, 5.15, 1.45, 4], [2.8, -6.5, 1.75, 4.95, 1.45
 	[-7.7, -7.6, 1.7, 5.0, 1.8, 4], [7.9, -7.6, 1.7, 5.2, 1.8, 4], [-3.4, -9.2, 2.6, 6.7, 1.9, 3], [3.2, -9.4, 2.7, 7.1, 1.9, 3]]
 ## Where an animal might like to be: the kind of seat, where its feet go, and the way it looks.
 const SEATS := {"green_pool": [["bough", Vector3(-5.15, 3.02, -13.28), 0.5], ["log", Vector3(-4.35, 0.62, -18.15), 0.6], ["log", Vector3(-3.75, 0.59, -17.95), 0.6],
-	["bower", Vector3(-5.5, 1.65, -1.5), 0.4], ["rock", Vector3(3.7, 0.55, -20.2), -0.4], ["flowers", Vector3(4.75, 2.35, -14.0), -0.8], ["ledge", Vector3(-2.9, 3.3, -21.3), 0.2]]}
+	["bower", Vector3(-5.5, 1.65, -1.5), 0.4], ["rock", Vector3(3.7, 0.55, -20.2), -0.4], ["flowers", Vector3(4.75, 2.35, -14.0), -0.8], ["ledge", Vector3(-2.9, 3.3, -21.3), 0.2],
+	["reeds", Vector3(-0.84, 1.20, -8.36), 1.2], ["reeds", Vector3(-0.67, 1.18, -7.63), 0.7]]}  ## The bulrushes stand below the pool: see river_mouth.gd.
 
 
 static func dress(shore: Shore, n: Nature) -> void:

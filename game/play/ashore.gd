@@ -263,6 +263,9 @@ func go_through(way: String) -> void:
 	_begin_dressing()
 	while not _to_dress.is_empty():
 		_dress_next()
+	if part().place == Burrows.PLACE and Ways.is_open(game.sim, "hill"):  # Else the rooms behind it can't be stood in yet.
+		Burrows.open_door(part(), true)
+		shore._find_cut_off()
 	shore.set_far(false)
 	_roof_over()
 	var pose: Array = pose(game.crab_pose())

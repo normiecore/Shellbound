@@ -32,7 +32,7 @@ func began() -> void:
 
 func ended() -> void:
 	if game.person.action == "floor":
-		game.person.action = ""
+		game.walker.get_up()  # Their seat is lower than the ice they stand on.
 	_sat = 0.0
 
 

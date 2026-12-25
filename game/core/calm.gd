@@ -40,7 +40,7 @@ static func turn_over(sim: Sim, now: float, here: Vector2i) -> void:
 	sim.state.visit = {"started_utc": now, "number": int(sim.state.visit.number) + 1, "creature_stepped": false}
 	sim._snapshot(now)
 	sim.came_across.clear()
-	Berg.step(sim, now, true)
+	Berg.step(sim, now, false)  # They have been looking on all the while. If the ice is due, it comes the next time they are back.
 	Tales.new_visit(sim, now)
 	Cups.new_visit(sim, now)
 	Bond.new_visit(sim, now, {here: true})

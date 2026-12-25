@@ -3,7 +3,9 @@ extends RefCounted
 ## breaks out of the slope, and the sea has left wet boulders and driftwood at its foot.
 
 const SEATS := {"sounding_caves": [["ledge", Vector3(0.6, 2.07, -6.45), 0.0], ["ledge", Vector3(5.4, 1.77, -6.4), -0.5], ["ledge", Vector3(-3.9, 1.67, -6.35), 0.4],
-		["ledge", Vector3(-7.3, 2.90, 0.45), 0.3], ["ledge", Vector3(7.35, 2.25, 1.5), -0.4], ["pool", Vector3(0.2, 0.28, -3.9), 0.0]]}  ## For animals: see grass_shoulder.gd. The first three are the flat tops of stumps inside.
+		["ledge", Vector3(-7.3, 2.90, 0.45), 0.3], ["ledge", Vector3(7.35, 2.25, 1.5), -0.4], ["pool", Vector3(0.2, 0.28, -3.9), 0.0],
+		["hollow", Vector3(4.53, 2.74, -4.84), -0.8], ["hollow", Vector3(4.81, 2.665, -4.55), -0.8], ["hollow", Vector3(5.08, 2.73, -4.26), -0.8]]}  ## For animals: see grass_shoulder.gd. The first three are the flat tops of stumps inside.
+		## The hollows are under the stone over the side cave, because the roof isn't drawn while somebody is inside.
 
 
 static func dress(shore: Shore, nature: Nature) -> void:

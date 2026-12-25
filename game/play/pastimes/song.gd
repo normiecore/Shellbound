@@ -16,7 +16,6 @@ const DEEP := Vector2(1.1, -5.6)  ## Where the cave's own voice comes from.
 const VIEW := {"yaw": -0.10, "pitch": 0.20, "distance": 5.2, "fov": 50.0, "lift": 0.0}
 const MIDDLE := Vector3(-2.12, 1.0, -3.2)
 
-var singer: Node3D = null  ## Set by whoever draws her.
 var _shore: Shore
 var _lit := [0.0, 0.0, 0.0]
 var _keeps := [0.0, 0.0, 0.0]  ## What each goes back to: a little light on those that were answered.
@@ -34,6 +33,8 @@ var _look_round := 0.0  ## Seconds until it is seen whether anybody stands in th
 func begin() -> void:
 	_run += 1
 	_got = 0
+	if _shows:
+		_she_sings(false)
 	_shows = false
 	_over = false
 	_round = -1.0
@@ -142,20 +143,33 @@ func _sing() -> void:
 	_got = 0
 	_keeps = [0.0, 0.0, 0.0]
 	var run := _run
-	if is_instance_valid(singer) and singer.has_method("play") and singer.has_method("can") and singer.can("sing"):
-		singer.play("sing", true)
+	_she_sings(true)
 	for i: int in PHRASE:
 		game.sound.effect("pad", pow(2.0, NOTES[i] / 12.0), 0.55)
 		_lights_up(i, 0.8)
 		await _wait(BEAT)
 		if run != _run or not on:
-			_shows = false
 			return
 		if not _shows:  # Somebody has begun to answer already.
 			return
 	_shows = false
+	_she_sings(false)
 	_idle = 0.0
 	_wait_for = AGAIN
+
+
+## She is held as in a talk, or with somebody so near she would only stand and look at them.
+func _she_sings(yes: bool) -> void:
+	var s: NeighbourSpots = game.whereabouts.spots.get("sounding_caves")
+	if not is_instance_valid(s) or not s.has(WHO) or game.whereabouts.talking_to() == WHO:
+		return
+	var her: NeighbourSpots.One = s.ones[WHO]
+	if yes:
+		s.hold(WHO, her.yaw)
+		her.act = "sing"
+	elif her.held:
+		her.act = ""
+		s.let_go(WHO)
 
 
 func _touch(i: int) -> void:
@@ -164,6 +178,7 @@ func _touch(i: int) -> void:
 	if not on or _over:
 		return
 	_shows = false
+	_she_sings(false)
 	_idle = 0.0
 	if i == PHRASE[_got]:
 		_got += 1
@@ -296,8 +311,7 @@ func ended() -> void:
 	_keeps = [0.0, 0.0, 0.0]
 	if is_instance_valid(_shore) and is_instance_valid(_shore.extras.get("boulder")):
 		_shore.extras.boulder.visible = true
-	if is_instance_valid(singer) and singer.has_method("play") and "doing" in singer and singer.doing == "sing":
-		singer.play("rest")
+	_she_sings(false)
 
 
 func next_step() -> Dictionary:

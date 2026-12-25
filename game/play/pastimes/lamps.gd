@@ -132,6 +132,9 @@ func step(dt: float) -> void:
 		var at: Vector3 = river.global_transform * _shades[i].position
 		sent.append(Vector4(at.x, at.y, at.z, _steady[i]))
 	_paint.set_shader_parameter("lamps", sent)
+	# The game may have been closed while the last one was still turning.
+	if not _busy and game.mode == game.Mode.SHORE and _steady.min() == 1.0 and not is_open():
+		_opens()
 	if is_open() and _swung < 1.0 and not _busy:
 		_swung = 1.0
 	_show()

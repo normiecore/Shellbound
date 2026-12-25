@@ -374,8 +374,9 @@ func set_far(far: bool) -> void:
 	for part: Shore in drawn():
 		if part._small:
 			part._small.visible = not far
-		if part.leaves:
-			part.leaves.visible = true
+		for tall: Node3D in [part.leaves, part._trees, part._more_trees]:  # Left out while the player looked out to sea: see show_trees.
+			if tall:
+				tall.visible = true
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
 		if node.has_meta("shade"):
 			node.visible = not far

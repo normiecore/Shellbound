@@ -1210,11 +1210,15 @@ func has_lying(place: String, kind: String, now: float) -> bool:
 	var patch := Patches.giving(self, place, kind)
 	if patch != "" and Patches.is_ready(self, place, patch, now):
 		return true
-	var spots: Dictionary = content.places[place].spots
 	var there: Dictionary = state.places.get(place, {})
 	if there.is_empty() or now >= there.refills_utc:
-		return int(spots.get(kind, 0)) > 0
+		return _washes_up(place, kind)
 	return there.spots.any(func(s: Dictionary) -> bool: return s.kind == kind and not s.taken)
+
+
+## Whether the next filling of a beach holds this material. All but the very first also bring what comes later (see pickups).
+func _washes_up(place: String, kind: String) -> bool:
+	return int(content.places[place].spots.get(kind, 0)) > 0 or state.places.has(place) and kind in content.places[place].get("later", [])
 
 
 ## Where the nearest wood, stone or grass is: {how, place, when}. `how` is "down_here", "here", "pool", "dunes", "heading", "near" or
@@ -1242,7 +1246,7 @@ func where_is(kind: String, now: float) -> Dictionary:
 	if best != "" and has_lying(best, kind, now):
 		return {"how": "far", "place": best, "when": ""}
 	for place: String in [landing] + near:
-		if (int(content.places[place].spots.get(kind, 0)) > 0 or Patches.giving(self, place, kind) != "") and (best == "" or _more_at(place, kind, now) < _more_at(best, kind, now)):
+		if (_washes_up(place, kind) or Patches.giving(self, place, kind) != "") and (best == "" or _more_at(place, kind, now) < _more_at(best, kind, now)):
 			best = place
 	return {"how": "later", "place": best, "when": Guide.in_words((_more_at(best, kind, now) - now) / HOUR, GameClock.hour_of(now))}
 
@@ -1251,7 +1255,7 @@ func where_is(kind: String, now: float) -> Dictionary:
 func _more_at(place: String, kind: String, now: float) -> float:
 	var patch := Patches.giving(self, place, kind)
 	var grown := Patches.back_at(self, place, patch) if patch != "" else INF
-	var washed: float = state.places.get(place, {}).get("refills_utc", now) if int(content.places[place].spots.get(kind, 0)) > 0 else INF
+	var washed: float = state.places.get(place, {}).get("refills_utc", now) if _washes_up(place, kind) else INF
 	return maxf(now, minf(grown, washed))
 
 
@@ -1286,9 +1290,9 @@ func walk_in(now: float, to := "") -> bool:
 		return false
 	var back := walked_in != "" and ways.find(place) < ways.find(walked_in)
 	walked_in = place
-	if back:
+	var first := not been_to(place)  # Also on the way out, for whoever came in by a door further in.
+	if back and not first:
 		return false
-	var first := not been_to(place)
 	state.places[place].visits = int(state.places[place].visits) + 1
 	if first:
 		_event("place", place, now)

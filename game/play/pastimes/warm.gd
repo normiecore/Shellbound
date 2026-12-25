@@ -89,7 +89,7 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 		return true
 	var run := _run
 	game.sound.play("step")
-	game.walker.go([PoolHome.JUG_STAND] as Array[Vector2i], true, func() -> void:
+	game.walker.go([PoolHome.JUG_STAND] as Array[Vector2i], not game.shore.can_walk(PoolHome.JUG_STAND), func() -> void:
 		if run == _run and not _busy and _here() and game.mode == game.Mode.SHORE:
 			_pour())
 	return true
@@ -114,6 +114,8 @@ func _pour() -> void:
 	var jug: Node3D = river.extras.jug
 	Named.do(game.sim, "walter", "warm", game.clock.now()) if _warmth() < 1.0 else null
 	game.save()
+	var to: Vector3 = game.shore.to_local(on.global_position) - game.person.position
+	game.person.rotation.y = atan2(to.x, to.z)
 	game.person.look_at_point(on.global_position + Vector3(0, 0.3, 0), 4.0)
 	game.person.action = "pat"
 	sound("clink", 0.4, 0.9)
@@ -127,7 +129,10 @@ func _pour() -> void:
 	t.tween_method(move.call(rests, held), 0.0, 1.0, 0.45)
 	t.tween_method(move.call(held, tips), 0.0, 1.0, 0.40)
 	await t.finished
-	if run != _run or not is_instance_valid(jug):
+	if not is_instance_valid(jug):
+		return
+	if run != _run:
+		_put_down(jug, rests)
 		return
 	var lip: Vector3 = tips * Vector3(-0.15, 0.37, 0)
 	var stream := MeshInstance3D.new()
@@ -151,7 +156,7 @@ func _pour() -> void:
 	if not is_instance_valid(jug):
 		return
 	if run != _run:
-		jug.transform = rests
+		_put_down(jug, rests)
 		return
 	t = jug.create_tween()
 	t.tween_method(move.call(tips, held), 0.0, 1.0, 0.30)
@@ -164,3 +169,12 @@ func _pour() -> void:
 	game.person.be_glad(1.6)
 	game.whereabouts.begin()  # He may have something to say to that.
 	_busy = false
+
+
+## At once, for when they were called away in the middle.
+func _put_down(jug: Node3D, rests: Transform3D) -> void:
+	if _busy:  # Another pour has it by now.
+		return
+	jug.transform = rests
+	if game.person.action == "pat":
+		game.person.action = ""
