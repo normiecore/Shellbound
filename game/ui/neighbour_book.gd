@@ -1,9 +1,11 @@
 class_name NeighbourBook
 extends CrabBook
-## Everybody the player has met, under the place where they usually are, and a page for each with the last thing they told.
+## Everybody the player has met, under the place where they usually are, a page for each with the last thing they told, and
+## another with all of it, from the start. A touch on "Go" sets off to them (play/seeking.gd).
 ## What there is comes from core/known.gd. Laid out like the crab book, whose pictures and buttons it uses.
 
 const SIDE := 74.0
+const GO := 64.0  ## Points across the button at the end of a row.
 
 
 func _init(from: CrabPlay, safe: Vector2) -> void:
@@ -58,7 +60,7 @@ func show_kinds() -> void:
 	var list := _scroll()
 	if play.game.satchel.shelf().size() < 2:  # Otherwise it stands along the top, among the books.
 		list.add_child(_words(_said().title, 28))
-	var everybody := Known.all(play.game.sim)
+	var everybody := Known.all(play.game.sim, play.game.words)
 	var pictures := _paint(everybody.map(_job_of))
 	for place: String in _order(everybody):
 		var first := true
@@ -119,7 +121,19 @@ func _row(one: Dictionary, texture: Texture2D) -> Control:
 	row.add_child(both)
 	for c: Control in [p] + both.get_children():
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return whole
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_PASS
+	whole.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(whole)
+	if play.game.known.seek.way_to(one).answer != "":
+		var go := _answer(_said().go, play.game.known.seek.go_to.bind(one), 19)
+		Tray.dress(go)
+		go.custom_minimum_size = Vector2(minf(GO * Paper.text, 88.0), 48)
+		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		go.size_flags_horizontal = Control.SIZE_SHRINK_END
+		go.set_meta("says", "Go " + one.name)
+		line.add_child(go)
+	return line
 
 
 # --- One of them --------------------------------------------------------------------------------------------------
@@ -132,22 +146,65 @@ func show_one(one: Dictionary) -> void:
 	body.add_child(_words(one.name, 30))
 	body.add_child(_words(_title(one.place), 17, THREAD))
 	if not one.said.is_empty():
-		body.add_child(_words(_said().last if one.at > 0.0 else _said().first, 16, Color(CREAM, 0.72)))
-	var speaker: String = one.name
-	for text: String in one.said:
-		var line := Known.line(play.game.sim, one, text.format({"crab": play.game.crab_name()}))
-		if line.who == "":
-			body.add_child(_words(line.words, 17, Color(CREAM, 0.80)))
-			continue
-		body.add_child(_words(line.words if line.who == speaker else "%s: %s" % [line.who, line.words], 19))
-		speaker = line.who
+		body.add_child(_words(_said().first if one.first else _said().last, 16, Color(CREAM, 0.72)))
+	_add_lines(body, one, one.said)
 	if one.asks != "":
 		body.add_child(_words(_said().asks.format({"what": one.asks}), 17, THREAD))
+	var way: Dictionary = play.game.known.seek.way_to(one)
+	if way.says != "":
+		body.add_child(_words(way.says, 16, Color(CREAM, 0.72)))
 	_fill()
-	if play.game.content.places.has(one.place):
-		var way: Dictionary = play.game.hopes.way_to({"pin": "", "place": one.place, "steps": []})
-		if way.answer != "" and not (play.game.sim.ashore and one.place == _here()):
-			var go := _answer(way.answer, way.go)
-			Tray.dress(go, true)
-			_column.add_child(go)
+	if one.more:
+		_column.add_child(_answer(_said().all.format({"who": Known.short(one)}), show_told.bind(one)))
+	if way.answer != "":
+		var go := _answer(way.answer, play.game.known.seek.go_to.bind(one))
+		Tray.dress(go, true)
+		_column.add_child(go)
 	_column.add_child(_answer("Back", show_kinds))
+
+
+## Lines as they were said, with a name in front wherever somebody else speaks.
+func _add_lines(body: Control, one: Dictionary, lines: Array, middle := true) -> void:
+	var speaker: String = one.name
+	for text: String in lines:
+		var line := Known.line(play.game.sim, one, text.format({"crab": play.game.crab_name(), "you": Friends.me(play.game.sim)}))
+		if line.who == "":
+			body.add_child(_words(line.words, 17, Color(CREAM, 0.80), middle))
+			continue
+		body.add_child(_words(line.words if line.who == speaker else "%s: %s" % [line.who, line.words], 19, CREAM, middle))
+		speaker = line.who
+
+
+# --- Everything they have told ----------------------------------------------------------------------------------------
+
+
+## From the first words on, under the day it was, as far as anybody wrote that down.
+func show_told(one: Dictionary) -> void:
+	_clear()
+	_column.add_child(_words(one.name, 26))
+	var list := _scroll()
+	var day := ""
+	var told := Retold.of(play.game.sim, one, play.game.words)
+	for i in told.size():
+		var date := _date(told[i].at) if told[i].at > 0.0 else ""
+		if i == 0:
+			list.add_child(_words(_said().first if date == "" else _said().day.format({"first": _said().first, "date": date}), 16, THREAD, false))
+		elif date != "" and date != day:
+			list.add_child(_gap(8))
+			list.add_child(_words(date, 16, THREAD, false))
+		else:
+			list.add_child(_gap(8))
+		day = date
+		_add_lines(list, one, told[i].says, false)
+		if told[i].question != "":
+			list.add_child(_words(told[i].question, 17, Color(CREAM, 0.80), false))
+			list.add_child(_words(_said().you.format({"what": told[i].answer}), 19, CREAM, false))
+			_add_lines(list, one, told[i].reply, false)
+	_column.add_child(_answer("Back", show_one.bind(one)))
+
+
+func _gap(high: float) -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size.y = high
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap
