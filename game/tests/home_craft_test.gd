@@ -4,7 +4,7 @@ extends "res://tests/home_base.gd"
 
 
 func play() -> void:
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["bench", "wheel", "kinds", "vase", "easel", "loom", "large"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["bench", "wheel", "makes", "kinds", "vase", "easel", "loom", "large"]:
 		await call(part)
 
 
@@ -52,6 +52,17 @@ func clay_at(y: float, side := 0.0) -> Vector2:
 	return page().place.call(y * Pottery.height(rings)) + Vector2(side * Pottery.wide_at(Pottery.outline(rings, 24), y * Pottery.height(rings)) / page().scale_to, 0)
 
 
+## Where a kind of pottery is on the screen, once its row is slid to it.
+func kind_at(id: String) -> Vector2:
+	var i := page()._kind_at(id)
+	page()._along = clampf(page()._along, (i + 1.0) * Potting.PICK - page().picks_box().size.x, i * Potting.PICK)
+	return page().pick_middle(i)
+
+
+func ware_at(id: String) -> Vector2:
+	return page().colour_middle(page().choices().find(id))
+
+
 func wheel() -> void:
 	var it := put("potters_wheel", Vector2i(2, 2))
 	put("bench", Vector2i(2, 4))  # Between the camera and the wheel.
@@ -76,6 +87,11 @@ func wheel() -> void:
 	await drag(clay_at(0.92, 0.95), clay_at(0.92, 0.95) - Vector2(0, 60))
 	await wait(0.4)
 	await picture("neck")
+	check(page().kinds.map(func(k: Dictionary) -> String: return k.id) == ["", "japan"] and page().shown == "japan", "plain glazes and Japan are there from the start, and Japan is laid out: %s" % [page().kinds])
+	check(page().ware == "", "nothing is on the clay before it is chosen")
+	await tap_at(kind_at(""))
+	await wait(0.6)
+	check(page().glaze == Pottery.WHITE, "a touch on plain makes it white")
 	var colour := page().colours.find("taro")
 	check(colour > 1, "a flower that was picked is a glaze: %s" % [page().colours])
 	await tap_at(page().colour_middle(colour))
@@ -83,20 +99,7 @@ func wheel() -> void:
 	await picture("pouring")
 	await wait(0.6)
 	check(page().glaze == "taro" and page().poured == 1.0, "a touch on a colour glazes it")
-	await tap_at(page().pick_middle(1))
-	await wait(0.3)
-	check(page().bands.size() == 1 and page().chosen == 1, "a touch gives it a stripe")
-	var at: float = page().bands[0][0]
-	before = page().rings.duplicate(true)
-	await drag(clay_at(0.6), clay_at(0.6) + Vector2(4, 50))
-	check(page().bands[0][0] < at - 0.05 and str(before) == str(page().rings), "a slide moves the stripe and not the clay")
-	await tap_at(page().pick_middle(2))
-	await tap_at(page().colour_middle(page().colours.find("ginger")) if "ginger" in page().colours else page().colour_middle(2))
-	await wait(0.4)
-	await picture("striped")
-	check(page().bands.size() == 2, "and another")
-	await tap_at(page().pick_middle(2))
-	check(page().bands.size() == 1 and page().chosen == 0, "a second touch takes a stripe off")
+	check(page().ware == Wares.PLAIN and page().bands.is_empty(), "with nothing painted on it")
 	var was := page().clay()
 	await tap_at(Vector2(60, 60))
 	await until(func() -> bool: return page() == null, "a touch elsewhere gets up")
@@ -132,6 +135,7 @@ func wheel() -> void:
 	main._come_back(main.clock.now() + 200.0)
 	await wait(0.5)
 	check(page() == null and not main.hud.framing, "coming back after a while finds nobody stuck at the wheel")
+	await wait(1.6)  # The game looks up first, and on a busy computer a touch before that is lost.
 	await sit_at_wheel()
 	main.furniture.put_away(thing("potters_wheel"))
 	sim.put_away(thing("potters_wheel"))
@@ -141,13 +145,13 @@ func wheel() -> void:
 
 
 ## A touch on what it is for shapes the clay, and what was made before comes back.
-func kinds() -> void:
+func makes() -> void:
 	var little: Dictionary = Kin.USUAL.duplicate(true)
 	little.merge({"uid": 1, "met": true, "made": {"bowl": {}, "nest": {}}}, true)
 	sim.state.kin.mine = [little]
 	put("potters_wheel", Vector2i(2, 2))
 	await sit_at_wheel()
-	check(page().could.size() == 3, "there is a choice")
+	check(page().could.size() == 4, "there is a choice")
 	var lump: Array = page().clay().rings
 	await tap_at(page().make_box(0).get_center())
 	await wait(0.8)
@@ -162,7 +166,7 @@ func kinds() -> void:
 	var bowl: Array = page().clay().rings
 	check(page().makes == "bowl" and Pottery.height(bowl) < Pottery.height(pot) - 0.08 and halfway > Pottery.height(bowl), "the pot is drawn down into a bowl (%.3f, %.3f, %.3f)" % [Pottery.height(pot), halfway, Pottery.height(bowl)])
 	await picture("a_bowl")
-	await tap_at(page().make_box(2).get_center())
+	await tap_at(page().make_box(3).get_center())
 	await wait(0.8)
 	check(str(page().clay().rings) != str(bowl), "a nest is another shape again")
 	await picture("a_nest")
@@ -174,12 +178,72 @@ func kinds() -> void:
 	check(page().makes == "nest", "it is still a nest after closing the game, not a %s" % page().makes)
 	await tap_at(page().make_box(0).get_center())
 	await wait(0.8)
-	check(str(page().clay().rings) == str(pot), "and the pot is as it was left")
+	check(Pottery.alike(page().clay().rings, pot), "and the pot is as it was left")
 	await tap_at(page().keep_box().get_center())
 	await until(func() -> bool: return page() == null, "it is kept")
 	check(thing("potters_wheel").look.keys().all(func(k: String) -> bool: return k not in ["clay", "makes", "shapes"]), "the wheel is empty again")
 	await back_to_normal("after keeping it")
 	sim.state.kin.mine = []
+	sim.state.bag.stored_items = []
+	await clear()
+
+
+## Every kind goes on the clay with a shape of its own, unless the clay has been shaped by hand.
+func kinds() -> void:
+	sim.state.bag.materials.stone = 9
+	put("potters_wheel", Vector2i(2, 2))
+	for kind: Dictionary in Wares.kinds():
+		if kind.has("piece"):
+			Tides.of(sim).seen_utc[kind.piece] = 1.0
+	await sit_at_wheel()
+	check(page().could == ["pot", "bowl", "plate"] and page().kinds.size() == Wares.kinds().size() + 1, "every kind that was found is there, and nobody needs a nest")
+	await picture("all_kinds")
+	var forms := {}
+	for kind: Dictionary in Wares.kinds():
+		await tap_at(kind_at(kind.id))
+		await wait(0.8)
+		check(page().shown == kind.id and page().ware == kind.wares[0].id and page().help != "", "%s goes on" % kind.name)
+		forms[str(page().clay().rings)] = true
+		for ware: Dictionary in kind.wares:
+			await tap_at(ware_at(ware.id))
+			await wait(0.6)
+			check(page().ware == ware.id and page().is_chosen(ware.id), "%s goes on" % ware.name)
+			await picture("kind_" + ware.id)
+	check(forms.size() == Wares.kinds().size(), "each kind has a shape of its own")
+	await tap_at(page().make_box(1).get_center())
+	await wait(0.8)
+	await picture("kind_bowl")
+	await tap_at(page().make_box(2).get_center())
+	await wait(1.2)
+	check(page().makes == "plate" and Pottery.height(page().drawn()) < 0.08, "a plate lies flat")
+	await picture("kind_plate")
+	var wide := Pottery.widest(page().rings)
+	await drag(clay_at(0.9, 0.9), clay_at(0.9, 0.9) - Vector2(30, 0))
+	check(Pottery.widest(page().rings) < wide - 0.01, "a slide makes it smaller")
+	var shape := str(page().clay().rings)
+	await tap_at(kind_at("japan"))
+	await wait(0.8)
+	check(str(page().clay().rings) == shape and page().ware == "takokarakusa", "another kind leaves alone what a hand has shaped")
+	await picture("kind_shaped")
+	var was := page().clay()
+	await tap_at(Vector2(60, 60))
+	await until(func() -> bool: return page() == null, "they get up")
+	await back_to_normal("after choosing a kind")
+	await reload_craft()
+	await sit_at_wheel()
+	check(Pottery.alike(page().clay().rings, was.rings) and page().ware == was.ware and page().shown == "japan" and page().makes == "plate", "all of it is there after closing the game")
+	await tap_at(page().keep_box().get_center())
+	await until(func() -> bool: return page() == null, "it is kept")
+	await back_to_normal("after keeping the plate")
+	check(stored("clay_plate").size() == 1 and stored("clay_plate")[0].look.ware == "takokarakusa", "a plate, with its pattern")
+	sim.pick_stored(Sim.look_key(stored("clay_plate")[0]))
+	var plate := sim.place_stored("clay_plate", Vector2i(4, 4), 0, main.clock.now())
+	main.home.refresh()
+	await wait(0.6)
+	await picture("plate")
+	await tap_thing("clay_plate", Vector3(0, 0.06, 0))
+	await wait(1.6)
+	check(thing("clay_plate").turn == plate.turn, "a touch spins it, and it ends as it was")
 	sim.state.bag.stored_items = []
 	await clear()
 

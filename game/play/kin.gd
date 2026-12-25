@@ -435,7 +435,9 @@ func _done(one: Critters.One, job: Dictionary) -> void:
 				_tell(say("bowl_again", c))
 			game.save()
 		"sip":
-			_tell(say("sips", c), 5.0)
+			if not game.sim.seen("sips"):  # It drinks often. That one of its own would fit is news once.
+				game.sim.mark_seen("sips")
+				_tell(say("sips", c), 5.0)
 		"nest":
 			one.again = 99.0
 			out._do(one, "sleep", 30.0)
@@ -687,6 +689,7 @@ func _twice_a_second() -> void:
 		Kin.arrive(game.sim, game.clock.now())
 		_bring_out(true)
 		game.nipper.later_here(say("nipper_came"))
+		game.nipper.knows("kin_meet")
 		game.save()
 		return
 	_welcome()
@@ -852,7 +855,7 @@ func _name(c: Dictionary) -> void:
 func _tell_of_page(c: Dictionary) -> void:
 	if not game.sim.seen("kin_page"):
 		game.sim.mark_seen("kin_page")
-		game.nipper.later(say("page", c))
+		game.nipper.sometime(say("page", c))
 
 
 ## Another name for somebody, asked for on their page, and then `then`.

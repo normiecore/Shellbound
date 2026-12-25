@@ -108,6 +108,7 @@ func step(dt: float) -> void:
 		game.sim.state.berg.told = true  # Said once for each one that comes.
 		game.sim.dirty = true
 		game.nipper.later(game.words.nipper.berg)
+		game.nipper.knows("berg")
 		game.turn_towards(game.ashore.land().transform * Iceberg.MIDDLE)
 	var person: PersonModel = game.person
 	if person.action == "floor" and on_ice():

@@ -216,6 +216,7 @@ func _set_up(main: Node, shot: String) -> void:
 		main.sim.state.creatures = {"water_dragon": {"step": "settled", "since_utc": now, "home_uid": null}, "flying_fox": {"step": "settled", "since_utc": now, "home_uid": null}}
 		main.home.refresh()
 		main.home.show_animals()
+	main.hud.labels_on = "names" in parts  # "beach_names_ashore_day".
 	if "land" in parts and Land.map(main.sim).is_empty():
 		lay_all(main)
 	# Choices and finds, named in the shot: "caves_push_ashore", "grass_found_ashore".

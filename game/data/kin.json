@@ -54,7 +54,7 @@
   "grew_young": "Look at {name}. That's a bigger {kind} than yesterday's.",
   "grew_grown": "{name} is all grown up. Same face, though.",
   "brought": "{name} was sitting on something for you: {thing}. It's in your satchel.",
-  "learnt_pick": "{name} has been watching you pick, and has just picked one too. It would like to do that now and then.",
+  "learnt_pick": "{name} has been watching you pick, and would like to help. It only will if you say so on its page.",
   "learnt_water": "{name} has been watching you water, and has wet feet and a plan. It would like to do that now and then.",
   "job_from": "{name} has been following {other} about all day, and does what {other} does now.",
   "born": "There's somebody in the nest, looking out over the edge. {name} has {parent} for family, and now you.",

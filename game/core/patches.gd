@@ -23,9 +23,16 @@ const AT := {
 const TIDES := {"long_sand": {"patch_boat": ["glass", "driftwood", "shells", "fibre", "copper"]}}
 
 
-## What there is at a place: {id: a material or a plant}. The first evening is measured out by hand, and has none.
+## What there is at a place: {id: a material or a plant}, less what the player has cleared or dug up. The first evening is measured out by hand, and has none.
 static func of(sim: Sim, place: String) -> Dictionary:
-	return AT.get(place, {}) if sim.seen("made") else {}
+	var out: Dictionary = AT.get(place, {}) if sim.seen("made") else {}
+	var gone := Wild.gone_at(sim, place)
+	if gone.is_empty():
+		return out
+	out = out.duplicate()
+	for id: String in gone:
+		out.erase(id)
+	return out
 
 
 ## The same, with what the tide has left there now.
@@ -96,3 +103,4 @@ static func shift(sim: Sim, by: float) -> void:
 	for place: Dictionary in sim.state.places.values():
 		for id: String in place.get("picked", {}):
 			place.picked[id] += by
+	Wild.shift(sim, by)
