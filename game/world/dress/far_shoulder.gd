@@ -9,7 +9,7 @@ const TREE := Vector3(22.6, 0, -4.4)
 static func dress(shore: Shore, nature: Nature) -> void:
 	var rng := nature.rng
 	_wall(shore, nature)
-	_corner(nature)
+	_corner(shore, nature)
 	nature.put("wind_tree_0", TREE, 0.1, 1.05, Nature.SINKS)
 	_solid(shore, Shore.tile_under(TREE.x, TREE.z), "wind_tree")
 	for s: Array in [[21.4, 2.4, 0, 1.2], [22.3, 1.5, 1, 0.7], [12.4, 5.9, 1, 0.9], [18.6, 5.6, 2, 0.7]]:
@@ -78,6 +78,8 @@ static func _stone(m: MeshKit, p: Vector3, r: Vector3) -> void:
 
 
 ## The hill is cut off short where the burrows end. Rock stands there instead.
-static func _corner(nature: Nature) -> void:
+static func _corner(shore: Shore, nature: Nature) -> void:
 	for c: Array in [[8.7, 1.8, -8.8, 1, 3.3], [10.4, 2.2, -9.2, 0, 2.4], [9.0, 2.6, -10.4, 1, 3.6]]:
 		nature.put("lichen_stone_%d" % c[3], Vector3(c[0], c[1], c[2]), c[0] * 5.0, c[4])
+	for column in range(16, 19):  # They lean out over the ground right in front of them.
+		_solid(shore, Vector2i(column, 0), "rock")
