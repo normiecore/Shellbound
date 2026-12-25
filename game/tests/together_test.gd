@@ -782,6 +782,8 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 	var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
 	if not away(who).on() and is_instance_valid(main.wildlife.at_home) and main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0):
 		return false
+	if away(who).on() and away(who).locals.has(p):
+		return false
 	var line: Crablets = main.home.crablets() if not away(who).on() else null
 	if line and Residents.LINE.any(func(id: String) -> bool: return main.screen_gap(line.one(id).global_transform * Vector3(0, 0.2, 0), p) < 50.0):
 		return false  # Whoever is touched there has something to say.

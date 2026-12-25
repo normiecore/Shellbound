@@ -548,7 +548,7 @@ func _ask_all(s: Sim, now: float) -> void:
 		Visits.bring_back(s, b, {})
 	for k: Dictionary in Visits.knocks(s).duplicate():
 		Visits.let_in(s, k.code, now)
-	Visits.tired_of_waiting(s, now)
+	Visits.tired_of_waiting(s, now, Visits.pals(s).map(func(p: Dictionary) -> int: return int(p.uid)))
 	Visits.nobody_at(s, 3)
 	Friends.bring_all_back(s)
 	Visits.stop(s)

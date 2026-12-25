@@ -446,6 +446,7 @@ func asleep_in_the_middle() -> void:
 func invite_at_a_neighbours() -> void:
 	Visits.switched_on = true
 	var near: Neighbours = together("cat").neighbours
+	Visits.take_lock(phones.cat.sim, preload("res://tests/pretend_lock.gd").new_lock())
 	var pal := Visits.add_pal(phones.cat.sim, Visits.new_code(), "n_wren", phones.cat.main.clock.now())
 	near.copies[int(pal.uid)] = {"name": "n_wren", "tide": [], "read": "", "crabs": [], "state": Friends.for_friends(phones.ben.sim.state)}
 	await open_home("ann")
@@ -654,6 +655,7 @@ func nobody_there() -> void:
 
 ## Cat is on her way down to the beach of a friend who is out, or down there, or on her way up, when she is asked over.
 func invite_on_their_beach() -> void:
+	Visits.switched_on = true
 	Visits.add_pal(phones.cat.sim, Visits.new_code(), "n_wren", phones.cat.main.clock.now())
 	Visits.switched_on = true
 	var near: Neighbours = together("cat").neighbours
