@@ -1,0 +1,115 @@
+{
+ "beds": {
+  "leaves": {
+   "file": "leaves.ogg",
+   "db": 0
+  },
+  "sift": {
+   "file": "sift.ogg",
+   "db": 0
+  },
+  "earth": {
+   "file": "earth.ogg",
+   "db": 0
+  },
+  "bees": {
+   "file": "bees.ogg",
+   "db": 0,
+   "light": [
+    "dawn",
+    "day"
+   ]
+  }
+ },
+ "swells": {
+  "gust_sand": {
+   "files": 5,
+   "db": 0,
+   "every": [
+    11,
+    30
+   ]
+  },
+  "bough": {
+   "files": 4,
+   "db": 0,
+   "every": [
+    35,
+    90
+   ]
+  },
+  "crumbs": {
+   "files": 5,
+   "db": 0,
+   "every": [
+    14,
+    45
+   ]
+  }
+ },
+ "places": {
+  "dunes": {
+   "beds": {
+    "sift": 0.9,
+    "sea_far": 0.22,
+    "insects_dusk": 0.3,
+    "insects_night": 0.4
+   },
+   "swells": {
+    "gust_sand": 0.9
+   }
+  },
+  "middle": {
+   "beds": {
+    "leaves": 0.8,
+    "birds_far": 0.9,
+    "bees": 0.35,
+    "insects_dusk": 0.8,
+    "insects_night": 0.8,
+    "frogs_far": 0.25
+   },
+   "swells": {
+    "gust": 0.35,
+    "bough": 0.8
+   }
+  },
+  "burrows": {
+   "beds": {
+    "earth": 1.0
+   },
+   "swells": {
+    "crumbs": 0.9
+   }
+  }
+ },
+ "from": {
+  "leaves": [
+   "earshot: wind-open (Leon Lin, MIT)",
+   "earshot: wind-trees (Leon Lin, MIT; from \"Wind in a cornfield\" by Joseph Sardin, BigSoundBank s1097, CC0)"
+  ],
+  "sift": [
+   "earshot: wind-open (Leon Lin, MIT)",
+   "earshot: wind-trees (Leon Lin, MIT; from \"Wind in a cornfield\" by Joseph Sardin, BigSoundBank s1097, CC0)",
+   "mav: Wind-Gust-Corridor.ogg (joseph.larralde, Freesound 352421, CC0)"
+  ],
+  "earth": [
+   "earshot: stream-river (Leon Lin, MIT)",
+   "earshot: waves-pebbles (Leon Lin, MIT; from \"Sea of the beach of Dellec #3\" by Joseph Sardin, BigSoundBank s2566, CC0)",
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: waves-sand (Leon Lin, MIT; from \"Small Waves, Froth and Beach\" by Joseph Sardin, BigSoundBank s1447, CC0)",
+   "earshot: wind-open (Leon Lin, MIT)",
+   "earshot: wind-trees (Leon Lin, MIT; from \"Wind in a cornfield\" by Joseph Sardin, BigSoundBank s1097, CC0)"
+  ],
+  "bees": [],
+  "gust_sand": [
+   "earshot: wind-open (Leon Lin, MIT)",
+   "earshot: wind-trees (Leon Lin, MIT; from \"Wind in a cornfield\" by Joseph Sardin, BigSoundBank s1097, CC0)",
+   "mav: Wind-Gust-Corridor.ogg (joseph.larralde, Freesound 352421, CC0)"
+  ],
+  "bough": [
+   "earshot: wind-open (Leon Lin, MIT)",
+   "earshot: wind-trees (Leon Lin, MIT; from \"Wind in a cornfield\" by Joseph Sardin, BigSoundBank s1097, CC0)"
+  ],
+  "crumbs": []
+ }
+}

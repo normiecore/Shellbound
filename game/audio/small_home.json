@@ -5,5 +5,7 @@
 "music_box": {"files": 2, "db": 0, "gap": 0.0, "spread": 0.0, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": [], "note": "C5 (523.25 Hz) at pitch 1"},
 "splash": {"files": 4, "db": 0, "gap": 0.1, "spread": 0.04, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": []},
 "rake": {"files": 4, "db": 0, "gap": 0.15, "spread": 0.04, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": []},
+"hum": {"files": 3, "db": 0, "gap": 0.6, "spread": 0.02, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": []},
+"rustle": {"files": 5, "db": 0, "gap": 0.1, "spread": 0.04, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": []},
 "wheel": {"files": 0, "db": 0, "gap": 0.0, "spread": 0.0, "loop": true, "at": {}, "as": "", "pitch": 1.0, "from": []}
 }

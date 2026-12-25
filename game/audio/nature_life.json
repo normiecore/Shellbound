@@ -42,7 +42,8 @@
     "river_mouth",
     "washing_cove",
     "sounding_caves",
-    "iceberg"
+    "iceberg",
+    "dunes"
    ],
    "light": [
     "dawn",
@@ -64,7 +65,8 @@
     "sea",
     "long_sand",
     "sounding_caves",
-    "iceberg"
+    "iceberg",
+    "dunes"
    ],
    "light": [
     "dawn",
@@ -87,7 +89,9 @@
     "river_mouth",
     "green_pool",
     "grass_shoulder",
-    "washing_cove"
+    "washing_cove",
+    "dunes",
+    "middle"
    ],
    "light": [
     "dawn",
@@ -109,7 +113,8 @@
     "grass_shoulder",
     "river_mouth",
     "green_pool",
-    "washing_cove"
+    "washing_cove",
+    "middle"
    ],
    "light": [
     "dawn",
@@ -130,7 +135,9 @@
     "grass_shoulder",
     "river_mouth",
     "green_pool",
-    "long_sand"
+    "long_sand",
+    "dunes",
+    "middle"
    ],
    "light": [
     "dawn"
@@ -149,7 +156,8 @@
    "where": [
     "green_pool",
     "grass_shoulder",
-    "river_mouth"
+    "river_mouth",
+    "middle"
    ],
    "light": [
     "dawn",
@@ -191,7 +199,9 @@
     "green_pool",
     "grass_shoulder",
     "washing_cove",
-    "long_sand"
+    "long_sand",
+    "dunes",
+    "middle"
    ],
    "light": [
     "dusk",
@@ -210,7 +220,8 @@
    "db": 0,
    "where": [
     "green_pool",
-    "grass_shoulder"
+    "grass_shoulder",
+    "middle"
    ],
    "light": [
     "dawn",
@@ -249,7 +260,8 @@
    "where": [
     "river_mouth",
     "green_pool",
-    "grass_shoulder"
+    "grass_shoulder",
+    "middle"
    ],
    "light": [
     "dusk",
@@ -269,7 +281,8 @@
    "where": [
     "green_pool",
     "grass_shoulder",
-    "washing_cove"
+    "washing_cove",
+    "middle"
    ],
    "light": [
     "dusk",
@@ -289,7 +302,8 @@
    "where": [
     "river_mouth",
     "grass_shoulder",
-    "washing_cove"
+    "washing_cove",
+    "middle"
    ],
    "light": [
     "dusk",

@@ -23,7 +23,7 @@ OUT = os.path.join(AUDIO, "nature")
 DL = os.environ.get("SOUND_SOURCES", "sound_sources")
 EAR = DL + "/earshot/x/package/files/%s.mp3"
 MAV = DL + "/mav/x/package/Sounds/Soundscape/Bed/%s.ogg"
-ALL = ["sea", "long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove", "iceberg"]
+ALL = ["sea", "long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove", "iceberg", "dunes", "middle", "burrows"]  # The beds of the last three are in nature_more.py.
 
 CALLS, BEDS = {}, {}
 
@@ -160,7 +160,7 @@ def finish(x, target):
 
 # ---------- birds ----------
 
-@call(5, -30, ["sea", "long_sand", "river_mouth", "washing_cove", "sounding_caves", "iceberg"], ["dawn", "day", "dusk"], [170, 380],
+@call(5, -30, ["sea", "long_sand", "river_mouth", "washing_cove", "sounding_caves", "iceberg", "dunes"], ["dawn", "day", "dusk"], [170, 380],
       "A gull, some way off, with an opinion.", "drawn: rising then falling cries with a nasal throat, 200 to 300 m off")
 def gull(r, take):
     a = Air(5.5, "open", -9)
@@ -177,7 +177,7 @@ def gull(r, take):
     return a.out()
 
 
-@call(4, -31, ["sea", "long_sand", "sounding_caves", "iceberg"], ["dawn", "day", "dusk"], [240, 520],
+@call(4, -31, ["sea", "long_sand", "sounding_caves", "iceberg", "dunes"], ["dawn", "day", "dusk"], [240, 520],
       "A tern, out over the water.", "drawn: a short raspy double note, 200 m off")
 def tern(r, take):
     a = Air(3.6, "open", -9)
@@ -217,7 +217,7 @@ def flute(r, name, d, loud=1.0, low=False):
     return sing(r, p, e, (1, 0.13, 0.045, 0.012) if not low else (1, 0.22, 0.09, 0.03), breath=0.045, air=0.35, jitter=7, bright=0.5)
 
 
-@call(8, -28, ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "washing_cove"], ["dawn", "day", "dusk"], [110, 260],
+@call(8, -28, ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "washing_cove", "dunes", "middle"], ["dawn", "day", "dusk"], [110, 260],
       "A butcherbird, a few slow notes like a flute.", "drawn: slow phrases on C D E G A, breath and soft harmonics; in three of the takes a second bird joins under the last note", spread=0)
 def butcherbird(r, take):
     a = Air(8.0, "bush", -7)
@@ -235,7 +235,7 @@ def butcherbird(r, take):
     return a.out()
 
 
-@call(5, -29, ["grass_shoulder", "river_mouth", "green_pool", "washing_cove"], ["dawn", "day"], [130, 300],
+@call(5, -29, ["grass_shoulder", "river_mouth", "green_pool", "washing_cove", "middle"], ["dawn", "day"], [130, 300],
       "Two honeyeaters, both talking.", "drawn: two birds of different pitch chattering over each other in quick falling chips")
 def honeyeater(r, take):
     a = Air(3.6, "bush", -15)
@@ -258,7 +258,7 @@ def honeyeater(r, take):
     return a.out()
 
 
-@call(5, -30, ["grass_shoulder", "river_mouth", "green_pool", "long_sand"], ["dawn"], [90, 200],
+@call(5, -30, ["grass_shoulder", "river_mouth", "green_pool", "long_sand", "dunes", "middle"], ["dawn"], [90, 200],
       "Magpies, singing the morning in from far off.", "drawn: fast flute warbles on two pitches at once with a low throaty partner, 200 m off", spread=0)
 def magpie(r, take):
     a = Air(8.0, "wide", -14)
@@ -280,7 +280,7 @@ def magpie(r, take):
     return a.out()
 
 
-@call(4, -30, ["green_pool", "grass_shoulder", "river_mouth"], ["dawn", "day"], [260, 560],
+@call(4, -30, ["green_pool", "grass_shoulder", "river_mouth", "middle"], ["dawn", "day"], [260, 560],
       "A whipbird, deep in the bush, and another one answering.", "drawn: one long swelling whistle on a scale note, a softened sweep for the whip, two falling notes from the mate", spread=0)
 def whipbird(r, take):
     a = Air(6.0, "bush", -9)
@@ -317,7 +317,7 @@ def bellbird(r, take):
     return a.out()
 
 
-@call(5, -30, ["sea", "river_mouth", "green_pool", "grass_shoulder", "washing_cove", "long_sand"], ["dusk", "night"], [120, 280],
+@call(5, -30, ["sea", "river_mouth", "green_pool", "grass_shoulder", "washing_cove", "long_sand", "dunes", "middle"], ["dusk", "night"], [120, 280],
       "Two notes from an owl, a long way off.", "drawn after the shape of the tawny owl recording: two round hoots, the second lower, 250 m off", spread=0)
 def boobook(r, take):
     a = Air(9.0, "wide", -9)
@@ -337,7 +337,7 @@ def boobook(r, take):
     return a.out()
 
 
-@call(3, -31, ["green_pool", "grass_shoulder"], ["dawn", "dusk"], [420, 900],
+@call(3, -31, ["green_pool", "grass_shoulder", "middle"], ["dawn", "dusk"], [420, 900],
       "Kookaburras, a long way inland. Something was funny.", "drawn: a low chuckle that climbs a little and dies away, 350 m off")
 def kookaburra(r, take):
     a = Air(6.0, "wide", -14)
@@ -386,7 +386,7 @@ def frog_tree(r, take):
     return a.out()
 
 
-@call(6, -29, ["river_mouth", "green_pool", "grass_shoulder"], ["dusk", "night"], [80, 190],
+@call(6, -29, ["river_mouth", "green_pool", "grass_shoulder", "middle"], ["dusk", "night"], [80, 190],
       "One frog says tock.", "drawn: single plucked notes on C D E G A, 390 to 780 Hz, now and then answered from the other bank", spread=0)
 def frog_marsh(r, take):
     a = Air(3.4, "night", -17)
@@ -416,7 +416,7 @@ def slower(x, k):
     return np.interp(np.arange(n) * k, np.arange(len(x)), x) if x.ndim == 1 else np.stack([slower(x[:, i], k) for i in range(2)], 1)
 
 
-@call(5, -29, ["green_pool", "grass_shoulder", "washing_cove"], ["dusk", "night"], [170, 380],
+@call(5, -29, ["green_pool", "grass_shoulder", "washing_cove", "middle"], ["dusk", "night"], [170, 380],
       "Leather wings going over, and a small complaint.", "earshot wings-flap and leather-grab slowed to wide, soft beats; the chatter is drawn", sources=["wings-flap", "leather-grab"])
 def flying_fox(r, take):
     a = Air(5.0, "night", -19)
@@ -443,7 +443,7 @@ def flying_fox(r, take):
     return a.out()
 
 
-@call(4, -33, ["river_mouth", "grass_shoulder", "washing_cove"], ["dusk", "night"], [200, 420],
+@call(4, -33, ["river_mouth", "grass_shoulder", "washing_cove", "middle"], ["dusk", "night"], [200, 420],
       "A moth, trying the lamp.", "drawn: 22 to 30 soft puffs of air a second in two or three short flurries")
 def moth(r, take):
     a = Air(3.0, "bowl", -18)
