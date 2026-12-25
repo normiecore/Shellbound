@@ -1,0 +1,178 @@
+class_name Refine
+extends RefCounted
+## The storehouse, and the machines that turn what is found into something better: a saw makes planks of wood, and a kiln
+## bricks of clay. The giant crab's walking works them. What is put in is done when the crab next gets where it is going,
+## or after as long as a walk takes if it stays where it is, and then it waits at the machine until somebody takes it.
+## Nothing runs out, breaks or is ever lost: what is still in there can be had back, and so it is when the machine is put away.
+##
+## A machine keeps {n, walks, done_utc} in its look: how many times over it was filled, how many walks the crab had made by
+## then, and when it is done at the latest. Empty, it has none of them.
+##
+## Which machine comes after which is said with "after" in data/home/yard.json, and NEXT is that order. Only the next one is
+## ever shown before it is known (the storehouse's page, play/yard_page.gd).
+
+## What goes in, how much of it each time over, what comes out, how much, and how many times over it can be filled at once.
+const MACHINES := {
+	"saw_bench": {"from": "driftwood", "takes": 2, "to": "planks", "gives": 1, "most": 8},
+	"kiln": {"from": "clay", "takes": 1, "to": "bricks", "gives": 2, "most": 8},
+}
+const NEXT := ["storehouse", "saw_bench", "kiln"]
+const FIRST := "storehouse"
+
+
+static func is_machine(id: String) -> bool:
+	return MACHINES.has(id)
+
+
+## The machine that makes this, or "".
+static func maker_of(material: String) -> String:
+	for id: String in MACHINES:
+		if MACHINES[id].to == material:
+			return id
+	return ""
+
+
+## How many times over it is filled now.
+static func load_of(machine: Dictionary) -> int:
+	var look: Variant = machine.get("look")
+	if not is_machine(machine.get("id", "")) or not look is Dictionary or not Mend.is_number(look.get("n")):
+		return 0
+	return clampi(int(look.n), 0, int(MACHINES[machine.id].most))
+
+
+## How much comes out of what is in it.
+static func comes_of(machine: Dictionary) -> int:
+	return load_of(machine) * int(MACHINES[machine.id].gives)
+
+
+static func is_done(sim: Sim, machine: Dictionary, now: float) -> bool:
+	if load_of(machine) == 0:
+		return false
+	var look: Dictionary = machine.look
+	if Mend.is_number(look.get("walks")) and int(sim.state.crab.walks) > int(look.walks):
+		return true
+	return not Mend.is_number(look.get("done_utc")) or float(look.done_utc) <= now
+
+
+static func is_working(sim: Sim, machine: Dictionary, now: float) -> bool:
+	return load_of(machine) > 0 and not is_done(sim, machine, now)
+
+
+## The most times over it could be filled with what there is.
+static func could_take(sim: Sim, id: String) -> int:
+	var about: Dictionary = MACHINES[id]
+	return mini(int(about.most), int(sim.state.bag.materials.get(about.from, 0)) / int(about.takes))
+
+
+## Fills it so many times over. Returns how many times it was, which is none while something is in it or without enough.
+static func fill(sim: Sim, machine: Dictionary, times: int, now: float) -> int:
+	if not is_machine(machine.id) or load_of(machine) > 0:
+		return 0
+	var n := clampi(times, 0, could_take(sim, machine.id))
+	if n == 0:
+		return 0
+	var about: Dictionary = MACHINES[machine.id]
+	sim.state.bag.materials[about.from] = int(sim.state.bag.materials[about.from]) - n * int(about.takes)
+	if not machine.get("look") is Dictionary:
+		machine.look = {}
+	machine.look.merge({"n": n, "walks": int(sim.state.crab.walks), "done_utc": now + sim.walk_seconds()}, true)
+	sim.dirty = true
+	return n
+
+
+## Has back what is in it, before it is done. Returns how much of it.
+static func take_back(sim: Sim, machine: Dictionary) -> int:
+	var about: Dictionary = MACHINES[machine.id]
+	return _out_of(sim, machine, about.from, load_of(machine) * int(about.takes))
+
+
+## Takes what has been made. Returns how much.
+static func collect(sim: Sim, machine: Dictionary, now: float) -> int:
+	if not is_done(sim, machine, now):
+		return 0
+	var made: String = MACHINES[machine.id].to
+	sim.state.bag.material_sources.get_or_add(made, sim.state.crab.place)
+	return _out_of(sim, machine, made, comes_of(machine))
+
+
+static func _out_of(sim: Sim, machine: Dictionary, material: String, n: int) -> int:
+	sim.state.bag.materials[material] = int(sim.state.bag.materials.get(material, 0)) + n
+	_empty(machine)
+	sim.dirty = true
+	return n
+
+
+static func _empty(machine: Dictionary) -> void:
+	for key: String in ["n", "walks", "done_utc"]:
+		machine.look.erase(key)
+	if machine.look.is_empty():
+		machine.erase("look")
+
+
+## It goes into the satchel, and whatever is in it goes along, made or not.
+static func clear(sim: Sim, machine: Dictionary) -> void:
+	if load_of(machine) == 0:
+		return
+	if collect(sim, machine, float(sim.state.last_seen_utc)) == 0:
+		take_back(sim, machine)
+
+
+static func shift(sim: Sim, by: float) -> void:
+	for item: Dictionary in Rooms.items(sim):
+		if load_of(item) > 0 and Mend.is_number(item.look.get("done_utc")):
+			item.look.done_utc = float(item.look.done_utc) + by
+
+
+## What friends may see of it: that it is full, and when it is done.
+static func tidy(id: String, look: Dictionary) -> Dictionary:
+	if not Friends.is_number(look.get("n")) or not Friends.is_number(look.get("done_utc")):
+		return {}
+	return {"n": clampi(Friends.whole(look.n), 1, int(MACHINES[id].most)), "done_utc": Friends.moment(look.done_utc)}
+
+
+## Leaves out what can't be read. Filled without knowing when is done now, so that nothing in it is lost.
+static func mend(item: Dictionary, said: PackedStringArray) -> void:
+	if not is_machine(item.get("id", "")) or not item.get("look") is Dictionary:
+		return
+	var look: Dictionary = item.look
+	if look.has("n") and not (Mend.is_number(look.n) and int(look.n) >= 1 and int(look.n) <= int(MACHINES[item.id].most)):
+		said.append("%s.look.n" % item.id)
+		_empty(item)
+		return
+	for key: String in ["walks", "done_utc"]:
+		if look.has(key) and not Mend.is_number(look[key]):
+			said.append("%s.look.%s" % [item.id, key])
+			look.erase(key)
+
+
+# --- What comes next --------------------------------------------------------------------------------------------------
+
+
+## The first of them that hasn't been made yet, or "".
+static func next(sim: Sim) -> String:
+	for id: String in NEXT:
+		if not Deeds.holds(sim, {"made": id}):
+			return id
+	return ""
+
+
+## What that one still waits for: [[the line about it in data/home/yard.json, whether it has come]].
+static func waits_for(sim: Sim, id: String) -> Array:
+	return sim.content.objects[id].get("after", []).map(func(want: Dictionary) -> Array:
+		return ["wait_%s_%s" % [Deeds.kind_of(want), str(want[Deeds.kind_of(want)]).replace(":", "_")], Deeds.holds(sim, want)])
+
+
+## Where to get something that is made: {how, place, when} as Sim.where_is() has it. `how` is "ready" with some waiting at the
+## machine, "working" while it is being made, "machine" for one that only has to be filled, "satchel" for one that waits in there,
+## "to_make" for one that could be made, and "unknown" before that.
+static func where_is(sim: Sim, material: String, now: float) -> Dictionary:
+	var id := maker_of(material)
+	var how := "unknown"
+	if Patterns.knows(sim, id):
+		how = "satchel" if sim.stored_count(id) > 0 else "to_make"
+	for item: Dictionary in Rooms.items(sim):
+		if item.id == id:
+			var is_now := "ready" if is_done(sim, item, now) else "working" if load_of(item) > 0 else "machine"
+			if is_now == "ready" or how not in ["ready", "working"]:
+				how = is_now
+	return {"how": "made_" + how, "place": sim.state.crab.place, "when": ""}
