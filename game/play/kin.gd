@@ -164,6 +164,8 @@ func _roomy(by: Vector2i) -> Vector2i:
 	var taken := {game.walker.tile: true}
 	for one: Critters.One in out.ones + out._coming:
 		taken[one.flight.get("tile", one.tile)] = true
+		for t: Vector2i in one.path:
+			taken[t] = true
 	for far: int in [3, 8]:
 		var best := by
 		var most := -INF
