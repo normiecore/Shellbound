@@ -12,7 +12,7 @@ extends RefCounted
 ## Writing takes longer the older a home is, so while the game goes on it is done beside it, by write_beside(). Everything
 ## else here first waits for that to be over, so no two ever happen at once.
 
-const CAN_READ := 2  ## The newest save_version this build can open. When to raise it is at version_of().
+const CAN_READ := 3  ## The newest save_version this build can open. When to raise it is at version_of().
 const DAYS := 7
 const BUILDS := 3
 const UNREAD := 10
@@ -222,12 +222,13 @@ func _thin_out(kind: String, most: int) -> void:
 ## change or take away: a new place to stand, or a new value where it knows them all. Raise CAN_READ with it, once for each
 ## build that goes to testers.
 ##   2  the floor above, and what House.SINCE says
+##   3  edging indoors, and what is tall or still being built in a room (House.stands_since)
 static func version_of(state: Dictionary) -> int:
 	var out := 1
 	for item: Variant in state.home.get("items", []):
 		if item is Dictionary and House.is_house(item):
 			out = maxi(out, House.version_of(item))
-	return out
+	return maxi(out, House.stands_since(state))
 
 
 static func stamp(state: Dictionary) -> void:

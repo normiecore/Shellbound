@@ -163,7 +163,7 @@ func case_a_touch_on_a_house_is_not_for_what_is_behind_it() -> void:
 		wall.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(middle / wall.size()) < b.distance_to(middle / wall.size()))
 		main.hud.hush()
 		await tap_at(wall[0])
-		await until(func() -> bool: return main.stories.inside == int(house.uid) or main.view.shot == "room_cottage" or main.hud.toast_text() == main.words.tales.no_door, "a touch at %s goes to the door, with the view turned by %s" % [wall[0], turn], 6.0)
+		await until(func() -> bool: return main.stories.inside == int(house.uid) or main.view.shot == "room_cottage", "a touch at %s goes to the door, with the view turned by %s" % [wall[0], turn], 6.0)
 
 
 ## With two plants ready to pick, a touch on the one in front went to the one whose tile lay behind its leaves.

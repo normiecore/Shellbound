@@ -3,6 +3,7 @@ extends RefCounted
 ## Low edging that lies on the line between two tiles and takes no room: a bed can have a border, and both tiles stay free.
 ## A piece is kept on one of the two, with `turn` for which side of it: 0 is towards the back, then on round to the right.
 
+const IDS := ["log_edging", "pebble_edging"]
 const SIDES: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 
@@ -32,7 +33,7 @@ static func of(sim: Sim, tile: Vector2i) -> Array:
 
 ## `known` is [all(), sim.standing()], for whoever asks about every line there is. Without it the garden is gone through for each.
 static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1, known := []) -> bool:
-	if House.is_up(tile) or sim.terrace_of(tile) == "" or Content.ROOM_RECTS.has(sim.terrace_of(tile)):
+	if sim.terrace_of(tile) == "":
 		return false
 	var there: Dictionary = (known[0] if known else all(sim)).get(line(tile, turn), {})
 	if not there.is_empty() and int(there.uid) != ignore_uid:
