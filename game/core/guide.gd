@@ -596,7 +596,7 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 		_add(out, "pattern", "satchel", {"thing": sim.content.name_of(fresh[0]).to_lower(), "idea": sim.content.objects[fresh[0]].get("idea", "")}, {"show": fresh[0]})
 	# One thing they have made and never tried.
 	for id: String in placed:
-		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id):
+		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id) and not (id == "feeder" and Rooms.is_inside(sim)):
 			_add(out, "use_" + id, "thing", {}, {"uid": placed[id]})
 			break
 
@@ -745,7 +745,7 @@ static func _in_the_way(sim: Sim, now: float) -> Dictionary:
 ## The one that has still to open, or "".
 static func next_terrace(sim: Sim) -> String:
 	for id: String in sim.content.terraces:
-		if id not in sim.state.home.terraces:
+		if id not in Rooms.garden(sim).terraces:
 			return id
 	return ""
 
@@ -771,7 +771,7 @@ static func creature_parts(sim: Sim, id: String) -> Array:
 
 ## How many things and plants at home are of the kind an animal wants.
 static func how_many(sim: Sim, want: Dictionary) -> int:
-	return (sim.state.home.items + sim.state.home.plants).filter(func(thing: Dictionary) -> bool: return Names.fits(sim.content, thing.id, want)).size()
+	return (Rooms.garden(sim).items + Rooms.garden(sim).plants).filter(func(thing: Dictionary) -> bool: return Names.fits(sim.content, thing.id, want)).size()
 
 
 ## The next thing that will happen by itself, so there is something to look forward to.
