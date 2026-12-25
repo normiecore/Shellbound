@@ -215,7 +215,7 @@ func room_tiles() -> Dictionary:
 
 ## Whether a wall or a floor is in the way of a hop straight from one tile to another.
 func is_walled(from: Vector2i, to: Vector2i) -> bool:
-	if House.map(sim).is_empty():
+	if House.map(sim).is_empty() and House.plan(sim).stops.is_empty():  # A cottage has no drawn tiles, but may have walls inside.
 		return false
 	if House.is_up(from) != House.is_up(to):
 		return true
