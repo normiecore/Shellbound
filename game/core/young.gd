@@ -48,7 +48,16 @@ static func parent(sim: Sim) -> Dictionary:
 
 ## The clay nest that is free for it, or {}. The one who came alone sleeps in the newest, so this is the oldest.
 static func nest(sim: Sim) -> Dictionary:
-	var all: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Kin.HOUSE.nest and i.get("look") is Dictionary)
+	return _free(sim, sim.state.home.items)
+
+
+## Whether the garden has one, also while the player is in a room.
+static func has_nest(sim: Sim) -> bool:
+	return not _free(sim, Rooms.garden(sim).items).is_empty()
+
+
+static func _free(sim: Sim, items: Array) -> Dictionary:
+	var all: Array = items.filter(func(i: Dictionary) -> bool: return i.id == Kin.HOUSE.nest and i.get("look") is Dictionary)
 	return all[0] if all.size() > 1 and Kin.about(sim).all(func(c: Dictionary) -> bool: return c.from != "alone" or c.made.has("nest")) else {}
 
 
