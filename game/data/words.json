@@ -207,6 +207,7 @@
   },
   "patch": {
    "driftwood": ["That's all the loose wood for now. The sea keeps bringing more."],
+   "boat": ["That's all for now. The tide will bring something else."],
    "fibre": ["Cut short. Long grass is quick to grow back here."],
    "shells": ["That's the best of the shells. Each tide brings a few more."],
    "clay": ["You've dug as far as it's soft. It won't take long to settle."],
@@ -219,6 +220,8 @@
    "plant": ["You've just picked this one. It won't be long until there's more."]
   },
   "look_at": {
+   "old_boat": ["An old boat, on its side. It's been here long enough to be a good seat.", "There's a pale patch on the back, where a name was."],
+   "post": ["Five posts in a row. They used to hold something up."],
    "signpost": ["A signpost with four arms, and nothing written on any of them.", "Everybody here knows the way. It doesn't seem to have come up."],
    "great_fig": ["A fig, very old. It has let down roots like curtains.", "There's room for a whole family between these roots."],
    "stone_seat": ["Flat stones in a ring, all worn in the middle. People sit here."],
@@ -968,6 +971,8 @@
     "favour": "{who} asked for this.",
     "tell": "Tell {who}",
     "took": "Take it from {who}",
+    "found": "Find it in the old boat",
+    "lost": "The sea brought this back. It belongs to {who}.",
     "give": "Give it to {who}",
     "room": "Plants and things in the garden",
     "terrace": "Once it's full, there will be more room at the back.",

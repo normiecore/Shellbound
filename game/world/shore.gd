@@ -25,6 +25,25 @@ const LAYOUTS := {
 		"~~~~~~1111111~~~",
 		"~~~~~~~~1111~~~~",
 	],
+	# The rest of the same beach, past the palms at its right end: the columns here come after its last one.
+	"far_sand": [
+		"5556666677777888",
+		"5555566666667778",
+		"5544555555566677",
+		"4443444444455667",
+		"4333333333344556",
+		"3222222222233445",
+		"2222222222222334",
+		"2111111111112223",
+		"1111111111111122",
+		"1111111111111112",
+		"1111111111111111",
+		"1111111111111111",
+		"1111111111111111",
+		"1111111111111111",
+		"~~~~~~~~1111~~~~",
+		"~~~~~~~~~~~~~~~~",
+	],
 	"river_mouth": [
 		"5544433~~~334455",
 		"5443332~~~233445",
@@ -178,16 +197,21 @@ const LAYOUTS := {
 ## One may lie behind another. Doors that lead somewhere that is not the next place along are in core/ways.gd.
 const INLAND := {"river_mouth": "green_pool", "long_sand": "dunes", "dunes": "middle", "grass_shoulder": "burrows"}
 const OUTER := {"green_pool": "river_mouth", "dunes": "long_sand", "middle": "dunes", "burrows": "grass_shoulder"}
-const ORIGIN := {"green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE)}
+## The rest of a beach that is longer than one grid. It isn't a place of its own: what lies there, who is there and what is
+## kept all belong to the beach, whose tiles go on past its last column.
+const ASIDE := {"long_sand": "far_sand"}
+const BESIDE := {"far_sand": "long_sand"}
+const ORIGIN := {"far_sand": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE)}
 const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
 const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the flying fox hangs.
+const FURTHER := {"long_sand": 5}  ## How many of a place's pickups, the last ones, lie further off. See goes_far.
 ## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
 const SPOTS := {
 	"long_sand": {
-		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7]],
-		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
+		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [18, 9], [28, 9], [23, 13], [20, 6], [26, 12]],
+		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1],
 	},
 	"river_mouth": {
@@ -270,6 +294,8 @@ var is_far := false  ## Seen from the home on the crab. See set_far().
 var details: Array[Node3D] = []  ## See show_details().
 var inland: Shore  ## The place further in, if there is one.
 var behind: Shore  ## The same while it is not open yet: only drawn, and nobody can go there.
+var goes_far := false  ## Every third thing lies further off, once the player knows their way about. Not on the first evening, which is measured out by hand.
+var aside: Shore  ## The rest of this beach, if it is a long one. See ASIDE.
 var _origin := Vector2i.ZERO
 var _fern: Node3D
 var _hung: Node3D  ## The lamp on the hook, once somebody has hung one there again.
@@ -286,7 +312,7 @@ var extras := {}  ## Named parts that Headland and Cove put here and change: nod
 static func tile_height(at_place: String, tile: Vector2i) -> float:
 	if not raised.is_empty() and raised.has(tile) and (at_place == "river_mouth" or at_place == "green_pool"):
 		return raised[tile]
-	at_place = part_at(at_place, tile.y)
+	at_place = part_under(at_place, tile)
 	tile -= ORIGIN.get(at_place, Vector2i.ZERO)
 	if tile.x < 0 or tile.y < 0 or tile.x >= SIZE or tile.y >= SIZE:
 		return -4.0
@@ -298,6 +324,7 @@ static func tile_height(at_place: String, tile: Vector2i) -> float:
 
 ## The landing in front of a place, or the place itself.
 static func landing_of(any_place: String) -> String:
+	any_place = BESIDE.get(any_place, any_place)
 	while OUTER.has(any_place):
 		any_place = OUTER[any_place]
 	return any_place
@@ -310,6 +337,18 @@ static func part_at(any_place: String, row: int) -> String:
 	while OUTER.has(any_place) and row >= ORIGIN[any_place].y + SIZE:
 		any_place = OUTER[any_place]
 	return any_place
+
+
+## The same for a tile, which may also be on the rest of a long beach.
+static func part_under(any_place: String, tile: Vector2i) -> String:
+	any_place = BESIDE.get(any_place, any_place)
+	var out := part_at(any_place, tile.y)
+	return ASIDE[out] if tile.x >= SIZE and ASIDE.has(out) else out
+
+
+## How many tiles a landing is across.
+static func wide(any_place: String) -> int:
+	return SIZE * 2 if ASIDE.has(landing_of(any_place)) else SIZE
 
 
 ## How many places lie behind one.
@@ -365,6 +404,8 @@ func can_walk(tile: Vector2i) -> bool:
 			return false
 	if patch_tiles.has(tile):
 		return false
+	if aside and tile.x >= SIZE:
+		return aside.can_walk(tile)
 	if tile.y < _origin.y and INLAND.has(place):
 		return inland != null and inland.can_walk(tile)
 	if raised.has(tile) and place == "green_pool":
@@ -386,7 +427,7 @@ func _find_cut_off() -> void:
 	on_foot._middle = at
 	on_foot._open = can_walk
 	on_foot.find_path(spot("entry"), {}, {}, reached)
-	for x in SIZE:
+	for x in wide(place):
 		for y in range(first_row(), SIZE):
 			if not reached.has(Vector2i(x, y)) and can_walk(Vector2i(x, y)):
 				_cut_off[Vector2i(x, y)] = true
@@ -429,12 +470,22 @@ func drawn() -> Array[Shore]:
 	var further := inland if inland else behind
 	if further:
 		out.append_array(further.drawn())
+	if aside:
+		out.append(aside)
+	return out
+
+
+## Those whose rocks, trees and small things can be touched.
+func grounds() -> Array[Shore]:
+	var out := parts()
+	if aside:
+		out.append(aside)
 	return out
 
 
 ## The landing this belongs to.
 func landing() -> Shore:
-	return (get_parent() as Shore).landing() if OUTER.has(place) else self
+	return (get_parent() as Shore).landing() if OUTER.has(place) or BESIDE.has(place) else self
 
 
 ## The first row that can be walked on, counted on the landing's grid.
@@ -454,7 +505,7 @@ func build(look: Look, id: String, open := 99) -> void:
 	_look = look
 	place = id
 	_origin = ORIGIN.get(id, Vector2i.ZERO)
-	if not OUTER.has(id):  # Further in, it is a child of its landing.
+	if not OUTER.has(id) and not BESIDE.has(id):  # Further in or along, it is a child of its landing.
 		transform = Island.landing(id)
 	for tile: Vector2i in STANDING.get(id, []):
 		block(tile)
@@ -471,6 +522,11 @@ func build(look: Look, id: String, open := 99) -> void:
 	_trees = _look.put(_tall, self)
 	_trees.material_override = _look.tall
 	Look.lighten_shadow(_trees, true)
+	if ASIDE.has(id):
+		aside = Shore.new()
+		add_child(aside)
+		await Cover.breath()
+		await aside.build(look, ASIDE[id], 0)
 	if INLAND.has(id):
 		var further := Shore.new()
 		add_child(further)
@@ -527,7 +583,7 @@ static func tile_under(x: float, z: float) -> Vector2i:
 ## Height of whatever ground is at a point in this landing's space: a bank, a slab, or the land around. Below 0 is water.
 func floor_at(x: float, z: float) -> float:
 	if inside(x, z):
-		return Ground.height(part_at(place, floori(z + 8.0)), x, z)
+		return Ground.height(part_under(place, tile_under(x, z)), x, z)
 	var w := Island.landing(place) * Vector3(x, 0, z)
 	return Island.ground(w.x, w.z)
 
@@ -582,6 +638,10 @@ func _scatter(m: MeshKit, count: int, low: int, draw: Callable) -> void:
 
 func _dress_long_sand(_m: MeshKit) -> void:
 	pass  # All of it is in world/dress/long_sand.gd.
+
+
+func _dress_far_sand(_m: MeshKit) -> void:
+	pass  # All of it is in world/dress/far_sand.gd.
 
 
 func _dress_river_mouth(m: MeshKit) -> void:
@@ -973,18 +1033,18 @@ func _show_patches(growing: Dictionary) -> void:
 	for id: String in growing:
 		var kind: String = growing[id][0]
 		var turn := 0.25 if kind in Materials.FOUND else hash(place + id) % 7 * 0.9  # Those have a front.
-		var stem := _look.put_mesh(PatchModels.stem(kind), _stands_there, at(spot(id)), false)
+		var stem := _look.put_mesh(PatchModels.stem(kind), _stands_there, at(spot(id)), false) if id != "patch_boat" else FarSand.hold(_look, _stands_there)
 		stem.rotation.y = turn
 		var gift := Node3D.new()
 		_lying.add_child(gift)
-		gift.position = stem.position
+		gift.position = stem.position if id != "patch_boat" else FarSand.LIES
 		gift.rotation.y = turn
 		_look.put_mesh(PatchModels.gift(kind), gift)
 		var star := _star()
 		star.position.y = PatchModels.high(kind)
 		gift.add_child(star)
 		gift.visible = growing[id][1]
-		gift.set_meta("kind", kind if kind in Materials.ALL else "seed:" + kind)
+		gift.set_meta("kind", kind if kind in Materials.ALL or Favours.is_lost(kind) else "seed:" + kind)
 		patches[id] = {"stem": stem, "gift": gift, "kind": kind}
 		patch_tiles[spot(id)] = true
 	Gather.under(_stands_there, _look)
@@ -1057,7 +1117,9 @@ static func _star() -> MeshInstance3D:
 
 
 func pickup_tile(i: int) -> Vector2i:
-	var t: Array = SPOTS[place].pickups[i % SPOTS[place].pickups.size()]
+	var tiles: Array = SPOTS[place].pickups
+	var far: int = FURTHER.get(place, 0)
+	var t: Array = tiles[tiles.size() - far + i / 3 % far] if goes_far and far > 0 and i % 3 == 2 else tiles[i % tiles.size()]
 	return Vector2i(t[0], t[1]) + _origin
 
 

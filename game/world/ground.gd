@@ -23,6 +23,7 @@ static func draw(place: String, look: Look) -> MeshInstance3D:
 static func height(place: String, x: float, z: float) -> float:
 	if not _heights.has(place):
 		_heights[place] = (load("res://look/ground/%s.res" % place) as Mesh).get_meta("heights")
-	var i := clampi(floori((x + 8.0) * PER_TILE), 0, Shore.SIZE * PER_TILE - 1)
-	var j := clampi(floori((z + 8.0 - Shore.ORIGIN.get(place, Vector2i.ZERO).y) * PER_TILE), 0, Shore.SIZE * PER_TILE - 1)
+	var from: Vector2i = Shore.ORIGIN.get(place, Vector2i.ZERO)
+	var i := clampi(floori((x + 8.0 - from.x) * PER_TILE), 0, Shore.SIZE * PER_TILE - 1)
+	var j := clampi(floori((z + 8.0 - from.y) * PER_TILE), 0, Shore.SIZE * PER_TILE - 1)
 	return _heights[place][j * Shore.SIZE * PER_TILE + i]

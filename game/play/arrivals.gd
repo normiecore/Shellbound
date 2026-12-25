@@ -218,4 +218,4 @@ func _listen() -> void:
 
 
 func _is_asked(task: Dictionary) -> bool:
-	return task.pin.begins_with("favour:") or ASKED.any(func(p: String) -> bool: return task.id.begins_with(p))
+	return task.pin.begins_with("favour:") and not Favours.is_lost(task.id) or ASKED.any(func(p: String) -> bool: return task.id.begins_with(p))

@@ -169,7 +169,7 @@ func _lay_out() -> void:
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
 	for id: String in Favours.parcels(game.sim):
-		_add("carry", id, pictures.get("carry"), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
+		_add("carry", id, pictures.get("carry:" + id, pictures.get("carry")), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
 	for id: String in game.sim.state.kitchen.dishes:
 		add_dish(id)
 	for id: String in bag.seeds:
