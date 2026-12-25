@@ -61,6 +61,9 @@ func tap_thing(id: String, on: Vector3) -> void:
 func tap_on_cloth(kind: String, id := "") -> bool:
 	var cloth: Cloth = main.hud.cloth
 	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out for %s" % kind)
+	if kind == "cook":  # The button over the tray.
+		await tap_act()
+		return true
 	var index := -1
 	for i in cloth.things.size():
 		if index < 0 and cloth.things[i].kind == kind and (id == "" or cloth.things[i].id == id):
@@ -77,6 +80,8 @@ func tap_on_cloth(kind: String, id := "") -> bool:
 		await until(func() -> bool: return cloth.glide == 0.0, "the cloth stops sliding")
 	await tap_at(cloth.middle_of(index))
 	await wait(0.4)
+	if kind == "dish" and main.satchel.mode == "":
+		await tap_act()
 	return true
 
 

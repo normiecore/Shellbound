@@ -222,6 +222,7 @@ func case_tea_waits_for_whoever_is_eating() -> void:
 	await tap_at(main.hud.satchel.get_global_rect().get_center())
 	await until(func() -> bool: return cloth.out > 0.65, "the satchel opens")
 	await tap_at(cloth.middle_of(cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "dish")))
+	await tap_act()
 	check(main.cooking._bites > 0.0 and not tea._sipping, "they eat before the tea is poured")
 	while main.cooking._bites > 0.1:
 		check(not tea._sipping, "the bowl stays in their hands")
