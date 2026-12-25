@@ -155,6 +155,11 @@ func by_hand() -> void:
 
 
 func other_beaches() -> void:
+	var stand := {"long_sand": [Passers.SPOT.long_sand[0]], "washing_cove": Passers.HOME.values().map(func(h: Array) -> Vector2i: return h[0]) + [preload("res://world/neighbours/norris.gd").BESIDE_WREN]}
+	for place: String in stand:
+		for t: Vector2i in stand[place]:
+			check([t.x, t.y] not in sand.PLACES[place].keep_off, "nobody stands on the sand for drawing: %s at %s" % [place, t])
+			check(Shore.tile_height(place, t) > 0.0 and not main.ashore.shores[place].is_blocked(main.ashore.shores[place].at(t)), "and %s is ground to stand on" % t)
 	main.view.still = true
 	for place: String in ["washing_cove"]:
 		main.ashore.leave_now()

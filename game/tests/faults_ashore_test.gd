@@ -223,3 +223,183 @@ func case_the_trees_are_there_from_home() -> void:
 			return trees.any(func(t: MeshInstance3D) -> bool: return not t.visible), "%s: they aren't drawn while nobody looks that way" % beach, 10.0)
 		await up()
 		check(land.is_far and trees.all(func(t: MeshInstance3D) -> bool: return t.visible), "%s: they are there again from home" % beach)
+
+
+# --- What lies further in ---------------------------------------------------------------------------------------------
+
+
+## Puts the player on a tile of the landing's grid, which counts back from 0 for what lies further in, and waits for the view.
+func on_tile(tile: Vector2i, turned := 0.0) -> void:
+	main.walker.enter(tile, main.shore.at, main.shore.can_walk)
+	await wait(0.5)
+	main.view.recentre()
+	main.view.turn = turned
+	await wait(3.0)
+	main.hud.close()
+	main.hud.hush()
+
+
+## Where the floor of a tile is on the screen.
+func floor_at(tile: Vector2i) -> Vector2:
+	return on_screen(main.shore.to_global(main.shore.at(tile)))
+
+
+func who_answers(at: Vector2) -> Array:
+	return main.ashore._under_finger(at, main.view.project_ray_origin(at), main.view.project_ray_normal(at)).filter(func(a: Array) -> bool: return a[0] < INF)
+
+
+## The old shell on the slope took touches on the floor of the rooms under it, though nobody can see it from in there.
+func case_a_touch_on_the_floor_inside_the_hill_stays_inside() -> void:
+	await home_at("grass_shoulder")
+	await down()
+	await on_tile(Vector2i(8, -4))
+	check(sim.here() == "burrows", "they are inside")
+	await tap_at(floor_at(Vector2i(8, -3)))
+	await wait(6.0)
+	check(sim.here() == "burrows" and "s_old_shell" not in sim.state.secrets, "a step across the floor ends at %s in %s" % [main.walker.tile, sim.here()])
+
+
+## Everything that wasn't a rock or a log took touches as high as a tree does. A dip in the sand took them from the ground
+## well behind it.
+func case_low_things_take_no_touches_from_the_ground_behind() -> void:
+	await home_at("long_sand")
+	await down()
+	await on_tile(Vector2i(7, -1))
+	var pan: Vector2 = floor_at(Vector2i(8, -7))
+	check(main.ashore._standing_at(pan) in [Vector2i(8, -7), Vector2i(9, -7)], "the clay pan still answers where it is")
+	var taken := []
+	for y in range(-16, -1):
+		for x in range(2, 14):
+			var t := Vector2i(x, y)
+			var there: Variant = main.ashore._standing_at(floor_at(t))
+			if in_view(floor_at(t)) and main.shore.can_walk(t) and there != null and part_kind(there) in ["pan", "plot", "fence"] and (there - t).length() >= 2.0:
+				taken.append([t, there])
+	check(taken.is_empty(), "free ground is taken by something low in front of it: %s" % [taken])
+
+
+func part_kind(tile: Vector2i) -> String:
+	for part: Shore in main.shore.parts():
+		if part.kinds.has(tile):
+			return part.kinds[tile]
+	return ""
+
+
+## What lies in the rooms under the hill took touches on the grass above it, and so did whoever was in there.
+func case_nothing_under_the_turf_answers_from_outside() -> void:
+	await home_at("grass_shoulder", func(s: Dictionary) -> void:
+		s.neighbours.doris = Named.NEW.duplicate(true)
+		s.neighbours.doris.told.merge({"met": 1.0, "wants": 2.0}))
+	await down()
+	var rooms: Shore = main.shore.parts()[1]
+	await on_tile(Vector2i(5, 6))
+	main.whereabouts.begin()
+	await wait(1.0)
+	var spots := range(rooms.pickup_nodes.size()).map(func(i: int) -> Vector3: return rooms.pickup_nodes[i].global_position + Vector3(0, 0.15, 0))
+	spots.append(main.whereabouts._high("burrows", "doris"))
+	for there: Vector3 in spots:
+		var at := on_screen(there)
+		check(main.view.is_position_behind(there) or who_answers(at).all(func(a: Array) -> bool: return a[0] > 0.5), "nobody answers from under the grass at %s" % at)
+	await on_tile(rooms.pickup_tile(0) + Vector2i(0, 1))
+	check(sim.here() == "burrows" and who_answers(on_screen(spots[0])).any(func(a: Array) -> bool: return a[0] < 0.5), "inside, what lies there can be picked up")
+
+
+## Whoever was on the slope stayed in the picture, standing on nothing, once the slope was hidden for the player inside.
+func case_nobody_stands_on_a_slope_that_is_not_drawn() -> void:
+	await home_at("grass_shoulder")
+	main.light_override = "day"
+	main.wildlife._drawn["grass_shoulder %d day" % int(sim.state.visit.number)] = [{"id": "galah", "kind": 0, "spot": "ground", "count": 3}]
+	await down()
+	await on_tile(Vector2i(3, 0))
+	var c: Critters = main.wildlife.ashore[main.shore]
+	check(not c.ones.is_empty() and c.is_visible_in_tree(), "there are birds on the slope")
+	main.walker.go([Vector2i(3, -3)] as Array[Vector2i], false)
+	await until(func() -> bool: return sim.here() == "burrows" and not main.walker.is_walking(), "walking in")
+	await wait(0.5)
+	check(not c.is_visible_in_tree() and not main.whereabouts.spots.grass_shoulder.is_visible_in_tree(), "nobody of the slope is drawn from inside")
+	check(c.ones.all(func(one: Critters.One) -> bool: return main.wildlife.gap_ashore(on_screen(one.middle())) == INF), "and none of them takes a touch")
+	main.walker.go([Vector2i(3, 2)] as Array[Vector2i], false)
+	await until(func() -> bool: return sim.here() == "grass_shoulder", "walking out")
+	await wait(0.5)
+	check(c.is_visible_in_tree() and main.whereabouts.spots.grass_shoulder.is_visible_in_tree(), "outside they are back")
+	main.light_override = ""
+
+
+## The way home from under the hill was walked under closed turf, with nobody in the picture for seconds.
+func case_nobody_walks_home_under_the_grass() -> void:
+	await home_at("grass_shoulder")
+	await down()
+	await on_tile(Vector2i(8, -6))
+	check(main.shore.can_walk(main.shore.spot("entry") + Vector2i(0, -3)), "there is room outside to be seen walking the rest")
+	var unseen := [0.0]
+	main.ashore.go_up()
+	await until(func() -> bool:
+		if main.shore and main.walker.tile.y < 0 and sim.walked_in == "":
+			unseen[0] += root.get_process_delta_time()
+		return main.mode == main.Mode.HOME, "home from inside the hill", 40.0)
+	check(unseen[0] < 0.4, "they are out of sight for %.1f seconds" % unseen[0])
+
+
+## A small quiet thing done at the Green Pool gave the view back as it is down on the beach.
+func case_the_pool_keeps_its_own_view() -> void:
+	await home_at("river_mouth")
+	await down()
+	await on_tile(Vector2i(5, -3))
+	check(main.view.shot == "pool", "the view of the pool (%s)" % main.view.shot)
+	var bath: Pastime = main.pastimes.named("bath")
+	bath.enter(main.shore)
+	await until(func() -> bool: return main.pastimes.is_on(), "in at the bath house")
+	await wait(2.0)
+	bath.back()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "out again")
+	await wait(1.0)
+	check(sim.here() == "green_pool" and main.view.shot == "pool", "and the same afterwards (%s, in %s)" % [main.view.shot, sim.here()])
+
+
+## Walking over to somebody across the edge of a place turned the view away while they were talking.
+func case_the_edge_of_a_place_waits_for_a_talk() -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		for id: String in ["walter", "monty", "button"]:
+			s.neighbours[id] = Named.NEW.duplicate(true)
+			s.neighbours[id].told.met = GameClock.time() - 3.0 * 86400.0)
+	await down()
+	sim.state.places.green_pool.visits = 2
+	await on_tile(Vector2i(8, 1))
+	check(main.whereabouts.talk("button"), "somebody at the pool talks")
+	await wait(0.3)
+	check(main.close.has_view() and main.walker.is_walking(), "seen from close by, with the player on the way")
+	await until(func() -> bool: return not main.walker.is_walking(), "walking over")
+	await wait(1.0)
+	check(main.walker.tile.y < -1 and main.close.has_view(), "the view stays with them over the edge (at %s)" % main.walker.tile)
+	main.hud.close()
+	await wait(1.5)
+	check(sim.here() == "green_pool" and main.view.shot == "pool", "and the pool's own comes after the talk (%s, in %s)" % [main.view.shot, sim.here()])
+
+
+## What is said on coming to a place for the first time was said at the next one, and on the rope line the words were
+## those for the way through the hill.
+func case_words_about_a_place_stay_there() -> void:
+	Ways.early = ["hill", "rope"]
+	await home_at("river_mouth")
+	await down()
+	await on_tile(Vector2i(8, -4))
+	var hill: String = Named.about("doris").things.through.trim_prefix("~ ")
+	await through("rope", "middle")
+	await through("rope", "green_pool")
+	check(main.hud.toast_text() != hill, "a ride isn't a walk through the hill")
+	await through("rope", "middle")
+	main.ashore._first_time("middle")
+	check(main.words.nipper.middle in main.nipper._queue, "there is something to say about the Middle")
+	await through("hill", "burrows")
+	main.nipper._drop_what_is_past()  # As he does before he speaks.
+	check(main.words.nipper.middle not in main.nipper._queue, "and it isn't said inside the hill")
+	await through("hill", "middle")
+	check(main.hud.toast_text() == hill, "the way through the hill has words of its own")
+	Ways.early = []
+
+
+## Through one of the ways as if it were the first time.
+func through(way: String, to: String) -> void:
+	sim.state.steps_seen.erase("through_" + way)
+	main.ashore.go_through(way)
+	await until(func() -> bool: return sim.here() == to and main.mode == main.Mode.SHORE, "by the %s to %s" % [way, to])
+	await wait(0.2)

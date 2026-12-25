@@ -555,17 +555,19 @@ func later(text: String) -> void:
 	_queue.append(text)
 
 
-## The same for something that is over there: not said any more once the player has gone up or down in the meantime.
-func later_here(text: String) -> void:
-	_queue.append(text)
-	_only_at[text] = game.shore
+## The same for something that is over there: not said any more once the player has gone up or down in the meantime. With
+## `place`, nor once they have walked on from there.
+func later_here(text: String, place := "") -> void:
+	if text not in _queue:  # It is dropped by its words, so it must not wait there twice.
+		_queue.append(text)
+	_only_at[text] = [game.shore, place]
 
 
 func _drop_what_is_past() -> void:
 	for text: String in _only_at.keys():
 		if text not in _queue:
 			_only_at.erase(text)
-		elif game.shore != _only_at[text]:
+		elif game.shore != _only_at[text][0] or _only_at[text][1] not in ["", game.sim.here()]:
 			_queue.erase(text)
 			_only_at.erase(text)
 

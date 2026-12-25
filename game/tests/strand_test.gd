@@ -81,8 +81,47 @@ func case_he_leaves_with_a_peg() -> void:
 	await until(func() -> bool: return one("home", "sid") == null, "and is gone", 40.0)
 
 
+## He comes for a peg only when he has nothing to tell. Until then he is on his post, where he can be heard out.
+func case_his_news_can_be_heard_at_home() -> void:
+	await open_home(Homes.full(main.content))
+	main.light_override = "day"
+	sim.state.crab.place = "grass_shoulder"
+	sim.state.crab.next_place = sim.content.neighbours("grass_shoulder")[0]
+	Named._kept(sim, "sid").told.met = main.clock.now() - 9.0 * 86400.0
+	with_line()
+	sim.state.creatures.gull = {"step": "settled", "since_utc": main.clock.now()}
+	sim.state.visit.number = 40
+	main.home.show_animals()
+	main.whereabouts.begin()
+	await wait(2.0)
+	check(not Hoard.line(sim).is_empty() and Named.manner(sim, "sid", main.clock.now()) == "news", "a peg is due, and he has news")
+	check(main.home._has("perch"), "his post is there")
+	check(main.home.animals.gull.visible, "and he is on it")
+	check(main.neighbours.node_of("sid") != null, "to be talked to")
+
+
+func case_there_is_only_one_of_him() -> void:
+	await go_out("washing_cove", "day")
+	check(one("washing_cove", "sid") != null and not main.shore.animals.gull.visible, "no second gull sits inside him")
+
+
+## Somebody he doesn't think much of yet sees him go up when they come near his things.
+func case_he_keeps_his_distance() -> void:
+	await go_out("river_mouth", "day", meet.bind("sid"))
+	check(Ties.view(sim, "sid").get("keeps", 0) == 5, "he is against them")
+	var down := func() -> bool: return one("river_mouth", "sid").node.position.distance_to(Strand.POST) > 0.5 and not one("river_mouth", "sid").is_busy()
+	main.walker.enter(Vector2i(12, 8), main.shore.at, main.shore.can_walk)
+	await until(down, "he goes down to his things while nobody is near", 90.0)
+	main.walker.enter(Vector2i(3, 12), main.shore.at, main.shore.can_walk)
+	await wait(4.0)
+	check(one("river_mouth", "sid").node.position.distance_to(Strand.POST) < 0.05, "and up when somebody comes: %s" % one("river_mouth", "sid").node.position)
+	await wait(60.0)
+	check(one("river_mouth", "sid").node.position.distance_to(Strand.POST) < 0.05, "and stays up there")
+
+
 func case_he_goes_down_to_his_row_and_up_again() -> void:
 	await go_out("river_mouth", "day", meet.bind("sid"))
+	main.walker.enter(Vector2i(12, 8), main.shore.at, main.shore.can_walk)  # He doesn't come down beside them.
 	var been := {}
 	for i in 60:
 		await wait(1.5)
@@ -141,6 +180,42 @@ func case_she_is_there_from_dusk() -> void:
 					break
 				Named._kept(sim, id).told[chapter.id] = main.clock.now() - 9.0 * 86400.0)
 	check(StrandNight.is_on(sim) and one("long_sand", "agnes") != null and one("long_sand", "doris") != null, "nobody has to wait until it is quite dark")
+
+
+## The clock passes 5 PM with the player on the sand. Then a telling that is broken off begins again from the beginning.
+func case_evening_comes_while_somebody_is_there() -> void:
+	await go_out("long_sand", "", func() -> void:
+		main.clock.skipped += fposmod(16.96 - main.clock.local_hour(), 24.0) * 3600.0
+		sim.state.last_seen_utc = main.clock.now()
+		for id: String in ["agnes", "sid", "doris"]:
+			for chapter: Dictionary in Named.chapters(id):
+				if chapter.id == StrandNight.CHAPTER:
+					break
+				Named._kept(sim, id).told[chapter.id] = main.clock.now() - 9.0 * 86400.0)
+	check(not StrandNight.is_on(sim) and not main.shore.extras.has("night"), "it is still day")
+	for i in 3:  # Never so much at once that it counts as having been away.
+		main.clock.skipped += 60.0
+		await wait(1.5)
+	await until(func() -> bool: return StrandNight.is_on(sim) and one("long_sand", "doris") != null, "evening comes, and everybody", 30.0)
+	await wait(2.0)
+	check(main.shore.extras.has("night"), "with their lamps")
+	if not main.shore.extras.has("night"):
+		return
+	var night: StrandNight = main.shore.extras.night
+	main.neighbours._tell("agnes", main.neighbours.node_of("agnes"), Named.ready(sim, "agnes", main.clock.now()))
+	for i in 40:
+		if night.stage >= 2:
+			break
+		await wait(0.8)
+		await tap_at(Vector2(195, 780))
+	check(night.stage >= 2 and main.shore.extras.night == night, "she tells it, and nothing begins again meanwhile: %d" % night.stage)
+	await wait(6.0)
+	main.hud.close()
+	main.close.finish()
+	await wait(3.0)
+	check(not Named.is_told(sim, "agnes", StrandNight.CHAPTER) and StrandNight.is_on(sim), "it was broken off")
+	check(main.shore.extras.night != night and main.shore.extras.night.stage == -1, "so it is all still to come")
+	check(one("long_sand", "sid").node.position.z < 5.0 and not one("long_sand", "sid").minds.has("out"), "and he has yet to go out in front")
 
 
 func case_she_comes_up_the_beach() -> void:

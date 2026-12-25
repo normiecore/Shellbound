@@ -186,6 +186,7 @@ func _build() -> void:
 	await Cover.breath()
 	person.scale = Vector3.ONE * 0.95
 	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
+	walker.others = whereabouts.tiles
 	for i in 10:
 		var drop := MeshKit.new(i)
 		drop.ball(Vector3.ZERO, 0.05, Color("cdeef4"), 6, 4)
@@ -595,6 +596,7 @@ func _process(dt: float) -> void:
 	if Engine.get_process_frames() % 10 == 0:
 		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in == "green_pool")  # The pool has rock all round.
 	_look_into_houses(mode == Mode.HOME)
+	home.dusk = light_now() == "dusk"
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)

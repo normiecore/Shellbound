@@ -27,6 +27,108 @@ func on_tile(tile: Vector2i) -> Vector2:
 # --- Walking ----------------------------------------------------------------------------------------------------------
 
 
+
+func is_told(id: String, chapters: Array, at := "") -> void:
+	var kept: Dictionary = Named.NEW.duplicate(true)
+	for c: String in chapters:
+		kept.told[c] = main.clock.now() - 20.0 * 86400.0
+	kept.at = at
+	sim.state.neighbours[id] = kept
+	Named.ensure(sim)
+	main.whereabouts.begin()
+
+
+## Goes to `to`, or beside it, and says how near they came to somebody's middle on the way.
+func nearest_to(node: Node3D, to: Vector2i, beside := false, then := Callable()) -> float:
+	var least := INF
+	main.walker.go([to] as Array[Vector2i], beside, then)
+	for i in 2000:
+		await process_frame
+		least = minf(least, Vector2(node.global_position.x - main.person.global_position.x, node.global_position.z - main.person.global_position.z).length())
+		if not main.walker.is_walking():
+			break
+	return least
+
+
+## The player and the small crabs went straight through an animal with a name, and stopped inside it. What was put down on
+## one stood through it for the rest of the visit.
+func case_an_animal_in_the_garden_is_walked_round() -> void:
+	var s := home_with([["tin_bath", [3, 3], 0]])
+	s.crabs = Homes.full(sim.content).crabs
+	await open_home(s)
+	is_told("walter", Named.chapters("walter").map(func(c: Dictionary) -> String: return c.id), "home")
+	await wait(3.0)
+	var spots: NeighbourSpots = main.whereabouts.spots.home
+	check(spots.has("walter"), "he lives in the garden")
+	if not spots.has("walter"):
+		return
+	var him: NeighbourSpots.One = spots.ones.walter
+	var at := him.tile
+	var sides := [Vector2i(1, 0), Vector2i(0, 1)].filter(func(d: Vector2i) -> bool: return main.open_at_home(at + d) and main.open_at_home(at - d))
+	check(not sides.is_empty(), "there is ground on both sides of him at %s" % at)
+	stand_on(at + sides[0])
+	var gap := await nearest_to(him.node, at - sides[0])
+	check(main.walker.tile == at - sides[0] and gap > 0.5, "he is walked round: %.2f m" % gap)
+	gap = await nearest_to(him.node, at)
+	check(main.walker.tile != at and gap > 0.5, "and nobody stops where he is: %.2f m" % gap)
+	stand_on(Vector2i(5, 5) if at != Vector2i(5, 5) else Vector2i(0, 5))
+	var pal: SmallCrabs.Pal = main.crabs.at_home.pals.filter(func(p: SmallCrabs.Pal) -> bool: return not p.rides)[0]
+	main.crabs.at_home.put_down(pal)
+	pal.path.clear()
+	pal.tile = at
+	pal.node.position = main.home.tile_middle(at)
+	await wait(3.0)
+	check(pal.tile != at or not pal.perch.is_empty() or pal.rides != null, "a small crab doesn't stay there either")
+	check(not main.crabs.at_home.is_free(at), "or choose it")
+	sim.state.bag.stored_items.append({"id": "lantern", "from_place": "river_mouth", "skin": null})
+	check(not sim.place_stored("lantern", at, 0, main.clock.now()).is_empty(), "a lantern is put down on him")
+	await until(func() -> bool: return him.tile != at and not him.is_busy(), "he finds another place", 12.0)
+	him = spots.ones.walter
+	check(main.open_at_home(him.tile), "where nothing stands")
+
+
+## The same in the burrows. In a passage one tile wide nobody is shut in by whoever stands there.
+func case_an_animal_ashore_is_walked_round_and_shuts_nobody_in() -> void:
+	await open_home(Homes.full(sim.content))
+	main.light_override = "day"
+	sim.state.crab.merge({"place": "grass_shoulder", "next_place": sim.content.neighbours("grass_shoulder")[0]}, true)
+	is_told("doris", ["met", "wants"])
+	sim.state.neighbours.doris.did = {"dug": [1.0, 1.0]}
+	var pose: Array = main.crab_pose()
+	main.crab.jump_to(pose[0], pose[1])
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "ashore", 40.0)
+	var in_there: Vector2i = Shore.ORIGIN.burrows
+	main.walker.enter(Vector2i(5, 9) + in_there, main.shore.at, main.shore.can_walk)
+	await wait(4.0)
+	var spots: NeighbourSpots = main.whereabouts.spots.burrows
+	var her: NeighbourSpots.One = spots.ones.doris
+	var ways: Pastime = main.pastimes.named("ways")
+	var gap := await nearest_to(her.node, Vector2i(6, 1) + in_there, true, ways._dig)
+	check(gap > 0.5 and main.walker.tile != her.tile, "they dig beside her and not inside her: %.2f m" % gap)
+	await until(func() -> bool: return Named.did(sim, "doris", "dug") == 3, "the third wall is dug", 12.0)
+	await wait(2.0)
+	for id: String in spots.ones.keys():
+		spots.stop(id)
+	her = spots.put("doris", Vector2i(5, 6) + in_there)
+	main.whereabouts._told.burrows.doris.at = her.tile
+	her.minds.at = her.tile
+	main.walker.enter(Vector2i(5, 9) + in_there, main.shore.at, main.shore.can_walk)
+	var pals: SmallCrabs = main.crabs.ashore
+	for p in pals.pals:
+		p.path.clear()
+		p.tile = Vector2i(5, 8) + in_there
+		p.node.position = main.shore.at(p.tile)
+	await wait(2.0)
+	check(her.tile.x == 5 and her.tile.y - in_there.y in [6, 7], "she stands in the passage: %s" % her.tile)
+	main.walker.go([Vector2i(5, 3) + in_there] as Array[Vector2i], false)
+	await until(func() -> bool: return main.walker.tile == Vector2i(5, 3) + in_there, "they get past her", 12.0)
+	check(not pals.pals.is_empty(), "a small crab is with them")
+	for p in pals.pals:
+		pals.set_pose(p, "", 0.0)  # It may have lain down for a nap.
+	await until(func() -> bool: return pals.pals.all(func(p: SmallCrabs.Pal) -> bool: return p.tile.y <= 5 + in_there.y), "and so does the crab", 20.0)
+
+
 ## Sent back to the tile they were just leaving, the person stopped where they were: between two tiles, or in the air in
 ## the middle of a jump to the next terrace.
 func case_sent_back_in_the_middle_of_a_jump() -> void:

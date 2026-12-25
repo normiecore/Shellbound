@@ -7,9 +7,9 @@ extends RefCounted
 const SPOT := {"long_sand": [Vector2i(8, 11), 0.5], "river_mouth": [Vector2i(2, 10), 0.3], "grass_shoulder": [Vector2i(7, 10), -0.2], "sounding_caves": [Vector2i(9, 11), 0.4]}
 ## And at the far end of Long Sand.
 const FAR := {"choir_low": [FarSand.HUMS, 0.3], "holiday": [FarSand.CHAIR, -0.5]}
-## In Washing Cove everybody has a place of their own.
+## In Washing Cove everybody has a place of their own, and nobody's is on the sand for drawing (play/pastimes/sand.gd).
 const HOME := {"baker": [Vector2i(3, 7), 0.4], "choir_low": [Vector2i(4, 9), 0.5], "choir_high": [Vector2i(5, 10), 0.1], "gardener": [Vector2i(11, 7), -0.4],
-	"postie": [Vector2i(9, 12), -0.2], "boat_child": [Vector2i(10, 12), 0.2], "bartle": [Vector2i(12, 9), -0.8]}
+	"postie": [Vector2i(13, 10), -0.2], "boat_child": [Vector2i(6, 12), 0.2], "bartle": [Vector2i(12, 9), -0.8]}
 const HOUSES := [[Vector2i(2, 5), 0.35], [Vector2i(13, 6), -0.45], [Vector2i(14, 2), -0.3], [Vector2i(1, 1), 0.3]]  ## As Shore puts them down. The panes are where CoveModels.hut has them.
 
 

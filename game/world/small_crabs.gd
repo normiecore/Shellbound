@@ -269,7 +269,7 @@ func free_near(tile: Vector2i, but: Pal = null, least := 0) -> Vector2i:
 
 ## `now`: person (where the player is, in this space), tile, ahead (tiles they are about to step on), action, seated,
 ## light, crab_moving, drowsy, music, taken (tiles that belong to somebody else), stood (those of them where somebody is
-## already), nipper (where he is and whether he is walking: {at, to, moves}, or nothing), roam (whether anyone goes anywhere).
+## already), named (those with an animal that has a name on: never to stop on, only to squeeze past), nipper (where he is and whether he is walking: {at, to, moves}, or nothing), roam (whether anyone goes anywhere).
 func step(time: float, dt: float, now: Dictionary) -> void:
 	_now = now
 	_stones_in -= dt
@@ -469,7 +469,7 @@ func _move(p: Pal, dt: float) -> void:
 		p.stuck = 1.0 + 0.13 * (int(p.c.uid) % 7)  # The garden is full, and looking through all of it takes a while.
 	elif _in_one_place(p):
 		return
-	elif _now.get("stood", {}).has(p.tile) and _find_room(p):  # Nipper or a big bird has come down right there.
+	elif (_now.get("stood", {}).has(p.tile) or _now.get("named", {}).has(p.tile)) and _find_room(p):  # Nipper, a big bird or somebody else has come down right there.
 		return
 	elif _now.ahead.has(p.tile) and _now.walking:
 		_step_aside(p)
@@ -866,6 +866,12 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 	var way: Array[Vector2i] = _find.call(p.tile, {to: true}, _now.ahead.merged(tiles(p)).merged(_now.taken))
 	if way.is_empty():  # A crowd. They can squeeze past each other.
 		way = _find.call(p.tile, {to: true}, _now.ahead.merged(_now.taken))
+	if way.is_empty() and not _now.get("named", {}).is_empty():  # Nor does an animal in a passage shut anybody in.
+		var past: Dictionary = _now.ahead.merged(_now.taken)
+		for t: Vector2i in _now.named:
+			if t != to and not _now.ahead.has(t):
+				past.erase(t)
+		way = _find.call(p.tile, {to: true}, past)
 	if way.is_empty():
 		p.next = {}
 		p.wait = 2.0

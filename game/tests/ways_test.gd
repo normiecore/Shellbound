@@ -96,6 +96,8 @@ func who_is_where() -> void:
 		var tiles := [HER.SANDS] if landing == "long_sand" else (HER.BESIDE + HER.ROOMS.values().map(func(r: Array) -> Vector2i: return r[0])).map(func(t: Vector2i) -> Vector2i: return t + Shore.ORIGIN.burrows)
 		for t: Vector2i in tiles:
 			check(shore.can_walk(t), "%s: she can stand on %s" % [landing, t])
+			var in_there := t - (Vector2i.ZERO if landing == "long_sand" else Shore.ORIGIN.burrows as Vector2i)
+			check([in_there.x, in_there.y] not in Shore.SPOTS["long_sand" if landing == "long_sand" else "burrows"].pickups, "%s: nothing to pick up lies under her at %s" % [landing, in_there])
 		shore.queue_free()
 	sim.state.neighbours = {}
 

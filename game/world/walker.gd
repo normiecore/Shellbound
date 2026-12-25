@@ -19,6 +19,7 @@ var _t := 0.0
 var _middle: Callable  ## tile to Vector3
 var _open: Callable  ## tile to bool
 var eye := Callable()  ## Where the camera is, in the space the person moves in, so that they don't stand in front of what they came to.
+var others := Callable()  ## Tiles that an animal with a name is on. It is asked once for each walk.
 var _seated := false  ## Off the tiles, on something.
 var _hop := {}  ## Getting on or off it: {from, to, turn, face, t, action}.
 
@@ -166,12 +167,26 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		total += _middle.call(t)
 	_face = total / targets.size() if beside else null
 	var start := tile
-	var path := find_path(tile, ends, {}, {}, true)
-	if beside and eye.is_valid():
-		var clear := _not_in_front(ends, _face)
-		var round_it := find_path(tile, clear, {}, {}, true)
-		if clear.has(tile) or not round_it.is_empty() and round_it.size() <= path.size() + 3:
-			path = round_it
+	var path := _way_to(ends, beside, {})
+	var taken: Dictionary = others.call() if others.is_valid() else {}
+	if path.any(func(t: Vector2i) -> bool: return taken.has(t)) or path.is_empty() and taken.has(tile):
+		if not beside and not then.is_valid():  # Only for a walk, so the next tile does as well.
+			for t in targets:
+				if taken.has(t):
+					for x in range(-1, 2):
+						for y in range(-1, 2):
+							var near := t + Vector2i(x, y)
+							if _open.call(near) and can_cross(near, -Vector2i(x, y)):
+								ends[near] = true
+		var free := ends.duplicate()
+		for t: Vector2i in taken:
+			free.erase(t)
+		for avoid: Dictionary in [taken, {}]:  # Past them if there is no way round: an animal in a passage shuts nobody in.
+			var way := _way_to(free, beside, avoid)
+			if not way.is_empty() or free.has(tile):
+				path = way
+				ends = free
+				break
 	if path.is_empty() and not ends.has(tile):
 		# Walled in. Rather than refuse, squeeze through to the nearest place it could stand.
 		var best: Variant = null
@@ -199,6 +214,17 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		_t = climbed
 	elif start != tile:
 		tile = start
+
+
+## The way to the nearest of `ends`, and `beside` something to one from which it can still be seen, unless that is much further.
+func _way_to(ends: Dictionary, beside: bool, avoid: Dictionary) -> Array[Vector2i]:
+	var path := find_path(tile, ends, avoid, {}, true)
+	if beside and eye.is_valid():
+		var clear := _not_in_front(ends, _face)
+		var round_it := find_path(tile, clear, avoid, {}, true)
+		if clear.has(tile) or not round_it.is_empty() and round_it.size() <= path.size() + 3:
+			path = round_it
+	return path
 
 
 ## Those of the places beside something from which the person would not hide it.

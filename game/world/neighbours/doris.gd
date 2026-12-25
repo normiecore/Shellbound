@@ -4,13 +4,13 @@ extends RefCounted
 ## day. Once the way through is open she sits in the Middle in the evening, unless she has something to tell. Where her words are: data/neighbours.json.
 ## Whoever lives behind the inner door is put there too, from the day they come to it.
 
-const SANDS := Vector2i(12, 5)
-## Where she is in the burrows at each time of day, and what she does there: [spot, yaw, acts].
+const SANDS := Vector2i(14, 7)  ## Not (12, 5), the only spot there with room for something large to come ashore.
+## Where she is in the burrows at each time of day, and what she does there: [spot, yaw, acts]. Never where something lies to be picked up, nor behind the wall in front.
 const ROOMS := {
-	"dawn": [Vector2i(5, 3), 0.4, [["pat", 4.0], ["", 5.0]]],
+	"dawn": [Vector2i(6, 2), 0.4, [["pat", 4.0], ["", 5.0]]],
 	"day": [Vector2i(8, 8), 0.3, [["", 6.0], ["pat", 3.0], ["", 4.0], ["dig", 3.4]]],
 	"dusk": [Vector2i(8, 11), 0.0, [["sit", 14.0], ["", 5.0]]],
-	"night": [Vector2i(2, 10), 0.6, [["rest", 20.0], ["", 4.0]]],
+	"night": [Vector2i(2, 8), 0.6, [["rest", 20.0], ["", 4.0]]],
 }
 const DIGGING := [["dig", 4.0], ["", 2.5], ["dig", 3.0], ["pat", 2.4]]
 const BESIDE := [Vector2i(5, 13), Vector2i(3, 9), Vector2i(5, 2)]  ## Next to each of Burrows.DIGS.

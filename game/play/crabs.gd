@@ -38,6 +38,7 @@ var _hurry := false
 var _pressed: SmallCrabs.Pal
 var _pressed_for := 0.0
 var _tick := 0.0
+var _named := {}  ## Tiles with an animal that has a name on. They stay a while, so once a second is often enough to ask.
 var _moved_on := -1  ## The visit in which a line last moved house, and the home it was in.
 var _moved_at := {}
 var _calm := 0.0
@@ -99,7 +100,7 @@ func step(dt: float) -> void:
 	var here := {"person": game.person.position, "tile": walker.tile, "ahead": walker.way_ahead(), "walking": walker.is_walking(),
 		"action": game.person.action, "seated": game.person.action in PersonModel.SEATS, "light": game.light_now(),
 		"crab_moving": game.crab_is_moving(), "drowsy": game.crab.drowsy, "music": game.sound.tune_playing(),
-		"taken": game.nipper.tiles().merged(game.nipper._crablets()).merged(game.tides.pelican_tile()),
+		"taken": game.nipper.tiles().merged(game.nipper._crablets()).merged(game.tides.pelican_tile()).merged(_named), "named": _named,
 		"stood": game.nipper.tiles(false).merged(game.nipper._crablets()).merged(game.tides.pelican_tile()), "nipper": game.nipper.place(), "roam": game.mode != game.Mode.MOVING and not _scene}
 	for group: SmallCrabs in [at_home, ashore]:
 		if group:
@@ -108,10 +109,10 @@ func step(dt: float) -> void:
 		var away := here
 		if on_beach or game.mode == game.Mode.MOVING:
 			away = here.merged({"person": Vector3(99, 0, 99), "tile": Vector2i(-99, 0), "ahead": {}, "walking": false, "action": "", "seated": false,
-				"taken": {}, "stood": {}, "nipper": {}, "roam": false}, true)
+				"taken": {}, "stood": {}, "named": {}, "nipper": {}, "roam": false}, true)
 		at_home.step(game.time(), dt, away)
 	if ashore:
-		ashore.step(game.time(), dt, here if on_beach else here.merged({"roam": false, "ahead": {}, "nipper": {}, "stood": {}}, true))
+		ashore.step(game.time(), dt, here if on_beach else here.merged({"roam": false, "ahead": {}, "nipper": {}, "stood": {}, "named": {}}, true))
 	_rock(dt)
 	if _pressed and game.hud.is_open():  # What has just opened hears of that finger now, and not the garden.
 		unpress()
@@ -198,6 +199,7 @@ func _flower() -> Color:
 
 
 func _every_second() -> void:
+	_named = game.whereabouts.tiles()
 	if at_home and game.shore == null and not _scene:
 		_show_home()
 	if _on_beach:

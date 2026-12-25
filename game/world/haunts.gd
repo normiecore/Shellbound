@@ -71,7 +71,8 @@ static func water(beach: Shore) -> Array:
 	return [wet, Shore.pool_at() if beach.place == POOL else 0.0]
 
 
-## Tiles that belong to something else: things to pick up, people and what they stand beside, and shells with somebody in.
+## Tiles that belong to something else: things to pick up, people and what they stand beside, animals with a name, and shells with
+## somebody in.
 static func keep_off(beach: Shore, game: Node) -> Dictionary:
 	var out := {}
 	var spots: Dictionary = Shore.SPOTS[beach.place]
@@ -94,7 +95,7 @@ static func keep_off(beach: Shore, game: Node) -> Dictionary:
 	for t: Vector2i in game.crabs.lying_at():
 		for d: Vector2i in [Vector2i.ZERO] + Critters.AROUND:
 			out[t + d] = true
-	return out
+	return out.merged(game.whereabouts.tiles_at(beach.place))  # Only the tile itself: whoever is large looks for room all round by themselves.
 
 
 ## Seats in the garden: flowers in bloom, and what else stands there to sit on, unless one of the regulars has it already.

@@ -461,3 +461,33 @@ func case_what_flies_over_keeps_out_of_hills_and_the_crab() -> void:
 		g.end()
 		check(flew > 25, "%s: they still go over (%d of 80)" % [place, flew])
 		check(deep < 0.0 and near > 8.9, "%s: over the hills (%.1f m under ground) and round the crab (%.1f m)" % [place, deep, near])
+
+
+## A plover or a sea lion was put down inside the wombat digging on Long Sand, and stayed there for the whole visit.
+func case_nobody_is_put_down_inside_an_animal_with_a_name() -> void:
+	await home_at("long_sand")
+	main.light_override = "day"
+	sim.state.neighbours.doris = Named.NEW.duplicate(true)
+	main.whereabouts.begin()
+	await wait(1.5)
+	var beach: Shore = main.ashore.land()
+	var her: Vector2i = main.whereabouts.spots.long_sand.ones.doris.tile
+	var inside := 0
+	for v in 60:
+		var c: Critters = main.wildlife._settle_in(beach)
+		var list := ["plover", "sea_lion", "wagtail", "goanna"].map(func(id: String) -> Dictionary: return {"id": id, "kind": 0, "spot": "sand", "count": 1})
+		c.show_these(list, v, Haunts.keep_off(beach, main), beach.spot("entry"), "day", func(_id: String) -> bool: return false)
+		while not c._due.is_empty():
+			c._place_next()
+		inside += c._coming.filter(func(o: Critters.One) -> bool: return o.tile == her or o.range_.has(her)).size()
+		c.free()
+	check(inside == 0, "nobody begins there or can walk there: %d" % inside)
+	await down()
+	var c := await bring_in([["plover", "sand", 1]], "day", beach)
+	var one := c.ones[0]
+	one.path.clear()
+	one.flight.clear()
+	one.tile = her
+	one.node.position = beach.at(her)
+	await wait(3.0)
+	check(one.tile != her, "whoever is there when she comes makes room")
