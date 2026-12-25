@@ -26,6 +26,7 @@ func play() -> void:
 	await from_its_page()
 	await somebody_with_a_name()
 	await the_same_at_home()
+	await no_name_twice()
 	await kept()
 
 
@@ -210,6 +211,25 @@ func the_same_at_home() -> void:
 	await picture("sid_at_home")
 	main.hud.close()
 	Wardrobe.take_off(sim, int(scarf.uid))
+
+
+## The frog's name isn't offered for a small crab.
+func no_name_twice() -> void:
+	var c: Dictionary = pal("pebble").c
+	var frog := Kin.settled(sim, "tree_frog")
+	var had: String = frog.name
+	frog.name = sim.crabs.called[c.kind][0] if sim.crabs.called[c.kind][0] != c.name else sim.crabs.called[c.kind][1]
+	main.crabs.open_book()
+	await wait(0.5)
+	var offered := []
+	for i in 30:
+		main.crabs.book._name_it(int(c.uid))
+		offered.append_array(main.hud._sheet.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text))
+		main.hud.close()
+	check(offered.size() > 100 and frog.name not in offered, "nobody else is offered %s" % frog.name)
+	frog.name = had
+	main.crabs.close_book()
+	await wait(0.5)
 
 
 func from_its_page() -> void:

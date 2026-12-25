@@ -10,6 +10,7 @@ func play() -> void:
 	waits()
 	hatches()
 	in_turn()
+	what_is_said()
 	nothing_lost()
 	old_and_broken()
 	jobs()
@@ -132,6 +133,30 @@ func in_turn() -> void:
 	check(Young.of(s, frog).size() == Young.EACH and Young.of(s, bird).size() == Young.EACH, "two each and no more")
 	check(Young.of(s, frog)[1].kind == frog.kind and Young.of(s, frog)[1].nature != Kin.nature_of(frog), "the second takes after them the other way round")
 	check(Young.parent(s).is_empty() and mine(s).is_empty(), "and nothing more is asked for")
+
+
+## A young bird is one bird, whatever its parents are called, and nobody but a quokka is spoken of as one.
+func what_is_said() -> void:
+	var called: Array = Kin.data.settled.honeyeater.called
+	for i in 12:
+		var s := fresh()
+		s.state.save_id = "home %d" % i
+		var pair := settle(s, "honeyeater")
+		var c := Kin._new(s, "honeyeater", "born", T0, {"creature": "honeyeater", "parents": [int(pair.uid)], "age": "little"})
+		Kin.step(s, T0)
+		check(c.name != "" and c.name not in called, "one small bird isn't called %s" % c.name)
+	var lines: Dictionary = Kin.data.say
+	var born := {"from": "born", "creature": "honeyeater"}
+	for what: String in ["stroke", "asleep", "eats", "welcome", "likes", "favourite", "favourite_again", "learnt_pick", "learnt_water", "job_from", "brought", "born", "grew_young", "grew_grown"]:
+		for line: String in [lines[Kin.line(lines, what, born)]] if lines[Kin.line(lines, what, born)] is String else lines[Kin.line(lines, what, born)]:
+			for word: String in ["ears", "One ear", "both hands", "hopped", "your knee"]:
+				check(word not in line, "nobody hatched here has that: " + line)
+	check("ears" not in Kin.data.tasks[Kin.line(Kin.data.tasks, "stroke", born)] and "ears" not in Kin.data.page.wants[Kin.line(Kin.data.page.wants, "stroke", born)] and "ears" not in main.words.guide.kin_stroke.say, "nor in what it would like")
+	var two := {"from": "settled", "creature": "honeyeater"}
+	for what: String in ["page", "likes", "not_that", "favourite", "favourite_again", "egg"]:
+		var line: String = lines[Kin.line(lines, what, two)]
+		check("{name} has" not in line and "{parent} has " not in line and "{name} looks" not in line and "{name} smells" not in line, "two of them are spoken of as two: " + line)
+	check(Kin.line(lines, "stroke", {"from": "alone", "creature": ""}) == "stroke", "and the little one as ever")
 
 
 func nothing_lost() -> void:

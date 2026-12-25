@@ -123,8 +123,23 @@ static func is_somebody(c: Dictionary) -> bool:
 	return _who(c) != ""
 
 
+## What it may be called, the best first. A single young one isn't given a name made for two.
+static func names(c: Dictionary) -> Array:
+	var about: Dictionary = data.settled.get(c.creature, {})
+	return [[] if about.get("many", false) and not is_many(c) else about.get("called", []), data.names]
+
+
 static func is_many(c: Dictionary) -> bool:
 	return c.from != "born" and data.settled.get(c.creature, {}).get("many", false)
+
+
+## A line about it in data/kin.json: one with _many for two who go by one name, or with _born for one that hatched here, which
+## may have no ears or hands to speak of. Any other has the usual one.
+static func line(lines: Dictionary, what: String, c: Dictionary) -> String:
+	for more: String in (["_many"] if is_many(c) else []) + (["_born"] if c.from == "born" else []):
+		if lines.has(what + more):
+			return what + more
+	return what
 
 
 ## Which colouring it has, as a number for Animal.make().
@@ -341,7 +356,7 @@ static func step(sim: Sim, now: float) -> void:
 			_new_day(sim, c, today, now)
 		if not is_somebody(c):
 			if c.name == "" and c.from in ["settled", "born"]:  # It comes with one, and the player can give it another on its page.
-				c.name = Given.pick(sim, [data.settled[c.creature].called, data.names], int(c.uid))
+				c.name = Given.pick(sim, names(c), int(c.uid))
 				sim.dirty = true
 			continue
 		if c.name == "" and c.from == "settled" and Named.is_met(sim, data.settled[c.creature].who):

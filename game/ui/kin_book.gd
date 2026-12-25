@@ -155,7 +155,7 @@ func show_one(uid: int) -> void:
 	body.add_child(_words(({"settled": _said.settled, "born": _said.born}.get(c.from, _said.alone) as String).format({"date": _date(c.came_utc)}), 17, Color(CREAM, 0.85)))
 	var wish := Kin.wish(play.game.sim, c)
 	if _said.wants.has(wish):
-		body.add_child(_words(_said.wants[wish], 18))
+		body.add_child(_words(_said.wants[Kin.line(_said.wants, wish, c)], 18))
 	if c.knows:
 		body.add_child(_words(_said.favourite.format({"gift": Kin.thing_name(play.game.sim, c.favourite)}), 18))
 	else:

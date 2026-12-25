@@ -309,7 +309,7 @@
   "young_wheel": {"goal": "Put the potter's wheel back", "say": "{name} has been trying out corners all morning. A new nest would need the wheel, and that's in your satchel.", "stuck": "The wheel is in your satchel. Put it anywhere flat."},
   "young_put": {"goal": "Put the spare nest in the garden", "say": "There's a nest in your satchel, and {name} has been looking for one.", "stuck": "The nest you made is still in your satchel."},
   "young_warm": {"goal": "Keep the nest warm", "say": "There's something in the nest, and it likes a warm hand. {name} won't mind.", "stuck": "This is the nest. Just touch it."},
-  "kin_stroke": {"goal": "A stroke for {name}", "say": "{name} is waiting for you to notice. Behind the ears is the place.", "stuck": "Just touch {name}. It'll come to you."},
+  "kin_stroke": {"goal": "A stroke for {name}", "say": "{name} is waiting for you to notice. A stroke would do it.", "stuck": "Just touch {name}. It'll come to you."},
   "book": {"goal": "Look in the crab book", "say": "There's a book about small crabs in your satchel. Ours is in it already.", "stuck": "The crab book is in your satchel, at the top on the left. There are gaps in it for all the others."},
   "gather": {"goal": "Pick up what's lying about", "say": "There's {found} over here, by me. If it's lying about, it's yours.", "stuck": "Looking for more? There's {found} over here, by me."},
   "climb": {"goal": "Touch {crab} to climb back up", "say": "Stay as long as you like. When you've had enough, touch {crab} and we'll go back up.", "stuck": "Ready to go up? {crab} is by the water. Touch any part of it."},

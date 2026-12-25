@@ -135,7 +135,7 @@ static func _kin(sim: Sim, out: Array) -> void:
 		if c.from == "born":
 			steps = [_step(said.hatched, true, "")]
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
-				steps.append(_step(said[wish], false, "kin_" + wish))
+				steps.append(_step(said[Kin.line(said, wish, c)], false, "kin_" + wish))
 		elif c.met:
 			var has_wheel: bool = c.made.has("bowl") or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 			var parts := Kin.wheel_parts(sim)
@@ -166,7 +166,7 @@ static func _young(sim: Sim, out: Array) -> void:
 	if not steps[0].done and sim.stored_count(Kin.WHEEL) > 0 and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL):
 		steps.push_front(_step(said.wheel_back, false, "young_wheel"))
 	if not e.is_empty():
-		steps.append(_step(said.egg.format({"name": Kin.called(by)}), int(e.days) > 0 or e.done))
+		steps.append(_step((said[Kin.line(said, "egg", by)] as String).format({"name": Kin.called(by)}), int(e.days) > 0 or e.done))
 		steps.append(_step(said.warm, false, "", int(e.days) + int(e.done), Young.HATCHES))
 	_add(out, "young_%d_%d" % [int(by.uid), Young.of(sim, by).size()], HOME, "animal", said.family.format({"name": Kin.called(by)}), steps, {"note": said.family_note})
 
