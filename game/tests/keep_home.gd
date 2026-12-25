@@ -1,9 +1,9 @@
-extends "res://tests/faults.gd"
+extends "res://tests/faults_save_test.gd"
 ## Saves a home as this build leaves it, for the tests of later builds to open. Not a test itself. How to run it: homes/README.md.
 
 
 func case_keep() -> void:
-	await open_home(Homes.full(sim.content))
+	await open_home(_lived_in())
 	while main.hud.is_open():
 		main.hud.close()
 	await wait(3.0)
