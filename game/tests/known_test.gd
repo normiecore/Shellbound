@@ -137,6 +137,100 @@ func case_what_was_asked_can_be_read_again() -> void:
 	check(main.words.jetty.gives[0] in said.call()[-1], "the cup comes after what came before it")
 
 
+## Both pages of everybody, opened after each thing they can tell, ask or be answered, one after another. There are always words
+## on them: their first ones, and whatever was asked and answered last.
+func case_every_page_at_every_point() -> void:
+	await open_home(_half_way(3600.0))
+	main.satchel.open_shelf("neighbours")
+	await wait(0.5)
+	sim.state.people = {}
+	sim.state.neighbours = {}
+	sim.state.choices = {}
+	var now := GameClock.time() - 300.0 * 86400.0
+	for who: String in Folk.people():
+		await process_frame
+		for turn in 2:  # With one answer to everything, and then with the other.
+			sim.state.people = {who: {"talks": 1}}
+			sim.state.favours = {}
+			sim.state.folk = {}
+			sim.state.choices = {}
+			Favours.ensure(sim)
+			Folk.ensure(sim)
+			_read_pages(who, "having met", [Folk.about(who).first[0]])
+			var choice: Dictionary = Folk.about(who).get("choice", {})
+			if not choice.is_empty():
+				Folk.heard(sim, who, {"kind": "choice", "id": "choice " + who}, now)
+				_read_pages(who, "being asked " + choice.id, choice.say)
+				sim.choose(choice.id, sim.content.choices[choice.id][["a", "b"][turn]].id, now)
+				var said: Dictionary = main.words.choices[choice.id]
+				_read_pages(who, "answering " + choice.id, choice.say + [said.ask, said.options[turn]])
+			for m: Dictionary in Folk.moments().values().filter(func(m: Dictionary) -> bool: return m.who == who):
+				now += 86400.0
+				if m.has("asks"):
+					var o: Dictionary = m.asks.options[turn]
+					Folk.answer(sim, m.id, o, now)
+					_read_pages(who, m.id, [m.asks.question, o.label] + o.reply)
+				else:
+					Folk.heard(sim, who, {"kind": "moment", "id": m.id}, now)
+					_read_pages(who, m.id, [])
+			for id: String in Folk.rides():
+				if Folk.rides()[id].who == who:
+					now += 86400.0
+					Favours.tell(sim, id, now)
+					_read_pages(who, id, [Folk.rides()[id].question] if Folk.rides()[id].has("ask") else [])
+			for id: String in Favours.all():
+				var f: Dictionary = Favours.all()[id]
+				if who in [f.who, f.get("to", "")]:
+					now += 86400.0
+					if turn == 0:
+						Favours.ask(sim, id, now)
+						_read_pages(who, "being asked " + id, [])
+					Favours.finish(sim, id, now + 60.0)
+					_read_pages(who, "doing " + id, [])
+			if who == "nell":
+				sim.mark_seen("told:cup")
+				_read_pages(who, "the cup", main.words.jetty.gives)
+	sim.state.people = {}
+	for id: String in Named.all():
+		await process_frame
+		for turn in 2:
+			sim.state.neighbours = {}
+			for c: Dictionary in Named.chapters(id):
+				now += 86400.0
+				var kept := Named._kept(sim, id)
+				kept.told[c.id] = now
+				var o: Dictionary = c.get("choice", {}).get("options", [{}, {}])[turn]
+				if not o.is_empty():
+					kept.choice[c.choice.id] = o.id
+				_read_pages(id, c.id, [c.choice.ask, o.label] + o.get("says", []) if not o.is_empty() else [])
+
+
+## Everybody's page and the one with all of it. `has` is what has to be there to read.
+func _read_pages(id: String, after: String, has: Array) -> void:
+	var met := Known.all(sim, main.words).filter(func(o: Dictionary) -> bool: return o.id == id)
+	if met.is_empty():
+		check(false, "%s is still somebody after %s" % [id, after])
+		return
+	var one: Dictionary = met[0]
+	main.known.page.show_one(one)
+	check(not one.said.is_empty() and _missing(one, one.said).is_empty(), "words on the page of %s after %s" % [id, after])
+	main.known.page.show_told(one)
+	var told := Retold.of(sim, one, main.words)
+	var missing := _missing(one, has + (Retold.lines(told[0]) if not told.is_empty() else []))
+	check(not told.is_empty() and missing.is_empty(), "all that %s told can be read after %s, but not %s" % [id, after, missing])
+
+
+## Which of these can't be read on the page that is open. A page that was open before goes away with the frame, so it isn't counted.
+func _missing(one: Dictionary, lines: Array) -> Array:
+	var texts := []
+	for part: Node in main.known.page._column.get_children():
+		if not part.is_queued_for_deletion():
+			texts.append_array(([part] + part.find_children("*", "Label", true, false)).filter(func(n: Node) -> bool: return n is Label).map(func(l: Label) -> String: return l.text))
+	return lines.filter(func(l: String) -> bool:
+		var words: String = Known.line(sim, one, l.format({"crab": main.crab_name(), "you": Friends.me(sim)})).words
+		return not texts.any(func(t: String) -> bool: return words in t))
+
+
 ## Everybody on the page, from wherever the player is: a way that is offered leads to them, and otherwise it says why.
 func case_going_to_somebody() -> void:
 	var s := _half_way(3600.0)
