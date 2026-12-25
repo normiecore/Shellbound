@@ -14,7 +14,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
-	for test: String in ["lump", "finger", "rough_hands", "saving", "firing", "colours"]:
+	for test: String in ["lump", "forms", "finger", "rough_hands", "saving", "firing", "colours"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -51,6 +51,21 @@ func fault(rings: Array) -> String:
 
 func test_lump() -> void:
 	check(fault(Pottery.lump()) == "", "a lump is a good pot already: %s" % fault(Pottery.lump()))
+
+
+## A pot, a bowl and a nest are good pots, look different, and need nothing more done to them.
+func test_forms() -> void:
+	for what: String in Pottery.MAKES:
+		var one := Pottery.form(what)
+		check(fault(one) == "", "a %s is well made: %s" % [what, fault(one)])
+		check(str(Pottery.tidy({"rings": one}).rings) == str(Pottery.tidy({"rings": Pottery.tidy({"rings": one}).rings}).rings), "and is saved as it is")
+		if what != "pot":
+			check(absf(Pottery.height(Pottery.low(one)) - Pottery.height(one)) < 0.002, "a %s is low enough already" % what)
+		for other: String in Pottery.MAKES:
+			var by := absf(Pottery.height(one) - Pottery.height(Pottery.form(other))) + absf(one[0][1] - Pottery.form(other)[0][1])
+			check(other == what or by > 0.04, "a %s doesn't look like a %s (%.3f)" % [what, other, by])
+	check(Pottery.becomes({"rings": Pottery.form("pot")}) == "clay_pot", "something can be planted in a pot")
+	check(Pottery.shapes({"bowl": [1], "nest": "x", "cup": []}).keys() == ["bowl"] and Pottery.shapes(3) == {}, "a spoilt note of the shapes does no harm")
 
 
 ## The clay goes where the finger goes, and mostly there.
