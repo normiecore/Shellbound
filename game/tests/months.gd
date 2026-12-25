@@ -395,6 +395,8 @@ func about(place: String, light: String) -> Array:
 		for id: String in who.here(sim, place, light):
 			if id not in out:
 				out.append(id)
+	if place == "home" and here_count(sim, "burrow_box") == 0:  # Only there while the box to sleep in is.
+		out.erase("norris")
 	return out
 
 

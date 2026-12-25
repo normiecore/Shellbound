@@ -541,13 +541,14 @@ static func _kin(sim: Sim, out: Array) -> void:
 static func _family(sim: Sim, out: Array) -> void:
 	var egg := Young.egg(sim)
 	var nest := Young.nest(sim)
-	if not egg.is_empty():
-		var by := Kin.by_uid(sim, int(egg.parent))
-		if not egg.done and not nest.is_empty() and not by.is_empty():
-			_add(out, "young_warm", "thing", {"name": Kin.called(by)}, {"uid": int(nest.uid), "have": int(egg.days), "need": Young.HATCHES})
+	var parent := Young.parent(sim) if egg.is_empty() else Kin.by_uid(sim, int(egg.parent))
+	if parent.is_empty():
 		return
-	var parent := Young.parent(sim)
-	if parent.is_empty() or not nest.is_empty():
+	if not egg.is_empty() and not nest.is_empty():
+		if not egg.done:
+			_add(out, "young_warm", "thing", {"name": Kin.called(parent)}, {"uid": int(nest.uid), "have": int(egg.days), "need": Young.HATCHES})
+		return
+	if Young.has_nest(sim):  # Also one that waits for them out in the garden.
 		return
 	if sim.stored_count(Kin.HOUSE.nest) > 0:
 		_add(out, "young_put", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
