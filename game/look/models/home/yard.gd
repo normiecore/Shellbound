@@ -2,7 +2,7 @@ extends RefCounted
 ## The storehouse, the machines and what is made of planks and bricks. The rules are in core/refine.gd. See FurnitureModels
 ## for what these constants mean.
 
-const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "tiled_pool": 0.46, "brick_path": 0.055}
+const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055}
 const SEATS := {
 	"pergola": [[Vector3(-0.98, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.98, 0.18, 0.0), -PI * 0.5, "sit"]],
 	"tiled_pool": [[Vector3(0, 0.17, 0.74), PI, "sit"], [Vector3(0, 0.17, -0.74), 0.0, "sit"]],
@@ -257,13 +257,13 @@ static func _saw_bench__saw(m: MeshKit) -> void:
 static func _kiln(m: MeshKit) -> void:
 	m.part(1, "set")
 	m.stuff = "stone"
-	for i in 12:
-		var a := (i + 0.5) * TAU / 12.0
-		m.ball(Vector3(cos(a) * 0.42, 0.055, sin(a) * 0.40), Vector3(0.125, 0.085, 0.105), m.vary(HomeKit.STONE, 0.06), 8, 5, 0.04)
+	for i in 11:
+		var a := (i + 0.5) * TAU / 11.0
+		m.ball(Vector3(cos(a) * 0.42, 0.055, sin(a) * 0.40), Vector3(0.135, 0.085, 0.105), m.vary(HomeKit.STONE, 0.06), 7, 4, 0.04)
 	m.part(2, "shape")
 	m.stuff = "thrown"
 	var glaze := Color("e6c49a")
-	m.surf(36, 26, func(u: float, v: float) -> Vector3:
+	m.surf(24, 20, func(u: float, v: float) -> Vector3:
 		var at := bottle(v)
 		return Vector3(cos(u * TAU) * at.x, at.y, sin(u * TAU) * at.x),
 		func(u: float, v: float, p: Vector3) -> Color:

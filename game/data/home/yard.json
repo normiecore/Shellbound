@@ -1,6 +1,6 @@
 {"things": [
 {"id": "storehouse", "name": "Storehouse", "pocket": "craft", "cost": {"driftwood": 10, "stone": 6}, "size": [2, 2], "tags": ["store"], "after": [{"seen": "used:workbench"}],
- "about": "Built of boards off more boats than one. Whatever you find is on its shelves, and in your hand when you want it.",
+ "about": "Built of boards off more boats than one. All you find is on its shelves, and in your hand when you want it.",
  "idea": "That satchel of yours is heavier than I am. A shed with shelves would do it good, and I know what I'd stand beside it.",
  "try": {"goal": "Look into the storehouse", "say": "Everything you've found is on those shelves. Touch the storehouse and I'll tell you what it's all for.", "stuck": "The storehouse is in the garden. Touch it, then touch anything on the shelves."}},
 {"id": "saw_bench", "name": "Swinging saw", "short": "Saw", "pocket": "craft", "cost": {"driftwood": 8, "stone": 4}, "size": [2, 1], "tags": ["machine"], "after": [{"made": "storehouse"}],

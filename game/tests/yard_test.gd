@@ -69,11 +69,14 @@ func machine_rules() -> void:
 func order_rules() -> void:
 	var s := fresh()
 	check(Refine.next(s) == "storehouse" and not Patterns.knows(s, "storehouse"), "first a storehouse")
+	check(s.where_is("bricks", T0).how == "made_workbench", "which comes after the workbench")
 	s.mark_seen("used:workbench")
 	check(Refine.waits_for(s, "storehouse")[0] == ["wait_seen_used_workbench", true], "after something was made at the workbench")
 	for id: String in Refine.NEXT:
 		for wait: Array in Refine.waits_for(s, id):
 			check(main.content.said.yard.has(wait[0]), "what %s waits for is said: %s" % [id, wait[0]])
+	s._event("made", "storehouse", T0)
+	Patterns.learn(s, "storehouse", T0)
 	for made: String in Materials.MADE:
 		var id := Refine.maker_of(made)
 		check(Refine.where_is(s, made, T0).how == "made_unknown", "nobody knows yet how to make %s" % made)

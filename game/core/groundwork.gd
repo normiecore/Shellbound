@@ -12,7 +12,8 @@ extends RefCounted
 const SURFACES := ["boards", "grass", "sand", "water", "stone", "moss", "soil"]
 const REMOVE := "remove"
 const COST := {"boards": {"driftwood": 1}, "grass": {"fibre": 2}, "sand": {"stone": 1}, "stone": {"stone": 1}, "moss": {"fibre": 1}, "soil": {"fibre": 1}, "water": {"stone": 2}}
-const PIECES := ["path", "deck", "checker_tile", "mosaic"]  ## Things to make that are laid in the same way, once they are known.
+const PLANKS := {"planks": 2}  ## What a square stands on once there are Land.PLAIN of them.
+const PIECES := ["path", "brick_path", "deck", "checker_tile", "mosaic"]  ## Things to make that are laid in the same way, once they are known.
 const WATER := "ground_water"  ## A square of pond. Nothing stands in it, and nobody walks through it.
 const PATCH := 4  ## Squares of one kind that lie together, before the animals that like it come.
 const THING := "thing:"
@@ -178,8 +179,11 @@ static func _surface(sim: Sim, what: String, tile: Vector2i, now: float) -> Stri
 	var inside := bed.is_empty() and sim.terrace_of(tile) != ""
 	var old := at(sim, tile)
 	var cost: Dictionary = COST[what].duplicate()
-	var own_boards := _back_of(bed).has(THING + Land.BOARDS)
-	if inside and what == "grass" or own_boards and what == "boards":  # What lies under everything that was drawn.
+	var under := _under(bed)
+	var new_under := {}
+	if bed.is_empty() and not inside and needs_planks(sim) and not (what == "boards" and sim.stored_count(Land.BOARDS) > 0):
+		new_under = PLANKS
+	if inside and what == "grass" or what == "boards" and not (under.is_empty() and new_under.is_empty()):  # What lies under everything that was drawn.
 		cost = {}
 	elif what == "boards" and not inside and sim.stored_count(Land.BOARDS) > 0:
 		cost = {THING + Land.BOARDS: 1}
@@ -189,11 +193,14 @@ static func _surface(sim: Sim, what: String, tile: Vector2i, now: float) -> Stri
 	var owed := _back_of(old)
 	if not bed.is_empty():
 		for key: String in _back_of(bed):
-			if key != THING + Land.BOARDS:  # Boards out of the satchel stay down as what the rest lies on.
+			if not under.has(key):  # Boards out of the satchel, and planks, stay down as what the rest lies on.
 				owed[key] = int(owed.get(key, 0)) + int(_back_of(bed)[key])
-	for key: String in cost:
-		if _have(sim, key) + int(owed.get(key, 0)) < int(cost[key]):
-			return "short"
+	for wants: Dictionary in [cost, new_under]:  # Nothing is made of planks and lies on them as well.
+		for key: String in wants:
+			if _have(sim, key) + int(owed.get(key, 0)) < int(wants[key]):
+				return "short"
+	for key: String in new_under:
+		_give(sim, key, -int(new_under[key]))
 	for key: String in cost:
 		_give(sim, key, -int(cost[key]))
 	for key: String in owed:
@@ -204,7 +211,7 @@ static func _surface(sim: Sim, what: String, tile: Vector2i, now: float) -> Stri
 			bed = _new(sim, Land.BOARDS, tile, now)
 		bed.id = Land.LAWN if what == "grass" else Land.BOARDS
 		bed.placed_utc = now
-		bed.back = {THING + Land.BOARDS: 1} if own_boards else {}
+		bed.back = under.merged(new_under)
 		if what in ["boards", "grass"]:
 			for key: String in cost:
 				bed.back[key] = int(bed.back.get(key, 0)) + int(cost[key])
@@ -214,6 +221,20 @@ static func _surface(sim: Sim, what: String, tile: Vector2i, now: float) -> Stri
 	_known_of = []
 	sim.dirty = true
 	return ""
+
+
+## Whether the next new square past the edge has to stand on planks.
+static func needs_planks(sim: Sim) -> bool:
+	return Land.map(sim).size() >= Land.PLAIN
+
+
+## What stays down when a square is drawn over: boards that were laid by hand, or planks.
+static func _under(bed: Dictionary) -> Dictionary:
+	var back := _back_of(bed)
+	for key: String in back.keys():
+		if key != THING + Land.BOARDS and not PLANKS.has(key):
+			back.erase(key)
+	return back
 
 
 ## Takes up whatever was drawn or laid here, boards and all.
@@ -354,6 +375,11 @@ class Stroke extends RefCounted:
 	func short_of() -> String:
 		if "short" not in refused.values():
 			return ""
+		for t: Vector2i in refused:
+			if refused[t] == "short" and what in Groundwork.SURFACES and _copy.terrace_of(t) == "" and Groundwork.needs_planks(_copy):
+				for id: String in Groundwork.PLANKS:
+					if int(_copy.state.bag.materials.get(id, 0)) < int(Groundwork.PLANKS[id]):
+						return id
 		var needs: Dictionary = House.cost_of(what) if House.is_ours(what) else (Groundwork.COST[what] if Groundwork.COST.has(what) else _copy.content.objects[what].cost)
 		for id: String in needs:
 			if int(_copy.state.bag.materials.get(id, 0)) < int(needs[id]):

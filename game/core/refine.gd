@@ -164,10 +164,12 @@ static func waits_for(sim: Sim, id: String) -> Array:
 
 ## Where to get something that is made: {how, place, when} as Sim.where_is() has it. `how` is "ready" with some waiting at the
 ## machine, "working" while it is being made, "machine" for one that only has to be filled, "satchel" for one that waits in there,
-## "to_make" for one that could be made, and "unknown" before that.
+## "to_make" for one that could be made, and "unknown" before that, or "storehouse" or "workbench" when those come first.
 static func where_is(sim: Sim, material: String, now: float) -> Dictionary:
 	var id := maker_of(material)
 	var how := "unknown"
+	if next(sim) == FIRST:
+		how = "storehouse" if Patterns.knows(sim, FIRST) else "workbench"
 	if Patterns.knows(sim, id):
 		how = "satchel" if sim.stored_count(id) > 0 else "to_make"
 	for item: Dictionary in Rooms.items(sim):
