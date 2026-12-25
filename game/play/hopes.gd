@@ -29,6 +29,7 @@ func has_new() -> bool:
 
 func open_page() -> void:
 	game.sim.mark_seen("hopes")
+	game.arrivals.know_all()
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
 	page = HopePage.new(game.crabs, game.hud._safe)

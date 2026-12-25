@@ -53,6 +53,11 @@ func on_line() -> Vector2:
 	return main.hud._goal.position + Vector2(24, main.hud._goal.get_line_height() * 0.5)
 
 
+## The small arrow at the end of the line, which brings the tray up.
+func on_more() -> Vector2:
+	return main.hud.note._more_at()
+
+
 func tuck(path: String) -> void:
 	var note: GuideNote = main.hud.note
 	var said: String = main.hud.goal_text()
@@ -73,9 +78,9 @@ func tuck(path: String) -> void:
 
 func unroll() -> void:
 	var note: GuideNote = main.hud.note
-	await tap_at(on_line())
+	await tap_at(on_more())
 	await wait(1.0)
-	check(note.open and note.out == 1.0, "a touch on the line unrolls the cloth")
+	check(note.open and note.out == 1.0, "a touch on the arrow at its end unrolls the cloth")
 	check(note.rows.size() > 1 and note.rows.size() <= GuideNote.MOST, "with a few ideas: %d" % note.rows.size())
 	check(note.rows[0].text == main.hud._goal.text, "the first is the one that was at the top")
 	var turned: float = main.view.turn
@@ -83,7 +88,7 @@ func unroll() -> void:
 	await tap_at(Vector2(195, 560))
 	await wait(1.0)
 	check(not note.open and main.walker.tile == stood and main.view.turn == turned, "a touch beside it only rolls it up")
-	await tap_at(on_line())
+	await tap_at(on_more())
 	await wait(1.0)
 	var other: Dictionary = note.rows[1]
 	await tap_at(note._boxes[1].get_center())
@@ -93,7 +98,7 @@ func unroll() -> void:
 	await wait(1.0)  # A touch right at the end of a talk does nothing.
 	main.travel.leave()
 	await until(func() -> bool: return main.mode == main.Mode.HOME and note.there >= 1.0 and main.hud._goal.modulate.a >= 1.0 and not main.travel.busy, "back in the garden")
-	await tap_at(on_line())
+	await tap_at(on_more())
 	await wait(1.0)
 	await tap_at(note._tidy.get_center())
 	await wait(1.0)
@@ -108,7 +113,7 @@ func everything() -> void:
 	sim.mark_seen("made")
 	sim.state.places.get_or_add("sounding_caves", {"spots": [], "visits": 0, "refills_utc": 0.0}).visits = 1
 	sim.state.creatures.erase("penguin")
-	await tap_at(on_line())
+	await tap_at(on_more())
 	await wait(1.0)
 	check(note.at(note._all.get_center()) == GuideNote.ALL, "the cloth leads to everything there is")
 	await tap_at(note._all.get_center())

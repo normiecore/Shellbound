@@ -1,0 +1,238 @@
+extends "res://tests/faults.gd"
+## Going to what the line at the top asks for by touching it, and how something new to do arrives.
+##   scripts/test.py leading
+
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+
+
+## Back for a third time, with the teapot found and nothing else begun, so that the footprints are new.
+func with_prints(edit := Callable(), ashore := true) -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		s.visit.number = 3
+		s.steps_seen = s.steps_seen.filter(func(what: String) -> bool: return what not in ["hut_open", "hut", "told:hut", "went"] and not what.begins_with("got") and not what.begins_with("mind:"))
+		s.steps_seen.append("got")  # This home has had arrivals before.
+		s.secrets = ["s_teapot"]
+		s.quiet = {}
+		if edit.is_valid():
+			edit.call(s))
+	if ashore:
+		await down()
+		await wait(1.0)
+
+
+func line_is(id: String) -> void:
+	await until(func() -> bool: return main.nipper.idea.get("id", "") == id and main.hud.note.there >= 1.0 and main.hud._goal.modulate.a >= 1.0 and not main.arrivals.is_showing(), "the line is about " + id, 60.0)
+
+
+func on_line() -> Vector2:
+	return main.hud._goal.position + Vector2(24, main.hud._goal.get_line_height() * 0.5)
+
+
+## Only this, whatever else could be done.
+func only(id: String) -> void:
+	var at: int = main.nipper._all.find_custom(func(i: Dictionary) -> bool: return i.id == id)
+	check(at >= 0, "%s is an idea: %s" % [id, main.nipper._all.map(func(i: Dictionary) -> String: return i.id)])
+	if at >= 0:
+		main.nipper._pick = at
+		main.nipper.idea = main.nipper._all[at]
+		main.nipper._since = 0.0
+		main.nipper.show_line()
+
+
+func off(tile: Vector2i) -> int:
+	var by: Vector2i = tile - main.walker.tile
+	return maxi(absi(by.x), absi(by.y))
+
+
+# --- Arriving ---------------------------------------------------------------------------------------------------------
+
+
+## The footprints were at the top of the screen before anybody had said a word about them.
+func case_news_arrives_before_it_is_at_the_top() -> void:
+	await with_prints()
+	main.nipper._rethink()
+	only("prints")
+	check(main.hud.goal_text() == "", "the line waits for it: %s" % main.hud.goal_text())
+	await until(func() -> bool: return main.arrivals.is_showing(), "it arrives", 40.0)
+	check(main.arrivals.sign._over == main.words.mind.got.nipper, "and says who it is from: %s" % main.arrivals.sign._over)
+	await wait(1.4)
+	await picture("arrives")
+	check(main.hud.toast_text() == "", "nobody talks over it")
+	await line_is("prints")
+	check(sim.state.steps_seen.has("got:ring:prints"), "it has arrived for good")
+	await picture("line")
+	main.nipper._key(main.nipper.idea)
+	main.arrivals.begin()
+	main.nipper._rethink()
+	check(not main.arrivals.holds(main.nipper.idea, main.nipper.key_now()), "and doesn't arrive twice")
+
+
+## A home from before there were any of these isn't told again what it knows.
+func case_an_older_home_has_no_row_of_them() -> void:
+	await with_prints(func(s: Dictionary) -> void: s.steps_seen.erase("got"))
+	for i in 30:
+		check(not main.arrivals.is_showing() and main.arrivals._next.is_empty(), "nothing arrives")
+		await wait(0.5)
+
+
+## Somebody who doesn't want ideas gets none this way either.
+func case_no_ideas_no_arrivals() -> void:
+	await with_prints()
+	main.ideas_on = false
+	main.nipper._rethink()
+	await wait(6.0)
+	check(not main.arrivals.is_showing() and main.hud.goal_text() == "", "all is quiet")
+
+
+## Whatever somebody asks for in a talk goes to the satchel once the talk is over.
+func case_a_favour_arrives_after_the_talk() -> void:
+	await with_prints()
+	main.arrivals.know_all()
+	var id: String = Favours.all().keys()[0]
+	main.close.talk(main.nipper.body, "Bartle", ["One thing.", "Another thing."], func() -> void: Favours.ask(sim, id, main.clock.now()), {"view": false})
+	await wait(1.0)
+	check(not main.arrivals.is_showing(), "not while they talk")
+	for i in 3:
+		await tap_at(Vector2(195, 300))
+		await wait(0.5)
+	await until(func() -> bool: return main.arrivals.is_showing(), "it arrives", 40.0)
+	check(main.arrivals.sign._over.contains("Bartle"), "from whoever asked: %s" % main.arrivals.sign._over)
+	await wait(1.4)
+	await picture("asked")
+	await until(func() -> bool: return not main.arrivals.is_showing(), "and goes", 20.0)
+	check(sim.seen("got:" + id), "once")
+
+
+## A page that is opened meanwhile isn't covered by it, and it isn't lost.
+func case_a_page_comes_first() -> void:
+	await with_prints()
+	main.nipper._rethink()
+	only("prints")
+	await until(func() -> bool: return main.arrivals.is_showing(), "it arrives", 40.0)
+	main.satchel.open()
+	await wait(0.5)
+	check(not main.arrivals.is_showing(), "it makes way for the satchel")
+	main.hud.close()
+	check(sim.seen("got:ring:prints"), "and is kept")
+
+
+## Every size of words fits on it, and it stays on the screen.
+func case_it_fits() -> void:
+	await with_prints()
+	for text: float in Paper.SIZES:
+		main._keep_option("text", text)
+		main.apply_wishes()
+		for goal: String in ["Follow the footprints in the wet sand", "Put the flag up, then come back another time and step onto the ice"]:
+			main.arrivals.sign.bring({"text": goal, "kind": "find"}, "Nipper has spotted something", Vector2(200, 600), Vector2(32, 36), 90.0)
+			main.arrivals.sign.step(1.0)
+			var box: Rect2 = Rect2(main.arrivals.sign.position, main.arrivals.sign.size)
+			check(Rect2(8, 60, 374, 260).encloses(box), "it fits at %s: %s" % [text, box])
+			check(main.arrivals.sign._title.get_size().y < box.size.y - 20.0, "and the words fit on it")
+			await picture("size")
+			main.arrivals.sign.drop()
+	main._keep_option("text", 1.0)
+	main.apply_wishes()
+
+
+# --- Going there ------------------------------------------------------------------------------------------------------
+
+
+func case_the_line_leads_there() -> void:
+	await with_prints()
+	main.arrivals.know_all()
+	main.walker.enter(Vector2i(12, 8), main.shore.at, main.shore.can_walk)
+	main.nipper._rethink()
+	only("prints")
+	await line_is("prints")
+	check(main.hud.note.cue != "", "it says what a touch does")
+	var to: Vector2i = main.nipper._goal_tile()
+	check(off(to) > 2, "it is some way off")
+	await tap_at(on_line())
+	await wait(0.4)
+	check(main.walker.is_walking() and not main.hud.note.open, "a touch on the line sets off")
+	await picture("walking")
+	await until(func() -> bool: return not main.walker.is_walking(), "and gets there")
+	check(off(to) <= 1, "beside it: %s from %s" % [main.walker.tile, to])
+	await wait(1.5)
+	await picture("there")
+	main.hud.hush()
+	await line_is("prints")
+	check(main.hud.note.cue == "", "it need not say so again")
+	await wait(1.0)
+	await tap_at(on_line())
+	await wait(0.4)
+	check(main.hud.toast_text().contains(main.words.guide.prints.stuck.left(20)), "there already, he says how: %s" % main.hud.toast_text())
+
+
+## A touch anywhere else on the way means that instead.
+func case_a_touch_on_the_way_calls_it_off() -> void:
+	await with_prints()
+	main.arrivals.know_all()
+	main.walker.enter(Vector2i(12, 8), main.shore.at, main.shore.can_walk)
+	main.nipper._rethink()
+	only("prints")
+	await line_is("prints")
+	await tap_at(on_line())
+	await wait(0.3)
+	var errand: int = main.walker.errand
+	main.walker.go([Vector2i(12, 9)] as Array[Vector2i], false)
+	check(main.walker.errand > errand, "another errand")
+	await until(func() -> bool: return not main.walker.is_walking(), "it ends")
+	check(main.walker.tile == Vector2i(12, 9), "where the last touch was")
+
+
+## The words say to follow the river, so that is what happens.
+func case_up_the_river() -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		s.places.erase("green_pool")
+		s.people = {"bartle": {"talks": 3}}
+		s.steps_seen.append("got"))
+	await down()
+	await wait(1.0)
+	main.arrivals.know_all()
+	main.nipper._rethink()
+	only("pool")
+	await line_is("pool")
+	await tap_at(on_line())
+	await until(func() -> bool: return sim.walked_in == "green_pool", "the player is up at the pool", 60.0)
+
+
+func case_down_to_the_beach() -> void:
+	await with_prints(Callable(), false)
+	main.arrivals.know_all()
+	main.nipper._rethink()
+	var at: int = main.nipper._all.find_custom(func(i: Dictionary) -> bool: return i.at == "beach")
+	check(at >= 0, "something waits on the beach: %s" % [main.nipper._all.map(func(i: Dictionary) -> String: return i.id)])
+	if at < 0:
+		return
+	var id: String = main.nipper._all[at].id
+	only(id)
+	await line_is(id)
+	await wait(1.0)
+	await tap_at(on_line())
+	await until(func() -> bool: return main.shore != null, "down they go", 40.0)
+
+
+## Every idea can be touched without anything going wrong, and those with a place get a walk.
+func case_every_idea_answers() -> void:
+	for ashore: bool in [true, false]:
+		await with_prints(Callable(), ashore)
+		await wait(1.0)
+		main.arrivals.know_all()
+		main.nipper._rethink()
+		for idea: Dictionary in main.nipper._all.duplicate():
+			if idea.at in ["crab", "beach"] or idea.id in ["see", "see_again", "travel"]:
+				continue
+			main.hud.close()
+			main.hud.hush()
+			main.nipper._rethink()
+			if main.nipper._all.all(func(i: Dictionary) -> bool: return main.nipper._key(i) != main.nipper._key(idea)):
+				continue
+			main.nipper.choose(main.nipper._key(idea))
+			check(main.walker.is_walking() or main.hud.toast_text() != "" or main.hud.is_open() or main.hud.cloth.open or main.build.on, "%s answers" % idea.id)
+			await wait(0.6)
+			if main.build.on:
+				main.build.close()
