@@ -26,7 +26,7 @@ func begin() -> void:
 		return
 	var said: Dictionary = game.words.cups
 	if game.sim.state.cups_utc.size() > fresh.size():
-		game.nipper.later(said.another)
+		game.nipper.sometime(said.another)
 	else:
 		game.nipper.later(said.first if fresh.size() == 1 else said.first_few)
 

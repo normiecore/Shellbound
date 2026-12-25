@@ -21,7 +21,7 @@ const WHOSE := {"row": Hoard.WHO, "tracks": TurtleNights.WHO}
 ## Where one of them is, and the tile to walk to: [point, tile].
 static func where(s: Shore, what: String) -> Array:
 	var at: Vector3 = s.extras[what].position if what == "row" else Vector3(TRACKS.x, s.floor_at(TRACKS.x, TRACKS.z), TRACKS.z)
-	return [at + Vector3(0, 0.2, 0), Vector2i(12, 11) if what == "tracks" else Vector2i(3, 12) if s.place == "river_mouth" else STEP_TILE + Vector2i(1, 1)]
+	return [at + Vector3(0, 0.2, 0), Vector2i(12, 11) if what == "tracks" else Vector2i(4, 12) if s.place == "river_mouth" else STEP_TILE + Vector2i(1, 1)]
 
 
 ## What there is to say about it: for the row, something about all of it and then about each thing that lies there.

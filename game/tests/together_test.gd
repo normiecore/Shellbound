@@ -806,7 +806,7 @@ func resident_at(main: Node, at: Vector2) -> bool:
 
 
 ## Turns the view until the point can be touched and nobody stands in the way of it, then touches it.
-func tap_clear(who: String, at: Callable, but := "", uid := 0) -> void:
+func tap_clear(who: String, at: Callable, but := "", uid := 0, over_animals := false) -> void:
 	await calm(who)
 	var main: Node = phones[who].main
 	for i in 28:
@@ -818,7 +818,7 @@ func tap_clear(who: String, at: Callable, but := "", uid := 0) -> void:
 				and main.screen_gap(main.person.global_position + Vector3(0, 0.9, 0), p) >= minf(24.0, main.hands.gap_to_thing) \
 				and not (away(who).on() and away(who).locals.has(p)) and (away(who).on() or not is_instance_valid(main.wildlife.at_home) or main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0) == null)
 		if clear and Rect2(20, 120, 350, 590).has_point(p) and (person == "" or person == but) and not main.hud.satchel_has(p) and not main.together.button_has(p) and not main.nipper.touched_by(p, thing) \
-				and not main.here_home().animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.here_home().animal_middle(id), p) < 36.0) \
+				and (over_animals or not main.here_home().animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.here_home().animal_middle(id), p) < 36.0)) \
 				and (away(who).on() or not resident_at(main, p)):
 			break
 		main.view.turn += 0.45
@@ -874,8 +874,9 @@ func tap_person(who: String, other: String) -> void:
 	await tap_clear(who, at_person.bind(who, other), other)
 
 
+## Whatever is being built gets the touch before an animal beside it, so only people have to be out of the way.
 func tap_site(who: String) -> void:
-	await tap_clear(who, func() -> Vector2: return on_screen(who, phones[who].main.together._site_node.global_position + Vector3(0, 0.2, 0)))
+	await tap_clear(who, func() -> Vector2: return on_screen(who, phones[who].main.together._site_node.global_position + Vector3(0, 0.2, 0)), "", 0, true)
 
 
 func buttons(who: String) -> Array:

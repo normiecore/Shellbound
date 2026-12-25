@@ -29,13 +29,20 @@ func case_the_crab_on_the_ice_waits_to_be_asked_again() -> void:
 	check(main.crabs.shell != null, "and its shell can be seen")
 
 
+## Nipper only says hello to somebody who was away for the best part of a day.
+func _was_away_a_day(s: Dictionary, now: float) -> void:
+	s.visit.started_utc = now - 30.0 * 3600.0
+	s.last_seen_utc = now - 29.0 * 3600.0
+
+
 ## Nipper said "Make a arbour", "Make a stone steps" and "Last time you made a arbour".
 func case_nipper_says_an_arbour() -> void:
 	var now := GameClock.time()
 	var s := Homes.full(sim.content)
 	s.home.plants = []
-	s.home.items = [{"id": "arbour", "from_place": "long_sand", "skin": null, "uid": 1, "tile": [3, 2], "turn": 0, "placed_utc": now - 5.5 * 3600.0, "placed_at": "long_sand", "memory": null}]
+	s.home.items = [{"id": "arbour", "from_place": "long_sand", "skin": null, "uid": 1, "tile": [3, 2], "turn": 0, "placed_utc": now - 30.5 * 3600.0, "placed_at": "long_sand", "memory": null}]
 	s.visit.creature_stepped = false
+	_was_away_a_day(s, now)
 	await open_home(s)
 	await until(func() -> bool: return main.hud.toast_text().contains("Last time"), "Nipper says what they did last time", 30.0)
 	check(main.hud.toast_text().contains("you made an arbour"), "he says it properly: %s" % main.hud.toast_text())
@@ -58,8 +65,9 @@ func case_what_was_found_was_not_made() -> void:
 	s.visit.creature_stepped = false
 	s.home.items = []
 	for i in 2:
-		s.home.items.append({"id": ["bench", "crab_nook"][i], "from_place": "long_sand", "skin": null, "uid": 1 + i, "tile": [3, 2 + 2 * i], "turn": 0, "placed_utc": now - (5.6 - 0.1 * i) * 3600.0,
+		s.home.items.append({"id": ["bench", "crab_nook"][i], "from_place": "long_sand", "skin": null, "uid": 1 + i, "tile": [3, 2 + 2 * i], "turn": 0, "placed_utc": now - (30.6 - 0.1 * i) * 3600.0,
 			"placed_at": "long_sand", "memory": null})
+	_was_away_a_day(s, now)
 	await open_home(s)
 	await until(func() -> bool: return main.hud.toast_text().contains("Last time"), "Nipper says what they did last time", 30.0)
 	check(main.hud.toast_text().contains("you made a driftwood bench"), "he names something they made: %s" % main.hud.toast_text())

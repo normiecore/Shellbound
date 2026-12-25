@@ -106,7 +106,7 @@ static func _serve(look: Look, node: Node3D, dish: Dictionary, ware: Dictionary,
 				var wide := 0.76 * (0.175 / 0.155)
 				put.call(FoodModels.contents(dish.id), wide, deep * 0.80 - 0.108 * wide)
 			return
-		flat = minf(box.size.y * big * 0.35, 0.03)
+		flat = (PotteryModels.well_of() - box.position.y) * big
 	if wanted == "plate":
 		if not empty:
 			put.call(FoodModels.contents(dish.id), 0.80, flat - 0.040 * 0.80 + 0.004)

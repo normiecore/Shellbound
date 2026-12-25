@@ -173,7 +173,7 @@ func test_guide() -> void:
 					sim.make(id)
 					_put_down(sim, id, now)
 				"plant": _plant_down(sim, sim.state.bag.seeds.keys()[0], now)
-				"pick", "pick_some": sim.pick(sim.by_uid(idea.uid), now)
+				"pick": sim.pick(sim.by_uid(idea.uid), now)
 				"water", "water_some": sim.care(sim.by_uid(idea.uid), now)
 				"give": sim.give_gift(sim.state.bag.gifts.keys()[0])
 				"travel": sim.go_to("river_mouth", now)
