@@ -712,6 +712,15 @@ func show_revive(sim: Sim, now: float, quietly := false) -> void:
 		Dunes.show(self, sim, now, quietly)
 
 
+## How many pieces of what comes back to life here have yet to be made. That is done once, and is too much for one frame.
+func still_to_grow() -> int:
+	return Dunes.SHEETS - int(extras.get("sheets_made", 0)) if place == Dunes.PLACE else 0
+
+
+func grow_next() -> void:
+	Dunes.grow_next(self)
+
+
 ## How high the pool stands now.
 static func pool_at() -> float:
 	return POOL_AT - pool_down
