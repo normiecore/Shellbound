@@ -346,6 +346,11 @@ func token_at(at: Vector2) -> int:
 	return -1
 
 
+## One is just popping up there. It can't be touched yet, but the touch was hardly meant for what is behind it.
+func _is_coming(at: Vector2) -> bool:
+	return _uid >= 0 and tokens.any(func(t: Dictionary) -> bool: return t.age < 0.35 and t.at != Vector2.INF and t.at.distance_to(at) <= radius() + 1.0)
+
+
 ## Whether a touch belongs to a token. One that slides, or gets company, was meant for the view and is handed on.
 func takes(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch and event.pressed:
@@ -353,7 +358,7 @@ func takes(event: InputEvent) -> bool:
 			_hand_on()
 			return false
 		if game.fingers_down() > 0 or not _is_calm() or token_at(event.position) < 0:
-			return false
+			return game.fingers_down() == 0 and _is_calm() and _is_coming(event.position)
 		_held = {"finger": event.index, "i": token_at(event.position), "from": event.position}
 		tokens[_held.i].press = 1.0
 		return true

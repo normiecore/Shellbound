@@ -762,7 +762,7 @@ func _wants(id: String) -> Dictionary:
 	if id.begins_with("roof_") or id == House.BALCONY:
 		return House.cost_of(id)
 	if id.begins_with("wall_"):
-		var takes_it: Dictionary = House.COST[id.trim_prefix("wall_")].duplicate()
+		var takes_it := House.cost_of("%s+%s" % [id, roof])  # A new square comes with its roof.
 		if is_high():  # With its floor.
 			House._sum(takes_it, House.FLOOR)
 		return takes_it
