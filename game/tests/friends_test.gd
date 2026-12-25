@@ -340,7 +340,7 @@ func test_tidy() -> void:
 	check(not Friends.tidy_thing({"id": "log_stool", "uid": 9, "tile": [3, 3], "skin": "Rude Word", "look": "Rude Word"}, sim.content).has("skin"), "and no colour that isn't one")
 	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json")).words
 	var used := RegEx.create_from_string("[\\s.(]say\\(\"(\\w+)\"[,)]")
-	for file: String in ["friends/together.gd", "friends/away.gd", "friends/door.gd", "friends/neighbours.gd", "core/visits.gd", "play/satchel.gd"]:
+	for file: String in ["friends/together.gd", "friends/building_together.gd", "friends/giving.gd", "friends/shared_pot.gd", "friends/visit_pages.gd", "friends/visiting_crabs.gd", "friends/away.gd", "friends/door.gd", "friends/neighbours.gd", "core/visits.gd", "play/satchel.gd"]:
 		for hit: RegExMatch in used.search_all(FileAccess.get_file_as_string("res://" + file)):
 			check(words.has(hit.get_string(1)), "%s says %s" % [file, hit.get_string(1)])
 	for why: String in ["left", "dropped", "full", "version", "unreadable"]:
