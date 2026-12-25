@@ -166,7 +166,7 @@ func _draw_plan(on: CanvasItem, layout: Dictionary, box: Rect2) -> void:
 		var at := from + Vector2(p.tile - floor_.position) * side
 		if content.plants.has(p.id):
 			on.draw_circle(at + Vector2.ONE * side * 0.5, side * 0.42, Color("5f8a45"), true, -1.0, true)
-		elif content.layer_of(p.id) != Content.RIM:
+		elif content.layer_of(p.id) not in [Content.RIM, Content.WALL]:
 			on.draw_rect(Rect2(at, Vector2(content.size_of(p.id, p.turn)) * side).grow(-side * 0.08), Color("3f8790") if content.is_ground(p.id) else Color("9a5f38"))
 
 
@@ -437,7 +437,7 @@ func _show_marks() -> void:
 		var plant: bool = game.content.plants.has(one[0])
 		var middle: Vector3 = game.home.thing_middle(one[0], one[1], one[2], plant) + Vector3(0, 0.07, 0)
 		var size := Vector2.ONE if plant else Vector2(game.content.size_of(one[0], one[2]))
-		if not plant and game.content.layer_of(one[0]) == Content.RIM:
+		if not plant and game.content.layer_of(one[0]) in [Content.RIM, Content.WALL]:
 			var side := Vector2(Rims.SIDES[one[2] % 4])
 			middle += Vector3(side.x, 0, side.y) * 0.5
 			size = Vector2(1.0, 0.36) if side.x == 0.0 else Vector2(0.36, 1.0)

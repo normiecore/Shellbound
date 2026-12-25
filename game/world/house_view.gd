@@ -99,6 +99,14 @@ func _shown(g: Dictionary, on: Vector2i) -> int:
 	return WHOLE if mode == INSIDE else WALLS  # Something to stand the floor above on.
 
 
+## Whether the wall on this side of a tile is in the picture, for whoever looks in.
+func wall_shows(tile: Vector2i, side: int) -> bool:
+	for g: Dictionary in _groups.values():
+		if tile in g.tiles:
+			return g.full[side].visible
+	return true
+
+
 ## Whether this tile of a floor above is in the picture.
 func shows(tile: Vector2i) -> bool:
 	for g: Dictionary in _groups.values():

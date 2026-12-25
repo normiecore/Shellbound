@@ -125,6 +125,7 @@ static func look_again(sim: Sim) -> bool:
 	var all := []
 	for thing: Dictionary in sim.state.home.items:
 		all.append(thing.uid)
+		all.append(thing.id)
 		all.append(thing.tile)
 		all.append(thing.turn)
 	for plant: Dictionary in sim.state.home.plants:
@@ -168,6 +169,7 @@ static func _work_out(sim: Sim) -> Dictionary:
 			out.stairs[down(to)] = to
 	out.rooms = _joined(sim, tiles.keys().filter(func(t: Vector2i) -> bool: return tiles[t].wall != ""))
 	var rims := Rims.all(sim)
+	var hung := Hanging.all(sim)
 	for room: Array in out.rooms:
 		var lines := []
 		for t: Vector2i in room:
@@ -176,6 +178,8 @@ static func _work_out(sim: Sim) -> Dictionary:
 					var kind: String = tiles[t].get("sides", {}).get(str(side), "")
 					if rims.has(Rims.line(t, side)) or _goes_through(t, side):
 						kind = "open"  # A bench half out of the room, or a fence that was there first.
+					elif kind == "" and hung.has([t, side]):
+						kind = "wall"
 					lines.append([t, side, kind])
 		if not lines.any(func(l: Array) -> bool: return l[2] in ["door", "open"] and is_way_out(sim, l[0], l[1])):
 			var way := _best_way_out(sim, lines, room)
@@ -183,12 +187,17 @@ static func _work_out(sim: Sim) -> Dictionary:
 				lines[way][2] = "door"
 		for l: Array in lines:
 			if l[2] == "":
-				l[2] = "window" if posmod(l[0].x + l[0].y, 2) == 0 else "wall"
+				l[2] = "window" if is_window(l[0]) else "wall"
 			var line := Rims.line(l[0], l[1])
 			out.sides[line] = l
 			if l[2] in ["wall", "window"]:
 				out.stops[line] = true
 	return out
+
+
+## Whether a wall that nobody has chosen anything for has a window on this tile.
+static func is_window(tile: Vector2i) -> bool:
+	return posmod(tile.x + tile.y, 2) == 0
 
 
 ## Where the stairs to a floor come up: where they are, or in a corner at the back with room at both ends.

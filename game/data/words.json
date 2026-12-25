@@ -821,6 +821,7 @@
   "lilly_pilly": "Slow. Worth it. Give it a corner with room."
  },
  "touches": {
+  "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern",
   "tarp_shelter": "sit under it", "bench": "sit down", "lantern": "light it or put it out", "washing_line": "hang up clothes", "water_bowl": "splash", "flat_stone": "sit down",
   "pot": "plant in it", "rug": "sit down", "table": "lay something on it", "hammock": "lie down", "sewing_basket": "make and wear clothes", "hut": "go in",
   "cottage": "go in", "perch_post": "whistle for birds", "small_pond": "splash", "shell_chime": "play its tune", "arbour": "swing", "low_wall": "sit down",

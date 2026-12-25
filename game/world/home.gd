@@ -20,6 +20,8 @@ var _ask_in := 0.0  ## Seconds until it is asked again.
 var _asked_when := []  ## What was so then.
 var _shown := {}
 var _stood := 0  ## What House went by when this home was last looked at.
+var _hung := []  ## What hangs on walls.
+var wall_gap := 0.0  ## How much further back the walls are than in a drawn house.
 var _rests := {}  ## uid to where it was put when it was last looked at.
 var _crusts := {}
 var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
@@ -111,6 +113,23 @@ func look_in(on: Vector2i, eye: Vector3) -> void:
 			var uid := int(thing.uid)
 			if things.has(uid) and Sim.tile_of(thing) in one[0] and things[uid].visible != one[1]:
 				show_thing(uid, one[1])
+	show_hung()
+
+
+## Whatever hangs on a wall goes out of the picture with it.
+func show_hung() -> void:
+	for thing: Dictionary in _hung:
+		var uid := int(thing.uid)
+		if things.has(uid):
+			var on: bool = _batch.held.has(uid) and not rising.has(uid) or wall_shows(Sim.tile_of(thing), int(thing.turn))
+			if things[uid].visible != on:
+				things[uid].visible = on
+				_batch.disturb(uid)
+
+
+## Whether that side of a tile has a wall that is in the picture now.
+func wall_shows(tile: Vector2i, side: int) -> bool:
+	return houses.wall_shows(tile, side)
 
 
 ## Whether ground or a house stands between the eye and somewhere. A floor above counts with its house.
@@ -437,6 +456,7 @@ func refresh() -> void:
 	var soils := _soils()
 	var moved := false
 	House.look_again(sim)
+	_hung = sim.state.home.items.filter(func(i: Dictionary) -> bool: return sim.content.layer_of(i.id) == Content.WALL)
 	var stirred := _stood != House._stood or not _batch.held.is_empty()  # Kept here as well: more than one home can be drawn at a time.
 	_stood = House._stood
 	FurnitureModels.SETS.ground.there = sim.standing()
@@ -548,6 +568,8 @@ func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	var tile := Sim.tile_of(thing)
 	var plant := thing.has("stage")
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
+	if not plant and wall_gap > 0.0 and sim.content.layer_of(thing.id) == Content.WALL:
+		middle += Vector3(Rims.SIDES[int(thing.turn) % 4].x, 0, Rims.SIDES[int(thing.turn) % 4].y) * wall_gap
 	if plant:
 		middle.y += soils.get(tile, Vector2.ZERO).x
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
@@ -623,6 +645,16 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	things[uid] = node
 	_batch.disturb(uid)
 	_shown[uid] = state
+
+
+## Something in the hand is drawn as something else until it is let go. Returns what it is drawn as.
+func show_as(uid: int, id: String) -> Node3D:
+	var before: Transform3D = things[uid].transform
+	var like := sim.by_uid(uid).duplicate()
+	like.id = id
+	_make_thing(like, false, "")
+	things[uid].transform = before
+	return things[uid]
 
 
 ## The newest patch comes down onto the blanket, which lies still under whoever sits there.

@@ -23,6 +23,7 @@ func build(look: Look, rules: Sim) -> void:
 	add_child(_batch)
 	add_child(_contact)
 	var b := _bounds(level)
+	wall_gap = 0.085
 	middle = Vector3(b.get_center().x, TOP[level], b.get_center().y)
 	dress()
 	refresh()
@@ -122,6 +123,11 @@ func look_from(eye: Vector3) -> void:
 	for side: String in _walls:
 		var node: Node3D = _walls[side]
 		node.visible = (node.transform.affine_inverse() * to_local(eye)).z > 0.0
+	show_hung()
+
+
+func wall_shows(_tile: Vector2i, side: int) -> bool:
+	return _walls[["back", "right", "front", "left"][side]].visible
 
 
 ## What the windows show, and the light on the floor.

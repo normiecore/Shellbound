@@ -92,11 +92,15 @@ func part_of(thing: Dictionary, name: String) -> Node3D:
 ## Walks up to a thing, faces it, and then does something, unless it has gone by then. With `marks` false it has not been
 ## used yet, and used() is called once something has come of it.
 func go_to(thing: Dictionary, then: Callable, marks := true) -> void:
-	game.walker.go(game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)), true, func() -> void:
+	var there := func() -> void:
 		if not still(thing).is_empty() and node_of(thing):
 			if marks:
 				used(thing)
-			then.call())
+			then.call()
+	if Hanging.is_on_wall(game.sim, thing):
+		game.on_walls.go(thing, there)
+	else:
+		game.walker.go(game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)), true, there)
 
 
 ## Sits or lies down on a thing, and then does something.
@@ -113,7 +117,7 @@ func is_on(thing: Dictionary) -> bool:
 
 ## It has done what it is for, so Nipper need not suggest it any more.
 func used(thing: Dictionary) -> void:
-	game.sim.mark_seen("used:" + thing.id)
+	game.sim.mark_seen("used:" + Hanging.of(thing.id))
 
 
 ## Lets the hands do something for a moment: water, pick, dig, pat, tie, stir, hammer, point or splash.

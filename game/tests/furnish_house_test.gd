@@ -72,7 +72,7 @@ func everything_goes_in() -> void:
 	main.home.refresh()
 	await wait(0.5)
 	for id: String in main.content.objects:
-		if House.is_too_big(id) or main.content.layer_of(id) in [Content.LAND, Content.SURFACE]:
+		if House.is_too_big(id) or Hanging.is_hung(id) or main.content.layer_of(id) in [Content.LAND, Content.SURFACE]:
 			continue
 		var there := await carry_in("stored", id, Vector2i(31, 2))
 		check(not there.is_empty() and sim.terrace_of(Sim.tile_of(there)) == "room_cottage", "%s goes into the cottage: %s" % [id, main.hud.toast_text()])
@@ -121,7 +121,7 @@ func under_a_drawn_roof() -> void:
 	main.walker.enter(Vector2i(0, 5), main.home.tile_middle, main.open_at_home)
 	await wait(1.0)
 	for id: String in main.content.objects:
-		if House.is_too_big(id) or main.content.layer_of(id) in [Content.LAND, Content.SURFACE]:
+		if House.is_too_big(id) or Hanging.is_hung(id) or main.content.layer_of(id) in [Content.LAND, Content.SURFACE]:
 			continue
 		var there := await carry_in("stored", id, Vector2i(2, 2))
 		check(not there.is_empty() and sim.cells(id, Sim.tile_of(there), int(there.turn)).all(func(t: Vector2i) -> bool: return not House.at(sim, t).is_empty()), "%s goes into a drawn room: %s" % [id, there.get("tile")])

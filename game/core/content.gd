@@ -20,7 +20,7 @@ const LAND_RECTS := {
 	"terrace_3": [Rect2i(4, -9, 3, 5)],
 }
 ## What a thing is laid among. Things only get in the way of others in the same layer.
-enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE }
+enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE, WALL }
 
 ## Things for the home are kept a set to a file, data/home/SET.json, so that many can be worked on side by side. Each
 ## entry is written like one in content.json. What it may also say:
@@ -33,7 +33,7 @@ enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE }
 ##   joins    whether it is laid in rows, if its name says otherwise (core/groups.gd)
 ##   big      takes more than a visit to gather for
 ##   pocket   the pocket it is kept in, if that is not the one named after its file
-const HOME_SETS := ["rest", "light", "kitchen", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop"]
+const HOME_SETS := ["rest", "light", "kitchen", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop", "walls"]
 
 var rules: Dictionary
 var places := {}
@@ -86,6 +86,7 @@ func _read_sets() -> void:
 				if pocket.id == thing.get("pocket", file):
 					pocket.things.append(thing.id)
 	Sites.add_to(objects)  # Once more, for the large things among these.
+	Hanging.add_to(objects)
 	_layers = {}
 
 
@@ -99,6 +100,7 @@ func give_words(words: Dictionary) -> void:
 			words.objects[Sites.MARK + id] = words.objects.site_hut
 		if thing.has("try"):
 			words.guide["use_" + id] = thing.try
+	Hanging.give_words(words)
 
 
 var _dated: Variant = null
@@ -202,13 +204,14 @@ func is_ground(id: String) -> bool:
 
 ## SOLID stands there, GROUND lies under that, LAND is a square of the garden itself, a RIM lies along one side of a tile,
 ## between it and the next, and a SURFACE is what the ground there is made of (core/groundwork.gd), under all the others.
-## HOUSE is a square of a room, with its walls and roof (core/house.gd), round and over them.
+## HOUSE is a square of a room, with its walls and roof (core/house.gd), round and over them. WALL hangs on one of those
+## walls (core/hanging.gd).
 func layer_of(id: String) -> int:
 	if _layers.is_empty():  # Asked of everything in the garden many times a frame.
 		_layers[House.ID] = HOUSE  # Never in a pocket or a hand, so it is not among the objects.
 		for known: String in objects:
 			var tags: Array = objects[known].get("tags", [])
-			_layers[known] = GROUND if "ground" in tags else (LAND if "land" in tags else (RIM if "rim" in tags else (SURFACE if "surface" in tags else SOLID)))
+			_layers[known] = GROUND if "ground" in tags else (LAND if "land" in tags else (RIM if "rim" in tags else (SURFACE if "surface" in tags else (WALL if "wall" in tags else SOLID))))
 	return _layers.get(id, SOLID)
 
 

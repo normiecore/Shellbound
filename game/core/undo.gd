@@ -53,6 +53,13 @@ func join() -> void:
 		_steps[-1].with = true
 
 
+## The last step belongs to the one before it, and comes back after that.
+func join_before() -> void:
+	if _steps.size() > 1 and not _steps[-2].get("with", false):
+		_steps.append(_steps.pop_at(-2))
+		_steps[-1].with = true
+
+
 ## Whether the one before the last goes back with it.
 func is_joined(sim: Sim) -> bool:
 	return can(sim) and _steps[-1].get("with", false) and _steps.size() > 1

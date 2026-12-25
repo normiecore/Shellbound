@@ -28,7 +28,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 	if Sites.is_site(thing.id):
 		game.sites.touch(thing)
 		return true
-	match thing.id:
+	match Hanging.of(thing.id):
 		"washing_line":
 			if not game.stories.hang(thing):
 				game.dressing.touch_line(thing, at)
@@ -246,9 +246,7 @@ func _splash(bowl: Dictionary) -> void:
 
 
 func _shelf(shelf: Dictionary) -> void:
-	game.walker.go(game.sim.cells(shelf.id, Sim.tile_of(shelf), int(shelf.turn)), true, func() -> void:
-		if game.sim.by_uid(int(shelf.uid)).is_empty():
-			return
+	game.furniture.sets.show.go_to(shelf, func() -> void:
 		if Shelf.shows(shelf).is_empty() and game.sim.state.bag.keepsakes.is_empty():
 			game.stories.say("shelf", 4.0)
 		else:

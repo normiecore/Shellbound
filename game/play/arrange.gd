@@ -155,7 +155,7 @@ func _fill() -> void:
 		if not thing.has("stage"):
 			if game.uses.holds_any(thing):
 				want.append({"kind": "take"})
-			if game.content.layer_of(thing.id) != Content.LAND:
+			if game.content.layer_of(thing.id) not in [Content.LAND, Content.WALL]:
 				want.append({"kind": "turn"})
 			if can_colour(thing) and not Colours.known(game.sim).is_empty():
 				want.append({"kind": "colour"})
@@ -648,6 +648,9 @@ func _put_beside(thing: Dictionary) -> void:
 	var job: Dictionary = game.hands.carrying
 	var from: Vector3 = game.home.rest_of(thing).origin
 	var least := INF
+	if Hanging.is_on_wall(game.sim, thing) and game.on_walls.put_beside(job, from):
+		game.hands.let_go()
+		return
 	if job.has("rims"):  # The nearest free line, and rather the next along the same one.
 		var line: Transform3D = game.home.rest_of(thing)
 		for one: Array in job.rims:
@@ -679,7 +682,7 @@ func moved(before: Array) -> void:
 	var first: Dictionary = game.sim.by_uid(before[0].uid)
 	_undo = before
 	_undo_of = int(before[0].uid)
-	if Sim.tile_of(first) == before[0].tile and int(first.get("turn", 0)) == before[0].turn:
+	if Sim.tile_of(first) == before[0].tile and int(first.get("turn", 0)) == before[0].turn and first.id == before[0].id:
 		_undo_of = -1
 
 
@@ -702,7 +705,7 @@ func put_back() -> void:
 	var things := _undo.map(func(u: Dictionary) -> Dictionary: return sim.by_uid(u.uid))
 	var moves := []
 	for i in _undo.size():
-		moves.append({"thing": things[i], "tile": _undo[i].tile, "turn": _undo[i].turn})
+		moves.append({"thing": things[i], "tile": _undo[i].tile, "turn": _undo[i].turn, "id": _undo[i].get("id", things[i].get("id", ""))})
 	_undo_of = -1
 	var was := {}
 	for uid: int in game.home.things:
