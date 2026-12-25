@@ -4,7 +4,7 @@ extends "res://tests/space_test.gd"
 
 
 func _initialize() -> void:
-	for test: String in ["boards", "grass", "lifting", "large", "moving", "edging", "kept", "damaged", "visited", "older_home", "all_of_it", "asks"]:
+	for test: String in ["boards", "grass", "lifting", "large", "moving", "edging", "every_line", "kept", "damaged", "visited", "older_home", "all_of_it", "asks"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -117,6 +117,25 @@ func test_edging() -> void:
 	MakeSpace.clear(sim, "small_pond", Vector2i(1, 1), 0, START)
 	check(sim.stored_count("log_edging") == 1, "and then it is in the satchel")
 	check(sim.things_placed() == 1, "it isn't counted")
+
+
+## Somebody lifting edging asks about every line at once, with the garden gone through once. It must be told the same.
+func test_every_line() -> void:
+	var sim := bare()
+	sim.state = SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_full.json"))
+	put(sim, "log_edging", Vector2i(2, 2))
+	var known := [Rims.all(sim), sim.standing()]
+	var lines := 0
+	var differ := 0
+	var free := 0
+	for level: String in sim.state.home.terraces:
+		for tile: Vector2i in sim.tiles_of(level):
+			for side in 4:
+				var quick := Rims.fits(sim, tile, side, -1, known)
+				lines += 1
+				free += int(quick)
+				differ += int(quick != Rims.fits(sim, tile, side))
+	check(differ == 0 and free > 0 and free < lines, "every line has the same answer both ways")
 
 
 func test_kept() -> void:
