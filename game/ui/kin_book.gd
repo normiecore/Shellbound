@@ -162,14 +162,15 @@ func show_one(uid: int) -> void:
 		body.add_child(_words(_said.unknown_many if many else _said.unknown, 17, Color(CREAM, 0.85)))
 	_add_family(body, c)
 	_add_job(body, c)
-	_add_clothes(body, Kin.key(c), c.id)
+	var who := Kin.key(c)
+	_add_clothes(body, who, who if who.begins_with("named:") else c.id)
 	if not c.made.is_empty():
 		_add_made(body, c)
 	_add_days(body, c)
 	if not Kin.is_somebody(c):
 		_column.add_child(_answer(_said.change_name, _ask_name.bind(c)))
 	if play.game.shore == null and not play.game.together.away.on():
-		_column.add_child(_dress_button(Kin.key(c)))
+		_column.add_child(_dress_button(who))
 	_column.add_child(_answer(_said.postcard, func() -> void:
 		_postcard(_job_of(c), c.name, _what(c))))
 	_column.add_child(_answer(_said.back, show_kinds))
@@ -237,7 +238,7 @@ func _add_days(body: Control, c: Dictionary) -> void:
 	var days: Array = c.moments.duplicate()
 	days.reverse()
 	for m: Dictionary in days:
-		if _said.moments.has(m.what):
+		if _said.moments.has(m.what) and not (m.what == "named" and c.from == "settled" and Kin.is_somebody(c)):  # An older build wrote it down of those who came with one.
 			var line: String = _said.moments[m.what].format({"thing": Kin.thing_name(play.game.sim, m.thing)})
 			body.add_child(_words("%s, %s" % [line, _date(m.t)], 16, Color(CREAM, 0.85)))
 

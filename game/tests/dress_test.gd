@@ -25,6 +25,7 @@ func play() -> void:
 	await the_frog()
 	await from_its_page()
 	await somebody_with_a_name()
+	await the_same_at_home()
 	await kept()
 
 
@@ -176,6 +177,39 @@ func somebody_with_a_name() -> void:
 	main.hud.close()
 	main.dressing.cast.clear()
 	norris.queue_free()
+
+
+## Sid, once he has moved in and is known: dressed at home, he has it on wherever he is, and is as choosy as ashore.
+func the_same_at_home() -> void:
+	put("perch_post", Vector2i(5, 2))
+	sim.state.creatures["gull"] = {"step": "settled", "since_utc": main.clock.now() - 90000.0}
+	Named.of(sim).sid = Named.NEW.duplicate(true)
+	for id: String in ["met", "back"]:
+		Named.of(sim).sid.told[id] = main.clock.now() - 9 * 86400.0
+	sim.tick(main.clock.now())
+	main.home.refresh()
+	main.home.show_animals()
+	var gull := Kin.settled(sim, "gull")
+	check(Kin.key(gull) == "named:sid", "at home he is the same one as ashore")
+	var hat := Wardrobe.find(sim, "paper_hat", main.clock.now())
+	var scarf := Wardrobe.find(sim, "scarf", main.clock.now())
+	main.kin.open_page(int(gull.uid))
+	await wait(1.0)
+	await press("Dress up")
+	await until(func() -> bool: return main.hud.cloth.out > 0.95, "his page lays out what he could wear")
+	var choose := func(uid: int) -> void: main.satchel._choose(main.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.id == str(uid))[0], 0)
+	choose.call(int(hat.uid))
+	await wait(0.5)
+	check(hat.at == "basket", "a paper hat isn't for him at home either")
+	choose.call(int(scarf.uid))
+	await wait(0.5)
+	check(Wardrobe.on(sim, "named:sid").get("neck", {}).get("id") == "scarf", "a scarf is, and he has it on ashore too")
+	check(main.dressing._animals_of(gull)[0].get_meta("worn", {}).has("neck"), "and it is drawn on him at home")
+	check(main.home.animals["gull"].visible and main.dressing._middle_of("named:sid") != Vector3.INF, "where a touch finds him")
+	await wait(1.0)
+	await picture("sid_at_home")
+	main.hud.close()
+	Wardrobe.take_off(sim, int(scarf.uid))
 
 
 func from_its_page() -> void:

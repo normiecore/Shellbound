@@ -66,8 +66,14 @@ static func by_uid(sim: Sim, uid: int) -> Dictionary:
 	return {}
 
 
-## What it is called anywhere else in the save. A uid is never given to anybody else.
+## What it is called anywhere else in the save. A uid is never given to anybody else. One of the animals with a name, once
+## the player knows who that is, is the same at home as ashore, and so has the same clothes.
 static func key(c: Dictionary) -> String:
+	var who := _who(c)
+	return "named:" + who if c.from == "settled" and c.name != "" and Named.all().has(who) else _number(c)
+
+
+static func _number(c: Dictionary) -> String:
 	return "animal:%d" % int(c.uid)
 
 
@@ -339,10 +345,13 @@ static func step(sim: Sim, now: float) -> void:
 				sim.dirty = true
 			continue
 		if c.name == "" and c.from == "settled" and Named.is_met(sim, data.settled[c.creature].who):
-			give_name(sim, c, own_name(c), now)
+			c.name = own_name(c)  # It was his before he came, so nothing is written down.
+			sim.dirty = true
 		elif c.name not in ["", own_name(c)]:  # Players could name the little one themselves for a while.
 			c.name = own_name(c)
 			sim.dirty = true
+		if key(c) != _number(c):  # What they were given at home before that was known, or in an older build.
+			Wardrobe.move_over(sim, _number(c), key(c))
 	_seen_in_the_dunes(sim, now)
 
 
