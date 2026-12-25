@@ -8,7 +8,7 @@ const FULL := 6  ## Full gardens tried at random.
 
 func _initialize() -> void:
 	for test: String in ["a_group_moves", "edging_and_plants_go_along", "a_group_turns", "a_group_at_random", "there_and_back", "what_came_since", "what_is_gone", "the_ground_has_changed",
-			"a_pot_takes_its_plant", "contents_come_back", "somebodys_own_stays", "undo_refuses", "undo_after_undo", "a_room_of_its_own", "full_gardens", "it_stays_small"]:
+			"a_pot_takes_its_plant", "contents_come_back", "somebodys_own_stays", "undo_refuses", "undo_after_undo", "a_room_of_its_own", "a_damaged_layout", "full_gardens", "it_stays_small"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -335,6 +335,29 @@ func test_a_room_of_its_own() -> void:
 	Rooms.sweep(sim)
 	check(not sim.state.layouts.has(str(n)), "a room that is gone takes its layouts along")
 	check(not Friends.for_friends(sim.state).has("layouts"), "and friends are told nothing of them")
+
+
+func test_a_damaged_layout() -> void:
+	var sim := rich()
+	arrange(sim)
+	Layouts.keep(sim, 1.0)
+	var good: String = Layouts.all(sim)[0].line
+	var bad := [null, 3, "x", [], {}, {"garden": null}, {"garden": [null, 3, {}]}, {"garden": [{"t": "x", "line": good}]}, {"garden": [{"t": 1.0, "line": 4}]}, {"9": [{"t": 1.0, "line": good}]},
+		{"garden": [{"t": 1.0, "line": ";;,,,;bench;bench,1;bench,a,b,c,d,;bench,99999999999999999999,1,0,3,;later_thing,2,2,0,900,;bench,1,1,-7,3"}]}, {"garden": [{"t": 1.0, "line": good + good}]}, {"garden": [{"t": 1.0, "line": good, "later": 3}]}]
+	for part: Variant in bad:
+		var state: Dictionary = JSON.parse_string(JSON.stringify(sim.state))
+		state.layouts = part
+		var other := Sim.new(sim.content, 3)
+		other.resume(state, sim.state.last_seen_utc + 5.0)
+		Layouts._forget()
+		var had := owned(other)
+		var undo := BuildUndo.new()
+		for i in Layouts.all(other).size():
+			go_to(other, i, undo)
+		check(owned(other) == had, "nothing is made or lost by %s" % [part])
+		check(other.state.home.items.size() + other.state.bag.stored_items.size() == sim.state.home.items.size() + sim.state.bag.stored_items.size(), "and all of it is there")
+		stands(other, "after %s" % [part])
+	check(Layouts.parts({"line": good + "later_thing,2,2,0,900,;"}).size() == 5, "what a later build knows stays in it")
 
 
 func test_full_gardens() -> void:

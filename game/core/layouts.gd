@@ -71,7 +71,7 @@ static func parts(layout: Dictionary) -> Array:
 	var out := []
 	for part: String in str(layout.get("line", "")).split(";", false):
 		var bits := part.split(",")
-		if bits.size() >= 5 and bits[0] != "" and Array(bits.slice(1, 5)).all(func(b: String) -> bool: return b.is_valid_int()):
+		if bits.size() >= 5 and bits[0] != "" and Array(bits.slice(1, 5)).all(func(b: String) -> bool: return b.is_valid_int()) and absi(bits[1].to_int()) < 1000 and absi(bits[2].to_int()) < 1000:
 			out.append({"id": bits[0], "tile": Vector2i(bits[1].to_int(), bits[2].to_int()), "turn": posmod(bits[3].to_int(), 4), "uid": bits[4].to_int(), "skin": bits[5] if bits.size() > 5 else ""})
 	return out
 

@@ -28,6 +28,7 @@ var game: Node
 var on := false  ## The tray is out.
 var what := "boards"  ## Chosen: one of what is on this tab, or what takes away.
 var tab := 0  ## One of TABS.
+var _indoors := false  ## Whether that was in a hut or a cottage.
 var high := false  ## Walls and doors are drawn on the floor above.
 var roof := "shingle"  ## The roof chosen last, for new rooms.
 var _had := ["boards", "wall_timber", "roof_shingle", "side_door", ""]  ## What was chosen last on each tab.
@@ -125,7 +126,8 @@ func open() -> void:
 	if on or not _may() or game.hands.busy():
 		return
 	on = true
-	if game.rooms.on() != (tabs().size() == 1 and tab == THINGS):
+	if game.rooms.on() != _indoors:  # It opens as it was left, as far as that goes.
+		_indoors = game.rooms.on()
 		tab = tabs()[0]
 	game.hud.building = true
 	game.hud.hush()
@@ -133,7 +135,7 @@ func open() -> void:
 	game.hands.unpress()
 	high = House.is_up(game.walker.tile) and has_floors()
 	_was_zoom = game.view.zoom
-	if game.view.zoom > CLOSER:
+	if game.view.zoom > CLOSER and not game.rooms.on():  # All of a room is in view as it is.
 		game.create_tween().tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
 	game.sound.effect("page", 1.1, 0.7)
 	_settle()
