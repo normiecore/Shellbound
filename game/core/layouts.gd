@@ -211,8 +211,14 @@ static func _stand(paper: Sim, thing: Dictionary, tile: Vector2i, turn: int) -> 
 	if not _is_free(paper, thing, tile, turn):
 		return false
 	var plant := thing.has("stage")
-	(paper.state.home.plants if plant else paper.state.home.items).append({"id": thing.id, "uid": thing.get("uid", -1), "tile": [tile.x, tile.y], "turn": turn})
+	(paper.state.home.plants if plant else paper.state.home.items).append({"id": thing.id, "uid": _number(paper, thing), "tile": [tile.x, tile.y], "turn": turn})
 	return true
+
+
+## What is in the satchel has no number. On paper each gets one of its own, below -1, because -1 means nothing at all to
+## whoever asks what stands there.
+static func _number(paper: Sim, thing: Dictionary) -> int:
+	return int(thing.get("uid", -2 - paper.state.home.items.size() - paper.state.home.plants.size()))
 
 
 ## A plant only goes into the earth here. One in a pot goes with that.
@@ -340,7 +346,7 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 	for job: Dictionary in jobs:
 		if job.thing.has("stage"):
 			fits = fits and paper.can_plant(job.tile)
-			paper.state.home.plants.append({"id": job.thing.id, "uid": -1, "tile": [job.tile.x, job.tile.y]})
+			paper.state.home.plants.append({"id": job.thing.id, "uid": _number(paper, {}), "tile": [job.tile.x, job.tile.y]})
 		else:
 			fits = fits and _stand(paper, job.thing, job.tile, job.turn)
 	_forget()

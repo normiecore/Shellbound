@@ -8,7 +8,7 @@ const FULL := 6  ## Full gardens tried at random.
 
 func _initialize() -> void:
 	for test: String in ["a_group_moves", "edging_and_plants_go_along", "a_group_turns", "a_group_at_random", "there_and_back", "what_came_since", "what_is_gone", "the_ground_has_changed",
-			"a_pot_takes_its_plant", "contents_come_back", "somebodys_own_stays", "undo_refuses", "undo_after_undo", "a_room_of_its_own", "a_damaged_layout", "full_gardens", "it_stays_small"]:
+			"a_pot_takes_its_plant", "contents_come_back", "edging_beside_what_was_away", "somebodys_own_stays", "undo_refuses", "undo_after_undo", "a_room_of_its_own", "a_damaged_layout", "full_gardens", "it_stays_small"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -260,6 +260,25 @@ func test_contents_come_back() -> void:
 		return [again.uid, again.tile, again.get("shows"), again.get("spots"), again.get("holds")]))
 	check(now == was, "puts each find back in its place: %s, %s" % [was, now])
 	check(shirt.at == "line" and int(shirt.line_uid) == int(line.uid), "and the washing out")
+
+
+## Things in the satchel have no number. Edging right beside one that comes out must not take it for something it goes through.
+func test_edging_beside_what_was_away() -> void:
+	var sim := rich()
+	Layouts.keep(sim, 1.0)
+	var rim: String = sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) == Content.RIM)[0]
+	put(sim, "lantern", Vector2i(1, 1))
+	put(sim, rim, Vector2i(1, 1))
+	put(sim, "lantern", Vector2i(3, 1))
+	Layouts.keep(sim, 1.0)
+	var stood := where(sim)
+	var undo := BuildUndo.new()
+	go_to(sim, 0, undo)
+	check(sim.state.bag.stored_items.size() >= 3, "all of it is in the satchel")
+	check(undo.things_back(sim, 2.0) and where(sim) == stood, "Undo puts it all back")
+	go_to(sim, 0, undo)
+	check(int(go_to(sim, 1, undo).shifted) == 0, "and so does the layout, with nothing moved aside")
+	stands(sim, "edging beside a lantern")
 
 
 func test_somebodys_own_stays() -> void:
