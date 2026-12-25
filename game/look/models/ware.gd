@@ -41,9 +41,10 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 	var along := 0.0
 	for i in line.size() - 1:
 		along += line[i].distance_to(line[i + 1])
-	var number := Stuffs.number(ware.stuff)
+	var number := Stuffs.number(ware.get("stuff", "smooth"))
 	var plain := Stuffs.number("smooth")
-	var times := 1.0 if ware.get("once", false) else maxf(2.0, roundf(TAU * wide * 0.92 / along)) if not plate else PLATE_TIMES
+	var painted: Array = ware.get("stuffs", [])  # More than one colour: [low, high] for each picture round the pot, by turns.
+	var times: float = 1.0 if ware.get("once", false) else maxf(ware.get("round", 2.0), roundf(TAU * wide * 0.92 / along)) if not plate else PLATE_TIMES
 	var body := Color(ware.body)
 	var thin := Color(ware.thin)
 	var coat := Color(ware.coat)
@@ -70,7 +71,11 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 	for i in sides + 1:
 		angles.append(float(i % sides) / sides * TAU)
 		ways.append(Vector2.from_angle(angles[i]))
-	var out_number := float(plain if plate else number)
+	var number_at := func(i: int, t: float) -> float:  # The corner that a triangle takes its picture from is its first.
+		if painted.is_empty():
+			return number
+		var pair: Array = painted[int(floorf(float(i % sides) / sides * times + 0.001)) % painted.size()]
+		return Stuffs.number(pair[int(t >= 0.5)])
 	for on_glaze: bool in [false, true] if glazed else [true]:
 		var rows := 13 if on_glaze else 2
 		for k in rows + 1:
@@ -100,7 +105,7 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 				bones.normals.append(Vector3(way.x, -leans[int(fine)], way.y).normalized())
 				bones.colors.append(shade)
 				bones.on.append(Vector2(a / TAU * times if not whole else float(i) / sides * times, t))
-				bones.stuff.append(out_number if on_glaze else float(plain))
+				bones.stuff.append(number_at.call(i, t) if on_glaze and not plate else float(plain))
 				bones.stuff.append(0.0)
 				bones.extras.append(Vector2(0, LIT))
 	# Over the rim and down inside: [how wide, how high, which way it faces, how much light gets there, how far up the pattern].
@@ -135,7 +140,7 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 			bones.normals.append(Vector3(way.x * faces.x, faces.y, way.y * faces.x))
 			bones.colors.append(shade)
 			bones.on.append(Vector2(a / TAU * times if not whole else float(i) / sides * times, row[4] if row[4] >= 0.0 else row[1] / tall))
-			bones.stuff.append_array([float(number if row[4] >= 0.0 else plain), 0.0])
+			bones.stuff.append_array([number_at.call(i, row[4]) if row[4] >= 0.0 else float(plain), 0.0])
 			bones.extras.append(Vector2(0, LIT))
 	return _whole(bones, sides)
 
