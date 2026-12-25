@@ -82,4 +82,25 @@ static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 	for k: String in a.get("wildlife", {}).get("kinds", {}):
 		for v: String in a.wildlife.kinds[k]:
 			if int(b.wildlife.kinds.get(k, {}).get(v, 0)) < int(a.wildlife.kinds[k][v]): out.append("animal kind %s %s" % [k, v])
+	for part: String in ["neighbours", "revive", "paintings", "colours", "patterns_utc", "wildlife", "sayings", "quiet"]:
+		_gone(a.get(part), b.get(part), part, out)
+	for part: String in ["asked", "done", "told"]:
+		_gone(a.get("favours", {}).get(part), b.get("favours", {}).get(part), "favours." + part, out)
+	for part: String in ["about", "rode", "said"]:
+		_gone(a.get("folk", {}).get(part), b.get("folk", {}).get(part), "folk." + part, out)
+	_gone(a.get("links", {}).get("found"), b.get("links", {}).get("found"), "links.found", out)
+	if a.has("kin"):
+		_same_list(a.kin.mine, b.kin.mine, func(k: Dictionary) -> String: return "%d %s %s %s" % [k.uid, k.get("id"), k.name, k.came_utc], "animal at home", out, [" "])
 	return out
+
+
+## Whatever is in `was` must still be there, at every depth. More may have come, and what is there may have moved on.
+static func _gone(was: Variant, now: Variant, where: String, out: PackedStringArray) -> void:
+	if was is Dictionary:
+		for key: String in was:
+			if not now is Dictionary or not now.has(key):
+				out.append("%s.%s is gone" % [where, key])
+			else:
+				_gone(was[key], now[key], "%s.%s" % [where, key], out)
+	elif was is Array and (not now is Array or now.size() < was.size()):
+		out.append("%s is shorter" % where)

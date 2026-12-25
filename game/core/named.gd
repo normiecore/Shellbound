@@ -51,6 +51,13 @@ static func ensure(sim: Sim) -> void:
 		for part: String in NEW:
 			if not _alike(kept[id].get(part), NEW[part]):
 				kept[id][part] = NEW[part].duplicate() if NEW[part] is Dictionary else NEW[part]
+		for chapter: String in kept[id].told:  # It was told, whatever has become of the date.
+			if not Mend.is_number(kept[id].told[chapter]):
+				kept[id].told[chapter] = 0.0
+		for wrong: Array in [["choice", func(v: Variant) -> bool: return v is String], ["said", Mend.is_number], ["did", func(v: Variant) -> bool: return v is Array]]:
+			for key: String in kept[id][wrong[0]].keys():
+				if not wrong[1].call(kept[id][wrong[0]][key]):
+					kept[id][wrong[0]].erase(key)
 
 
 static func of(sim: Sim) -> Dictionary:
