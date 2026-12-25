@@ -43,7 +43,7 @@
       "One. Two. Three. ...One. Two. Three.",
       "~ Two eyes come up, right beside her foot.",
       "I wasn't worried. I was counting louder.",
-      "~ She stands next to him for the rest of the morning. It isn't her place in the line."
+      "~ She stands next to him for the rest of the day. It isn't her place in the line."
      ]
     },
     {
@@ -166,6 +166,13 @@
      "after": [
       {
        "heard": "sid:leaf"
+      },
+      {
+       "not": [
+        {
+         "heard": "sid:stops"
+        }
+       ]
       }
      ],
      "say": "Somebody said you took something that wasn't yours. I said you'd have told us. I said it loudly."
@@ -247,6 +254,13 @@
      "after": [
       {
        "heard": "sid:rude"
+      },
+      {
+       "not": [
+        {
+         "heard": "sid:stops"
+        }
+       ]
       }
      ],
      "say": "The gull says the big one's just a rock with a hat on. I waved at him. He looked behind him."
@@ -1019,6 +1033,11 @@
     },
     {
      "id": "gone",
+     "after": [
+      {
+       "chapter": "pearl:len"
+      }
+     ],
      "nights": 8,
      "says": [
       "They've gone off. Only round the headland. You'd think it was the moon.",
@@ -1074,6 +1093,13 @@
      "after": [
       {
        "heard": "sid:rude"
+      },
+      {
+       "not": [
+        {
+         "heard": "sid:stops"
+        }
+       ]
       }
      ],
      "say": "Sid? He's only shy. He was shy at me for a quarter of an hour once."
@@ -1298,7 +1324,6 @@
       }
      ],
      "nights": 2,
-     "aside": true,
      "says": [
       "Two of mine shout and one of mine doesn't. I'd stopped hearing him not shouting.",
       "So now it's Len first. Len's turn, Len's soup, Len's song. He says could it please be somebody else's turn."
@@ -1352,6 +1377,13 @@
      "after": [
       {
        "heard": "walter:little"
+      },
+      {
+       "not": [
+        {
+         "chapter": "walter:gone"
+        }
+       ]
       }
      ],
      "say": "They've all got his eyebrows. Crabs don't have eyebrows. You'll see."
@@ -1798,7 +1830,7 @@
      "at": "river_mouth",
      "nights": 3,
      "says": [
-      "That's the last of it. A thimble. She'd stopped looking for it. She cried on my foot.",
+      "That's nearly the last of it. A thimble. She'd stopped looking for it. She cried on my foot.",
       "I'm not nice now. Don't put that about.",
       "I had one of Olive's towels this morning. I'd put it back by dinner. It's exhausting."
      ]
@@ -2098,6 +2130,13 @@
      "after": [
       {
        "heard": "button:splint"
+      },
+      {
+       "not": [
+        {
+         "heard": "button:up"
+        }
+       ]
       }
      ],
      "say": "I sent soup up to that Button. I sent it by tunnel. It got there before he'd finished falling."
