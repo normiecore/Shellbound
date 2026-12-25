@@ -944,6 +944,8 @@
     "favour": "{who} asked for this.",
     "tell": "Tell {who}",
     "took": "Take it from {who}",
+    "found": "Find it in the old boat",
+    "lost": "The sea brought this back. It belongs to {who}.",
     "give": "Give it to {who}",
     "room": "Plants and things in the garden",
     "terrace": "Once it's full, there will be more room at the back.",

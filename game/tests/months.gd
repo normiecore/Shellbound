@@ -615,7 +615,7 @@ func on_beach(place: String, light: String, busy: float) -> void:
 	for i in sim.state.places[place].spots.size():
 		if r.randf() < 0.45 + 0.3 * busy:
 			sim.take(place, i)
-	for id: String in Patches.of(sim, place):
+	for id: String in Patches.at_tide(sim, place, t):
 		if r.randf() < 0.5 * busy:
 			Patches.take(sim, place, id, t)
 	if Tides.waiting(sim, "find") != "" and r.randf() < 0.9:

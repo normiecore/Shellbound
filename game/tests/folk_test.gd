@@ -488,7 +488,7 @@ func test_story() -> void:
 			print("  home %d teas: %s" % [home, teas])
 			for day: int in by_day:
 				print("  home %d day %d: %s" % [home, day, ", ".join(by_day[day])])
-	var all: Array = Folk.moments().keys() + Folk.rides().keys() + Favours.all().keys()
+	var all: Array = Folk.moments().keys() + Folk.rides().keys() + Favours.all().keys().filter(func(id: String) -> bool: return not Favours.is_lost(id))  # Those lie in the old boat.
 	for id: String in all:
 		var days: Array = spread.map(func(t: Dictionary) -> int: return t.get(id, 999))
 		days.sort()

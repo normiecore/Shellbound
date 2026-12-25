@@ -1002,7 +1002,10 @@ func _take_patch(area: Shore, id: String) -> void:
 	game.into_satchel(flies, flies.queue_free)
 	game.sound.play("pick")
 	_lying = 0.0
-	if game.content.plants.has(got.kind):
+	if Favours.is_lost(got.kind):
+		game.hud.say(Favours.all()[got.kind].find, 6.0)
+		game.save()
+	elif game.content.plants.has(got.kind):
 		var gift_name: String = game.content.plants[got.kind].gift
 		game.hud.got("%s%s" % [gift_name.left(1).to_upper() + gift_name.substr(1), ", and a seed" if got.seed else ""])
 	else:

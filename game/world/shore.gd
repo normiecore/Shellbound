@@ -1035,14 +1035,14 @@ func _show_patches(growing: Dictionary) -> void:
 		stem.rotation.y = turn
 		var gift := Node3D.new()
 		_lying.add_child(gift)
-		gift.position = stem.position
+		gift.position = stem.position if id != "patch_boat" else FarSand.LIES
 		gift.rotation.y = turn
 		_look.put_mesh(PatchModels.gift(kind), gift)
 		var star := _star()
 		star.position.y = PatchModels.high(kind)
 		gift.add_child(star)
 		gift.visible = growing[id][1]
-		gift.set_meta("kind", kind if kind in Materials.ALL else "seed:" + kind)
+		gift.set_meta("kind", kind if kind in Materials.ALL or Favours.is_lost(kind) else "seed:" + kind)
 		patches[id] = {"stem": stem, "gift": gift, "kind": kind}
 		patch_tiles[spot(id)] = true
 	Gather.under(_stands_there, _look)

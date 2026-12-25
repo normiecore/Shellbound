@@ -35,6 +35,9 @@ static func at_tide(sim: Sim, place: String, now: float) -> Dictionary:
 		for id: String in TIDES.get(place, {}):
 			var kinds: Array = TIDES[place][id]
 			out[id] = kinds[posmod(Wildlife.tides_since(now), kinds.size())]
+			var lost := Favours.adrift(sim, now) if sim.state.places.get(place, {}).get("picked", {}).has(id) else ""  # Not before the boat has been seen for what it is.
+			if lost != "":
+				out[id] = lost
 	return out
 
 
@@ -59,7 +62,9 @@ static func take(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 	var kind: String = at_tide(sim, place, now)[id]
 	var bag: Dictionary = sim.state.bag
 	var out := {"kind": kind, "n": 1, "seed": false}
-	if sim.content.plants.has(kind):
+	if Favours.is_lost(kind):
+		Favours.find(sim, kind, now)
+	elif sim.content.plants.has(kind):
 		bag.gifts[kind] = int(bag.gifts.get(kind, 0)) + 1
 		out.seed = int(bag.seeds.get(kind, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
 		if out.seed:
