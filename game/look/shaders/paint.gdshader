@@ -48,6 +48,9 @@ varying vec2 extra;  // Sway and glow.
 varying float across;  // Metres to the side of the middle of a landing, for its lawns and sand.
 varying flat int made;  // What it is made of.
 varying vec3 base;  // Set for each pixel, not carried from the points.
+#ifdef GROUND
+varying vec2 bump;  // How the brush leans the surface, the same.
+#endif
 uniform float bend = 0.0;  // Whale body motion.
 instance uniform float flash = 0.0;  // Brightens a thing for a moment when it is touched.
 instance uniform float ghost = 0.0;  // 1 shows a thing you are about to place, -1 one that does not fit.
@@ -56,9 +59,17 @@ uniform vec3 eye;
 uniform vec4 person;  // Where the player is, and 1 when they are ashore.
 instance uniform float stay = 0.0;  // From 1 up the player's place doesn't matter: 1 is there and 2 is gone, as a cave roof is.
 #endif
-#ifdef TURF
-uniform float turf = 0.0;  // How far the green has come: 0 is bare sand, 3 is as far as it goes.
-uniform vec3 turf_at;  // The middle of it in the world (x and z), and how far it reaches.
+#ifdef GROUND
+// What people walk on. Near its edges it takes the hill's own colours, from the same picture and with the same brush as in
+// land.gdshader, so that nobody sees where one ends and the other begins.
+uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
+uniform sampler2D hill_picture : repeat_disable, filter_linear_mipmap;
+uniform float half_size = 154.0;
+instance uniform vec4 hill = vec4(-999.0, -999.0, 999.0, 999.0);  // Where the hill begins on each side: least x and z, most x and z. Far off where it doesn't.
+varying vec2 here;
+varying float away;
+uniform float turf = 0.0;  // How far the green has come in the dunes: 0 is bare sand, 3 is as far as it goes.
+uniform vec3 turf_at = vec3(0.0, 9999.0, 1.0);  // The middle of it in the world (x and z), and how far it reaches.
 uniform vec3 turf_low : source_color = vec3(0.42, 0.52, 0.27);
 uniform vec3 turf_high : source_color = vec3(0.66, 0.70, 0.38);
 #endif
@@ -105,6 +116,10 @@ void vertex() {
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+#ifdef GROUND
+	here = VERTEX.xz;
+	away = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+#endif
 	across = 0.0;
 	if (UV2.y < -1.5 && UV2.y > -2.0 && dot(world_pos.xz, world_pos.xz) < 148.0 * 148.0) {  // Home is further out.
 		float landing = round(atan(world_pos.x, world_pos.z) / TAU * 5.0) * TAU / 5.0;
@@ -149,20 +164,33 @@ void fragment() {
 #ifdef SKIN
 	base = texture(skin, UV).rgb;
 #endif
-#ifdef TURF
-	// It starts in patches round the damp middle and spreads up the slopes, with a crisp edge like a poured glaze.
-	if (turf > 0.0) {
-		vec2 g = world_pos.xz - turf_at.xy;
+#ifdef GROUND
+	vec4 dab = texture(brush, (world_pos.xz + world_pos.y * vec2(0.17, 0.25)) * 0.14);  // With as much of the height as on the hill it would smear on a slope that faces away.
+	// It starts in patches round the damp middle and spreads up the slopes, thin and broken along its edge as grass is.
+	vec2 g = world_pos.xz - turf_at.xy;
+	if (turf > 0.0 && dot(g, g) < 200.0) {
 		float uneven = sin(g.x * 1.7 + 0.9 * sin(g.y * 1.1)) * sin(g.y * 1.9 + 0.8 * sin(g.x * 0.9)) * 0.30 + sin(g.x * 4.3 + g.y * 3.1) * sin(g.y * 4.9 - g.x * 2.3) * 0.12;
 		float way = smoothstep(0.55, 1.5, abs(g.x + 1.0 - 0.8 * sin(g.y * 0.55)) + step(g.y, 0.5) * 3.0);  // The way in stays sand.
 		float reach = 1.0 - length(g / vec2(1.15, 1.0)) / turf_at.z + uneven;
 		float cover = (reach + turf * 0.46 - 1.18) * way + (way - 1.0) * 0.4;
-		cover -= 1.2 * max(smoothstep(5.4, 7.6, abs(g.x + 1.0) + uneven * 1.8), smoothstep(7.4, 9.3, -g.y + uneven * 1.8));  // Never up to the edge, where the hill goes on in sand.
-		float grass = smoothstep(0.0, 0.05, cover);
-		float rim = smoothstep(0.12, 0.03, cover);
-		vec3 green = mix(turf_low, turf_high, clamp(0.45 + uneven * 1.1 + rim * 0.35 - turf * 0.07, 0.0, 1.0));
+		cover -= 1.2 * max(max(smoothstep(5.4, 7.6, abs(g.x + 1.0) + uneven * 1.8), smoothstep(7.4, 9.3, -g.y + uneven * 1.8)), smoothstep(5.6, 8.0, g.y + uneven * 1.8));  // Never up to the edge, where the hill and the beach go on in sand.
+		cover += (dab.b - 0.5) * 0.55 + (dab.a - 0.5) * 0.35;
+		float grass = 0.45 * smoothstep(-0.13, -0.05, cover) + 0.55 * smoothstep(0.02, 0.10, cover);
+		vec3 green = mix(turf_low, turf_high, clamp(0.45 + uneven * 0.8 + (dab.a - 0.5) * 0.9 + smoothstep(0.25, 0.05, cover) * 0.35 - turf * 0.07, 0.0, 1.0));
 		base = mix(base, green * 0.86, grass * smoothstep(0.25, 0.6, world_normal.y) * 0.9);
 	}
+	vec2 in_ = min(here - hill.xy, hill.zw - here);
+	float hilly = smoothstep(2.6, 0.5, min(in_.x, in_.y) + (dab.a - 0.5) * 2.2 + (dab.r - 0.5) * 1.2) * smoothstep(0.02, 0.25, world_pos.y);
+	if (hilly > 0.0) {
+		vec3 there = texture(hill_picture, (world_pos.xz + (dab.rg - 0.502) * 0.7) / half_size * 0.5 + 0.5).rgb;
+		there = lin(there);
+		there = max(mix(vec3(dot(there, vec3(0.3, 0.59, 0.11))), there, 1.22), vec3(0.0)) * 0.80;
+		base = mix(base, in_season(there, g_green), hilly);
+	}
+	float fine = smoothstep(0.40, 0.46, dab.b) * 0.5 + smoothstep(0.56, 0.62, dab.b) * 0.5;
+	float close = exp(-away / 40.0);
+	base *= 1.0 + (fine - 0.5) * (0.10 + 0.12 * close) * mix(0.6, 1.0, hilly);  // Every ground is painted with one brush.
+	bump = (dab.rg - 0.502) * (0.10 + 0.30 * close) * mix(0.5, 1.0, hilly);
 #endif
 	if (ghost > 0.5) base = mix(base, vec3(0.80, 0.76, 0.56), 0.45);
 	if (ghost < -0.5) base = mix(base, vec3(0.70, 0.05, 0.03), 0.6);
@@ -208,6 +236,9 @@ void light() {
 	float shadow = ATTENUATION;
 	shadow = mix(shadow, 1.0, smoothstep(5.8, 7.9, abs(across)));  // No shadow falls on the hill next to a landing, so none may end at its edge.
 	vec2 at = UV;
+#ifdef GROUND
+	n = normalize(n - vec3(bump.x, bump.x * 0.55 + bump.y * 0.83, bump.y));
+#else
 	vec4 h = texture(stuffs, vec3(at, how.w));
 	// The slope is in the picture's own directions. How those lie on the thing is worked out from how both change
 	// from one pixel to the next.
@@ -221,6 +252,7 @@ void light() {
 	float glaze = clamp((0.5 - h.b) * 2.0 * how.y + paint_.a * min(how.y * 2.5, 1.0), -1.0, 1.0) * (1.0 - fill);
 	al = mix(al, glaze > 0.0 ? al * (al * 0.6 + 0.4) : al * 1.35 + vec3(0.050, 0.040, 0.028), abs(glaze));
 	al = mix(al, ink.rgb, h.a * ink.a * (1.0 - fill));
+#endif
 #ifdef LAND
 	vec2 leaves = texture(tree_shade, (world_pos.xz + slant * 6.0 + (h.b - 0.5) * 1.6) / shade_half * 0.5 + 0.5).rg;
 	float trunk = texture(tree_shade, world_pos.xz / shade_half * 0.5 + 0.5).g;

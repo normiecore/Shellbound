@@ -102,6 +102,8 @@ class Board:
             t = lambda q: np.array([[-9. if c in '~=' else .1+.35*(int(c, 16)-1)+(.15 if y < 12 else 0) for c in r] for y, r in enumerate(LAYOUTS[q])])
             if places[-1] == here: pads[PAD:PAD+16, :PAD] = t(there)[:, -PAD:]; pads[PAD+16:, :PAD] = -9; self.seams.append(-8.)
             if places[-1] == there: pads[PAD+self.n-16:PAD+self.n, PAD+16:] = t(here)[:, :PAD]; self.seams.append(8.)
+        self.hems = [] if places == ['burrows'] else [(0, -8.), (0, 8.)]+([(1, float(self.z0))] if places != ['grass_shoulder'] and places[0] != 'dunes' else [])
+        self.rims = []                           # where the tops end at the edge of the board: axis, value, from, height, to, height, colour
         k = round(1/STEP); self.big = np.kron(pads, np.ones((k, k)))
         self.x = -8-PAD+(np.arange(self.big.shape[1])+.5)*STEP; self.z = self.z0-PAD+(np.arange(self.big.shape[0])+.5)*STEP
         self.X, self.Z = np.meshgrid(self.x, self.z)
@@ -283,13 +285,17 @@ def pressed(b, P2, much=.07):
     return n/np.linalg.norm(n, axis=1)[:, None]
 
 
-def skirt(b, v, f, y, colour, down=-.35, turf=None):
-    """Walls straight down wherever the sheet stops at the edge of the board. Given the outline of the turf, the first bit is
-    lit and coloured like the top beside it: the land outside carries that on, a few centimetres lower."""
+def skirt(b, v, f, y, colour, down=-.35):
+    """What closes the sheet where it stops at the edge of the board: a hem (see hem()) where the hill goes on, and otherwise
+    a wall straight down."""
     e = np.sort(np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=1); e, n = np.unique(e, axis=0, return_counts=True); e = e[n == 1]
-    for axis, value in ((0, -8.), (0, 8.), (1, float(b.z0))):
+    for axis, value in ((0, -8.), (0, 8.), (1, float(b.z0)))+(((1, 8.),) if b.places == ['middle'] else ()):
         for i, j in e[(np.abs(v[e][:, :, axis]-value) < 1e-3).all(1)]:
             p, q = np.array([v[i, 0], y[i], v[i, 1]]), np.array([v[j, 0], y[j], v[j, 1]])
+            if (axis, value) in b.hems:
+                if axis == 0 and value in b.seams and (p[2]+q[2])/2 > -8: continue
+                a, c = (p, q) if v[i, 1-axis] < v[j, 1-axis] else (q, p)
+                b.rims.append((axis, value, a[2-2*axis], a[1], c[2-2*axis], c[1], colour)); continue
             low = down if b.look(p[2])['hard'] < 9 else -1.0
             if max(p[1], q[1]) < low or (axis == 0 and value in b.seams and p[2] > -8): continue
             earth = b.look((p[2]+q[2])/2)['earth']; marks = [0, .14, .55, 3.5]; from_ = [p, q]
@@ -298,18 +304,63 @@ def skirt(b, v, f, y, colour, down=-.35, turf=None):
                 for c in (p, q):
                     d = c.copy(); d[1] = max(low, c[1]-marks[k+1]-.02*b.at(b.noise[.5], c[0], c[2])); to.append(d)
                 c = colour*.82 if k == 0 else earth[(k-1) % len(earth)]
-                level = k == 0 and turf is not None
-                if level: c = b.look(p[2])['turf'][0] if turf.contains(LineString([v[i], v[j]]).centroid) else colour
                 quad = np.array([from_[0], from_[1], to[1], to[0]])
-                m = quad.mean(0); out = np.zeros(3); out[2 if axis else 0] = np.sign(value) if axis == 0 else -1
+                m = quad.mean(0); out = np.zeros(3); out[2 if axis else 0] = np.sign(value) if axis == 0 or value == 8. else -1
                 t = [[0, 1, 2], [0, 2, 3]]
                 if np.dot(np.cross(quad[2]-quad[0], quad[1]-quad[0]), out) < 0: t = [[0, 2, 1], [0, 3, 2]]
-                b.add(quad, t, c, normals=np.tile([0., 1., 0.] if level else out, (4, 1)))
+                b.add(quad, t, c, normals=np.tile(out, (4, 1)))
                 from_ = to
                 if from_[0][1] <= low+1e-6 and from_[1][1] <= low+1e-6: break
 
 
+def hem(b):
+    """The ground runs on past the edge of the board and dips under the hill, so that no cut shows. It starts at the height of the
+    tops, evens out the way the hill does (edge_height in make_island.py), and the paint gives both the same colours there."""
+    for axis, value in b.hems:
+        rims = [r for r in b.rims if r[:2] == (axis, value)]
+        if not rims: continue
+        cuts = np.unique(np.round([c for r in rims for c in (r[2], r[4])], 3)); line = []; colours = []
+        for s0, s1 in zip(cuts[:-1], cuts[1:]):
+            if s1-s0 < .004: continue
+            best = None
+            for r in rims:                        # the highest of what lies there
+                if r[2] > s0+.003 or r[4] < s1-.003: continue
+                y = np.interp([s0, s1], [r[2], r[4]], [r[3], r[5]])
+                if best is None or y.sum() > best[0].sum(): best = (y, r[6])
+            if best is None: continue
+            y, c = best
+            line += [(s0, y[0], s1, y[1])]; colours.append(c)
+        # Points one after another, two at the same place where a step comes to the edge.
+        s, y, c = [], [], []
+        for (s0, y0, s1, y1), col in zip(line, colours):
+            if not s or abs(s[-1]-s0) > .003 or abs(y[-1]-y0) > .004: s.append(s0); y.append(y0); c.append(col)
+            s.append(s1); y.append(y1); c.append(col)
+        s, y, c = np.array(s), np.array(y), np.array(c); n = len(s)
+        fine = np.arange(s[0], s[-1], .06); known = np.interp(fine, s+np.arange(n)*1e-7, y); known = np.where(known > .02, known-.02, -1.1)
+        def hill(d):
+            w = 1/((s[:, None]-fine)**2+d*d)**2; return (w*known).sum(1)/w.sum(1)
+        out = np.sign(value) if axis == 0 else -1.; rows = [y, y*.55+hill(.3)*.45, hill(.7)-.02, hill(1.2)-.30]
+        P = [np.c_[np.full(n, value+out*d), r, s] if axis == 0 else np.c_[s, r, np.full(n, value+out*d)] for d, r in zip((0, .3, .7, 1.2), rows)]
+        i = np.arange(n-1); i = i[(s[1:]-s[:-1] < .003) | (y[:-1] > -.3)]
+        T = np.concatenate([np.r_[np.c_[k*n+i, k*n+i+1, k*n+n+i], np.c_[k*n+i+1, k*n+n+i+1, k*n+n+i]] for k in range(3)])
+        P = np.concatenate(P); up = np.cross(P[T[:, 2]]-P[T[:, 0]], P[T[:, 1]]-P[T[:, 0]])[:, 1]
+        if up.sum() < 0: T = T[:, ::-1]
+        lean = np.zeros(3); lean[2*axis] = out*.12
+        N = np.tile(np.array([0, 1., 0])+lean, (len(P), 1)); N /= np.linalg.norm(N, axis=1)[:, None]
+        b.add(P, T, np.tile(c, (4, 1)), normals=N)
+
+
 # --- Sand -----------------------------------------------------------------------------------------------------------
+
+_back = []
+def back_of_dunes():
+    """How high the last edge of the dunes is, where the Middle carries on."""
+    if not _back:
+        d = Board(['dunes', 'long_sand']); d.trod = worn_ways(d); d.sand_height = None
+        make_sand(d, soft_and_hard(d)[0], None)
+        row = int(np.argmin(np.abs(d.z-d.z0-STEP/2))); _back.append((d.x.copy(), d.dress[row].copy()))
+    return _back[0]
+
 
 def signed(b, shape):
     """Metres inside (above 0) or outside an outline, on the raster."""
@@ -327,6 +378,8 @@ def make_sand(b, soft, hard_shape):
     # Down to the water and under it.
     d = shore+.05*b.noise[.5]
     H = np.where(d > -.04, H*np.interp(d, [-.04, .12, .40, .70], [0, .52, .92, 1.]), np.interp(d, [-1.1, -.5, -.04], [-1.3, -.42, 0]))
+    if b.places == ['middle']:                  # It goes over into the dunes without a step.
+        x, there = back_of_dunes(); t = ramp(7.60, 7.96, b.Z); H = H*(1-t)+np.interp(b.X, x, there)*t
     b.sand_height = H
     lines, dry_wave = [], None
     wave = np.zeros(H.shape)
@@ -349,11 +402,11 @@ def make_sand(b, soft, hard_shape):
                     if len(l) < 4: continue
                     for part_ in lines_of(LineString(l).intersection(rippled)):
                         if LineString(part_).length > .3: lines.append(np.array(LineString(part_).simplify(fine).segmentize(.55).coords))
-    dress = H+wave
+    dress = b.dress = H+wave
     # The board, and a slope that runs on under the sea in front and at the sides.
     tiles = unary_union([box(x-8, y+b.z0, x-7, y+1+b.z0) for y in range(b.n) for x in range(16) if 0 < b.tile[y, x] < min(b.look(y+b.z0)['hard'], 9)])
     b.sand_area = tiles.buffer(.95, join_style='mitre')
-    whole = soft[low].buffer(.8).intersection(b.sand_area).intersection(unary_union([box(-8, b.z0, 8, 8), box(-8 if -8. in b.seams else -9.2, SIDE_SEA, 8 if 8. in b.seams else 9.2, 9.2)]))
+    whole = soft[low].buffer(.8).intersection(b.sand_area).intersection(unary_union([box(-8, b.z0, 8, 8)] if b.places[0] in ALONE else [box(-8, b.z0, 8, 8), box(-8 if -8. in b.seams else -9.2, SIDE_SEA, 8 if 8. in b.seams else 9.2, 9.2)]))
     if hard_shape is not None and not hard_shape.is_empty: whole = whole.difference(hard_shape.buffer(-.22))
     whole = whole.simplify(.03).segmentize(.8)
     def along(shape, d, fine=.03): return [np.array(LineString(l).simplify(fine).segmentize(.7).coords) for l in lines_of(shape.buffer(d).boundary.intersection(whole))]
@@ -402,7 +455,7 @@ def make_sand(b, soft, hard_shape):
         if k != 3: c = mix(c, paler, np.clip(hump[used]*9, 0, .8)); c = c*(1-np.clip(-hump[used]*5.0, 0, .30))[:, None]
         if k < 2: c = mix(c*(1-.13*(rip[used]*(1-crest[used])))[:, None], paler, .35*rip[used]*crest[used])
         b.add(np.c_[p[:, 0], y[used], p[:, 1]], t, c, GLAZED if k == 3 else MATT, N[used])
-    skirt(b, v, f, y, look['sand'], turf=turfy.buffer(.03) if b.places[0] == 'far_sand' else None)
+    skirt(b, v, f, y, look['sand'])
     if not turfy.is_empty:                      # blades along the edge of the dune turf
         for l in lines_of(turfy.boundary.intersection(box(-7.9, b.z0+.1, 7.9, 8))):
             l = LineString(l)
@@ -584,6 +637,7 @@ def sweep(b, h, p, out, above, floor, soft_shape):
     for i in np.arange(n)[inside & shown]:       # the end of a wall at the edge of the board is closed off
         for axis, edge in ((0, -8.), (0, 8.), (1, float(b.z0))):
             if abs(p[i, axis]-edge) > 1e-3 or (axis == 1 and len(b.places) > 1 and edge != b.z0): continue
+            if (axis, edge) in b.hems: continue
             A, B = p[i]-out[i]*.17, p[i]+out[i]*.012; A[axis] = B[axis] = edge; o = np.zeros(3); o[0 if axis == 0 else 2] = np.sign(edge) if axis == 0 else -1
             for y0, y1, c in ((h-.012, h-.14, look[i]['drip']), (h-.14, h-.55, look[i]['earth'][0]), (h-.55, min(-.35, h-.6), look[i]['earth'][1])):
                 q = np.array([[A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], [A[0], y1, A[1]]]); t = [[0, 1, 2], [0, 2, 3]]
@@ -757,8 +811,9 @@ def simpler_copies(P, N, C, X, T):
     return out
 
 
-def make(places, folder):
-    t0 = time.time(); b = Board(places); b.trod = worn_ways(b); b.sand_height = None
+def soft_and_hard(b):
+    """The outline of every height, those made of sand and those made of slabs."""
+    places = b.places
     limit = {p: LOOK[p]['hard'] for p in places}
     every = sorted(set(np.round(b.tile[b.tile > 0], 4)))
     cut = .4 if 'green_pool' in places else min(limit.values())
@@ -768,6 +823,12 @@ def make(places, folder):
         for h in sorted(tiles):
             if below is not None: tiles[h] = tiles[h].intersection(below.buffer(-.015 if tiles is hard else 0)).buffer(0)
             below = tiles[h]
+    return soft, hard
+
+
+def make(places, folder):
+    t0 = time.time(); b = Board(places); b.trod = worn_ways(b); b.sand_height = None
+    soft, hard = soft_and_hard(b)
     if soft: make_sand(b, soft, hard[min(hard)] if hard else None)
     if hard: make_slabs(b, hard, soft[min(soft)] if soft else None)
     if places == ['washing_cove']: boards(b, -1, 1, 4.0, 8.0, 1)
@@ -781,7 +842,7 @@ def make(places, folder):
         for i, h in enumerate((3.05, 2.35)):
             for k in range(3):
                 z = -1.5+i+.29*k+.02; block(b, (3.5-.53, 1.55, z-.2), (3.5+.53, h-.24*k-.03, z+.22), mix(rgb('c9b79a'), rgb('a4754f'), b.rng.random()*.6), .02, glow=MATT, wobble=.02)
-    soft_light(b); H = heights_of(b, hard)
+    hem(b); soft_light(b); H = heights_of(b, hard)
     for i, place in enumerate(places):
         z0 = b.z0+16*i; P, N, C, X, T, base = [], [], [], [], [], 0
         for q in b.parts:

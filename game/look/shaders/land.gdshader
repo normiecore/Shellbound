@@ -100,7 +100,7 @@ void light() {
 	vec3 al = richer(lin(texture(picture, (world_pos.xz + push) / half_size * 0.5 + 0.5).rgb));
 	al = in_season(al, g_green);
 	al *= 1.0 + (cell.g - 0.5) * 0.13;
-	al = mix(al, vec3(0.06, 0.03, 0.02), smoothstep(0.74, 0.82, cell.r) * step(0.80, cell.g) * 0.55);
+	al = mix(al, vec3(0.06, 0.03, 0.02), smoothstep(0.74, 0.82, cell.r) * step(0.80, cell.g) * 0.25);
 	al = mix(al, stone * mix(vec3(0.62, 0.80, 0.38), vec3(0.85, 0.92, 0.55), step(0.5, h.b)), step(half_size, max(abs(world_pos.x), abs(world_pos.z))));  // On the far islets.
 	float near = exp(-away / 40.0);
 	float fine = smoothstep(0.40, 0.46, h.b) * 0.5 + smoothstep(0.56, 0.62, h.b) * 0.5;
