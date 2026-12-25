@@ -170,9 +170,9 @@ func show_one(uid: int) -> void:
 			play.game.together.guests.answer(page, stamp)
 			play.game.buzz(0.2)
 			show_one(uid), page.answer))
-	if Friends.is_typed(page.who):
-		_column.add_child(_answer("Report this name", _report.bind(page.who), 18))
-	_column.add_child(_answer(_says("take_out"), _ask_take_out.bind(uid), 18))
+	if Friends.is_typed(page.who):  # Seldom wanted, so with large words they leave the room to the page and its pictures.
+		body.add_child(_answer("Report this name", _report.bind(page.who), 18))
+	body.add_child(_answer(_says("take_out"), _ask_take_out.bind(uid), 18))
 	_column.add_child(_answer("Back", show_kinds))
 
 
@@ -180,8 +180,8 @@ func _ask_take_out(uid: int) -> void:
 	_clear()
 	var page := GuestBook.by_uid(play.game.sim, uid)
 	var body := _body()
+	body.add_child(_words(_says("take_out_ask", {"name": Friends.name_of(page.who)}), 20))  # First, or a long page hides it.
 	body.add_child(_card(page, null, Callable()))
-	body.add_child(_words(_says("take_out_ask", {"name": Friends.name_of(page.who)}), 20))
 	_column.add_child(_answer(_says("take_out"), func() -> void:
 		GuestBook.take_out(play.game.sim, page)
 		show_kinds()))
