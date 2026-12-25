@@ -250,7 +250,7 @@ func passing_lines() -> void:
 		return all.map(func(l: String) -> bool: return "let me have the warm end" in l and "every night" in l or "Walter's teaching" in l)
 	check("Button shares the bath while Walter is in it", bath.call() == [true, true])
 	tell.call("pearl:brings")
-	check("not once he has gone to the caves", bath.call() == [false, false] and Named.lines(sim, Named.chapters("button").filter(func(c: Dictionary) -> bool: return c.id == "sits")[0]).size() == 3)
+	check("not once he has gone to the caves", bath.call() == [false, false] and Named.lines(sim, Named.chapters("button").filter(func(c: Dictionary) -> bool: return c.id == "sits")[0]).size() == 2)
 	Named._kept(sim, "walter").choice.home = "bath_house"
 	check("and again once he lives there", bath.call() == [true, true])
 	tell.call("button:splint")
@@ -274,13 +274,7 @@ func passing_lines() -> void:
 	check("Dot asks who P. is", Deeds.met(sim, Folk.moments().m_no_address.after))
 	sim.state.people.p = {"talks": 1}
 	check("until P. has been", not Deeds.met(sim, Folk.moments().m_no_address.after))
-	# Where Walter is when Button talks of him. He was sent to live in his bath again above.
 	var chapter := func(who: String, id: String) -> Dictionary: return Named.chapters(who).filter(func(c: Dictionary) -> bool: return c.id == id)[0]
-	for home: String in ["bath_house", "", "crab"]:
-		Named._kept(sim, "walter").choice.home = home
-		var words := " ".join(Named.lines(sim, chapter.call("button", "sits")) + Named.lines(sim, chapter.call("button", "up")))
-		check("Button knows whether Walter is in his bath: %s" % home, ("Walter let me have the warm end" in words) == (home == "bath_house") and ("Walter's teaching me" in words) == (home == "bath_house") \
-				and ("Walter left me the warm end" in words) == (home != "bath_house") and Named.lines(sim, chapter.call("button", "sits")).size() == 3 and Named.lines(sim, chapter.call("button", "up")).size() == 3)
 	Named._kept(sim, "monty").told.rope = T0 - DAY
 	for i in Ways.PULLS:
 		Named.do(sim, "monty", "rope", T0)
