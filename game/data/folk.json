@@ -1,5 +1,5 @@
 {
- "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said. 'tender' is what they say before something sad, so that the player can choose another day. 'enough_aboard' is for when they have said all they have to say and are sitting on the crab.",
+ "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), far (at the far end of Long Sand), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said. 'tender' is what they say before something sad, so that the player can choose another day. 'enough_aboard' is for when they have said all they have to say and are sitting on the crab.",
  "people": {
   "bartle": {
    "name": "Bartle", "at": "river_mouth", "home": "r_bartle",
@@ -538,6 +538,9 @@
    {"where": "home", "say": "I like it up here. My low notes go right down into the shell and come back later."},
    {"where": "home", "after": [{"told": "m_scarf"}], "say": "Mabel's got a sore throat. It's very peaceful. I don't like it."},
    {"where": "home", "say": "Is that thing humming, or is it me? Oh. It's both of us."},
+   {"where": "far", "say": "I come out when it's low. The sea and I take it in turns."},
+   {"where": "far", "say": "There's one note I can only get with wet feet."},
+   {"where": "far", "say": "Nobody minds the humming out here. I've asked the posts."},
    "I had a drink of water in the spring and I've not been the same since. Lower.",
    {"after": [{"not": [{"told": "r_high"}]}], "say": "She has the other half of this scarf. And the tune."},
    {"after": [{"night": true}], "say": "Low tide, low part. It's the best time for it."},
@@ -662,6 +665,9 @@
    {"after": [{"told": "r_dace"}], "say": "I tried that beach over there. Same sun. Different angle. Lovely."},
    {"after": [{"placed": "hammock"}], "say": "You've got a hammock up there. I'm not saying anything. I'm just saying."},
    {"where": "aboard", "say": "It's the best seat I've had. It comes with its own weather."},
+   {"where": "far", "say": "I've moved the chair. It's been quite a day."},
+   {"where": "far", "say": "I've been watching that boat. It really knows how to lie down."},
+   {"where": "far", "say": "It's quieter at this end. I couldn't tell you what the other end was doing."},
    {"where": "aboard", "say": "I've done the crossword. We disagreed about nine across."},
    {"where": "aboard", "say": "Has it set off? I'd never have known. Oh, there goes a hill."},
    {"where": "aboard", "say": "Somebody brought me a cushion. I think it was one of the crabs."},
