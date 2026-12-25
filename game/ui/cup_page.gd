@@ -92,7 +92,6 @@ func show_one(id: String) -> void:
 	body.add_child(_words(about.name, 30))
 	body.add_child(_words(_dated(id), 16, THREAD))
 	body.add_child(_words(about.says, 20))
-	_fill()
 	if Cups.can_look_back(_sim(), id):
 		_column.add_child(_answer(_said().look, look_back.bind(id)))
 	_column.add_child(_answer("Back", show_kinds))

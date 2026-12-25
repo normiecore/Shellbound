@@ -1607,7 +1607,7 @@ func open_words() -> void:
 		return b)
 	for b: Button in acts:
 		b.add_theme_color_override("font_color", Hud.CREAM)
-	hud.open_parts(portrait.answers() + [hud.many(acts, wide, 200.0 if wide == 3 else 175.0), hud.many(says, 2 if Paper.text < 1.2 else 1, 300.0)], hud.close)
+	hud.open_parts(portrait.answers() + [hud.many(acts, wide, 218.0 if wide == 3 else 225.0), hud.many(says, 2 if Paper.text < 1.2 else 1, 300.0)], hud.close)
 
 
 ## `with` is somebody this answers, or "".
@@ -1815,7 +1815,8 @@ func _ask_code(words := "code", typed := "") -> void:
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	field.custom_minimum_size.y = 54
 	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
-	field.add_theme_font_size_override("font_size", Paper.pt(26))
+	field.add_theme_font_size_override("font_size", mini(Paper.pt(26), 32))  # Larger, and the hint is cut off.
+	field.add_theme_color_override("font_placeholder_color", Color(Paper.INK, 0.62))
 	var go := hud._answer("Go", func() -> void:
 		var code := Gate.read_code(field.text)
 		if code != "":

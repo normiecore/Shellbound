@@ -191,7 +191,7 @@ func _ink(l: Label, warm: float) -> void:
 		return
 	l.set_meta("ink", now)
 	l.add_theme_color_override("font_color", INK.lerp(CREAM, now.x).lerp(AMBER.lerp(THREAD, now.x), now.y))
-	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, now.x), 0.72))
+	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, now.x), 0.94))
 
 
 ## The player has chosen another size for words. Those that are always there change at once, and pages are made anew.
@@ -272,7 +272,7 @@ func _process(dt: float) -> void:
 	_step_tray(dt)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
-	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing), dt * 4.0)
+	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing and not _closer_on_cog()), dt * 4.0)
 	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
 	if cog.modulate.a > 0.0:  # Drawn again only while something about it moves.
 		var now := [cog_wants > 0.0, snappedf(_cog_turn, 0.001), Glyphs.sheet != null, thumbs.has("settings")]
@@ -314,6 +314,11 @@ func _process(dt: float) -> void:
 	cloth.size.y = cloth.height() + _safe.y
 	cloth.position = Vector2(0, size.y - cloth.size.y * cloth.out + 8.0 * (1.0 - cloth.out))
 	cloth.visible = cloth.out > 0.01
+
+
+## With the largest words Settings reaches so high that the button over its corner lands on the cog. One of them is enough.
+func _closer_on_cog() -> bool:
+	return _closer.visible and _closer.get_rect().grow(10.0).intersects(cog.get_rect())
 
 
 ## The tray under a sheet comes up, and the button that closes whatever is out goes with it.
@@ -943,7 +948,7 @@ func open_testing(options: Dictionary, act: Callable) -> void:
 		_side_by_side([_answer("Skip 8 hours", act.bind("skip")), _answer("Skip a day", act.bind("day"))], 2), _answer("Start again", act.bind("reset"))]
 	if options.get("friends", false):
 		parts.append(_answer("Try friends and iCloud", act.bind("friends")))
-		parts.append(_side_by_side([_answer("Save home to Files", act.bind("to_files")), _answer("Open home from Files", act.bind("from_files"))], 2 if Paper.text < 1.3 else 1))
+		parts.append(_side_by_side([_answer("Save home to Files", act.bind("to_files"), 20), _answer("Open home from Files", act.bind("from_files"), 20)], 2 if Paper.text < 1.3 else 1))
 	parts.append(_answer("Back", act.bind("back")))
 	_open(parts, close)
 
