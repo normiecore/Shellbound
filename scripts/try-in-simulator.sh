@@ -27,10 +27,10 @@ trap 'xcrun simctl shutdown "$phone" || true' EXIT
 
 # Files are read while folders are looked at beside it, as they are during a save. Once as testers get it, where none may go
 # missing, and once without the whole path to the game data, to see that this would still notice.
-cp scripts/read-while-saving.gd "$work/"
+mv "$app/Shellbound.pck" "$work/kept.pck"
+"$(scripts/install-godot.sh)" --headless --script "$PWD/scripts/pack-reading-test.gd" -- "$PWD/scripts" "$PWD/$app/Shellbound.pck"
+plutil -insert godot_cmdline -json '["--headless"]' "$app/Info.plist"
 reading() {
-  plutil -remove godot_cmdline "$app/Info.plist" 2> /dev/null || true
-  plutil -insert godot_cmdline -json "$(python3 -c 'import json, sys; print(json.dumps(["--headless", "--script", sys.argv[1]]))' "$PWD/$work/read-while-saving.gd")" "$app/Info.plist"
   codesign --force --sign - --timestamp=none "$app"
   xcrun simctl install "$phone" "$app"
   xcrun simctl spawn "$phone" log stream --level debug --style compact --predicate 'process == "Shellbound" AND subsystem == "'"$id"'"' > "$work/$1.log" 2>&1 &
@@ -42,18 +42,19 @@ reading() {
     sleep 2
     if grep -aqE "Read while saving: [0-9]+ files" "$work/$1.log" "$work/$1.out"; then break; fi
   done
-  xcrun simctl terminate "$phone" "$id" 2> /dev/null || true
+  xcrun simctl terminate "$phone" "$id" > /dev/null 2>&1 || true
   kill $listening $playing 2> /dev/null || true
-  cat "$work/$1.log" "$work/$1.out" | grep -aoE "Read while saving: [0-9]+ files, [0-9]+ missing" | head -1 || true
+  cat "$work/$1.log" "$work/$1.out" | grep -aoE "Read while saving: [0-9]+ files, [0-9]+ missing" | sed -n 1p || true
 }
 whole="$(reading whole)"
+echo "as testers get it: $whole"
 plutil -remove godot_path "$app/Info.plist"
 echo "without the whole path: $(reading short)"
 plutil -insert godot_path -string . "$app/Info.plist"
-echo "as testers get it: $whole"
+mv "$work/kept.pck" "$app/Shellbound.pck"
 if ! echo "$whole" | grep -qE ": [1-9][0-9]* files, 0 missing"; then
   tail -30 "$work/whole.log" "$work/whole.out"
-  echo "::error::Files of the game could not be read while a home was saved"
+  echo "::error::Files could not be read while a folder was looked at, as when a home is saved"
   exit 1
 fi
 
