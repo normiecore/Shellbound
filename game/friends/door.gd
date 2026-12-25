@@ -36,6 +36,8 @@ var _open := false  ## My home is, and whoever has the code should find it.
 var _searching := false  ## Apple is looking for us, as far as we know.
 var _search_in := -1.0  ## Host: seconds until the next look.
 var _failed := 0  ## Searches in a row that came to nothing.
+var _me := ""
+var _called_back := false  ## Guests who are still together have asked Apple to bring the host back to them.
 var _inviting := false  ## Apple's own page is up.
 
 
@@ -159,7 +161,7 @@ func woke() -> void:
 
 ## Host only. For the first friend, for the next one, or for one whose line has gone.
 func _look_on() -> void:
-	if gate.is_full.is_valid() and gate.is_full.call():
+	if _friends_here().size() >= Party.MOST - 1:  # Not whoever has just dropped out: they are who we look for.
 		_search_in = LOOK_LATER
 		return
 	if gate.is_alone():  # A match with nobody left in it can't be joined.
@@ -183,7 +185,25 @@ func _refused(why: String) -> void:
 		trouble.emit(why)
 
 
+func _friends_here() -> Array:
+	return gate.people.keys().filter(func(id: String) -> bool: return gate.knows(id) and gate.people[id].here)
+
+
+## Guests whose host has gone stay in one match, and one of them looks for the host. If each went off to look alone, they
+## would mostly find each other. When that brings nobody they do go, as they do when they have never met the host.
+func _call_back() -> void:
+	var here := _friends_here()
+	if here.is_empty() or _called_back:
+		_look_later()
+		return
+	_called_back = true
+	_apart = 0.0
+	if here.all(func(id: String) -> bool: return _me < id):
+		_look()
+
+
 func _look_later() -> void:
+	_called_back = false
 	_apart = 0.0
 	_searching = false
 	_look_in = randf_range(1.0, 4.0)  # Not all at the same moment.
@@ -208,7 +228,7 @@ func step(dt: float, lost: bool) -> void:
 	var idle := _want == "" and _look_in < 0.0 and not (gate.is_alone() and _searching)
 	_apart = _apart + dt if lost and code != "" and idle and not gate.is_expected() else 0.0
 	if _apart > LOOK_AGAIN:
-		_look_later()
+		_call_back()
 	if _look_in >= 0.0:
 		_look_in -= dt
 		if _look_in < 0.0:
@@ -219,6 +239,7 @@ func _on_apple(e: Dictionary) -> void:
 	match e.get("e"):
 		"signed_in":
 			_signed_in = true
+			_me = str(e.get("id", ""))
 			if e.get("allowed", true) or _want == "":
 				_go_on()
 			else:
@@ -244,6 +265,8 @@ func _on_apple(e: Dictionary) -> void:
 			_searching = false
 			_inviting = false
 			_failed = 0
+			if gate.people.has(str(e.id)) and gate.people[str(e.id)].host:
+				_called_back = false
 			if _open:
 				_search_in = LOOK_ON
 			gate.met(str(e.id), str(e.name))

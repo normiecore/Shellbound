@@ -29,7 +29,7 @@ class Rough extends Wire:
 func _initialize() -> void:
 	wire = Rough.new()
 	await set_up(ALL)
-	await play([join, traffic, busy, rough, in_between, one_way, silence, asleep, returns])
+	await play([join, traffic, busy, rough, in_between, one_way, silence, asleep, blips, returns])
 	finish("Hard wire test")
 
 
@@ -172,7 +172,6 @@ func join() -> void:
 		phones[who].sim.state.friends.name = {"ann": "n_fern", "ben": "n_wren", "cat": "n_fern", "dan": "n_wren"}[who]
 	t("ann").door.open_home()
 	await until(func() -> bool: return t("ann").hosting(), "Ann's home is open")
-	t("ann").door.share()
 	phones.ann.main.hud.close()
 	rough_line(1.0, 3.0, 4.0, 0.6)
 	for who: String in ["ben", "cat", "dan"]:
@@ -299,11 +298,19 @@ func asleep() -> void:
 	await settle("after Cat and Ann looked away")
 
 
-## Dan's line goes again and again, and each time he comes straight back.
+## Everybody's line goes in turn, on a bad one, and nobody has to do anything about it. Ann's takes all of them with it.
+func blips() -> void:
+	for who: String in ["dan", "ann", "cat"]:
+		rough_line(0.5, 1.0, 1.0, 0.4)
+		wire.drop(who)
+		await tinker(4)
+		await settle("after %s's line went" % who)
+
+
+## Dan's line goes again and again, and each time he comes straight back by the code.
 func returns() -> void:
 	for i in 3:
-		wire.leave("dan")
-		wire.links.dan.happened.emit({"e": "left", "id": "ann"})
+		t("dan").stop()
 		await until(func() -> bool: return phones.dan.main.mode == phones.dan.main.Mode.HOME, "Dan is home")
 		rough_line(0.5, 2.0, 2.0, 0.6)
 		visit("dan")

@@ -552,17 +552,19 @@ func beach() -> void:
 	await until(func() -> bool: return not company("ben").people.ann.down, "and is seen again")
 
 
-## Cat's line goes with a present on its way. The present stays with her, and she can come back.
+## Cat's line goes with a present on its way, for a moment and then for good.
 func dropping() -> void:
+	await blip()
 	var cat: Sim = phones.cat.sim
 	cat.state.bag.gifts["ginger"] = 2
 	wire.lag = 5.0
 	await pull_out("cat", "gift", "ginger")
 	wire.on_way = wire.on_way.filter(func(m: Array) -> bool: return m[2].get("from", "") != "cat")
-	wire.leave("cat")
-	wire.links.cat.happened.emit({"e": "left", "id": "ann"})
 	wire.lag = 0.1
-	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME, "Cat is back at her own home")
+	wire.cut["cat"] = true
+	wire.drop("cat")
+	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME, "Cat is back at her own home", Party.HOLD + 10.0)
+	wire.cut.clear()
 	check(int(cat.state.bag.gifts.ginger) == 2, "with what she hadn't given")
 	check(phones.cat.main.home.visible and phones.cat.main.person.get_parent() == phones.cat.main.home, "standing in it")
 	check(cat.stored_count("small_feast_table") == 1, "and with what she got")
@@ -570,9 +572,27 @@ func dropping() -> void:
 	check(phones.ann.main.crabs.at_home.pals.size() <= 3, "her crab too")
 	await friends_page("cat")
 	await press("cat", "Visit a friend")
-	phones.cat.main.hud.find_children("*", "LineEdit", true, false)[-1].text = str(phones.ann.main.together.door.code)
+	check(phones.cat.main.hud.find_children("*", "LineEdit", true, false)[-1].text == phones.ann.main.together.door.code_text(), "the code is there already")
 	await press("cat", "Go")
 	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.VISITING and company("ann").people.has("cat"), "she comes back with the same code", 40.0)
+
+
+## Everybody stays where they are, the phones find each other again by themselves, and the present arrives once.
+func blip() -> void:
+	var cat: Sim = phones.cat.sim
+	cat.state.bag.gifts["ginger"] = 1
+	var parcels := func() -> int: return phones.ann.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "parcel").size()
+	var before: int = parcels.call()
+	wire.lag = 5.0
+	await pull_out("cat", "gift", "ginger")
+	wire.on_way = wire.on_way.filter(func(m: Array) -> bool: return m[2].get("from", "") != "cat")
+	wire.lag = 0.1
+	wire.drop("cat")
+	await until(func() -> bool: return phones.cat.main.hud.toast_text().contains("out of reach for a moment"), "Cat is told")
+	await until(func() -> bool: return wire.are_together("cat", "ann") and not phones.cat.main.together.party.has_slipped("ann") and not phones.ann.main.together.party.has_slipped("cat"), "Cat and Ann find each other again", Party.HOLD)
+	check(phones.cat.main.mode == phones.cat.main.Mode.VISITING and company("ann").people.has("cat"), "and she never left")
+	await until(func() -> bool: return int(cat.state.bag.gifts.get("ginger", 0)) == 0 and parcels.call() == before + 1, "her present is there once")
+	await until(func() -> bool: return company("cat").people.has("ben") and company("ben").people.has("cat"), "and Ben sees her")
 
 
 func goodnight() -> void:

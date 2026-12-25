@@ -43,11 +43,26 @@ func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
 	notes.phones = phones
 	root.add_child(notes)
-	await play([meet, short_nap, get_up_late, beach_and_site, saved_at_once, long_nap, parcel_and_goodnight, pot_and_goodnight,
+	await play([meet, locked_phone, short_nap, get_up_late, beach_and_site, saved_at_once, long_nap, parcel_and_goodnight, pot_and_goodnight,
 			second_invite, invite_on_the_way, late_match, another_home,
 			asleep_in_the_middle, invite_at_a_neighbours,
 			host_elsewhere, arrives_in_the_middle, both_asleep, closed_and_opened, nobody_there, invite_on_their_beach, brand_new, cut_short])
 	finish("Hard host test")
+
+
+## A locked phone: Apple tells the others at once that it has gone, and it hears so itself on waking.
+func locked_phone() -> void:
+	for who: String in ["ann", "cat"]:
+		hush()
+		sleep(who, true)
+		wire.drop(who)
+		await wait(10.0)
+		check(["ben", "cat"].all(func(w: String) -> bool: return mode(w) == "VISITING"), "the visit waits for " + who)
+		sleep(who, false)
+		await until(func() -> bool: return is_at("ben", "ann") and is_at("cat", "ann") and wire.are_together("ben", "ann") and wire.are_together("cat", "ann") \
+				and not together("ann").party.people.values().any(func(p: Dictionary) -> bool: return p.quiet), "everybody is together after %s looked away" % who, 30.0)
+		for guest: String in ["ben", "cat"]:
+			await can_walk(guest)
 
 
 # --- Helpers ------------------------------------------------------------------------------------------------------
@@ -77,7 +92,6 @@ func open_home(who: String) -> void:
 	together(who).door.open_home()
 	await until(func() -> bool: return together(who).hosting(), who + "'s home is open")
 	phones[who].main.hud.close()
-	phones[who].apple.ask("code", {"group": Gate.group_of(together(who).door.code)})  # As when the code is shared, without the page.
 
 
 ## An invite of the host's is accepted, and the host lets them in.
