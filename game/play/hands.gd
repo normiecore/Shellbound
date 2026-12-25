@@ -221,6 +221,8 @@ func step(dt: float) -> void:
 				lift({"id": thing.id, "how": "move", "thing": thing, "plant": thing.has("stage"), "turn": int(thing.get("turn", 0)), "uid": int(thing.uid)}, game.home.things[int(thing.uid)])
 	if busy():
 		_carry(dt)
+		if carrying.has("by_itself"):
+			_go_to_face(dt)
 	else:
 		_patch.visible = false
 		_show_patches([])
@@ -259,6 +261,23 @@ func take_out(how: String, id: String, like := {}) -> bool:
 	node.position = inv * (game.view.project_ray_origin(at) + game.view.project_ray_normal(at) * game.view.focus_distance * 0.8)
 	lift({"id": id, "how": how, "plant": how in ["seed", "potted"], "turn": int(like.get("turn", 0)), "uid": -1, "fresh": fresh}, node)
 	return true
+
+
+## A present given with the button in the satchel: it goes to the crab's face by itself.
+func hold_out(id: String) -> void:
+	finger = game.view.get_viewport().get_visible_rect().size * Vector2(0.5, 0.72)
+	if take_out("gift", id):
+		carrying.by_itself = 0.0
+
+
+func _go_to_face(dt: float) -> void:
+	carrying.by_itself += dt
+	if carrying.by_itself > 0.3 and not game.view.is_position_behind(game.crab.face()):
+		finger = finger.lerp(game.view.unproject_position(game.crab.face()) + Vector2(0, ABOVE * 0.6), 1.0 - exp(-dt * 7.0))
+	if carrying.by_itself > 1.15:
+		carrying.face = true
+		carrying.stow = false
+		let_go()
 
 
 func lift(job: Dictionary, node: Node3D) -> void:

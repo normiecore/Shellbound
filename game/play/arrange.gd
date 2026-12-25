@@ -534,6 +534,40 @@ func _one_more(thing: Dictionary) -> bool:
 	return game.hands.take_out("stored" if game.sim.stored_count(id) > 0 else "made", id, thing)
 
 
+## Something has been taken out of the satchel with its button, so there is no finger to carry it: it goes on free ground near
+## the player, where it can be seen. From there it is held and moved like anything else, or put back.
+func put_near() -> void:
+	if not game.hands.busy():
+		return
+	var job: Dictionary = game.hands.carrying
+	var from: Vector3 = game.person.position
+	var own: Vector2i = game.walker.tile
+	var screen: Vector2 = game.view.get_viewport().get_visible_rect().size
+	var open := Rect2(Vector2(36, 120), screen - Vector2(72, 300))
+	var least := INF
+	for one: Array in job.get("rims", job.fits.map(func(t: Vector2i) -> Array: return [t, job.turn])):
+		var middle: Vector3 = game.hands.rim_at(one[0], one[1]) if job.has("rims") else game.home.thing_middle(job.id, one[0], job.turn, job.plant)
+		var gap := middle - from
+		var far := Vector2(gap.x, gap.z).length() + absf(gap.y) * 3.0
+		var at: Vector3 = game.home.to_global(middle)
+		if game.view.is_position_behind(at) or not open.has_point(game.view.unproject_position(at)):
+			far += 30.0
+		if not job.has("rims"):
+			if game.space.cost(job, one[0]) > 0.0:  # Nothing makes way while there is free ground.
+				far += 100.0
+			if own in game.hands._would_cover(job, [], one[0]):  # Nor does the player.
+				far += 10.0
+		if far < least:
+			least = far
+			job.tile = one[0]
+			job.turn = one[1]
+	var found: bool = job.tile != null
+	game.hands.let_go()
+	if found and ready() and not job.get("fresh", false) and not game.sim.seen("placed_2"):
+		game.sim.mark_seen("placed_2" if game.sim.seen("placed_1") else "placed_1")
+		game.hud.say(game.words.hints.hold_to_move, 4.5)
+
+
 ## A tap needs nowhere to carry it to: it goes on the nearest free ground, in line with the first if it can.
 func _put_beside(thing: Dictionary) -> void:
 	if not game.hands.busy():

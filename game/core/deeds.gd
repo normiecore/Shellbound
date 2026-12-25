@@ -80,9 +80,9 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return int(sim.state.choices.get(which, "") == want.is)
 	if kind == "grown" and which is String and which != "any" and most > 1:  # So many of one plant, in flower now.
 		return mini(maxi(_standing(sim, which), int(_dates(sim, kind).has(which))), most)
-	var done := _dates(sim, kind)
 	if which is String and which != "any":
-		return int(done.has(which))
+		return int(_is_done(sim, kind, which))
+	var done := _dates(sim, kind)
 	if which is Array:
 		return mini(which.filter(func(id: String) -> bool: return done.has(id)).size(), most)
 	return mini(done.size(), most)
@@ -272,11 +272,51 @@ static func _standing(sim: Sim, plant: String) -> int:
 	return Rooms.garden(sim).plants.filter(func(p: Dictionary) -> bool: return p.id == plant and sim.is_grown(p)).size()
 
 
+const EVENTS := {"been": "place", "grown": "grown", "made": "made", "terrace": "terrace", "settled": "creature_settled", "cooked": "cooked", "sewed": "sewed",
+	"found": "found", "secret": "secret", "wonder": "wonder", "choice": "choice", "tide": "tide", "favour": "favour", "revived": "revived"}
+
+
+## Whether _dates() would have this one. The stories ask hundreds of times whenever the satchel opens, and in a home that has
+## been lived in for a year, writing down everything there is each time held the game up.
+static func _is_done(sim: Sim, kind: String, id: String) -> bool:
+	var s := sim.state
+	match kind:
+		"been":
+			return sim.content.places.has(id) and sim.been_to(id)
+		"terrace":
+			return id in Rooms.garden(sim).terraces
+		"settled":
+			return sim.creature_step(id) == "settled"
+		"secret":
+			return id in s.secrets
+		"choice":
+			return s.choices.has(id)
+		"met":
+			return int(s.people.get(id, {}).get("talks", 0)) > 0
+		"crab":
+			return sim.crabs.data.book.has(id)
+		"told":
+			return s.get("favours", {}).get("told", {}).has(id)
+		"seen":
+			return id in s.steps_seen
+		"chapter":
+			return Named.is_told(sim, id.get_slice(":", 0), id.get_slice(":", 1))
+		"heard":
+			var by := id.get_slice(":", 0)
+			var told: Dictionary = Named.of(sim).get(by, Named.NEW).told if ":" in id else s.get("favours", {}).get("told", {})
+			var what := id.get_slice(":", 1) if ":" in id else id
+			return told.has(what) and Named.nights(float(told[what]), float(s.last_seen_utc)) >= 1
+		"grown", "wonder", "cooked", "tide":
+			var also: Dictionary = {"wonder": s.wonders, "cooked": s.get("kitchen", {}).get("recipes_utc", {}), "tide": Tides.of(sim).seen_utc}.get(kind, {})
+			return also.has(id) or s.events.any(func(e: Dictionary) -> bool: return e.id == id and e.type == EVENTS[kind]) \
+					or kind == "grown" and Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id and sim.is_grown(p))
+	return _dates(sim, kind).has(id)
+
+
 ## Everything of a kind that has been done, with when: {id: utc}. 0 where the home never wrote down the day.
 static func _dates(sim: Sim, kind: String) -> Dictionary:
 	var out := {}
-	var event: String = {"been": "place", "grown": "grown", "made": "made", "terrace": "terrace", "settled": "creature_settled", "cooked": "cooked", "sewed": "sewed",
-		"found": "found", "secret": "secret", "wonder": "wonder", "choice": "choice", "tide": "tide", "favour": "favour", "revived": "revived"}.get(kind, "")
+	var event: String = EVENTS.get(kind, "")
 	if event != "":
 		for e: Dictionary in sim.state.events:
 			if e.type == event and not out.has(e.id):

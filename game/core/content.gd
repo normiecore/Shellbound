@@ -50,6 +50,7 @@ var said := {}  ## Lines that belong to a set of things: {set: {key: line}}.
 var _planters := {}
 var _layers := {}
 var _widest := 0
+var _suits := {}
 
 
 ## Entries that are built but not open to players yet, by id. For tests and pictures: set it before the game starts.
@@ -182,6 +183,17 @@ func widest() -> int:
 			var size := size_of(id, 0)
 			_widest = maxi(_widest, maxi(size.x, size.y))
 	return _widest
+
+
+## Every plant and then every thing that would do for what an animal wants, as in Names.fits(), in order: {id: true}.
+func that_suit(want: Dictionary) -> Dictionary:
+	var key := "%s %s" % [want.get("plant", ""), want.get("tag", "")]
+	if not _suits.has(key):
+		_suits[key] = {}
+		for id: String in plants.keys() + objects.keys():
+			if Names.fits(self, id, want):
+				_suits[key][id] = true
+	return _suits[key]
 
 
 func is_ground(id: String) -> bool:
