@@ -40,8 +40,8 @@ static func comes(sim: Sim, id: String) -> bool:
 	return id == "keith" or Named.is_met(sim, id) and (id != "walter" or Named.is_told(sim, "walter", "voice"))
 
 
-static func here(sim: Sim, place: String, light: String) -> Dictionary:
-	if place != "long_sand" or light not in ["dusk", "night"] or not is_on(sim):
+static func here(sim: Sim, place: String, _light: String) -> Dictionary:
+	if place != "long_sand" or not is_on(sim):  # By the clock, whatever light has been set by hand.
 		return {}
 	var out := {}
 	for id: String in STANDS:

@@ -180,10 +180,10 @@ static func lines(sim: Sim, chapter: Dictionary) -> Array[String]:
 
 
 ## Goes on to the next chapter once the one that was ready has been heard. A chapter with a choice needs an answer, and
-## without one it stays as it was, to be asked again. Returns whether it went on.
-static func tell(sim: Sim, id: String, now: float, answer := "") -> bool:
-	var next := ready(sim, id, now)
-	if next.is_empty():
+## without one it stays as it was, to be asked again. `next` is the one that was heard, as it may have got light since it
+## began. Returns whether it went on.
+static func tell(sim: Sim, id: String, now: float, answer := "", next := ready(sim, id, now)) -> bool:
+	if next.is_empty() or is_told(sim, id, next.id):
 		return false
 	var option := {}
 	if next.has("choice"):

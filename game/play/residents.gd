@@ -167,18 +167,18 @@ func talk(who: String) -> void:
 		return
 	_say(who, Residents.lines(sim, who, chapter), func() -> void:
 		if chapter.has("choice"):  # Closed without an answer, it is asked again another time.
-			game.hud.open_choice(chapter.choice.ask, chapter.choice.options.map(func(o: Dictionary) -> Array: return [o.label, _answer.bind(who, o)]), game.hud.close)
+			game.hud.open_choice(chapter.choice.ask, chapter.choice.options.map(func(o: Dictionary) -> Array: return [o.label, _answer.bind(who, o, chapter)]), game.hud.close)
 			return
 		var all_met := Residents.unmet(sim).is_empty()
-		Named.tell(sim, who, now)
+		Named.tell(sim, who, now, "", chapter)
 		game.save()
 		if not all_met and Residents.unmet(sim).is_empty():
 			game.nipper.well_done(Residents.words().all))
 
 
-func _answer(who: String, option: Dictionary) -> void:
+func _answer(who: String, option: Dictionary, chapter: Dictionary) -> void:
 	game.hud.close()
-	if Named.tell(game.sim, who, game.clock.now(), option.id):
+	if Named.tell(game.sim, who, game.clock.now(), option.id, chapter):
 		game.save()
 		_say(who, option.says, Callable())
 

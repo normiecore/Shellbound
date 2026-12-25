@@ -309,6 +309,17 @@ func the_night_lasts_till_morning() -> void:
 	var at := float(sim.state.last_seen_utc)
 	while TurtleNights.is_hers(sim, TurtleNights.night_of(at)):
 		sim.state.save_id = str(sim.state.save_id) + "x"
+	var heard := Named.ready(sim, "agnes", at)
+	sim.by_night = false
+	var kept: Dictionary = sim.state.neighbours.duplicate(true)
+	check("what was begun in the dark counts, though it has got light", Named.tell(sim, "agnes", at, "", heard) and Named.is_told(sim, "agnes", "night") and not Named.tell(sim, "agnes", at, "", heard))
+	sim.state.neighbours = kept
+	sim.by_night = true
+	var agnes: GDScript = load("res://world/neighbours/agnes.gd")
+	check("she and the others come by the clock, also with the light set to day", agnes.here(sim, "long_sand", "day").has("agnes") and StrandNight.here(sim, "long_sand", "day").has("sid"))
+	sim.by_night = false
+	check("and not at noon", agnes.here(sim, "long_sand", "day").is_empty() and StrandNight.here(sim, "long_sand", "day").is_empty())
+	sim.by_night = true
 	check("she has the night to tell of", TurtleNights.is_here(sim, at) and Named.tell(sim, "agnes", at))
 	check("and stays once she has, also on a night that isn't one of hers", TurtleNights.is_here(sim, at + 60.0))
 	sim.by_night = false

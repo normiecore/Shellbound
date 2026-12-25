@@ -101,20 +101,20 @@ func _small_talk(id: String, node: Node3D) -> bool:
 func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
 	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:
 		if not chapter.has("choice"):
-			_told(id)
+			_told(id, chapter)
 			return
 		game.hud.open_choice(chapter.choice.ask, chapter.choice.options.map(func(o: Dictionary) -> Array:
-			return [o.label, _answer.bind(id, node, o)]), game.hud.close))
+			return [o.label, _answer.bind(id, node, o, chapter)]), game.hud.close))
 
 
-func _answer(id: String, node: Node3D, option: Dictionary) -> void:
-	_told(id, option.id)
+func _answer(id: String, node: Node3D, option: Dictionary, chapter: Dictionary) -> void:
+	_told(id, chapter, option.id)
 	game.hud.close()
 	_say(id, node, option.get("says", []))
 
 
-func _told(id: String, answer := "") -> void:
-	if Named.tell(game.sim, id, game.clock.now(), answer):
+func _told(id: String, chapter: Dictionary, answer := "") -> void:
+	if Named.tell(game.sim, id, game.clock.now(), answer, chapter):
 		game.hud.bump()
 		game.save()
 

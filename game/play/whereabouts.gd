@@ -13,8 +13,8 @@ extends Node
 ##   live    func(spots, one, dt, person), called every frame that nobody talks to them
 ##   now     they are there at once, behind a short blink, because the story has just said so
 ##   high    how far over their feet to look for them, if it isn't by their size
-## It is asked again when the light changes, after every talk, and at each visit. Somebody who should be elsewhere walks there
-## if there is a way, and otherwise waits until nobody is looking.
+## It is asked again when the light changes, when evening comes by the clock, after every talk, and at each visit. Somebody
+## who should be elsewhere walks there if there is a way, and otherwise waits until nobody is looking.
 
 const HERE: Array[GDScript] = [
 	preload("res://world/strand_night.gd"),  # First, because whoever comes to that is nowhere else.
@@ -137,7 +137,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 	for one: NeighbourSpots.One in s.ones.values():
 		one.manner = StrandNight.manner(game.sim, one.id, now)
 		one.keeps = float(Ties.view(game.sim, one.id).get("keeps", 0.0))
-	var asked := "%s %d %s" % [game.light_now(), int(game.sim.state.visit.number), game.sim.ashore]
+	var asked := "%s %s %d %s" % [game.light_now(), game.sim.by_dusk or game.sim.by_night, int(game.sim.state.visit.number), game.sim.ashore]
 	var inside := s.get_parent()
 	if inside is Shore:  # Dressed anew, its animals are other ones.
 		asked += " %s" % [inside.animals.values().map(func(n: Node) -> int: return n.get_instance_id())]
