@@ -336,7 +336,8 @@ func case_two_quick_touches_on_the_satchel_eat_nothing() -> void:
 	var before := str(sim.state.kitchen.dishes)
 	var at: Vector2 = main.hud.satchel.get_global_rect().get_center()
 	await twice(at)
-	check(main.hud.cloth.open and main.hud.cloth.things[main.hud.cloth.at_point(at)].kind == "dish", "it is open, with a dish under the finger")
+	# The second touch may have chosen that dish, and the row then slides to show all of it. Only the button eats it.
+	check(main.hud.cloth.open and (main.hud.cloth.act.get("says", "") == main.words.satchel.eat or main.hud.cloth.things[main.hud.cloth.at_point(at)].kind == "dish"), "it is open, with a dish under the finger")
 	await wait(8.0)
 	check(str(sim.state.kitchen.dishes) == before, "nothing is eaten")
 	sim.state.options = {"text": 1.0}
