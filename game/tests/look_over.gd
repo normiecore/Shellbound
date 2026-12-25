@@ -60,6 +60,7 @@ var PAGES := {
 	"kin_one": func() -> void: main.kin.open_page(int(Kin.mine(main.sim)[0].uid)),
 	"postcard": func() -> void: main.postcards.open(),
 	"settings": func() -> void: main.open_settings(),
+	"volume": func() -> void: main.open_volume(),
 	"more": func() -> void: main.open_settings(true),
 	"testing": func() -> void: main.open_testing(),
 	"runs": func() -> void: main._on_settings("runs"),
