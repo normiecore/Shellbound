@@ -16,6 +16,13 @@ static func boat_at() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, BOAT_YAW) * Basis(Vector3.RIGHT, -WreckModels.HEEL) * Basis(Vector3.BACK, -0.05), BOAT)
 
 
+## Where the tide leaves things, on the low side of the boat: what stays there. What can be taken lies in the middle.
+static func hold(look: Look, parent: Node3D) -> Node3D:
+	var node := look.put(WreckModels.washed_in(), parent)
+	node.position = Vector3(BOAT.x, 0.20, BOAT.z - 0.72)
+	return node
+
+
 ## A sheet over the flat, that fades out towards the sea and the rest of the beach.
 static func water(look: Look) -> MeshInstance3D:
 	var points := PackedVector3Array()
@@ -50,9 +57,9 @@ static func water(look: Look) -> MeshInstance3D:
 	return node
 
 
-## How high the water stands over the flat at a time, 0 to 1.
+## How high the water stands over the flat, 0 to 1. `shore` is Long Sand, or the far end itself.
 static func show_tide(shore: Shore, high: float) -> void:
-	var sheet: MeshInstance3D = shore.extras.get("flats")
+	var sheet: MeshInstance3D = (shore.aside if shore.aside else shore).extras.get("flats")
 	if sheet:
 		sheet.position.y = lerpf(DRY, FULL, smoothstep(0.25, 0.75, high))
 		sheet.visible = high > 0.3

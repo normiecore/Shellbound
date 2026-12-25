@@ -210,7 +210,7 @@ const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the
 const SPOTS := {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [18, 9], [28, 9], [23, 13], [20, 6], [29, 12], [7, 12], [2, 11], [11, 7]],
-		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
+		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1],
 	},
 	"river_mouth": {
@@ -1031,7 +1031,7 @@ func _show_patches(growing: Dictionary) -> void:
 	for id: String in growing:
 		var kind: String = growing[id][0]
 		var turn := 0.25 if kind in Materials.FOUND else hash(place + id) % 7 * 0.9  # Those have a front.
-		var stem := _look.put_mesh(PatchModels.stem(kind), _stands_there, at(spot(id)), false)
+		var stem := _look.put_mesh(PatchModels.stem(kind), _stands_there, at(spot(id)), false) if id != "patch_boat" else FarSand.hold(_look, _stands_there)
 		stem.rotation.y = turn
 		var gift := Node3D.new()
 		_lying.add_child(gift)

@@ -112,23 +112,23 @@ static func rag() -> MeshKit:
 static func washed_in() -> MeshKit:
 	var m := MeshKit.new(79)
 	m.stuff = "glass"
-	for f: Array in [[Vector3(0, 0.17, 0), 0.19, "4fb9a8"], [Vector3(0.33, 0.13, 0.10), 0.14, "3f7fb8"], [Vector3(0.16, 0.12, -0.24), 0.13, "8fd0a0"]]:
+	for f: Array in [[Vector3(-0.95, 0.17, 0.05), 0.19, "4fb9a8"], [Vector3(-0.66, 0.13, 0.20), 0.14, "3f7fb8"], [Vector3(-0.74, 0.12, -0.18), 0.13, "8fd0a0"]]:
 		m.ball(f[0], Vector3.ONE * float(f[1]), Color(f[2]), 14, 10)
 	m.stuff = "rope"
 	for i in 3:
 		var ring := []
 		for j in 13:
 			var a := j * TAU / 12.0
-			ring.append(Vector3(0, 0.17, 0) + Basis(Vector3(1, 0, 0.3).normalized(), i * 1.05) * Vector3(cos(a), 0, sin(a)) * 0.198)
+			ring.append(Vector3(-0.95, 0.17, 0.05) + Basis(Vector3(1, 0, 0.3).normalized(), i * 1.05) * Vector3(cos(a), 0, sin(a)) * 0.198)
 		m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.010), Color("e2cfa4"), 4, 16)
 	for i in 4:
 		var ring := []
 		for j in 13:
 			var a := j * TAU / 12.0
-			ring.append(Vector3(-1.35 + cos(a) * (0.26 - i * 0.012), 0.04 + i * 0.05, 0.05 + sin(a) * (0.26 - i * 0.012)))
+			ring.append(Vector3(-1.65 + cos(a) * (0.26 - i * 0.012), 0.04 + i * 0.05, 0.05 + sin(a) * (0.26 - i * 0.012)))
 		m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.030), Color("d3b584"), 5, 16)
 	m.stuff = "wood"
-	var at := Vector3(0.98, 0.20, 0.0)
+	var at := Vector3(1.15, 0.20, 0.1)
 	for i in 3:
 		m.box(at + Vector3(0, -0.12 + i * 0.13, -0.20), Vector3(0.58, 0.11, 0.03), m.vary(PALE, 0.06))
 		m.box(at + Vector3(0, -0.12 + i * 0.13, 0.20), Vector3(0.58, 0.11, 0.03), m.vary(PALE, 0.06))

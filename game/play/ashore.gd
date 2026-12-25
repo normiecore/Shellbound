@@ -112,8 +112,9 @@ func _finish(shore: Shore) -> void:
 func _lay_out(shore: Shore) -> void:
 	var now: float = game.clock.now()
 	var growing := {}
-	for id: String in Patches.of(game.sim, shore.place):
-		growing[id] = [Patches.AT[shore.place][id], Patches.is_ready(game.sim, shore.place, id, now)]
+	var there := Patches.at_tide(game.sim, shore.place, now)
+	for id: String in there:
+		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now)]
 	shore.show_pickups(game.sim.pickups(shore.place, now), growing)
 
 
@@ -121,6 +122,10 @@ func _lay_out(shore: Shore) -> void:
 func _grow_back() -> void:
 	var now: float = game.clock.now()
 	for shore: Shore in land().parts():
+		FarSand.show_tide(shore, Wildlife.tide(now))
+		var there := Patches.at_tide(game.sim, shore.place, now)
+		if game.mode == game.Mode.SHORE and _to_dress.is_empty() and not game.walker.is_walking() and shore.patches.keys().any(func(id: String) -> bool: return shore.patches[id].kind != there.get(id, "")):
+			_lay_out(shore)  # The tide has turned, and left something else.
 		for id: String in shore.patches:
 			shore.set_patch(id, Patches.is_ready(game.sim, shore.place, id, now))
 	var here := part()
@@ -1016,7 +1021,7 @@ func _still_growing(area: Shore, id: String) -> void:
 	if game.shore == null or not is_instance_valid(area) or game.walker.tile != from or game.hud.toast_text() != "" or not area.patches.has(id):
 		return
 	var said: Dictionary = game.words.steps.patch
-	var lines: Array = said.get(area.patches[id].kind, said.plant)
+	var lines: Array = said.get("boat" if id == "patch_boat" else area.patches[id].kind, said.plant)
 	game.hud.say(lines[0])
 
 

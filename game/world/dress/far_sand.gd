@@ -37,9 +37,6 @@ static func _boat(shore: Shore, nature: Nature) -> void:
 	Look.lighten_shadow(node)
 	var rag := shore._look.put(WreckModels.rag(), shore)
 	rag.transform = FarSand.boat_at()
-	var finds := shore._look.put(WreckModels.washed_in(), shore)
-	finds.position = FarSand.BOAT + Vector3(0.1, -0.42, -0.62)
-	finds.rotation.y = FarSand.BOAT_YAW
 	nature.kit.xf = was
 	for x: float in [-2.2, -1.1, 0.0, 1.1, 2.2]:
 		shore.shade(Transform3D(Basis(Vector3.UP, FarSand.BOAT_YAW), Vector3(FarSand.BOAT.x + x, 0.25, FarSand.BOAT.z - 0.2 - x * 0.2)), Vector2(1.0, 0.95), 0.75)

@@ -1,5 +1,5 @@
 shader_type spatial;
-// High water over the flats at the far end of Long Sand: a hand's breadth, still, and mostly sky.
+// High water over the flats at the far end of Long Sand: a hand's breadth, still, and clear enough to see the sand.
 // Vertex colour: alpha is how much of it there is, so that it ends softly where the open sea takes over.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
@@ -27,12 +27,12 @@ void fragment() {
 	float low = 1.0 - max(dot(n, v), 0.0);
 	float net = min(a.a, b.a) + 0.35 * a.a * b.a;
 	vec3 sky = mix(lin(g_horizon), lin(g_top), 0.35);
-	vec3 col = mix(vec3(0.10, 0.42, 0.40) * (lit + 0.08), sky, clamp(0.25 + 0.9 * low * low, 0.0, 1.0));
+	vec3 col = mix(vec3(0.05, 0.40, 0.34) * (lit + 0.08), sky, clamp(0.04 + 0.55 * low * low, 0.0, 1.0));
 	col += lit * 0.16 * smoothstep(0.42, 0.85, net);
 	vec3 sun = normalize(g_sun);
 	col += lit * smoothstep(0.35, 0.6, pow(max(dot(n, normalize(sun + v)), 0.0), 160.0)) * 0.7;
 	col = clamp(col, 0.0, 1.0);
 	if (OUTPUT_IS_SRGB) col = mix(12.92 * col, 1.055 * pow(max(col, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
 	ALBEDO = col;
-	ALPHA = COLOR.a * clamp(0.42 + 0.55 * low * low, 0.0, 0.9);
+	ALPHA = COLOR.a * clamp(0.40 + 0.40 * low * low, 0.0, 0.8);
 }
