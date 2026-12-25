@@ -31,6 +31,29 @@ static func lump() -> Array:
 	return settle([[0.0, 0.135], [0.026, 0.155], [0.052, 0.166], [0.078, 0.170], [0.104, 0.170], [0.130, 0.166], [0.156, 0.158], [0.180, 0.150]])
 
 
+## What the clay is drawn into when somebody says what it is for: a jar with round shoulders, an open bowl on a small foot,
+## or something wide and low to lie in. A thumb goes on from there.
+static func form(makes: String) -> Array:
+	match makes:
+		"bowl": return low(settle([[0.0, 0.098], [0.017, 0.110], [0.036, 0.141], [0.058, 0.168], [0.082, 0.188], [0.107, 0.201], [0.132, 0.209], [0.156, 0.213]]))
+		"nest": return low(settle([[0.0, 0.175], [0.017, 0.196], [0.035, 0.213], [0.053, 0.225], [0.072, 0.233], [0.091, 0.238], [0.111, 0.241], [0.130, 0.243]]))
+	return settle([[0.0, 0.112], [0.036, 0.139], [0.076, 0.165], [0.118, 0.184], [0.160, 0.190], [0.202, 0.183], [0.240, 0.168], [0.270, 0.158]])
+
+
+## Part of the way from one shape to another.
+static func between(from: Array, to: Array, part: float) -> Array:
+	return range(RINGS).map(func(i: int) -> Array: return [lerpf(from[i][0], to[i][0], part), lerpf(from[i][1], to[i][1], part)])
+
+
+## The shapes put by on a wheel for each thing the clay could be, whatever was saved there.
+static func shapes(from: Variant) -> Dictionary:
+	var out := {}
+	for what: String in MAKES:
+		if from is Dictionary and from.get(what) is Array:
+			out[what] = tidy({"rings": from[what]}).rings
+	return out
+
+
 static func height(rings: Array) -> float:
 	return rings[-1][0]
 

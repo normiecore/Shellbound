@@ -135,7 +135,7 @@ func taking() -> void:
 	await picture("ben", "taken")
 	await write_card("ben", "ben")
 	await until(func() -> bool: return part("cat")._in == "" and not part("cat")._eyes.has("ben"), "nobody poses any longer")
-	await press("ben", "Done")
+	await press("ben", "Close")
 	await wait(0.6)
 	check(phones.ben.main.mode == phones.ben.main.Mode.VISITING and not cards("ben").is_open() and phones.ben.main.hud.satchel_shown(), "and Ben is back in Ann's garden")
 	check(not phones.ben.main.hud._dial_on, "still without a dial")
@@ -152,7 +152,7 @@ func sending() -> void:
 	await write_card("ann", "ann")
 	await press("ann", "Send or save")
 	check("share" in phones.ann.apple.asked, "she can send it")
-	await press("ann", "Done")
+	await press("ann", "Close")
 	check(phones.ann.main.hud._dial_on and not cards("ann").is_open(), "and has her garden and her dial back")
 	await wait(5.0)
 	await press_words("cat")  # The words by the satchel may have gone by now.
@@ -161,7 +161,7 @@ func sending() -> void:
 	await wait(0.6)
 	check(cards("cat").page.card.border == "shells", "Cat picks another edge")
 	await write_card("cat", "cat")
-	await press("cat", "Done")
+	await press("cat", "Close")
 	check(part("cat")._mine == null, "and nothing of it is kept")
 
 
@@ -183,7 +183,7 @@ func by_host() -> void:
 	await answer("ben")
 	await wait(1.0)
 	await picture("ann", "bench")
-	await press("ann", "Back")
+	await press("ann", "Close")
 	await until(func() -> bool: return part("dee")._in == "" and part("ben")._in == "", "Ann puts it away, and nobody waits")
 	await until(func() -> bool: return asked("cat") != "Get in the picture", "and the invitation goes, too")
 	part("cat").join("ann")
@@ -277,7 +277,7 @@ func last_minute() -> void:
 		check(cards(who).is_open() and cards(who).page.taken and cards(who).page.card.picture != null, who + " still has the picture in hand")
 		check(not phones[who].main.hud._dial_on, "and nothing over it")
 		await picture(who, "home_with_it")
-		await press(who, "Done")
+		await press(who, "Close")
 		check(not cards(who).is_open() and phones[who].main.hud._dial_on, "and can put it away")
 	check(phones.dee.main.hud.toast_text().contains("goodnight"), "then she reads what happened: " + phones.dee.main.hud.toast_text())
 

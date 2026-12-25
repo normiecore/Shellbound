@@ -48,6 +48,7 @@ func _initialize() -> void:
 		await steady_light()
 		await numbers()
 		went_by_itself()
+		stood_still()
 		await again()
 	for f in failures:
 		printerr("FAILED: " + f)
@@ -101,19 +102,29 @@ func drawn_soon() -> bool:
 
 
 func words() -> void:
-	check(Paper.text == 1.0, "an older home opens with normal text")
+	check(Paper.text == Paper.NORMAL, "an older home opens with normal text")
 	check(sim.state.get("options", {}).get("text") == null, "and nothing is chosen yet")
 	await settings("Text: normal")
-	check(is_equal_approx(Paper.text, 1.22), "one touch makes the text larger")
+	check(is_equal_approx(Paper.text, 1.02), "one touch makes the text large")
+	await press("Text: large")
+	check(is_equal_approx(Paper.text, 1.22), "a second makes it larger")
 	await fits("larger settings")
 	await press("Text: larger")
-	check(is_equal_approx(Paper.text, 1.45), "a second makes it largest")
+	check(is_equal_approx(Paper.text, 1.45), "a third makes it largest")
 	await fits("largest settings")
+	await press("Text: largest")
+	check(is_equal_approx(Paper.text, 0.74) and Paper.pt(12) == 11, "then small, with no letter under 11 points")
+	await fits("small settings")
+	await press("Text: small")
+	sim.state.options.text = 1.0
+	check(main.text_size() == Paper.NORMAL, "whoever chose normal before has the normal there is now")
+	sim.state.options.text = 1.45
+	main.apply_wishes()
+	main.open_settings()
 	main.open_testing()
 	await fits("testing")
 	await press("Back")
-	check(button("More") != null, "back from testing is settings")
-	await press("More")
+	check(button("Credits") != null, "back from testing is the page it is on")
 	for file: String in ["licences/instruments", "licences/cereal", "licences/shaders", "audio/earshot-LICENSE", "audio/soundfont-LICENSE", "fonts/Alegreya-OFL", "fonts/Nunito-OFL"]:
 		check(not Credits._file("res://%s.txt" % file).is_empty(), "the credits page has the notice in " + file)
 	check(Engine.get_license_info().has("Apache-2.0"), "and the licence MoltenVK is under")
@@ -497,6 +508,33 @@ func went_by_itself() -> void:
 	for g in made:
 		g.free()
 	main.gauge.data = was
+	main.gauge.save()
+
+
+## A pause of seconds is the worst there is, so it has to be in the numbers. Time spent in another app is not a pause.
+func stood_still() -> void:
+	var g := Gauge.new(main)
+	var at := [1000000]
+	g.ticks = func() -> int: return at[0]
+	g._ready()
+	g.data.places = {}
+	var pass_by := func(ms: int) -> void:
+		at[0] += ms * 1000
+		g._process(0.0)
+	for i in 40:
+		pass_by.call(16)
+	g.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	for i in 40:  # Still drawn for a moment under the phone's own pages.
+		pass_by.call(16)
+	g.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	pass_by.call(60000)
+	for i in 40:
+		pass_by.call(16)
+	var here: String = g._here()
+	check(g.data.places[here][3] < 0.1, "a minute in another app isn't counted as a pause: %s" % [g.data.places])
+	pass_by.call(3000)
+	check("longest 3000 ms" in g.report(), "three seconds of standing still are: %s" % g.report())
+	g.free()
 	main.gauge.save()
 
 

@@ -48,7 +48,7 @@ func show_kinds() -> void:
 	var crabs := _crabs(pages.filter(func(p: Dictionary) -> bool: return p.stamp == ""))
 	for page: Dictionary in pages:
 		list.add_child(_card(page, crabs.get(page.crab), show_one.bind(int(page.uid))))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("kinds")
 
 
 ## Those the player left with friends.
@@ -63,7 +63,7 @@ func show_mine() -> void:
 		list.add_child(_words(_says("none_left"), 20))
 	for page: Dictionary in pages:
 		list.add_child(_card(page, null, Callable()))
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("mine")
 
 
 ## A picture of each kind of crab that came along with somebody who wrote nothing.
@@ -170,26 +170,28 @@ func show_one(uid: int) -> void:
 			play.game.together.guests.answer(page, stamp)
 			play.game.buzz(0.2)
 			show_one(uid), page.answer))
-	if Friends.is_typed(page.who):
-		_column.add_child(_answer("Report this name", _report.bind(page.who), 18))
-	_column.add_child(_answer(_says("take_out"), _ask_take_out.bind(uid), 18))
-	_column.add_child(_answer("Back", show_kinds))
+	if Friends.is_typed(page.who):  # Seldom wanted, so with large words they leave the room to the page and its pictures.
+		body.add_child(_answer("Report this name", _report.bind(page.who, uid), 18))
+	body.add_child(_answer(_says("take_out"), _ask_take_out.bind(uid), 18))
+	_foot("one:%d" % uid, show_kinds)
 
 
 func _ask_take_out(uid: int) -> void:
 	_clear()
 	var page := GuestBook.by_uid(play.game.sim, uid)
 	var body := _body()
+	body.add_child(_words(_says("take_out_ask", {"name": Friends.name_of(page.who)}), 20))  # First, or a long page hides it.
 	body.add_child(_card(page, null, Callable()))
-	body.add_child(_words(_says("take_out_ask", {"name": Friends.name_of(page.who)}), 20))
 	_column.add_child(_answer(_says("take_out"), func() -> void:
 		GuestBook.take_out(play.game.sim, page)
 		show_kinds()))
-	_column.add_child(_answer("Keep it", show_one.bind(uid)))
+	_foot("out:%d" % uid, show_one.bind(uid), "Keep it")
 
 
 ## The question lies on the tray, so the book is put away for it.
-func _report(who: String) -> void:
+func _report(who: String, uid: int) -> void:
 	var game: Node = play.game
 	play.close_book()
-	game.together.report([who], game.together.guests.open_page)
+	game.together.report([who], func() -> void:
+		game.together.guests.open_page()
+		(game.crabs.book as GuestPage).show_one(uid))

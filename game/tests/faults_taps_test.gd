@@ -163,7 +163,7 @@ func case_a_touch_on_a_house_is_not_for_what_is_behind_it() -> void:
 		wall.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(middle / wall.size()) < b.distance_to(middle / wall.size()))
 		main.hud.hush()
 		await tap_at(wall[0])
-		await until(func() -> bool: return main.stories.inside == int(house.uid) or main.view.shot == "room_cottage" or main.hud.toast_text() == main.words.tales.no_door, "a touch at %s goes to the door, with the view turned by %s" % [wall[0], turn], 6.0)
+		await until(func() -> bool: return main.stories.inside == int(house.uid) or main.view.shot == "room_cottage", "a touch at %s goes to the door, with the view turned by %s" % [wall[0], turn], 6.0)
 
 
 ## With two plants ready to pick, a touch on the one in front went to the one whose tile lay behind its leaves.
@@ -277,12 +277,12 @@ func case_a_name_can_be_seen_over_the_keyboard() -> void:
 	main.hud.keyboard = real
 
 
-## "Back" and then "Take the picture" before the page had gone left the next postcard with no button that did anything.
+## "Close" and then "Take the picture" before the page had gone left the next postcard with no button that did anything.
 func case_a_postcard_can_always_be_put_away() -> void:
 	await open_home(Homes.full(sim.content))
 	main.postcards.open()
 	await wait(0.6)
-	var places := ["Back", "Take the picture"].map(func(text: String) -> Vector2: return button(text).get_global_rect().get_center())
+	var places := ["Close", "Take the picture"].map(func(text: String) -> Vector2: return button(text).get_global_rect().get_center())
 	for at: Vector2 in places:  # Both in one frame, as when the phone is slow.
 		touch(at, true)
 		touch(at, false)
@@ -290,7 +290,7 @@ func case_a_postcard_can_always_be_put_away() -> void:
 	check(not main.postcards.is_open(), "the postcard is put away")
 	main.postcards.open()
 	await wait(0.6)
-	await press("Back")
+	await press("Close")
 	await wait(0.6)
 	check(not main.postcards.is_open(), "and so is the next one")
 	main.postcards._busy = false

@@ -187,6 +187,7 @@ func _build() -> void:
 	await Cover.breath()
 	person.scale = Vector3.ONE * 0.95
 	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
+	hud.player_head = _player_head
 	walker.others = whereabouts.tiles
 	for i in 10:
 		var drop := MeshKit.new(i)
@@ -291,7 +292,7 @@ func _start(begin_again := false) -> void:
 ## How large the words are and how much the view moves. Until the player chooses here, it goes by what they have asked
 ## of their phone.
 func text_size() -> float:
-	return float(option("text", gauge.phone.get("text", 1.0)))
+	return Paper.wanted(float(option("text", gauge.phone.get("text", 1.0))))
 
 
 func less_motion() -> bool:
@@ -301,6 +302,18 @@ func less_motion() -> bool:
 ## Whether the view flies in to whoever is talked to. Usually it melts, and with less movement it always does.
 func talks_by_zoom() -> bool:
 	return option("zoom", false) and not less_motion()
+
+
+## Where the player's head is on the screen, or nothing when it can't be seen.
+func _player_head() -> Rect2:
+	if not person.is_visible_in_tree():
+		return Rect2()
+	var middle: Vector3 = person.global_transform * Vector3(0, 1.2, 0)
+	if view.is_position_behind(middle):
+		return Rect2()
+	var at := view.unproject_position(middle)
+	var r := at.distance_to(view.unproject_position(middle + view.global_basis.x * 0.32))
+	return Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0)
 
 
 func wishes_changed() -> bool:
@@ -2261,8 +2274,8 @@ func _on_settings(what: String) -> void:
 			backup.open_from_files()
 		"runs":
 			gauge.open_page(open_testing)
-		"back":
-			open_settings()
+		"back":  # From the page for testing, which is behind More.
+			open_settings(true)
 		"skip":
 			skip(8.0)
 		"day":

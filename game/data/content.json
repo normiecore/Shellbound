@@ -6,7 +6,7 @@
   "growth_stages": 2,
   "harvest_gives": {"gift": 1, "seed": 1},
   "harvest_seed_only_if_holding_fewer_than": 3,
-  "gathering": {"heap": 3, "patch_gives": {"driftwood": 6, "fibre": 4, "shells": 4, "clay": 4, "glass": 4, "copper": 4, "reeds": 4, "wax": 4, "sandstone": 4, "bark": 4}, "patch_back_minutes": 8, "beach_back_minutes": 12, "note": "How much wood, stone or grass is in one heap lying loose, how much a patch that grows back gives, and how soon each is there again. builder_test.gd plays three hours with these."},
+  "gathering": {"heap": 1, "patch_gives": {"driftwood": 4, "fibre": 4, "shells": 4, "clay": 4, "glass": 4, "copper": 4, "reeds": 4, "wax": 4, "sandstone": 4, "bark": 4}, "patch_back_minutes": 30, "beach_back_minutes": 30, "note": "How much wood, stone or grass is in one heap lying loose, how much a patch that grows back gives, and how long after the last of it was picked each is there again. Long enough that going on to the next place beats waiting at this one, and short enough that a walk round the island finds every beach full. builder_test.gd plays three hours with these."},
   "creature_step_min_hours": 8,
   "creature_steps": ["passing", "visiting", "settled"],
   "crab_own_stay_hours": [20, 44],

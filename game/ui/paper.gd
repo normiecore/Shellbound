@@ -8,13 +8,34 @@ const PAGE := Color("fbf3e2")
 const EDGE := Color("e6d5b4")
 const WARM := Color("d9694a")
 const SEA := Color("3f7f8c")
-const SIZES := [1.0, 1.22, 1.45]  ## Normal, larger and largest words.
+const SIZES := [0.74, 0.85, 1.02, 1.22, 1.45]  ## How large words can be, as CALLED.
+const CALLED := ["small", "normal", "large", "larger", "largest"]
+const NORMAL := 0.85
+const LEAST := 11  ## No letter is smaller, however small the words.
 
-static var text := 1.0  ## How large the player wants words. Every size of letter goes through pt().
+static var text := NORMAL  ## How large the player wants words. Every size of letter goes through pt().
 
 
 static func pt(size: float) -> int:
-	return roundi(size * text)
+	return maxi(roundi(size * text), mini(LEAST, roundi(size)))
+
+
+## How narrow words can be laid without taking another line. Their lines are then about as long as each other, and no word is
+## left alone on the last. It leaves a little room for names in heavier letters.
+static func evenly(from: Font, words: String, points: int, widest: float, least := 90.0) -> float:
+	var high := func(wide: float) -> float: return from.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, wide / 1.03 - 4.0, points).y
+	var most: float = high.call(widest)
+	if most <= from.get_height(points) * 1.5:
+		return widest
+	var out := widest
+	while out - 6.0 >= least and high.call(out - 6.0) <= most:
+		out -= 6.0
+	return out
+
+
+## The size for what was chosen, or for what the phone says. Until 25 December 2026 normal was 1.0, and phones still say so.
+static func wanted(chosen: float) -> float:
+	return NORMAL if is_equal_approx(chosen, 1.0) else chosen
 
 
 static func nearest(size: float) -> int:

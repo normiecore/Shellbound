@@ -1,5 +1,5 @@
 {
- "note": "What people ask for. Ids are permanent, because saves refer to them. 'after' is when it may be asked and 'want' is what settles it, both in the language of core/deeds.gd. One with 'to' is carried to somebody and is settled when they are given it. 'line' is what the page and the top of the screen say. 'already' is said instead when it was done before anybody asked. 'gives' is handed over on the spot; a 'pattern' waits for this favour in the data of the thing itself. Those under 'found' were lost, and nobody asks for them: the tide leaves them in the old boat on Long Sand, one at a time, once their owner has been met, and 'find' is said when one is picked up. None of them runs out, and none is the only way to a plant, an animal or a kind of crab.",
+ "note": "What people ask for. Ids are permanent, because saves refer to them. 'after' is when it may be asked and 'want' is what settles it, both in the language of core/deeds.gd. One with 'to' is carried to somebody and is settled when they are given it. 'line' is what the page and the top of the screen say. 'already' is said instead when it was done before anybody asked. 'gives' is handed over on the spot; a 'pattern' waits for this favour in the data of the thing itself. Those under 'found' were lost, and nobody asks for them: the tide leaves them in the old boat on Long Sand, one at a time, once their owner has been met, and 'find' is said when one is picked up. They come in this order, the lantern first because its owner moves on after three weeks or so. The others never run out, and none is the only way to a plant, an animal or a kind of crab.",
  "favours": [
   {"id": "f_line", "who": "nell", "after": [{"choice": "c_boat"}, {"days": 2}], "want": [{"sewed": "any", "n": 2}],
    "line": "Sew two different things to wear, so Nell stops worrying",
@@ -112,6 +112,10 @@
    "gives": {"keepsake": "k_paper_boat"}}
  ],
  "found": [
+  {"id": "lost_lantern", "to": "bartle", "after": [{"favour": "f_sandwich"}, {"not": [{"told": "r_bartle"}]}], "line": "Take Bartle's other lantern back",
+   "find": "A lantern, with a luggage label on it.",
+   "take": ["That's the other one! I said it got lonely.", "I'll pack it next to the sandwiches."],
+   "carry": "A lantern with a luggage label", "gives": {"seed": "moonflower"}},
   {"id": "lost_boat", "to": "boat_child", "after": [{"favour": "f_boats"}], "line": "Take Wren's paper boat back",
    "find": "A paper boat. It's been a long way, and it's dry inside.",
    "take": ["That's Unsinkable Four! It went all the way round.", "So it works. I'm going to need more paper."],
@@ -131,10 +135,6 @@
   {"id": "lost_boot", "to": "gardener", "after": [], "line": "Take Maud's boot back",
    "find": "One boot, a left one. Something's growing in it.",
    "take": ["I put that out for some air. It's come on, hasn't it?", "No, I don't know where the right one is. It'll write."],
-   "carry": "One boot, a left one", "gives": {"seed": "coast_rosemary"}},
-  {"id": "lost_lantern", "to": "bartle", "after": [{"favour": "f_sandwich"}, {"not": [{"told": "r_bartle"}]}], "line": "Take Bartle's other lantern back",
-   "find": "A lantern, with a luggage label on it.",
-   "take": ["That's the other one! I said it got lonely.", "I'll pack it next to the sandwiches."],
-   "carry": "A lantern with a luggage label", "gives": {"seed": "moonflower"}}
+   "carry": "One boot, a left one", "gives": {"seed": "coast_rosemary"}}
  ]
 }

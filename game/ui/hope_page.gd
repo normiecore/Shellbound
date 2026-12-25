@@ -69,7 +69,7 @@ func _lay(done: bool) -> void:
 			_group(_title(place), here)
 	if not done and Guide.may_hope(sim):
 		_offers()
-	_column.add_child(_answer("Close", play.close_book))
+	_foot("")  # It finds its own place again.
 	if from > 0:
 		_scroll_to.call_deferred(from)
 

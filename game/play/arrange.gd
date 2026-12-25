@@ -1,7 +1,7 @@
 class_name Arrange
 extends Node
 ## Arranging with one thumb. For a few seconds after something has been set down, small glazed tokens lie beside it: turn
-## it, colour it, have another, put it back. A plant that is touched while it wants nothing can be dug up. Nothing needs them, and they go by themselves. While pieces that belong in a
+## it, colour it, have another, put it away or back. A plant that is touched while it wants nothing can be dug up. Nothing needs them, and they go by themselves. While pieces that belong in a
 ## row are being set down, a pale one waits where the next would go, and a touch lays it.
 
 const SIZE := 25.0  ## Half as wide as a token, in points. With larger text they are larger too.
@@ -10,8 +10,10 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c")}
+const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
+const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
 const WAYS := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
 
@@ -28,6 +30,7 @@ var _look_in := 0.0
 var _undo := []  ## Where things were before the last move: {uid, tile, turn}.
 var _undo_of := -1
 var _new := {}  ## What was last set down out of the satchel, sown or coloured: {uid, how, fresh, skin}.
+var _away := {}  ## What was just put away: {step, at: where it stood, left, home}.
 var _tended := {}  ## The plant that was just touched for water or for what it bears, while others want something too: {uid, warmed}.
 var _way := Vector2i.ZERO  ## Which way the row is going, while the next piece is being laid.
 var _layer := Control.new()
@@ -58,16 +61,20 @@ func ready() -> bool:
 
 func step(dt: float) -> void:
 	_step_lay(dt)
+	if not _away.is_empty() and _held.is_empty():
+		_away.left -= dt
+		if _away.left <= 0.0 or _away.home != game.home or not game.build.undo.is_last(game.sim, _away.step):
+			_away = {}
 	var want := _wanted()
-	var here := want >= 0 and want == _uid
-	if want >= 0 and want != _uid and _out <= 0.0:
+	var here := want != -1 and want == _uid
+	if want != -1 and want != _uid and _out <= 0.0:
 		_uid = want
 		_colours = false
 		_side = ""
 		_look_in = 0.0
 		_fill()
 		here = not tokens.is_empty()
-		if not game.sim.by_uid(want).has("stage") and game.called_uid() != want:  # Not what was touched to get them.
+		if want != AWAY and not game.sim.by_uid(want).has("stage") and game.called_uid() != want:  # Not what was touched to get them.
 			game.introduce(game.sim.by_uid(want))
 	if here:
 		_look_in -= dt
@@ -77,12 +84,12 @@ func step(dt: float) -> void:
 			here = _find_room()
 		if here:
 			_follow(dt)
-	if not _held.is_empty():
+	if not _held.is_empty() and _uid != AWAY:
 		game.hands.stay_warm()
 	_out = move_toward(_out, float(here), dt * (5.0 if here else 4.0))
 	for token in tokens:
 		token.age += dt
-	if _out >= 1.0 and not game.sim.seen("tokens") and not tokens.is_empty() and tokens[0].age > 2.0 and not game.sim.by_uid(_uid).has("stage"):
+	if _out >= 1.0 and not game.sim.seen("tokens") and not tokens.is_empty() and tokens[0].age > 2.0 and _uid != AWAY and not game.sim.by_uid(_uid).has("stage"):
 		game.sim.mark_seen("tokens")
 	if _out <= 0.0 and not here:
 		_uid = -1
@@ -94,7 +101,11 @@ func step(dt: float) -> void:
 
 ## The thing they belong beside now, or -1.
 func _wanted() -> int:
-	if not _is_calm() or _gone == game.hands.warmed:
+	if not _is_calm():
+		return -1
+	if not _away.is_empty():
+		return AWAY
+	if _gone == game.hands.warmed:
 		return -1
 	var thing: Dictionary = game.hands.warm_thing()
 	if thing.is_empty():
@@ -122,6 +133,7 @@ func clear() -> void:
 	_undo_of = -1
 	_new = {}
 	_tended = {}
+	_away = {}
 	stop_laying()
 
 
@@ -131,7 +143,9 @@ func clear() -> void:
 func _fill() -> void:
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	var want := []
-	if thing.is_empty():
+	if _uid == AWAY:
+		want.append({"kind": "back"})
+	elif thing.is_empty():
 		pass
 	elif _colours:
 		want.append({"kind": "dab", "id": ""})
@@ -149,6 +163,8 @@ func _fill() -> void:
 				want.append({"kind": "another"})
 			elif _is_made(Land.more(thing.id)):
 				want.append({"kind": "another", "faint": true})
+			if can_stow(thing) and not game.sim.is_first_visit() and not _is_new(_uid):  # Put back does that for what is new.
+				want.append({"kind": "stow"})
 		elif _is_tending(_uid):
 			if rest().size() >= REST:
 				want.append({"kind": "rest"})
@@ -172,6 +188,11 @@ func _says(token: Dictionary) -> String:
 	return "Undo" if token.kind == "back" and not _is_new(_uid) else SAYS.get(token.kind, "")
 
 
+## Whether it can go into the satchel from here. Ground is taken up with Build, and what waits to be opened is opened.
+func can_stow(thing: Dictionary) -> bool:
+	return not thing.is_empty() and not thing.has("stage") and game.content.layer_of(thing.id) != Content.LAND and thing.id not in [Friends.PARCEL, Bond.SHELL]
+
+
 static func can_colour(thing: Dictionary) -> bool:
 	return not thing.is_empty() and not thing.has("stage") and ObjectModels.paint(thing.id) != null
 
@@ -191,7 +212,7 @@ func _is_made(id: String) -> bool:
 
 
 func _scale() -> float:
-	return 1.0 + 0.35 * (Paper.text - 1.0)
+	return 1.0 + 0.35 * maxf(0.0, Paper.text - 1.0)  # Smaller words never make them harder to touch.
 
 
 func radius() -> float:
@@ -231,6 +252,9 @@ func _room() -> Rect2:
 
 
 func _thing_rect() -> Rect2:
+	if _uid == AWAY:
+		var place: Vector3 = game.home.to_global(_away.at) if not _away.is_empty() else Vector3.INF
+		return Rect2() if not place.is_finite() or game.view.is_position_behind(place) else Rect2(game.view.unproject_position(place) - Vector2(12, 12), Vector2(24, 24))
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	if thing.is_empty() or not game.home.things.has(_uid):
 		return Rect2()
@@ -246,7 +270,7 @@ func _find_room() -> bool:
 	var keep := [rect.grow(2.0)]
 	if lay.get("node") != null and lay.node.visible:
 		keep.append(_rect_of(lay.node, "" if lay.has("plant") else lay.id, _lay_height()))
-	var name_over: Rect2 = game.hud.label_rect(game.content.name_of(game.sim.by_uid(_uid).id))
+	var name_over: Rect2 = game.hud.label_rect(game.content.name_of(game.sim.by_uid(_uid).id)) if _uid != AWAY else Rect2()
 	if name_over.has_area():
 		keep.append(name_over.grow(2.0))
 	var others: Array[Vector2] = []
@@ -353,7 +377,7 @@ func token_at(at: Vector2) -> int:
 
 ## One is just popping up there. It can't be touched yet, but the touch was hardly meant for what is behind it.
 func _is_coming(at: Vector2) -> bool:
-	return _uid >= 0 and tokens.any(func(t: Dictionary) -> bool: return t.age < 0.35 and t.at != Vector2.INF and t.at.distance_to(at) <= radius() + 1.0)
+	return _uid != -1 and tokens.any(func(t: Dictionary) -> bool: return t.age < 0.35 and t.at != Vector2.INF and t.at.distance_to(at) <= radius() + 1.0)
 
 
 ## Whether a touch belongs to a token. One that slides, or gets company, was meant for the view and is handed on.
@@ -413,12 +437,16 @@ func tapped(at: Vector2) -> bool:
 	if game.chores.has(uid):
 		return false
 	stop_laying()
+	_away = {}
 	if uid < 0 or uid != int(game.hands.warm_thing().get("uid", -2)):
 		_gone = game.hands.warmed
 	return false
 
 
 func _act(token: Dictionary) -> void:
+	if _uid == AWAY:
+		_bring_out()
+		return
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	if thing.is_empty():
 		return
@@ -447,12 +475,47 @@ func _act(token: Dictionary) -> void:
 				_put_beside(thing)
 		"back":
 			put_back()
+		"stow":
+			put_away([thing])
 		"take":
 			game.uses.take_off(thing)
 		"dig":
 			game.hands.dig_up(thing)
 		"rest":
 			tend_rest()
+
+
+# --- Putting away -------------------------------------------------------------------------------------------------
+
+
+## Into the satchel, with all that is in or on them, and Undo waits where the first of them stood. It is a step for Undo in
+## Build too. Something still being built gives back what went into it.
+func put_away(things: Array) -> void:
+	var first: Dictionary = things[0]
+	var stood: Vector3 = game.home.rest_of(first).origin + Vector3(0, 0.3, 0)
+	var called: String = game.content.name_of(first.id).to_lower()
+	var room := things.any(Rooms.has_room)
+	if game.chores._errand != game.walker.errand:  # Whoever is at work keeps at it. Nobody stays sitting on what goes.
+		game.walker.stop()
+	var tab: ThingsTab = game.build.things
+	if Sites.is_site(first.id):
+		game.chores.finish_now(int(first.uid))
+		tab._hopping(func() -> void: game.sim.put_away(first))
+		game.hud.bump()
+		game.hud.say(game.words.sites.given_back, 5.0)
+		return
+	var step := tab._carry_out({"stow": things})
+	game.hud.bump()
+	if not room:  # Then it is said that what's inside stays as it was.
+		game.hud.say(game.words.hints.put_away % called, 4.0)
+	_away = {"step": step, "at": stood, "left": AWAY_FOR, "home": game.home}
+
+
+func _bring_out() -> void:
+	game.hud.hush()
+	if not _away.is_empty() and game.build.undo.is_last(game.sim, _away.step) and not game.build.things.go_back():
+		game.hud.say(game.words.hints.undo_not, 4.0)
+	_away = {}
 
 
 # --- The rest of the garden ---------------------------------------------------------------------------------------
@@ -882,7 +945,7 @@ func _draw() -> void:
 			_layer.draw_set_transform(game.view.unproject_position(over), 0.0, Vector2.ONE * lay.node.scale.x * 1.25 * _scale())
 			_plus(Vector2.ZERO, 1.0)
 	for token in tokens:
-		if token.at == Vector2.INF or thing.is_empty():
+		if token.at == Vector2.INF or thing.is_empty() and _uid != AWAY:
 			continue
 		var k := clampf(token.age * 5.0, 0.0, 1.0)
 		var pop: float = (1.0 + 2.7 * pow(k - 1.0, 3.0) + 1.7 * pow(k - 1.0, 2.0)) * (0.7 + 0.3 * _out) * (1.0 - 0.12 * token.press)
@@ -907,6 +970,7 @@ func _draw() -> void:
 			"back": _back(clear)
 			"dig": _spade(clear)
 			"take": _up(clear)
+			"stow": _into(clear)
 			"rest": _drops(clear)
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
@@ -977,6 +1041,13 @@ func _up(clear: float) -> void:
 
 
 ## A small spade, its blade in a heap of earth.
+## Down into something open at the top, as in Build.
+func _into(clear: float) -> void:
+	_stroke(PackedVector2Array([Vector2(0, -11), Vector2(0, -3)]), Vector2(0, -1), Vector2.DOWN, clear)
+	var line := PackedVector2Array([Vector2(-10, 1), Vector2(-8, 10), Vector2(8, 10), Vector2(10, 1)])
+	_layer.draw_polyline(line, Color(Hud.CREAM, clear), 3.0, true)
+
+
 func _spade(clear: float) -> void:
 	_layer.draw_circle(Vector2(-6, 10), 5.2, Color(Color("5b3d2a"), clear), true, -1.0, true)
 	_layer.draw_circle(Vector2(1, 11), 4.2, Color(Color("6d4a33"), clear), true, -1.0, true)

@@ -116,11 +116,11 @@ func show_answers(crab: bool) -> void:
 	for old in _row.get_children():
 		_row.remove_child(old)
 		old.queue_free()
-	var answers := [["Back", "back"], ["Take the picture", "take"]]
+	var answers := [["Take the picture", "take"], ["Close", "back"]]  # On the right, as on every page.
 	if crab:
 		answers = [["Back", "back"], ["Send or save", "send"]]
 	elif taken:
-		answers = [["Done", "back"], ["Take another", "again"], ["Send or save", "send"]]
+		answers = [["Take another", "again"], ["Send or save", "send"], ["Close", "back"]]
 	for a: Array in answers:
 		var b := _hud._answer(a[0], func() -> void: wants.emit(a[1]), roundi(20.0 * minf(1.0, 1.12 / Paper.text)))
 		Tray.dress(b, a[1] in ["take", "send"])

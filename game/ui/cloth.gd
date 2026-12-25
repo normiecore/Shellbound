@@ -95,7 +95,7 @@ func pile_room() -> float:
 ## The room one page has. They share the width until they would be too narrow to read, and slide from there on. The five of
 ## the satchel fit the narrowest phone with the largest words.
 func page_room() -> float:
-	return maxf((size.x - 12.0) / maxi(1, pages.size()), (50.0 if pages.size() <= 5 else 56.0) * Paper.text)
+	return maxf((size.x - 12.0) / maxi(1, pages.size()), maxf(46.0, (50.0 if pages.size() <= 5 else 56.0) * Paper.text))
 
 
 func widest_pages() -> float:
@@ -104,7 +104,7 @@ func widest_pages() -> float:
 
 func page_at(p: Vector2) -> int:
 	var q := p - position
-	if pages.is_empty() or q.y < -4.0 or q.y > 6.0 + row():
+	if pages.is_empty() or q.y < -4.0 or q.y >= row() - 4.0:  # The counts begin there. See pile_at().
 		return -1
 	return clampi(floori((q.x - 6.0 + page_slide) / page_room()), 0, pages.size() - 1)
 

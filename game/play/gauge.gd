@@ -101,7 +101,7 @@ func _process(_dt: float) -> void:
 		_look_in = 10.0
 		if _apple:
 			_apple.ask("phone")
-	if _skip > 0 or took > 1.0:  # Not the first frames, nor the gap while the phone was put away.
+	if _skip > 0:  # Not the first frames, nor the gap while the phone was put away. However long any other pause is, it's the game's own.
 		_skip -= 1
 		return
 	data.played += took
@@ -178,6 +178,7 @@ func _notification(what: int) -> void:
 		save()
 	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
 		_away = false
+		_skip = 30
 		_save_in = 0.0
 	elif what == NOTIFICATION_OS_MEMORY_WARNING:
 		data["low"] = int(data.get("low", 0)) + 1
@@ -211,7 +212,7 @@ func open_page(back: Callable) -> void:
 			DisplayServer.clipboard_set(report())
 			game.hud.close()
 			game.hud.say("Copied. Paste it into a message.", 4.0)])
-	answers.append(["Back", back])
+	answers.append(["Close" if back == game.hud.close else "Back", back])
 	game.hud.open_note(report(), answers)
 
 

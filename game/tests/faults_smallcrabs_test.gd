@@ -164,6 +164,26 @@ func case_a_crab_patted_on_its_way_does_not_jump_back() -> void:
 	check(patted >= 2, "two of them were patted on their way")
 
 
+## The bottle crab had a beach star of its own while it turned its shell in the light. It looked like something to pick up.
+func case_no_crab_shines_like_something_to_take() -> void:
+	var s := Homes.full(Content.new())
+	s.crabs.mine[0].kind = "bottle"
+	await open_home(s)
+	var p: SmallCrabs.Pal = main.crabs.at_home.find_pal(int(s.crabs.mine[0].uid))
+	check(p != null, "the bottle crab is out")
+	for kind: String in SmallCrabs.HABITS:
+		p.c.kind = kind
+		var h: Dictionary = SmallCrabs.HABITS[kind]
+		main.crabs.at_home.set_pose(p, h.pose, 3.0, h.get("prop", ""))
+		check(h.get("prop", "") == "" or p.prop != null, "the %s crab has its things" % kind)
+		check(p.node.find_children("star*", "", true, false).is_empty(), "no star on the %s crab" % kind)
+		check(p.prop == null or p.prop.mesh != Shore._star_mesh, "nor among what it holds")
+	p.c.kind = "bottle"
+	main.crabs.at_home.set_pose(p, "glint", 6.0)
+	await wait(1.0)
+	await picture("bottle_crab")
+
+
 ## Five or six in a line ran on past the end of the terrace, and the last of them stood in the air.
 func case_a_long_line_of_crabs_stays_on_the_ground() -> void:
 	var s := Homes.full(Content.new())
