@@ -103,18 +103,36 @@ func test_wares() -> void:
 		Tides.of(sim).seen_utc[id] = START + Tides.of(sim).seen_utc.size()
 		check(Wares.newest(sim) == Wares.opened_by(id), "and what it opens is laid out first")
 	check(Wares.known(sim).size() == Wares.kinds().size(), "all of them can be found")
+	test_fired()
 	test_pieces()
 	var ids := {}
 	for id: String in Wares.all().keys() + [Wares.PLAIN]:
 		check(not ids.has(id), "there is one %s" % id)
 		ids[id] = true
-		check(Stuffs.all().any(func(st: Dictionary) -> bool: return st.name == WareModels.about(id, "white").stuff), "%s has its pattern" % id)
+		var about := WareModels.about(id, "white")
+		for stuff: String in about.stuffs.reduce(func(a: Array, b: Array) -> Array: return a + b, []) if about.has("stuffs") else [about.stuff]:
+			check(Stuffs.all().any(func(st: Dictionary) -> bool: return st.name == stuff), "%s has its pattern, %s" % [id, stuff])
 		var look := Pottery.tidy({"rings": Pottery.form("pot", Wares.kind_of(id)), "ware": id, "glaze": "white", "bands": [[0.5, "white"]]})
 		check(look.ware == id and look.bands.is_empty(), "%s is kept, and without stripes" % id)
 		check(str(Pottery.tidy(JSON.parse_string(JSON.stringify(look)))) == str(look), "and is the same after saving")
 		for what: String in ["clay_pot", "clay_bowl", "clay_plate", "clay_nest"]:
 			check(PotteryModels.made(what, look).get_surface_count() > 0, "a %s of %s is drawn" % [what, id])
 	check(not Pottery.tidy({"ware": "nonsense"}).has("ware") and not Pottery.tidy({"ware": 3}).has("ware") and not Pottery.tidy({"ware": Wares.PLAIN}).has("ware"), "what isn't a ware is left out")
+
+
+## Hare's fur comes with the kiln, and mending with gold once something has been fired in it.
+func test_fired() -> void:
+	var sim := Sim.new(Content.new(), START)
+	sim.start_new(START)
+	Tides.of(sim).seen_utc.piece_china = START
+	var there := func() -> Array:
+		return Wares.known(sim).map(func(k: Dictionary) -> Array: return k.wares).reduce(func(a: Array, b: Array) -> Array: return a + b, []).map(func(w: Dictionary) -> String: return w.id)
+	check("jun" in there.call() and not "hares_fur" in there.call() and not "gold_mended" in there.call(), "neither is there before the kiln")
+	sim.state.home.items.append({"uid": 9001, "id": "kiln", "x": 1, "y": 1})
+	check("hares_fur" in there.call() and not "gold_mended" in there.call(), "the kiln brings hare's fur")
+	sim.state.home.items.pop_back()
+	sim.mark_seen("made:bricks")
+	check("hares_fur" in there.call() and "gold_mended" in there.call(), "and what is fired in it brings the gold, for good")
 
 
 ## The pieces wash up one at a time: not in the first days, not before there is a wheel, and not while the last kind is still new.
