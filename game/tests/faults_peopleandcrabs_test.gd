@@ -110,6 +110,24 @@ func case_whoever_comes_along_is_in_one_place() -> void:
 	check(main.islanders.seated.has("baker"), "she sits on the crab")
 
 
+## Going through a door on the way, the player comes up from another beach than the one they were asked on. They sat on the
+## crab, and stood on the first beach for good.
+func case_whoever_comes_along_has_left_the_first_beach() -> void:
+	Ways.early = ["hill"]
+	await with_passenger("baker", "grass_shoulder")
+	await wait(4.0)
+	var first: Shore = main.shore
+	sim.walk_in(main.clock.now(), "burrows")
+	await main.ashore.go_through("hill")
+	check(sim.state.crab.place == "long_sand" and first.people.has("baker"), "they are through the hill")
+	main.ashore.go_up()
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "going up")
+	await wait(1.0)
+	Ways.early = []
+	check(main.islanders.seated.has("baker"), "she sits on the crab")
+	check(not first.people.has("baker") and not first.stands.has("baker"), "and no longer stands on the first beach")
+
+
 ## Wherever they wait, the player can still step onto the claw.
 func case_nobody_waits_in_the_way() -> void:
 	for beach: String in ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves"]:

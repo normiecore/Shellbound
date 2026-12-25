@@ -100,11 +100,11 @@ func refresh() -> void:
 		p.position = SEATS[free[0]]
 		p.action = "sit"
 		seated[who] = p
-		var beach: Shore = game.ashore.land()  # Nobody is up here and still down there.
-		if beach.people.has(who):
-			beach.people[who].queue_free()
-			beach.people.erase(who)
-			beach.stands.erase(who)
+		for beach: Shore in game.ashore.shores.values():  # Nobody is up here and still down there, or on a beach they left by a door.
+			if beach.people.has(who):
+				beach.people[who].queue_free()
+				beach.people.erase(who)
+				beach.stands.erase(who)
 
 
 func _free_seats() -> Array:
