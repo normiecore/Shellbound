@@ -61,7 +61,7 @@ func touch_places(thing: Dictionary, at: Vector2) -> void:
 		if not at_place(thing, place).is_empty():
 			take(thing, place)
 		else:
-			choose(thing))
+			choose(thing), false)
 
 
 ## Lays out what could go on it, or says why there is nothing to lay out.

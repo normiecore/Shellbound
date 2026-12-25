@@ -11,10 +11,11 @@ extends Node
 ##   yaw, act, acts, mood   as in NeighbourSpots.One
 ##   as      an animal that stands there already and turns out to be them, by its name in Shore.animals
 ##   live    func(spots, one, dt, person), called every frame that nobody talks to them
+##   with_them  the same, but during a talk too, for somebody small who is with them
 ##   now     they are there at once, behind a short blink, because the story has just said so
 ##   high    how far over their feet to look for them, if it isn't by their size
-## It is asked again when the light changes, after every talk, and at each visit. Somebody who should be elsewhere walks there
-## if there is a way, and otherwise waits until nobody is looking.
+## It is asked again when the light changes, when evening comes by the clock, after every talk, and at each visit. Somebody
+## who should be elsewhere walks there if there is a way, and otherwise waits until nobody is looking.
 
 const HERE: Array[GDScript] = [
 	preload("res://world/strand_night.gd"),  # First, because whoever comes to that is nowhere else.
@@ -135,9 +136,9 @@ func _open(place: String, inside: Node3D) -> void:
 func _settle(place: String, s: NeighbourSpots) -> void:
 	var now: float = game.clock.now()
 	for one: NeighbourSpots.One in s.ones.values():
-		one.manner = Named.manner(game.sim, one.id, now)
+		one.manner = StrandNight.manner(game.sim, one.id, now)
 		one.keeps = float(Ties.view(game.sim, one.id).get("keeps", 0.0))
-	var asked := "%s %d %s" % [game.light_now(), int(game.sim.state.visit.number), game.sim.ashore]
+	var asked := "%s %s %d %s" % [game.light_now(), game.sim.by_dusk or game.sim.by_night, int(game.sim.state.visit.number), game.sim.ashore]
 	var inside := s.get_parent()
 	if inside is Shore:  # Dressed anew, its animals are other ones.
 		asked += " %s" % [inside.animals.values().map(func(n: Node) -> int: return n.get_instance_id())]
@@ -180,10 +181,11 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 			one.acts = to.get("acts", [])
 		one.mood = to.get("mood", "")
 		one.live = to.get("live", Callable())
+		one.with_them = to.get("with_them", Callable())
 		if fresh and inside is Shore:
 			Whereabouts.match_far(one.node, inside.is_far)
 		if fresh:
-			one.manner = Named.manner(game.sim, id, now)
+			one.manner = StrandNight.manner(game.sim, id, now)
 
 
 ## As Shore.set_far does for whoever is there when it is called.
@@ -223,7 +225,7 @@ func regular(called: String, node: Node3D) -> bool:
 		return false
 	if not game.neighbours.talk(id, node.get_child(0) if node.get_child_count() > 0 else node):
 		return false
-	game.sound.play("chirp")
+	game.sound.answer(id)
 	var known := Kin.settled(game.sim, called)
 	if not known.is_empty():
 		Kin.be_kind(game.sim, known, "stroke")
@@ -331,7 +333,7 @@ func talk(id: String) -> bool:
 		var node: Animal = s.ones[id].node
 		if not game.neighbours.talk(id, node):
 			return false
-		game.sound.play("chirp")
+		game.sound.answer(id)
 		var shy := PI * 0.8 if s.ones[id].manner == "not_yet" else 0.0  # Whoever won't talk shows their back.
 		if shy > 0.0 and node.can("turn_away"):  # In their own way, for some.
 			s.ones[id].act = "turn_away"

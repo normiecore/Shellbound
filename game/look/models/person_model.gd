@@ -5,6 +5,8 @@ extends Node3D
 ## hands, the feet, the hips and the head should be, eases them there, and bends the arms and legs to reach.
 ## "A" is the side at x below 0 and "B" the other, the hand they work with.
 
+signal footfall(left: bool)  ## A foot comes down while they walk.
+
 enum { HIPS, CHEST, HEAD, HAT, TOP, TAIL, EYES, SHUT, BROWS, SMILE, MOUTH, ARM_A, FORE_A, ARM_B, FORE_B, LEG_A, SHIN_A, FOOT_A, LEG_B, SHIN_B, FOOT_B }
 
 const HAT_ON := Vector3(0, 1.46, -0.02)
@@ -344,7 +346,12 @@ func _pace(dt: float, walking: bool) -> void:
 		now = _speed
 	_speed = lerpf(_speed, maxf(now, 1.6) if walking else 0.0, 1.0 - exp(-dt * 10.0))
 	if walking:
+		var before := _stride
 		_stride = fposmod(_stride + dt * _speed / 1.18, 1.0)
+		if _stride < before:
+			footfall.emit(true)
+		elif before < 0.5 and _stride >= 0.5:
+			footfall.emit(false)
 
 
 ## Standing at ease: the start of every pose.

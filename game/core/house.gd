@@ -316,6 +316,19 @@ static func under_with(sim: Sim, tile: Vector2i) -> Array:
 	return []
 
 
+## Whether two squares of the floor above hang together.
+static func is_same_floor(sim: Sim, a: Vector2i, b: Vector2i) -> bool:
+	return _joined(sim, floors(sim).keys()).any(func(f: Array) -> bool: return a in f and b in f)
+
+
+## Floors whose stairs have no room, or not where they were put. When a home is opened, rooms come before what stands in them,
+## so they would come up there again, and what stands there would go to the satchel.
+static func with_stairs_astray(sim: Sim) -> Array:
+	return _joined(sim, floors(sim).keys()).filter(func(f: Array) -> bool:
+		var put := f.filter(func(t: Vector2i) -> bool: return at(sim, t).get("stair", false))
+		return f.size() > 1 and not (f if put.is_empty() else put).any(func(t: Vector2i) -> bool: return is_stair(sim, t)))
+
+
 # --- Drawing --------------------------------------------------------------------------------------------------------
 
 

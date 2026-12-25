@@ -10,6 +10,9 @@ const PLACE := "long_sand"
 const START := Vector2(2.9, 6.25)  ## Where they come up out of the sea.
 const HOLLOWS := Guide.HOLLOWS  ## Across and towards the sea, in metres. The last is at the foot of the hut.
 const WIDE := [0.46, 0.50, 0.52, 0.42]
+const SEA := 0.44  ## The same of the little pool the sea keeps full, where the prints begin.
+const LAPS := 5.0  ## Seconds from one small wave to the next, while nobody is following them. It shows what the sea does here.
+const LAP := 1.25  ## How far up the way it runs.
 ## The way each of them went, from hollow to hollow.
 const BOOTS := [
 	[Vector2(2.9, 6.5), Vector2(2.75, 5.6), Vector2(3.35, 4.7), Vector2(3.1, 3.9)],
@@ -57,6 +60,7 @@ var _full := [0.0, 0.0, 0.0, 0.0]
 var _look := Vector2.ZERO
 var _for := 0.0
 var _hiss := 0.0
+var _lap := 0.0
 var _said := {}
 var _busy := false
 var _run := 0
@@ -135,9 +139,9 @@ func _draw_prints() -> Image:
 		while along < c.get_baked_length() - 0.10:
 			var at := c.sample_baked(along)
 			var way := (c.sample_baked(along + 0.06) - at).normalized()
-			var foot := at + way.orthogonal() * side * 0.125
-			_dent(picture, foot + way * 0.070, way, Vector2(0.108, 0.072), 0.95)  # The sole,
-			_dent(picture, foot - way * 0.095, way, Vector2(0.060, 0.058), 1.0)  # and the heel.
+			var foot := at + way.orthogonal() * side * 0.140
+			_dent(picture, foot + way * 0.070, way, Vector2(0.132, 0.088), 0.95)  # The sole,
+			_dent(picture, foot - way * 0.120, way, Vector2(0.074, 0.070), 1.0)  # and the heel.
 			side = -side
 			along += 0.36
 		c = curve(CLAWS[i])
@@ -148,7 +152,7 @@ func _draw_prints() -> Image:
 			var way := (c.sample_baked(along + 0.06) - at).normalized()
 			for s: float in [-1.0, 1.0]:
 				for k in 2:
-					_dent(picture, at + way.orthogonal() * s * (0.075 + 0.05 * k) + way * (0.035 * ((n + k) % 2) - 0.02 * k), (way.orthogonal() * s + way * 0.5).normalized(), Vector2(0.034, 0.018), 0.95)
+					_dent(picture, at + way.orthogonal() * s * (0.075 + 0.05 * k) + way * (0.035 * ((n + k) % 2) - 0.02 * k), (way.orthogonal() * s + way * 0.5).normalized(), Vector2(0.042, 0.023), 0.95)
 			n += 1
 			along += 0.135
 	for k in 26:  # Round, and set down in a hurry.
@@ -296,12 +300,15 @@ func step(dt: float) -> void:
 		_look = _look.lerp(_spring().lerp(_front, 0.45) + Vector2(0, -0.9), 1.0 - exp(-dt * 1.6))
 		var here_: Transform3D = beach.global_transform
 		game.look.keep_clear(game.view.global_position, here_ * Vector3(_look.x, 0.5, _look.y), true)
+	elif not is_open():
+		_laps(dt)
 	for i in 4:
 		_full[i] = move_toward(_full[i], 1.0 if i < _at() else 0.0, dt / 1.1)
 	_send()
 	var pools := PackedVector4Array()
 	for i in 4:
 		pools.append(Vector4(HOLLOWS[i].x, HOLLOWS[i].y, WIDE[i], smoothstep(0.0, 1.0, _full[i]) * (1.0 - _slid if i == 3 else 1.0)))
+	pools.append(Vector4(START.x, START.y, SEA, 1.0 - _slid))
 	_paint.set_shader_parameter("pools", pools)
 	_paint.set_shader_parameter("now", _t)
 	_paint.set_shader_parameter("front", _front)
@@ -309,6 +316,22 @@ func step(dt: float) -> void:
 	_paint.set_shader_parameter("still_", float(game.view.still))
 	var late: float = game.shown_hour(0.0)
 	_paint.set_shader_parameter("light", lerpf(1.0, 0.34, maxf(smoothstep(17.0, 20.0, late), smoothstep(7.0, 5.0, late))))
+
+
+## A small wave runs a little way up over the first of the dry ones, and sinks in, again and again.
+func _laps(dt: float) -> void:
+	if game.view.still or game.mode != game.Mode.SHORE or _on_beach(_spring()).distance_to(game.person.global_position) > 16.0:
+		_runs = 0.0
+		return
+	_lap = fposmod(_lap + dt, LAPS)
+	var c := curve(BOOTS[mini(_at(), 3)])
+	var k := smoothstep(0.0, 1.5, _lap)
+	_runs = smoothstep(0.0, 0.3, _lap) * smoothstep(1.9, 1.4, _lap)
+	if _runs > 0.0:
+		_front = c.sample_baked(LAP * k)
+		_wets(_front, 0.42)
+	else:
+		_front = _spring()
 
 
 ## The head of the water goes after the finger, as far as there is water behind it.
@@ -369,19 +392,29 @@ func _fills(i: int) -> void:
 
 ## Whoever is looking for them goes along beside.
 func _walk_to(p: Vector2) -> void:
-	var best := Vector2i(-1, 0)
+	game.walker.go([_beside(p)] as Array[Vector2i], false, func() -> void:
+		var way := p - Vector2(game.person.position.x, game.person.position.z)
+		game.person.rotation.y = atan2(way.x, way.y))
+
+
+## The nearest place to stand that is next to them and not on them.
+func _beside(p: Vector2) -> Vector2i:
+	var best := Vector2i(floori(p.x + 8.95), floori(p.y + 8.0))
 	var least := INF
 	for x in 16:
 		for y in 16:
 			var t := Vector2i(x, y)
-			var gap := Vector2(beach.at(t).x, beach.at(t).z).distance_to(p + Vector2(0.95, 0.35))
-			if gap < least and beach.can_walk(t):
+			if not beach.can_walk(t):
+				continue
+			var there := Vector2(beach.at(t).x, beach.at(t).z)
+			var gap := there.distance_to(p)
+			for i in 4:
+				if curve(BOOTS[i]).get_closest_point(there).distance_to(there) < 0.85 or curve(CLAWS[i]).get_closest_point(there).distance_to(there) < 0.7:
+					gap += 4.0
+			if gap < least:
 				least = gap
 				best = t
-	if best.x >= 0:
-		game.walker.go([best] as Array[Vector2i], false, func() -> void:
-			var way := p - Vector2(game.person.position.x, game.person.position.z)
-			game.person.rotation.y = atan2(way.x, way.y))
+	return best
 
 
 # --- The sand gives way -------------------------------------------------------------------------------------------------
@@ -467,7 +500,14 @@ func _points() -> Array:
 		return [_door(), beach.global_transform * (HutModels.HUT + HutModels.PIPE_TOP)]
 	if not is_out():
 		return []
-	return [_on_beach(_spring()), _on_beach(START)]
+	var out := [_on_beach(_spring()), _on_beach(START)]
+	for i in mini(_at() + 1, 4):  # Any of them that can be seen, and the wet sand they are in.
+		var c := curve(BOOTS[i])
+		var along := 0.0
+		while along < (c.get_baked_length() if i < _at() else LAP):
+			out.append(_on_beach(c.sample_baked(along)))
+			along += 0.4
+	return out
 
 
 func _door() -> Vector3:
@@ -489,7 +529,7 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 				if game.shore == beach and game.walker.tile == HutModels.BY_HATCH:
 					_go_in())
 		return true
-	var beside := Vector2i(floori(_spring().x + 8.95), floori(_spring().y + 8.0))
+	var beside := _beside(_spring())
 	game.walker.go([beside] as Array[Vector2i], not beach.can_walk(beside), func() -> void:
 		if may_begin(beach):
 			start())
@@ -547,6 +587,10 @@ func trail() -> Dictionary:
 			return {}
 		path.append(game.view.unproject_position(at))
 	return {"id": "prints", "path": path, "any": true}
+
+
+func next_step() -> Dictionary:
+	return step_of("pull") if not _busy and _at() < 4 else {}
 
 
 func touched(event: InputEvent) -> void:

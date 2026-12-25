@@ -258,6 +258,8 @@ func _set_down() -> void:
 	game.arrange.clear()  # Undo is over the tray. The buttons beside a thing are for when that is put away.
 	if not Layouts.is_nothing(step):
 		tray.undo.add(game.sim, step)
+		game.sim.mark_seen(tray._step())  # They know how now.
+		game.hud.hush()
 	look()
 
 
@@ -407,8 +409,7 @@ func _hopping(change: Callable) -> void:
 			game.home.pop(uid, 0.12)
 	game.sound.effect("pick", 0.95, 0.7)
 	game.buzz(0.4)
-	if not game.open_at_home(game.walker.tile):  # Somebody is standing where a thing has just come to be.
-		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	game.hands._make_room()  # Somebody may stand, or be on the way to, where a thing has just come to be.
 
 
 # --- Marks ----------------------------------------------------------------------------------------------------------

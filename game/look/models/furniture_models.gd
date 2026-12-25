@@ -87,6 +87,11 @@ static func whole(id: String, dye := "") -> ArrayMesh:
 	return _whole[key]
 
 
+## A moving part no longer than this, in metres, throws no shadow. Nobody would see the shadow of a clock's hand, and it
+## costs a phone as much as a tree's.
+const SMALL := 0.35
+
+
 ## Hangs the moving parts on a thing, and whatever else its file wants to put there. A part is a Node3D named after it
 ## that turns about its pivot, and is found again with Home.part_of().
 static func furnish(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
@@ -99,7 +104,8 @@ static func furnish(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> vo
 		holder.set_meta("stays", true)
 		node.add_child(holder)
 		var drawn := shown + "__" + name
-		look.put_mesh(ObjectModels.get_mesh(drawn if drawing_exists(drawn) else thing.id + "__" + name, dye_of(thing)), holder, -pivots[name])
+		var part_ := ObjectModels.get_mesh(drawn if drawing_exists(drawn) else thing.id + "__" + name, dye_of(thing))
+		look.put_mesh(part_, holder, -pivots[name], part_.get_aabb().get_longest_axis_size() > SMALL)
 	if _script_of.has(thing.id) and _script_of[thing.id].has_method("dress"):
 		_script_of[thing.id].dress(node, thing, look, sim)
 

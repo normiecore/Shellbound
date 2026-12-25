@@ -177,6 +177,14 @@ static func items(sim: Sim) -> Array:
 	return out
 
 
+## The house one of these stands in, or {}. It has a uid unless it is in the satchel itself, room and all.
+static func house_with(sim: Sim, id: String) -> Dictionary:
+	for house: Dictionary in garden(sim).items + sim.state.bag.stored_items:
+		if has_room(house) and all(sim).get(str(int(house.room)), {}).get("items", []).any(func(i: Dictionary) -> bool: return i.id == id):
+			return house
+	return {}
+
+
 static func plants(sim: Sim) -> Array:
 	var out: Array = garden(sim).plants.duplicate()
 	for room: Dictionary in all(sim).values():

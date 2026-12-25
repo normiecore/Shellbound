@@ -296,6 +296,10 @@ func lamps() -> Array[Vector4]:
 # --- Touches ----------------------------------------------------------------------------------------------------------------------
 
 
+func next_step() -> Dictionary:
+	return step_of("lift", _open_next, {"after": 1.0}) if _can_open() else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		if _pressed.is_finite() and _can_open():

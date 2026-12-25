@@ -3,6 +3,7 @@ extends Node3D
 ## The rules are in core/sim.gd. How things look is in look/ and world/. What the player does by hand is in play/:
 ## travel.gd (the crab and where it goes), hands.gd (lifting and dropping), satchel.gd, ashore.gd and nipper.gd (the guide).
 
+const TOGETHER := Opening.TOGETHER  ## Has to be here, in the script that is read first. See opening.gd.
 const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere else. See is_sure().
@@ -73,7 +74,9 @@ var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
 var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
+var surroundings := Surroundings.new(self)
 var build := BuildTray.new(self)
+var trying := Trying.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var shelf := ShelfView.new(self)
@@ -148,7 +151,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -243,6 +246,8 @@ func _start(begin_again := false) -> void:
 	hud.labels_on = option("labels", false)
 	sound.on = option("sound", true)
 	sound.music_on = option("music", true)
+	for part: String in Sound.PARTS:
+		sound.set_loudness(part, float(option("loud_" + part.to_lower(), 1.0)))
 	feel.on = option("touch", true)
 	ideas_on = option("ideas", true)
 	hud.note.tucked = option("tucked", false)
@@ -314,7 +319,7 @@ func apply_wishes() -> void:
 
 ## Something that can only be heard, put into words for whoever plays without sound.
 func caption(what: String, about := {}) -> void:
-	if sound.on or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get(what, -99.0) < 90.0:
+	if sound.is_heard("Nature") and sound.is_heard("Small") or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get(what, -99.0) < 90.0:
 		return
 	_captioned[what] = _time
 	hud.say((words.captions[what] as String).format(about), 4.0)
@@ -322,7 +327,7 @@ func caption(what: String, about := {}) -> void:
 
 ## An animal calls, far off. Told far less often than it is heard, so that reading stays as restful as listening.
 func _caption_call(_what: String, said: String) -> void:
-	if sound.on or said == "" or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get("call", -999.0) < 240.0:
+	if sound.is_heard("Nature") or said == "" or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get("call", -999.0) < 240.0:
 		return
 	_captioned["call"] = _time
 	hud.say(said, 4.0)
@@ -364,7 +369,7 @@ func _meet_nipper() -> void:
 			nipper.later(words.nipper.packed)
 			hud.bump()
 		if sim.state.crab.name == "":
-			ask_name(func() -> void: pass, words.nipper.met_unnamed))
+			ask_name(func() -> void: pass, words.nipper.met_unnamed), {"who": "nipper"})
 
 
 ## The first thing anyone sees: someone asleep on a rug in a small garden, and a crab in a teacup waiting for them.
@@ -553,6 +558,7 @@ func _process(dt: float) -> void:
 	chores.step(dt)
 	arrange.step(dt)
 	build.step(dt)
+	trying.step(dt)
 	cooking.step(dt)
 	furniture.step(dt)
 	chill.step(dt)
@@ -594,16 +600,15 @@ func _process(dt: float) -> void:
 	_animate_drops(dt)
 	_guide()
 	_label_things(dt)
-	var heard: String = ashore.part().place if shore else "sea"
-	sound.set_scene({"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}.get(heard, heard), light_now(), crab_is_moving())
+	surroundings.step(dt, ashore.part().place if shore else "sea", light_now(), crab_is_moving())
 
 
 ## Opens the roof over whoever is in a room, at home or at a friend's. `up_here` is whether they are in the garden at all.
 func _look_into_houses(up_here: bool) -> void:
 	var at := here_home()
 	at.houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
-	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(walker.tile))
-	at.look_in(walker.tile if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
+	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(crabs.looks_in(walker.tile)))
+	at.look_in(crabs.looks_in(walker.tile) if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
@@ -702,6 +707,7 @@ func _come_back(now: float) -> void:
 	light_override = ""
 	hands.cancel()
 	build.close()
+	trying.close()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
@@ -1036,7 +1042,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pastimes.takes(event) or satchel.takes(event):
 			_touches.clear()
 			return
-		if build.takes(event) or arrange.takes(event):
+		if build.takes(event) or trying.takes(event) or arrange.takes(event):
 			return
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
@@ -1329,7 +1335,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if arrange.tapped(at):
 		return
 	var thing := hands.thing_at(at)
-	if stories.tap_home(at) or thing.is_empty() and links.tap_home(at):
+	if stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
 	if thing.is_empty() and tile != null and _go_in(tile):
@@ -1398,7 +1404,6 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			if kin.touch_settled(id):
 				return
 			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
-			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		islanders.talk("bartle", "home")
@@ -1468,6 +1473,8 @@ func _climb(tile: Vector2i) -> bool:
 func _go_in(tile: Vector2i) -> bool:
 	var free: Array[Vector2i] = []
 	free.assign(here_home().houses.shut_round(tile).filter(open_at_home))
+	if House.is_up(tile) and walker.find_path(walker.tile, free.reduce(func(all: Dictionary, t: Vector2i) -> Dictionary: return all.merged({t: true}), {}), {}, {}, true).is_empty():
+		return _go_in(House.down(tile))  # No stairs lead up there, so into the room below it.
 	if free.is_empty():
 		return false
 	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
@@ -1586,7 +1593,7 @@ func ask_name(then: Callable, asks := "") -> void:
 		sim.state.crab.name = chosen
 		sim.dirty = true
 		hud.close()
-		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
+		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"], hud.close if sim.state.crab.name != "" else Callable(), sim.state.crab.name)
 
 
 ## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen. `then` takes the name if it
@@ -1810,7 +1817,7 @@ func _touch_thing(thing: Dictionary) -> void:
 		return
 	var uid := int(thing.uid)
 	home.pop(uid, 0.10, false)
-	hands.thud(thing.id, 0.45)
+	hands.touched(thing.id)
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
 		return
 	hands.keep_warm(uid)  # It has nothing to do for them, so what can be done with it is laid out: turn it, dig it up.
@@ -1861,7 +1868,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 	for side: int in [1, -1] if item.id in ["hammock", "feast_table"] else [1]:
 		for cell in cells:
 			var t: Vector2i = cell + front * side
-			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell):
+			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell) and here_home().can_cross(cell, front * side):
 				from.append(t)
 	var stood := [Sim.tile_of(item), int(item.turn)]
 	var on := func() -> void:
@@ -1870,12 +1877,13 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			_use(now, then)
 			return
 		seat = together.free_seat(item)
-		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty():
+		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty() or House.is_up(walker.tile) != House.is_up(Sim.tile_of(now)):
 			return
 		# Where it stands by now, which with friends can be a moment before it is seen to have been moved there.
 		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), here_home().rest_of(now).origin + here_home().way_out(item) * seat[0]), seat[2])
 		together.sat_on(item)
 		here_home().pop(int(item.uid), 0.06, false)
+		TouchSounds.sat(sound, item.id)
 		if then.is_valid():
 			then.call()
 	walker.go(from if not from.is_empty() else cells, from.is_empty(), on)
@@ -1989,7 +1997,7 @@ func _on_happened(kind: String, id: String) -> void:
 				if _catching_up:
 					return
 				hud.say(words.creatures_home[id][sim.creature_step(id)], 6.0)
-				sound.play("chirp")
+				sound.answer(Regulars.IDS.get(id, id))
 		"standing":
 			if not travel.busy:
 				shake(0.8)
@@ -2134,7 +2142,7 @@ func _label_things(dt: float) -> void:
 
 func open_settings(more := false) -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	var options := {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand, "halved": look.is_halved(),
+	var options := {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand, "halved": look.is_halved(),
 		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}
 	if feel.can():
 		options.touch = feel.on
@@ -2142,6 +2150,22 @@ func open_settings(more := false) -> void:
 		options.saving = backup.in_short()
 	options.play_with = (Friends.on() or Visits.on()) and mode in [Mode.HOME, Mode.SHORE, Mode.VISITING]  # As in the satchel.
 	hud.open_settings(version_text(), options, _on_settings, more)
+
+
+## Music, nature and everything touched, each as loud as the player likes. Music that was switched off is at the very left.
+func open_volume() -> void:
+	var now := sound.loudness.duplicate()
+	if not sound.music_on:
+		now.Music = 0.0
+	hud.open_volume(now, sound.on, _on_volume, _on_settings)
+
+
+func _on_volume(part: String, value: float) -> void:
+	if part == "Music":  # Builds from before this page know only on and off.
+		sound.music_on = value > 0.0
+		_keep_option("music", sound.music_on)
+	sound.set_loudness(part, value)
+	_keep_option("loud_" + part.to_lower(), snappedf(value, 0.01))
 
 
 func open_testing() -> void:
@@ -2153,11 +2177,10 @@ func _on_settings(what: String) -> void:
 		set_light(what.get_slice(":", 1))
 		return
 	match what:
-		"sound", "music", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "rate":
+		"sound", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "rate":
 			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
-				"music": sound.music_on = not sound.music_on
 				"touch":
 					feel.on = not feel.on
 					buzz(0.5)  # So that whoever switches it on knows what it is.
@@ -2165,18 +2188,27 @@ func _on_settings(what: String) -> void:
 				"ideas": ideas_on = not ideas_on
 			match what:
 				"sound": value = sound.on
-				"music": value = sound.music_on
 				"touch": value = feel.on
 				"labels": value = hud.labels_on
 				"ideas": value = ideas_on
 				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
 				"still": value = not less_motion()
-				"zoom": value = not option("zoom", false) and not less_motion()
+				"zoom": value = not option("zoom", false)
 				"hand": value = not hud.left_hand
 				"rate": value = 60 if look.is_halved() else 30
 			_keep_option(what, value)
 			apply_wishes()
 			open_settings(what in ["hand", "zoom", "rate"])
+		"volume":
+			open_volume()
+		"volume_heard":
+			sound.play("done")
+		"volume_sound":
+			sound.on = not sound.on
+			_keep_option("sound", sound.on)
+			open_volume()
+		"settings":
+			open_settings()
 		"name":
 			ask_name(func() -> void: pass)
 		"you":
@@ -2197,7 +2229,7 @@ func _on_settings(what: String) -> void:
 			together.open_page()
 		"credits", "privacy":
 			look.covered = true  # The page covers the world, so it rests.
-			hud.open_credits(open_settings, Privacy.pieces(backup.can()) if what == "privacy" else [])
+			hud.open_credits(open_settings.bind(true), Privacy.pieces(backup.can()) if what == "privacy" else [])
 			hud._reading.tree_exiting.connect(func() -> void: look.covered = false)  # However it goes.
 		"testing":
 			open_testing()
@@ -2248,6 +2280,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	hud.hush()
 	hands.cancel()
 	build.close()
+	trying.close()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
@@ -2314,6 +2347,7 @@ func _lose_fingers() -> void:
 	hands.lay_down()
 	arrange.lose_finger()
 	build.lose_finger()
+	trying.lose_finger()
 	satchel.lose_finger()
 	quiet.lose_fingers()
 	hints.lose_fingers()

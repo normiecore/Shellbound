@@ -282,6 +282,10 @@ func trail() -> Dictionary:
 	return {"id": "stones", "path": across([[0.5, 0.74], [0.5, 0.42]]), "fast": 2.6} if _doing == "ready" and _asked.is_empty() and _flying.is_empty() else {}
 
 
+func next_step() -> Dictionary:
+	return step_of("throw", Callable(), {"id": "stones"}) if _doing == "ready" and _asked.is_empty() else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		_down = true

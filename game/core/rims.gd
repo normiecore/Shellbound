@@ -30,15 +30,20 @@ static func of(sim: Sim, tile: Vector2i) -> Array:
 	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return sim.content.layer_of(i.id) == Content.RIM and Sim.tile_of(i) == tile)
 
 
-static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
+## `known` is [all(), sim.standing()], for whoever asks about every line there is. Without it the garden is gone through for each.
+static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1, known := []) -> bool:
 	if House.is_up(tile) or sim.terrace_of(tile) == "" or Content.ROOM_RECTS.has(sim.terrace_of(tile)):
 		return false
-	var there: Dictionary = all(sim).get(line(tile, turn), {})
+	var there: Dictionary = (known[0] if known else all(sim)).get(line(tile, turn), {})
 	if not there.is_empty() and int(there.uid) != ignore_uid:
 		return false
 	for ground: bool in [false, true]:  # Not through the middle of anything.
-		var one := sim.item_at(tile, ground)
-		if not one.is_empty() and int(sim.item_at(tile + SIDES[posmod(turn, 4)], ground).get("uid", -1)) == int(one.uid):
+		var beyond := tile + SIDES[posmod(turn, 4)]
+		var one: Dictionary = known[1][int(ground)].get(tile, {}) if known else sim.item_at(tile, ground)
+		if one.is_empty():
+			continue
+		var other: Dictionary = known[1][int(ground)].get(beyond, {}) if known else sim.item_at(beyond, ground)
+		if int(other.get("uid", -1)) == int(one.uid):
 			return false
 	return true
 

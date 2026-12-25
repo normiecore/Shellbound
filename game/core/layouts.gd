@@ -315,10 +315,11 @@ static func _stow(sim: Sim, thing: Dictionary, now: float, emptied: Callable, go
 			if not held.is_empty():
 				_stow(sim, held, now, emptied, gone)
 	var full := thing.duplicate(true)
+	var before := MakeSpace._small_things(sim)
 	if emptied.is_valid():
 		emptied.call(thing)
 	sim.put_away(thing)
-	gone.append({"uid": full.uid, "tile": full.tile, "turn": full.turn, "thing": sim.state.bag.stored_items[-1], "full": full})
+	gone.append({"uid": full.uid, "tile": full.tile, "turn": full.turn, "thing": sim.state.bag.stored_items[-1], "full": full, "held": MakeSpace._since(before, MakeSpace._small_things(sim))})
 
 
 ## Everything a step moved goes back to where it was, as long as it still stands where the step left it and there is still
@@ -386,12 +387,6 @@ static func _take_out(sim: Sim, g: Dictionary, now: float) -> void:
 	sim.state.home.items.append(thing)
 	if thing.id == "washing_line":
 		Wardrobe.line_placed(sim, int(thing.uid), now)
-	if g.full.get("holds") != null:
-		sim.set_on(thing, g.full.holds.kind, g.full.holds.id)
-	var spots := Shelf.spots(g.full)
-	for i in spots.size():
-		Shelf.put(sim, thing, Shelf.shows(g.full)[i], spots[i])
-	var kept := Holds.on(g.full)
-	for i in kept.size():
-		if kept[i] != null:
-			Holds.put(sim, thing, kept[i].kind, kept[i].id, float(kept[i].t), i)
+	if thing.id == "feeder" and thing.get("look") is Dictionary:
+		thing.look.eats_utc = null  # As Sim.place_stored does.
+	MakeSpace._fill_again(sim, thing, g)

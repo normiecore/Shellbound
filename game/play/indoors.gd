@@ -185,6 +185,7 @@ func step(dt: float) -> void:
 	game.walker.step(dt)
 	var light: String = game.light_now()
 	room.light_up(light)
+	game.surroundings.step(dt, "sea", light, game.crab_is_moving())
 	var view: View = game.view
 	game.shelf.step(dt)
 	game.close.step(dt)
@@ -223,7 +224,6 @@ func step(dt: float) -> void:
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)
 	game.hud.show_labels(game.label_called(dt), game._does())
-	game.sound.set_scene("sea", light, false)
 
 
 # --- Touch ----------------------------------------------------------------------------------------------------------------

@@ -42,7 +42,7 @@ func _him() -> Animal:
 
 ## What there is to do for him just now, or "". Whatever he has to say comes first.
 func _needs() -> String:
-	if _bed() == null or _him() == null:
+	if _bed() == null or _him() == null or not PoolDays.is_in_bed(game.sim):
 		return ""
 	return "splint" if Named.did(game.sim, "button", "splint") == 0 else "sit"
 
@@ -150,6 +150,10 @@ func trail() -> Dictionary:
 	for i in 21:
 		path.append(middle + Vector2(cos(i / 20.0 * TAU) * 62.0, sin(i / 20.0 * TAU) * 34.0))
 	return {"id": "nurse", "path": path, "any": true}
+
+
+func next_step() -> Dictionary:
+	return step_of("wind") if _part == "splint" and _laid and not _busy else {}
 
 
 func touched(event: InputEvent) -> void:

@@ -15,6 +15,8 @@ const NAP_AFTER := 80.0  ## Seconds without anybody wanting anything of it.
 const NAP := 55.0
 const DRINKS := 5.6
 const TRIES := 3
+const TRIES_AGAIN := 60.0  ## Seconds until it looks again whether it can get to something it could not.
+const WALLED := 20.0  ## How much worse a tile behind a wall is, for somebody to be put down on.
 
 var game: Node
 var out: Critters
@@ -30,6 +32,7 @@ var _lines: Array[String] = []  ## To be said as soon as there is room.
 var _egg: Node3D
 var _rests := 0.0  ## Seconds until the next of them sets about its job.
 var _naming := false  ## A name is about to be asked for.
+var _shut_off := {}  ## Things nobody could get to, by uid: when that was.
 
 
 func _init(main: Node) -> void:
@@ -43,6 +46,7 @@ func begin() -> void:
 	_lines.clear()
 	_errand.clear()
 	_idle.clear()
+	_shut_off.clear()
 	_here = 0.0
 	if is_instance_valid(out):
 		out.queue_free()
@@ -50,6 +54,8 @@ func begin() -> void:
 
 
 func say(what: String, c := {}, fill := {}) -> String:
+	if not c.is_empty():
+		what = Kin.line(Kin.data.say, what, c)
 	var line: Variant = Kin.data.say[what]
 	if line is Array:
 		line = Sayings._in_turn(game.sim, "kin " + what, line)
@@ -96,6 +102,7 @@ func _settle_in() -> void:
 	out = Critters.new()
 	_home.add_child(out)
 	out.build(game.look, _home.tile_middle, game.open_at_home)
+	out.home = _home
 	out.called = game.wildlife._called
 
 
@@ -137,11 +144,12 @@ static func make(among: Critters, c: Dictionary) -> Critters.One:
 ## Whoever has just hatched is by the nest, and anybody else out in the garden.
 func _beginning(c: Dictionary) -> Vector2i:
 	var nest := Young.nest(game.sim) if c.from == "born" and c.age == "little" else {}
-	return Sim.tile_of(nest) if not nest.is_empty() else Vector2i(4, 4)
+	return House.down(Sim.tile_of(nest)) if not nest.is_empty() else Vector2i(4, 4)
 
 
 ## A free tile near `by` with room to go about from, so that nobody is put down in a gap between flower pots, or on top of
-## somebody else. In a garden with hardly any room left it may be further off.
+## somebody else. In a garden with hardly any room left it may be further off, and on the other side of a wall only if there
+## is no other.
 func _roomy(by: Vector2i) -> Vector2i:
 	var taken := {game.walker.tile: true}
 	for one: Critters.One in out.ones + out._coming:
@@ -154,25 +162,25 @@ func _roomy(by: Vector2i) -> Vector2i:
 				var t := by + Vector2i(x, y)
 				if taken.has(t) or out.shut.has(t) or not out.is_open(t):
 					continue
-				var good := -0.6 * Vector2(x, y).length()
+				var good := -0.6 * Vector2(x, y).length() - (WALLED if _home.is_walled(by, t) else 0.0)
 				for off in Critters.AROUND:
 					if out.is_open(t + off) and t + off != game.walker.tile:
 						good += 1.0
 				if good > most:
 					most = good
 					best = t
-		if most > -INF and game.open_at_home(best):
+		if most > (-INF if far > 3 else -WALLED / 2.0) and game.open_at_home(best):
 			return best
 	return game.free_tile_near(by)
 
 
-## The corner of the garden furthest from whoever is in it.
+## The corner of the garden furthest from whoever is in it, and not inside a room.
 func _edge() -> Vector2i:
 	var here: Vector2i = game.walker.tile
 	var best := game.free_tile_near(EDGES[0]) as Vector2i
 	for corner in EDGES:
 		var t: Vector2i = game.free_tile_near(corner)
-		if (t - here).length_squared() > (best - here).length_squared() + 2:
+		if _home.is_in_room(best) or not _home.is_in_room(t) and (t - here).length_squared() > (best - here).length_squared() + 2:
 			best = t
 	return best
 
@@ -197,7 +205,7 @@ func _make_way() -> void:
 		for t: Vector2i in one.range_:
 			if not game.open_at_home(t):
 				taken[t] = true
-		if one.spot == "nest" and not Haunts.follow(one.seat, _home):
+		if one.spot == "nest" and (not Haunts.follow(one.seat, _home) or House.is_up(Sim.tile_of(game.sim.by_uid(int(one.seat.uid))))):
 			_get_up(one)
 	out.shut = taken
 
@@ -228,6 +236,8 @@ func call_all() -> int:
 	for one in out.ones:
 		if one.own.met and not _busy(one):
 			_send(one, "welcome")
+			n += 1
+		elif one.own.met and _errand[int(one.own.uid)].what == "welcome":  # On its way already.
 			n += 1
 	for c: Dictionary in Kin.mine(game.sim):
 		if c.from == "settled" and _home.animals.has(c.creature) and _home.animals[c.creature].visible:
@@ -277,10 +287,12 @@ func _go_on(one: Critters.One, dt: float) -> void:
 	if to == Vector3.INF:
 		_drop(one)
 		return
+	var high := House.is_up(_tile_of(job))
 	var gap := Vector2(to.x - one.node.position.x, to.z - one.node.position.z).length()
-	if gap < 1.62 and one.tile == job.tile or job.tries > TRIES:
-		if gap > 2.6:  # There is no getting there. Whoever touched it goes over instead.
+	if gap < 1.62 and one.tile == job.tile or job.tries > TRIES or high:
+		if gap > 2.6 or high:  # There is no getting there. Whoever touched it goes over instead.
 			_drop(one)
+			_shut_off[job.uid] = game.time()
 			if job.what == "stroke":
 				one.wait = 6.0
 				game.walker.go([one.tile] as Array[Vector2i], true, func() -> void:
@@ -300,16 +312,21 @@ func _middle_of(job: Dictionary) -> Vector3:
 	return _home.things[job.uid].position if _home.things.has(job.uid) else Vector3.INF
 
 
-## To a free tile beside it: on foot, or over whatever is in the way in one long hop.
+func _tile_of(job: Dictionary) -> Vector2i:
+	return game.walker.tile if job.uid < 0 else Sim.tile_of(game.sim.by_uid(job.uid))
+
+
+## To a free tile beside it: on foot, or over whatever is in the way in one long hop. Where there are walls that hop ends
+## outside, and the next go is on foot, in by the door.
 func _walk_up(one: Critters.One, job: Dictionary, to: Vector3) -> void:
 	one.range_ = out._reach(one, out.shut)
 	var best := Vector2i(-99, 0)
 	var least := INF
-	var middle: Vector2i = game.walker.tile if job.uid < 0 else Sim.tile_of(game.sim.by_uid(job.uid))
+	var middle := _tile_of(job)
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			var t := middle + Vector2i(x, y)
-			if t == middle or not game.open_at_home(t) or t == game.walker.tile or t != one.tile and not out._is_free(t, one):
+			if t == middle or not _home.can_cross(middle, Vector2i(x, y)) or not game.open_at_home(t) or t == game.walker.tile or t != one.tile and not out._is_free(t, one):
 				continue
 			var p: Vector3 = _home.tile_middle(t)
 			if absf(p.y - to.y) > 0.9:
@@ -323,10 +340,36 @@ func _walk_up(one: Critters.One, job: Dictionary, to: Vector3) -> void:
 	job.tile = best
 	if best == one.tile:
 		return
-	if not out._go(one, best, "run" if job.what == "welcome" else "go"):
-		_hop(one, _home.tile_middle(best), 0.7)
-		one.flight.tile = best
-		one.range_ = {best: true}
+	var how := "run" if job.what == "welcome" else "go"
+	if out._go(one, best, how):
+		return
+	if _home.is_walled(one.tile, best) and job.tries < TRIES:
+		var by := _way_round(one, best)
+		if by.x > -90:
+			job.tile = Vector2i(-99, 0)
+			if out._go(one, by, how):
+				return
+			best = by
+	_hop(one, _home.tile_middle(best), 0.7)
+	one.flight.tile = best
+	one.range_ = {best: true}
+
+
+## With walls between it and where it is going: out of the room it is in, or else to a tile from which the rest can be
+## walked and that one hop can reach. (-99, 0) if there is neither.
+func _way_round(one: Critters.One, to: Vector2i) -> Vector2i:
+	var from_there := out._tiles_from(to)
+	var inside := _home.is_in_room(one.tile)
+	var best := Vector2i(-99, 0)
+	var least := INF
+	for t: Vector2i in (one.range_.keys() if inside else from_there):
+		if _home.is_in_room(t) or not out._is_free(t, one) or not inside and _home.is_walled(one.tile, t):
+			continue
+		var cost := Vector2(t - (one.tile if inside else to)).length()
+		if cost < least:
+			least = cost
+			best = t
+	return best
 
 
 func _begin(one: Critters.One, job: Dictionary) -> void:
@@ -351,10 +394,11 @@ func _begin(one: Critters.One, job: Dictionary) -> void:
 func _done(one: Critters.One, job: Dictionary) -> void:
 	var c := one.own
 	var thing: Dictionary = game.sim.by_uid(job.uid) if job.uid >= 0 else {}
+	_shut_off.erase(job.uid)
 	_drop(one)
 	match job.what:
 		"drink":
-			if thing.is_empty() or not _is_new(c, "bowl", thing):
+			if thing.is_empty() or not _is_new(c, "bowl", thing) or not is_same(thing, _house("bowl")):  # An older bowl is no news.
 				return
 			if Kin.use(game.sim, c, "bowl", thing.look, game.clock.now()):
 				_tell(say("drinks", c), 5.0)
@@ -409,18 +453,20 @@ func _get_up(one: Critters.One) -> void:
 	one.spot = "ground"
 	one.asleep = false
 	one.seat = {}
-	one.tile = _roomy(Sim.tile_of(nest) if not nest.is_empty() else one.tile)
+	one.tile = _roomy(House.down(Sim.tile_of(nest)) if not nest.is_empty() else one.tile)
 	one.range_ = {one.tile: true}
 	_hop(one, _home.tile_middle(one.tile))
 	one.flight.tile = one.tile
 	one.again = 8.0
 
 
-## The newest one in the garden, or {}.
+## The newest one in the garden, or {}. One upstairs is no use to anybody, and neither is a nest with an egg in it.
 func _house(what: String) -> Dictionary:
 	var found := {}
+	var laid_in := int(Young.nest(game.sim).get("uid", -1)) if what == "nest" and not Young.egg(game.sim).is_empty() else -1
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and _home.things.has(int(item.uid)):
+		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and _home.things.has(int(item.uid)) \
+				and not House.is_up(Sim.tile_of(item)) and int(item.uid) != laid_in and not _shut_off.has(int(item.uid)):
 			found = item
 	return found
 
@@ -455,8 +501,12 @@ func _twice_a_second() -> void:
 		if is_instance_valid(_egg) and not e.told:
 			e.told = true
 			game.sim.dirty = true
-			_lines.append(say("egg", {}, {"parent": Kin.called(Kin.by_uid(game.sim, int(e.parent)))}))
+			var by := Kin.by_uid(game.sim, int(e.parent))
+			_lines.append(say("egg", by, {"parent": Kin.called(by)}))
 	_mention()
+	for uid: int in _shut_off.keys():
+		if game.time() - _shut_off[uid] > TRIES_AGAIN:
+			_shut_off.erase(uid)
 	for one in out.ones:
 		var c := one.own
 		if not c.met:
@@ -477,9 +527,9 @@ func _twice_a_second() -> void:
 			_name(c)
 		elif not nest.is_empty() and c.from != "born" and c.name != "" and (_is_new(c, "nest", nest) or one.spot != "nest" and _idle[int(c.uid)] > NAP_AFTER):
 			_send(one, "nest", nest)
-		elif _here > 9.0 and _rests <= 0.0 and one.spot == "ground" and not Jobs.next(game.sim, c, game.clock.now()).is_empty():
+		elif _here > 9.0 and _rests <= 0.0 and one.spot == "ground" and not Jobs.next(game.sim, c, game.clock.now(), _shut_off).is_empty():
 			_rests = 7.0
-			_send(one, "job", Jobs.next(game.sim, c, game.clock.now()))
+			_send(one, "job", Jobs.next(game.sim, c, game.clock.now(), _shut_off))
 		elif one.spot == "ground" and one.path.is_empty():
 			one.range_ = out._reach(one, out.shut)
 			if int(c.shared) >= Kin.FOLLOWS and _idle[int(c.uid)] < NAP_AFTER and randf() < 0.05 and one.node.position.distance_to(game.person.position) > 4.0 and not game.walker.is_walking():
@@ -598,14 +648,16 @@ func _tell_of_page(c: Dictionary) -> void:
 
 ## Another name for somebody, asked for on their page, and then `then`.
 func ask_name(c: Dictionary, then: Callable) -> void:
-	var names: Array = Kin.data.settled.get(c.creature, {}).get("called", []) + Kin.data.names
+	var names: Array = Kin.names(c)[0] + Kin.names(c)[1]
 	names = names.filter(func(n: String) -> bool: return n not in Given.taken(game.sim))
 	names.shuffle()
 	names.push_front(c.name)  # Whoever only looked can keep the one it has.
 	game.hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		Kin.give_name(game.sim, c, chosen, game.clock.now())
 		game.hud.close()
-		then.call(), ["", "What will you call %s?" % ("them" if Kin.is_many(c) else "it")])
+		then.call(), ["", "What will you call %s?" % ("them" if Kin.is_many(c) else "it")], func() -> void:
+			game.hud.close()
+			then.call(), c.name)
 
 
 # --- Touches ------------------------------------------------------------------------------------------------------
@@ -615,11 +667,17 @@ func ask_name(c: Dictionary, then: Callable) -> void:
 func tap_home(at: Vector2, most: float) -> bool:
 	if not is_instance_valid(out) or not out.visible:
 		return false
-	var one := out.nearest(game.screen_gap.bind(at), most)
+	var one := out.nearest(_gap.bind(at), most)
 	if one == null:
 		return false
 	_touch(one)
 	return true
+
+
+## How far a touch is from one of them, INF for whoever is inside a closed house.
+func _gap(middle: Vector3, at: Vector2) -> float:
+	var gap: float = game.screen_gap(middle, at)
+	return INF if gap < 60.0 and _home.covers(game.view.global_position, middle) else gap
 
 
 func _touch(one: Critters.One) -> void:
@@ -637,7 +695,7 @@ func _touch(one: Critters.One) -> void:
 		return
 	if _busy(one) and _errand[int(c.uid)].what in ["drink", "nest"]:
 		return
-	if one.node.position.distance_to(game.person.position) < 1.7 and not _moves(one):
+	if one.node.position.distance_to(game.person.position) < 1.7 and not _moves(one) and not _home.is_walled(game.walker.tile, one.tile):
 		_stroked(one)
 	else:
 		_send(one, "stroke")
@@ -703,7 +761,7 @@ func who_at(points: Array) -> Dictionary:
 	if game.mode != game.Mode.HOME or not is_instance_valid(out) or not out.visible:
 		return {}
 	for where: Vector2 in points:
-		var one := out.nearest(game.screen_gap.bind(where), 46.0)
+		var one := out.nearest(_gap.bind(where), 46.0)
 		if one != null and one.own.met:
 			return one.own
 		for id: String in _home.animals:
@@ -805,17 +863,30 @@ func at_bowl(uid: int) -> void:
 			game.person.action = "")
 	var comes: Critters.One = null
 	for one in out.ones:
-		if one.own.met and one.own.made.has("bowl"):
+		if one.own.met and one.own.made.has("bowl") and not House.is_up(Sim.tile_of(bowl)):
 			comes = one
 			_send(one, "drink", bowl)
 			if Kin.be_kind(game.sim, one.own, "water"):
 				_please(one)
-	_tell(say("fill", comes.own) if comes else say("fill_nobody"))
+	_tell(say("fill", comes.own) if comes else say("fill_nobody" if not House.is_up(Sim.tile_of(bowl)) else "upstairs", {}, {"thing": "bowl"}))
+
+
+## Something has been set down on a floor above. Once, it is said that a bowl, a nest or a shell for those who can't climb
+## stairs is no use there.
+func set_down_upstairs(thing: Dictionary) -> void:
+	var what: String = {Kin.HOUSE.bowl: "bowl", Kin.HOUSE.nest: "nest"}.get(thing.id, "shell" if thing.id in Crabs.SHELLS else "")
+	if what == "" or game.sim.seen("kin_stairs") or what == "shell" and game.sim.crabs.out().is_empty() or int(Young.nest(game.sim).get("uid", -1)) == int(thing.uid):
+		return
+	game.sim.mark_seen("kin_stairs")
+	_tell(say("upstairs", {}, {"thing": what}), 5.5)
 
 
 func at_nest(uid: int) -> void:
 	if not Young.egg(game.sim).is_empty() and int(Young.nest(game.sim).get("uid", -1)) == uid:
 		_warm(uid)
+		return
+	if House.is_up(Sim.tile_of(game.sim.by_uid(uid))):
+		_tell(say("upstairs", {}, {"thing": "nest"}))
 		return
 	for one in out.ones:
 		if one.spot == "nest" and int(one.seat.get("uid", -1)) == uid:

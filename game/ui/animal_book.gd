@@ -39,8 +39,10 @@ func _all_tabs() -> Array:
 
 
 func _heading(_here: String) -> void:
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 0)
+	var tabs := GridContainer.new()
+	tabs.columns = _all_tabs().size() if Paper.text < 1.3 else 3  # Six large words don't fit side by side.
+	tabs.add_theme_constant_override("h_separation", 0)
+	tabs.add_theme_constant_override("v_separation", 4)
 	for t: Array in _all_tabs():
 		var b := _answer(t[1], func() -> void:
 			tab = t[0]
@@ -48,10 +50,7 @@ func _heading(_here: String) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.x = 0
 		if t[0] == tab:
-			b.add_theme_color_override("font_color", CREAM)
-			b.add_theme_color_override("font_hover_color", CREAM)
-		else:
-			b.modulate.a = 0.62
+			Tray.dress(b, true)
 		tabs.add_child(b)
 	_column.add_child(tabs)
 
@@ -150,7 +149,6 @@ func show_kind(id: String, kind := -1) -> void:
 		body.add_child(_words(a.hint, 19))
 		if _likes(a) != "":
 			body.add_child(_words(_likes(a), 17, Color(CREAM, 0.88)))
-		_fill()
 		_column.add_child(_answer("Back", show_kinds))
 		return
 	_animal = _turning.get_child(0) as Animal
@@ -173,7 +171,6 @@ func show_kind(id: String, kind := -1) -> void:
 	body.add_child(_words("%s. %s Met on %s." % [HOW_OFTEN[a.often], _where(a), _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
 	if a.kinds.size() > 1:
 		body.add_child(_kinds_row(id, kind))
-	_fill()
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard([id, kind], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))
 	_column.add_child(_answer("Back", show_kinds))

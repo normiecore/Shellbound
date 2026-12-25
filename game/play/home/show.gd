@@ -207,7 +207,7 @@ func _touch_line(thing: Dictionary, at: Vector2) -> void:
 		_line = int(thing.uid)
 		_peg = i
 		lay_out()
-		say("line", 3.0))
+		say("line", 3.0), false)
 
 
 ## What was on a peg. A painting is only taken down, and can be hung again.
@@ -236,6 +236,7 @@ func _give_back(what: String) -> void:
 
 
 func _hang(thing: Dictionary, i: int, what: String) -> void:
+	used(thing)
 	var pegs := Drawn.pegged(thing)
 	pegs[i] = what
 	keep(thing, "pegs", pegs)
@@ -290,7 +291,6 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 	if thing.id == "cabinet" and how == "keepsake":
 		return game.uses.given(thing, how, id)
 	if thing.id == "photo_line" and how == "gift" and "" in Drawn.pegged(thing) and game.sim.give_away(id):
-		used(thing)
 		_hang(thing, Drawn.pegged(thing).find(""), "flower:" + id)
 		return true
 	return false

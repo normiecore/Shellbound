@@ -96,6 +96,7 @@ func _critters() -> Critters:
 	var c := Critters.new()
 	_home.add_child(c)
 	c.build(game.look, _home.tile_middle, game.open_at_home)
+	c.home = _home
 	c.called = game.wildlife._called
 	return c
 
@@ -260,7 +261,7 @@ func _bring_wild() -> void:
 	var ground := Groundwork.patches(_sim())
 	wild.seats = Haunts.home_seats(_home, _sim())
 	wild.set_grounds(ground, _home.tile_middle(ground.water[0]).y + 0.02 if ground.has("water") else 0.0)
-	wild.show_these(list, _wild_shown, _home.crablet_tiles(), game.free_tile_near(Vector2i(2, 5)), game.together.away.light(), func(_id: String) -> bool: return false)
+	wild.show_these(list, _wild_shown, _home.crablet_tiles().merged(_home.room_tiles()), game.free_tile_near(Vector2i(2, 5)), game.together.away.light(), func(_id: String) -> bool: return false)
 
 
 # --- What they wear -----------------------------------------------------------------------------------------------
@@ -351,7 +352,7 @@ func _touch(one: Critters.One) -> void:
 	one.node.play("gentle", true)
 	one.gentle_left = 3.0
 	one.wait = 4.0
-	game.wildlife._call(one.id, 0.6)
+	game.sound.answer(one.id)
 	if one.own.get("who", "") != "":
 		talk(one.own.who, one.node)
 		return
@@ -361,7 +362,6 @@ func _touch(one: Critters.One) -> void:
 		game.hud.say(says[n % says.size()], 4.5)
 	else:
 		game.hud.say(Locals.about_animal(n, game.together.host_name()), 4.5)
-	game.sound.play("chirp")
 
 
 ## How often this one was spoken to before, on this visit.

@@ -194,7 +194,7 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.save_id = ""
 	out.erase("colours")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
-	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope", "bond"]:
+	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope", "bond", "handy"]:
 		out.erase(own)
 	out.cups_utc = Cups.tidy(out.get("cups_utc"))
 	out.erase("crabs")  # Those that are out are told of one by one, without their names.

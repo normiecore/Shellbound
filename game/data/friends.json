@@ -322,7 +322,7 @@
   "went_home": "Home again. Everything is as you left it.",
   "looking": "Looking for your friend's home. This can take a minute.",
   "signing_in": "Asking Game Center who you are.",
-  "no_apple": "Game Center isn't answering. Everything else works as usual.",
+  "no_apple": "Game Center isn't answering. Look in the iPhone's Settings, under Game Center, that you are signed in. Everything else works as usual.",
   "looking_long": "Nobody has answered yet. Their home may be closed, or have four people in it already. Still looking.",
   "over_no": "Your friend can't open the door just now. Ask them again another time.",
   "knock": "{name} is at the door. Did you ask them over?",

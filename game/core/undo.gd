@@ -146,7 +146,10 @@ static func _still_stands(sim: Sim, trial: Sim, step: Dictionary) -> bool:
 	_forget()
 	var stood: Array = sim.state.home.items.filter(_stands.bind(sim)).map(func(t: Dictionary) -> int: return int(t.uid))
 	stood.append_array(sim.state.home.plants.filter(_stands.bind(sim)).map(func(t: Dictionary) -> int: return int(t.uid)))
+	var astray: Array = House.with_stairs_astray(sim).reduce(func(all: Array, f: Array) -> Array: return all + f, [])
 	_forget()
+	if House.with_stairs_astray(trial).any(func(f: Array) -> bool: return not f.any(func(t: Vector2i) -> bool: return t in astray)):
+		return false
 	if Land.map(trial).size() > maxi(Land.MOST, Land.map(sim).size()) or House.map(trial).size() > maxi(House.MOST, House.map(sim).size()):
 		return false
 	for level: String in trial.state.home.terraces:  # No square of boards is left hanging by itself.

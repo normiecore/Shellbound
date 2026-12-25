@@ -1,4 +1,4 @@
-"""Things at home that make music or go round: the marimba, wind harp, drum, music box, rake and potter's wheel.
+"""Things at home with a sound of their own: the marimba, wind harp, drum, music box, rake, potter's wheel, bees and leaves.
 
 Run: python3 game/tools/sound/small_home.py [names...]   All of it is made here; no recordings.
 The tuned ones are C at pitch 1.0, so 2^(semitones/12) plays any other note.
@@ -85,6 +85,28 @@ def wheel(_k):
     return kit.loop(x, seconds, 1.6)  # 1.6 s is two turns, so the turning goes on evenly where the end meets the start.
 
 
+def hum(k):
+    """The hive notices: two or three bees say so, and settle."""
+    n = secs(1.5); t = np.arange(n) / SR; r = np.random.default_rng(130 + k); x = np.zeros(n)
+    for i in range(3):
+        bend = np.interp(t, np.linspace(0, 1.5, 9), 1 + r.normal(0, 0.02, 9) + np.array([0, .05, .08, .06, .04, .02, 0, -.02, -.04]))
+        turn = 2 * np.pi * np.cumsum(r.uniform(180, 235) * bend) / SR + r.uniform(0, 6)
+        tone = sum(a * np.sin(h * turn) for h, a in ((1, 0.6), (2, 1.0), (3, 0.6), (4, 0.35), (5, 0.16)))
+        u = np.clip((t - 0.09 * i) / (1.15 + 0.1 * i), 0, 1)
+        x += r.uniform(0.6, 1.0) * tone * np.sin(np.pi * u ** 0.6) ** 1.5
+    return filt(x, "low", 1500)
+
+
+def rustle(k):
+    """A hand put into leaves and taken out again."""
+    n = secs(0.8); t = np.arange(n) / SR; r = np.random.default_rng(140 + k)
+    x = 0.35 * filt(noise(n, 140 + k), "band", (700, 2600)) * np.exp(-((t - 0.16) / 0.10) ** 2)
+    for i in range(46):
+        at = 0.02 + 0.6 * r.beta(1.5, 2.8); m = secs(0.045); u = np.arange(m) / SR; f = r.uniform(800, 2400)
+        put(x, filt(noise(m, 900 + 50 * k + i), "band", (f * 0.7, f * 1.5)) * (1 - np.exp(-u / 0.002)) * np.exp(-u / r.uniform(0.006, 0.016)), at, r.uniform(0.3, 1.0))
+    return filt(x, "low", 3400)
+
+
 ALL = {  # name: (maker, takes, loudest 0.4 s in LUFS, line in the table)
     "wood": (wood, 3, -22, {"note": "C4 (261.63 Hz) at pitch 1"}),
     "pluck": (pluck, 3, -22, {"note": "C4 (261.63 Hz) at pitch 1"}),
@@ -92,6 +114,8 @@ ALL = {  # name: (maker, takes, loudest 0.4 s in LUFS, line in the table)
     "music_box": (music_box, 2, -23, {"note": "C5 (523.25 Hz) at pitch 1"}),
     "splash": (splash, 4, -26, {"gap": 0.1, "spread": 0.04}),
     "rake": (rake, 4, -30, {"gap": 0.15, "spread": 0.04}),
+    "hum": (hum, 3, -33, {"gap": 0.6, "spread": 0.02}),
+    "rustle": (rustle, 5, -32, {"gap": 0.1, "spread": 0.04}),
     "wheel": (wheel, 0, -34, {"loop": True}),
 }
 

@@ -186,6 +186,8 @@ func _keep_place() -> void:
 		if part != shore:
 			part.show_trees(y <= Shore.ORIGIN[part.place].y + Shore.SIZE + 4 or out < 0.72)
 	shore.show_details(y <= 6)
+	if game.close.has_view():  # The view is theirs until the talk is over.
+		return
 	var here: String = game.sim.here()
 	var in_at := Shore.part_at(shore.place, y + 1)  # Two rows in.
 	var out_at := Shore.part_at(shore.place, y)
@@ -269,7 +271,7 @@ func go_through(way: String) -> void:
 	game.island.seen_from(shore.place)
 	if first:
 		_first_time(to[0])
-	elif not game.sim.seen("through_" + way):
+	elif way == "hill" and not game.sim.seen("through_" + way):
 		game.hud.say(Named.about("doris").things.through.trim_prefix("~ "), 5.0)
 	game.sim.mark_seen("through_" + way)
 	game.save()
@@ -329,6 +331,10 @@ func go_down() -> void:
 	if not can_go():
 		game.hud.say("%s is still walking. You can go ashore when it stops." % game.sentence_name())
 		return
+	if game.rooms.on():  # Asked for on a page in there.
+		await game.rooms.leave()
+		if game.rooms.on() or game.mode != game.Mode.HOME:
+			return
 	if not game.sim.go_ashore(game.clock.now()):
 		return
 	_run += 1
@@ -740,7 +746,6 @@ func _look_at_animal(area: Shore, id: String) -> bool:
 	var looks := int(kept.get("looks", 0))
 	game.wildlife.regular(area.animals[id], id, lines[looks % lines.size()])
 	kept.looks = looks + 1
-	game.sound.play("chirp")
 	return true
 
 
@@ -1055,8 +1060,9 @@ func _found(id: String, area: Shore) -> void:
 
 
 func ask_lamp() -> void:
-	game.hud.open_choice("Light the river lamp for Bartle? It stays that way.", [
-		["Light it", _choose_lamp.bind("lit")], ["Leave it dark", _choose_lamp.bind("dark")], ["Decide another day", game.hud.close]])
+	var said: Dictionary = game.words.choices.c_lamp
+	game.hud.open_choice(said.ask, [
+		[said.options[0], _choose_lamp.bind("lit")], [said.options[1], _choose_lamp.bind("dark")], ["Decide another day", game.hud.close]])
 
 
 func _choose_lamp(option: String) -> void:
@@ -1071,5 +1077,5 @@ func _choose_lamp(option: String) -> void:
 		bartle.look_at_point(game.shore.to_global(game.shore.lamp_position()), 6.0)
 		if option == "lit":
 			bartle.play("wave")
-	var by_day: bool = game.light_now() == "day"
-	game.hud.say(("The lamp catches on the second try. You can hardly see it in the sun, but Bartle can." if by_day else "The lamp catches on the second try. The landing turns gold.") if option == "lit" else "You leave it. Out in the channel, something blue comes and goes.", 5.0)
+	var said: Dictionary = game.words.choices.c_lamp
+	game.hud.say(said.results[1] if option == "dark" else said.by_day if game.light_now() == "day" else said.results[0], 5.0)

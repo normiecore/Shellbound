@@ -13,7 +13,7 @@ const FOOT := Color("b98a5c")  ## The bare clay under the glaze.
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends"]
+const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends", "volume", "nature", "touch_sound"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -37,6 +37,13 @@ static func paint(parent: Node, pictures: Dictionary) -> void:
 	jobs.chosen = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, SkyDial.SIZE * 0.5 - 3.0, 0, TAU, 64, Cloth.THREAD, 5.0, true)
 	jobs.cog = func(on: CanvasItem, at: Vector2) -> void: _disc(on, at, 22.0)
 	jobs.round = func(on: CanvasItem, at: Vector2) -> void: _disc(on, at, Tray.CLOSER)
+	jobs.build = func(on: CanvasItem, at: Vector2) -> void: _trowel(on, at, pictures.get("build"))
+	# The bubble with three dots, in parts, because the paper is another colour at night. See ui/beckon_marks.gd.
+	jobs["beckon:rim"] = func(on: CanvasItem, at: Vector2) -> void:
+		_beckon(on, at + Vector2(0, 2.0), 3.0, Color(0.02, 0.08, 0.12, 0.16))
+		_beckon(on, at, 1.6, Bubble.RIM)
+	jobs["beckon:paper"] = func(on: CanvasItem, at: Vector2) -> void: _beckon(on, at, 0.0, Color.WHITE)
+	jobs["beckon:dot"] = func(on: CanvasItem, at: Vector2) -> void: on.draw_circle(at, 2.8, Color.WHITE, true, -1.0, true)
 	jobs.daisy = func(on: CanvasItem, at: Vector2) -> void: Cloth.daisy(on, at)  # On whatever is new.
 	var names := jobs.keys() + SkyDial.LIGHTS
 	var size := Vector2(ACROSS, ceili(names.size() / float(ACROSS))) * CELL
@@ -124,6 +131,29 @@ static func _disc(on: CanvasItem, at: Vector2, r: float) -> void:
 	on.draw_arc(at, r - 5.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.5), 1.6, true)
 
 
+## The Build button: a larger disc, with a trowel on it.
+static func _trowel(on: CanvasItem, at: Vector2, picture: Texture2D) -> void:
+	var r := BuildTray.R
+	on.draw_circle(at + Vector2(0, 3), r, Color(0.02, 0.06, 0.10, 0.30), true, -1.0, true)
+	on.draw_circle(at + Vector2(0, 1), r - 0.5, FOOT, true, -1.0, true)
+	on.draw_circle(at, r - 1.0, Cloth.CREAM, true, -1.0, true)
+	on.draw_circle(at, r - 4.0, GLAZE.darkened(0.22), true, -1.0, true)
+	on.draw_circle(at - Vector2(0, 1.2), r - 5.5, GLAZE, true, -1.0, true)
+	on.draw_arc(at, r - 8.5, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.5), 2.4, true)
+	if picture:
+		on.draw_texture_rect(picture, Rect2(at - Vector2.ONE * r * 0.98, Vector2.ONE * r * 1.92), false)
+
+
+## The shape of a small speech bubble round `at`, with its tail, `grown` points larger all round.
+static func _beckon(on: CanvasItem, at: Vector2, grown: float, color: Color) -> void:
+	var s := StyleBoxFlat.new()
+	s.bg_color = color
+	s.set_corner_radius_all(13 + int(grown))
+	on.draw_style_box(s, Rect2(at - BeckonMarks.SIZE * 0.5, BeckonMarks.SIZE).grow(grown))
+	var tip := at - BeckonMarks.MIDDLE
+	on.draw_colored_polygon(PackedVector2Array([tip + Vector2(-6 - grown, -12), tip + Vector2(6 + grown, -12), tip + Vector2(0, -2 + grown)]), color)
+
+
 ## `behind` is the colour it is drawn on, for the holes in it.
 static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Color, behind: Color) -> void:
 	var w := maxf(1.6, r * 0.24)
@@ -183,6 +213,22 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 		"more":
 			for x: float in [-0.66, 0.0, 0.66]:
 				dot.call(x, 0, 0.21)
+		"volume":  # Three grooves, each with its bead somewhere else.
+			for row: Array in [[-0.62, 0.35], [0.0, -0.40], [0.62, 0.10]]:
+				line.call([Vector2(-0.90, row[0]), Vector2(0.90, row[0])], w * 0.8)
+				dot.call(row[1], row[0], 0.27)
+		"nature":  # A leaf.
+			var edge := func(side: float) -> Array: return range(9).map(func(i: int) -> Vector2: return Vector2(-0.62, 0.62).lerp(Vector2(0.80, -0.80), i / 8.0) + Vector2(1, 1) * 0.40 * side * sin(i * PI / 8.0))
+			var back: Array = edge.call(-1.0)
+			back.reverse()
+			shape.call(edge.call(1.0) + back.slice(1, -1))
+			line.call([Vector2(-0.92, 0.92), Vector2(0.30, -0.30)], w * 0.8)
+			var rib := func(points: Array) -> void: on.draw_polyline(PackedVector2Array(points.map(func(v: Vector2) -> Vector2: return at + v * r)), behind, w * 0.5, true)
+			rib.call([Vector2(-0.56, 0.56), Vector2(0.44, -0.44)])
+		"touch_sound":  # Something small has just been touched.
+			dot.call(0, 0.40, 0.34)
+			for a: float in [-2.45, -1.57, -0.69]:
+				line.call([Vector2(0, 0.40) + Vector2.from_angle(a) * 0.62, Vector2(0, 0.40) + Vector2.from_angle(a) * 1.10], w)
 		"cloud":
 			dot.call(-0.50, 0.20, 0.42)
 			dot.call(0.02, -0.16, 0.56)

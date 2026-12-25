@@ -16,7 +16,7 @@ var _to_come := []  ## Pieces further down than anybody has read. They are laid 
 
 
 func _init(back: Button, safe: Vector2, pieces := []) -> void:
-	color = Color(Color("0d2230"), 0.97)
+	color = Color("0d2230")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var edge := MarginContainer.new()
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -22,6 +22,7 @@ var _laid := 0  ## How the garden was laid out when it was last looked at.
 var _patches := {}  ## Pieces of drawn ground there were when it was last looked at.
 var _came := {}  ## Grounds that somebody has already come for on this visit.
 var _look_in := 0.0  ## Seconds until it is looked at again.
+var _landing := ""  ## Whose list it is that has yet to find places, before it counts who came.
 var _drawn := {}  ## Who is about, by place, visit and light, so that looking twice gives the same.
 var _still := 0.0  ## Seconds the player has not moved.
 var _was_at := Vector3.ZERO
@@ -243,6 +244,7 @@ func _look_after_home(dt: float) -> void:
 		at_home = Critters.new()
 		_home.add_child(at_home)
 		at_home.build(game.look, _home.tile_middle, game.open_at_home)
+		at_home.home = _home
 		at_home.noted = _noted
 		at_home.befriended = _befriended
 		at_home.called = _called
@@ -253,19 +255,49 @@ func _look_after_home(dt: float) -> void:
 	var key := "home %d %s" % [int(game.sim.state.visit.number), light]
 	if _shown.get(at_home, "") != key:
 		at_home.seats = Haunts.home_seats(_home, game.sim)
-		_patches = Groundwork.patches(game.sim)
+		_patches = _ground()
 		at_home.set_grounds(_patches, _pond())
 		if not _drawn.has(key) and game.sim.is_first_visit():
 			_drawn[key] = []
 		elif not _drawn.has(key):
 			_drawn[key] = Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2) + int(Workshop.OF.any(func(of: String) -> bool: return Workshop.is_fed(game.sim, of))) + int(at_home.seats.any(func(s: Dictionary) -> bool: return s.kind.ends_with("_door"))), _grows)
-			Wildlife.landed(game.sim, _drawn[key])
+			_landing = key
 		_shown[at_home] = key
 		_laid = 0
 		var list: Array = _drawn[key]
-		at_home.show_these(list, hash(key), _not_for_them(), game.free_tile_near(Vector2i(2, 5)), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
+		var entry: Vector2i = game.free_tile_near(Vector2i(2, 5))
+		at_home.others = _others()
+		at_home.elsewhere = at_home.roomier(entry, _garden())
+		at_home.show_these(list, hash(key), _not_for_them().merged(at_home.others), entry, light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
+	if _landing != "" and at_home.has_placed():  # Only whoever found somewhere to be has come.
+		Wildlife.landed(game.sim, _drawn.get(_landing, []).filter(func(a: Dictionary) -> bool: return at_home.has_placed(a.id)))
+		_landing = ""
 	_keep_up(dt)
 	at_home.step(dt, _now(game.person.position))
+
+
+## Every square of the garden on foot, but for rooms.
+func _garden() -> Array:
+	var out := []
+	for level: String in game.sim.state.home.terraces:
+		var r: Rect2i = Content.rect_of(level)
+		for x in range(r.position.x, r.end.x):
+			for y in range(r.position.y, r.end.y):
+				out.append(Vector2i(x, y))
+	out.append_array(Land.map(game.sim).keys())
+	return out.filter(func(t: Vector2i) -> bool: return not _home.is_in_room(t))
+
+
+## Where the small crabs, Nipper and the animals who live here are. Visitors make way for the first two. Those who live here
+## make way for visitors (play/kin.gd), so there they only don't choose the same place.
+func _others() -> Dictionary:
+	var out := {}
+	if is_instance_valid(game.kin.out):
+		for one: Critters.One in game.kin.out.ones:
+			out[one.tile] = false
+			if not one.path.is_empty():
+				out[one.path[-1]] = false
+	return game.crabs.tiles().merged(game.nipper.tiles()).merged(out)
 
 
 ## The garden is moved about while they are in it. Whoever sits on something goes along with it, and whoever stands where
@@ -273,6 +305,8 @@ func _look_after_home(dt: float) -> void:
 func _keep_up(dt: float) -> void:
 	at_home.seats = at_home.seats.filter(func(s: Dictionary) -> bool: return Haunts.follow(s, _home))
 	for one in at_home.ones:
+		var on := int((one.flight.get("seat", one.seat) as Dictionary).get("uid", -1))
+		one.node.visible = not _home.things.has(on) or _home.things[on].visible  # With the floor it stands on.
 		if one.flight.has("seat"):
 			if not Haunts.follow(one.flight.seat, _home):
 				at_home.lose_seat(one)
@@ -282,6 +316,7 @@ func _keep_up(dt: float) -> void:
 	if _look_in > 0.0:
 		return
 	_look_in = 0.4
+	at_home.others = _others()
 	var laid := hash([game.sim.state.home.items, game.sim.state.home.plants, _home.parade_tile])
 	if laid == _laid:
 		return
@@ -304,7 +339,7 @@ func _pond() -> float:
 ## The first time on a visit that a piece of ground is large enough, somebody who likes it comes at once.
 func _look_at_ground() -> void:
 	var had := _patches
-	_patches = Groundwork.patches(game.sim)
+	_patches = _ground()
 	if _patches == had:
 		return
 	at_home.set_grounds(_patches, _pond())
@@ -323,9 +358,19 @@ func _look_at_ground() -> void:
 			game.nipper.later_here((words.came as String).format({"name": Wildlife.all()[who.id].name, "ground": words.short[ground]}))
 
 
-## Where the small ones line up.
+## Where the small ones line up, and inside rooms.
 func _not_for_them() -> Dictionary:
-	return _home.crablet_tiles()
+	return _home.crablet_tiles().merged(_home.room_tiles())
+
+
+## The pieces of drawn ground that wild animals come for, but for what of them is inside a room.
+func _ground() -> Dictionary:
+	var out := Groundwork.patches(game.sim)
+	for ground: String in out.keys():
+		out[ground] = out[ground].filter(func(t: Vector2i) -> bool: return not _home.is_in_room(t))
+		if out[ground].is_empty():
+			out.erase(ground)
+	return out
 
 
 ## Whether something grows or stands in the garden: its name, or one of its tags.
@@ -439,8 +484,7 @@ func tap_home(at: Vector2, most: float) -> bool:
 func tell(id: String, kind: int) -> void:
 	Wildlife.meet(game.sim, id, kind, game.clock.now())
 	game.hud.say(Wildlife.line(game.sim, id, game.light_now()), 4.5)
-	game.sound.play("chirp")
-	_call(id, 0.7)
+	game.sound.answer(id)
 	_spoke = game.time()
 
 
@@ -448,7 +492,7 @@ func tell(id: String, kind: int) -> void:
 func touched(called: String) -> void:
 	if Regulars.IDS.has(called):
 		Wildlife.meet(game.sim, Regulars.IDS[called], 0, game.clock.now())
-		_call(Regulars.IDS[called], 0.7)
+		game.sound.answer(Regulars.IDS[called])
 
 
 ## One of those with a place of its own was touched, and this is what there is to say about it.
@@ -471,8 +515,7 @@ func _meet_up_close(one: Critters.One, where: Critters) -> bool:
 	game.close.talk(one.node, Wildlife.all()[id].name, Wildlife.talk(game.sim, id, game.light_now()), Callable(),
 			{"again": next, "who": id, "view": false, "ended": func() -> void: one.held = false})
 	where.hold(one, game.close.faces(where))
-	game.sound.play("chirp")
-	_call(id, 0.7)
+	game.sound.answer(id)
 	_spoke = game.time()
 	return true
 

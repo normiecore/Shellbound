@@ -14,7 +14,7 @@ func new_home() -> void:
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	if thing.id == "feeder":
-		go_to(thing, _at_feeder.bind(thing))
+		go_to(thing, _at_feeder.bind(thing), false)
 		return true
 	match thing.id:
 		"copper_bell": go_to(thing, _ring.bind(thing))
@@ -38,9 +38,13 @@ func _ring(bell: Dictionary) -> void:
 	if part:
 		var t := part.create_tween()
 		t.tween_method(func(k: float) -> void: part.rotation.x = 0.55 * sin(k * TAU * 3.0) * pow(1.0 - k, 1.5), 0.0, 1.0, 2.6)
-	var n: int = game.kin.call_all()
+	if game.rooms.on():
+		say("bell_indoors", 5.0)
+		return
+	var n: int = game.kin.call_all() + game.crabs.call_all()
 	if n == 0 or not game.sim.seen("rung"):
-		say("rung" if n > 0 else "nobody", 4.0)
+		var lives_here: bool = Kin.mine(game.sim).any(func(c: Dictionary) -> bool: return c.met) or not game.sim.crabs.mine().is_empty()
+		say("rung" if n > 0 else "resting" if lives_here else "nobody", 4.0)
 	if n > 0:
 		game.sim.mark_seen("rung")
 
@@ -48,6 +52,9 @@ func _ring(bell: Dictionary) -> void:
 ## Whether somebody is at its door now, or is likely to be.
 func _look_in(shelter: Dictionary) -> void:
 	used(shelter)
+	if game.rooms.on():
+		say("shelter_indoors", 5.0)
+		return
 	var node := node_of(shelter)
 	var there: bool = node != null and game.wildlife.at_home.ones.any(func(one: Critters.One) -> bool: return one.spot.ends_with("_door") and one.node.global_position.distance_to(node.global_position) < 1.6)
 	say("home_to" if there else "to_let_" + str(shelter.id), 4.5)
@@ -67,6 +74,8 @@ func touch_ground(thing: Dictionary, _tile: Vector2i, _at: Vector2) -> bool:
 func _at_feeder(feeder: Dictionary) -> void:
 	if not Workshop.left(feeder).is_empty():
 		_collect(feeder)
+	elif game.rooms.on():
+		say("feeder_indoors", 5.0)
 	elif Workshop.food(feeder) >= Workshop.HOLDS:
 		say("full")
 	elif Kitchen.larder(game.sim).is_empty():
@@ -88,10 +97,14 @@ func act(choice: Dictionary) -> void:
 
 
 func takes(thing: Dictionary, how: String, id: String) -> bool:
-	return thing.id == "feeder" and how == "gift" and Kitchen.is_edible(game.sim.content, id) and Workshop.food(thing) < Workshop.HOLDS
+	return thing.id == "feeder" and not game.rooms.on() and how == "gift" and Kitchen.is_edible(game.sim.content, id) and Workshop.food(thing) < Workshop.HOLDS
 
 
 func given(thing: Dictionary, how: String, id: String) -> bool:
+	if thing.id == "feeder" and how == "gift" and game.rooms.on() and Kitchen.is_edible(game.sim.content, id):  # Nobody comes to it in there.
+		say("feeder_indoors", 5.0)
+		game.hud.bump()
+		return true
 	return thing.id == "feeder" and how == "gift" and _put_in(thing, id)
 
 

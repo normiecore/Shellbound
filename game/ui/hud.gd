@@ -27,6 +27,7 @@ var _labels := {}
 var _does: Label  ## What a touch does, under one of the names.
 var _said := NamedLabel.new()
 var _said_left := 0.0
+var _unread := false  ## Said while something was open over it. Its time begins once that has gone.
 var _who := Label.new()  ## Whose words those are, if they are somebody's.
 var dial := SkyDial.new()
 var _dial_on := false
@@ -149,7 +150,7 @@ func _ready() -> void:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		part.visible = false
 		_root.add_child(part)
-	_dish.draw.connect(func() -> void: Tray.lay(_dish, Rect2(0, 0, _dish.size.x, _dish.size.y - _dish_top + 30.0)))
+	_dish.draw.connect(func() -> void: Tray.lay(_dish, Rect2(0, 0, _dish.size.x, _dish.size.y - _dish_top + 30.0), _pulls()))
 	_closer.draw.connect(func() -> void: Glyphs.closer(_closer, Vector2.ZERO, "down"))
 	_words(_fps, 13)
 	_fps.modulate.a = 0.8
@@ -190,7 +191,7 @@ func _ink(l: Label, warm: float) -> void:
 		return
 	l.set_meta("ink", now)
 	l.add_theme_color_override("font_color", INK.lerp(CREAM, now.x).lerp(AMBER.lerp(THREAD, now.x), now.y))
-	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, now.x), 0.72))
+	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, now.x), 0.94))
 
 
 ## The player has chosen another size for words. Those that are always there change at once, and pages are made anew.
@@ -246,9 +247,10 @@ func _process(dt: float) -> void:
 	if _fps.visible and Engine.get_process_frames() % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
-	if not framing:
+	_unread = _unread and _sheet != null
+	if not framing and not _unread and not note.open:  # Words wait while the list of ideas lies over them.
 		_said_left -= dt
-	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
+	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
 	_lay_aside(dt)
 	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
 	var spare := maxf((cloth.height() - 56) * cloth.out, under - 56.0)  # Over the button that closes it, too.
@@ -270,7 +272,7 @@ func _process(dt: float) -> void:
 	_step_tray(dt)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
-	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing), dt * 4.0)
+	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing and not _closer_on_cog()), dt * 4.0)
 	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
 	if cog.modulate.a > 0.0:  # Drawn again only while something about it moves.
 		var now := [cog_wants > 0.0, snappedf(_cog_turn, 0.001), Glyphs.sheet != null, thumbs.has("settings")]
@@ -314,6 +316,11 @@ func _process(dt: float) -> void:
 	cloth.visible = cloth.out > 0.01
 
 
+## With the largest words Settings reaches so high that the button over its corner lands on the cog. One of them is enough.
+func _closer_on_cog() -> bool:
+	return _closer.visible and _closer.get_rect().grow(10.0).intersects(cog.get_rect())
+
+
 ## The tray under a sheet comes up, and the button that closes whatever is out goes with it.
 func _step_tray(dt: float) -> void:
 	var size := _root.get_viewport_rect().size
@@ -339,8 +346,15 @@ func _step_tray(dt: float) -> void:
 
 
 ## A tray can be pulled down out of the way. One with a list that slides, or a question that needs an answer, stays.
+func _pulls() -> bool:
+	return _sheet != null and _outside.is_valid() and _sheet.find_children("*", "ScrollContainer", true, false).is_empty()
+
+
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if is_instance_valid(_reading):  # What is read lies over the tray, and its words are pulled down to go back up.
+		_pull_from = Vector2.INF
 		return
 	if event is InputEventScreenTouch and event.pressed and _pull_from != Vector2.INF:  # A second finger.
 		return
@@ -348,7 +362,7 @@ func _input(event: InputEvent) -> void:
 		_pull_from = Vector2.INF
 	elif event is InputEventScreenTouch:
 		_pull_finger = event.index
-		_pull_from = event.position if event.pressed and event.position.y > _dish_top and _sheet.find_children("*", "ScrollContainer", true, false).is_empty() else Vector2.INF
+		_pull_from = event.position if event.pressed and event.position.y > _dish_top and _pulls() else Vector2.INF
 	elif _pull_from != Vector2.INF and event.index == _pull_finger:
 		var by: Vector2 = event.position - _pull_from
 		if by.y > Tray.PULLED and by.y > absf(by.x) * 1.2:
@@ -476,6 +490,7 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := [], h
 	_said.text = text
 	_said.names = names
 	_who.text = who
+	_unread = _sheet != null
 	_said_left = seconds if seconds > 0.0 else (2.6 + text.length() * 0.05) * Paper.text  # Whoever wants larger words may want longer to read them.
 	if _aside:
 		_aside.queue_free()
@@ -824,8 +839,9 @@ func open_choice(question: String, options: Array, outside := Callable()) -> voi
 	_open(parts, outside)
 
 
-## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same.
-func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"], later := Callable()) -> void:
+## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same. While a name is
+## being typed, that touch only puts the keyboard away. `now` is the name it has already.
+func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"], later := Callable(), now := "") -> void:
 	var field := LineEdit.new()
 	field.placeholder_text = "or type a name"
 	field.max_length = 16
@@ -852,8 +868,12 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 	var use := _answer("Use this name", func() -> void: chosen.call(field.text.strip_edges()))
 	use.visible = false
 	field.set_meta("use", use)
-	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3 if Paper.text < 1.3 else 2),
-		field, use, _answer("Not now", later, 18) if later.is_valid() else _answer("You choose", chosen.bind(names.pick_random()), 18)], later)
+	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.filter(func(n: String) -> bool: return n != now).map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3 if Paper.text < 1.3 else 2),
+		field, use, _answer("Keep " + now if now != "" else "Not now", later, 18) if later.is_valid() else _answer("You choose", chosen.bind(names.pick_random()), 18)], (func() -> void:
+			if field.has_focus() and field.text.strip_edges() != "":
+				field.release_focus()
+			else:
+				later.call()) if later.is_valid() else later)
 	_sheet.set_meta("naming", true)
 
 
@@ -864,9 +884,6 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 	fold.still = still
 	fold.out = _sheet.out if _sheet is SettingsFold else 0.0  # Something on it was changed. It is out already.
 	if more:
-		var up_close := _answer("Talking up close: " + ("zoom" if options.get("zoom", false) else "melt"), act.bind("zoom"), 17)  # Too long for a switch.
-		up_close.custom_minimum_size.y = 48
-		fold.add_child(up_close)
 		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("What you're called", act.bind("you"), 17), _answer("How you look", act.bind("looks"), 17),
 				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
 		if options.get("homes", false):
@@ -879,11 +896,15 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		for link: Button in links:
 			link.custom_minimum_size.y = 48
 		fold.add_child(_side_by_side(links, 2 if Paper.text < 1.3 else 1))
+		if not options.get("still", false):  # With less movement it always melts, whatever was chosen.
+			var up_close := _answer("Talking up close: " + ("move in" if options.get("zoom", false) else "fade in"), act.bind("zoom"), 17)  # Too long for a switch.
+			up_close.custom_minimum_size.y = 48
+			fold.add_child(up_close)
 		fold.add_child(_line(version, 13, Color(CREAM, 0.8)))
 	else:
 		fold.add_lights(func(light: String) -> void: act.call("light:" + light), _line("", 15, Cloth.SOFT))
 		fold.show_light(options.get("light", ""), options.get("light_says", ""), options.get("light_wants", 0.0))
-		for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
+		for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["volume", "Volume"],
 				["touch", "Vibration: " + on.call(options.get("touch", true))], ["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
 				["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
 			if row[0] != "touch" or options.has("touch"):  # Only where there is something to feel.
@@ -902,6 +923,27 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 	_open([], close, fold)
 
 
+## `loudness` is that of Sound, `changed` is told a part and how loud it is by now, and `act` is that of Settings.
+func open_volume(loudness: Dictionary, on: bool, changed: Callable, act: Callable) -> void:
+	var fold := SettingsFold.new()
+	fold.still = still
+	fold.out = _sheet.out if _sheet is SettingsFold else 0.0
+	for row: Array in [["Music", "music", "Music"], ["Nature", "nature", "Nature"], ["Small", "touch_sound", "Effects"]]:
+		var one := Loudness.new(row[1], row[2], loudness[row[0]])
+		one.name = row[0]
+		one.value_changed.connect(func(value: float) -> void: changed.call(row[0], value))
+		if row[0] == "Small":  # The others go on by themselves. This one has to be tried.
+			one.drag_ended.connect(func(_moved: bool) -> void: act.call("volume_heard"))
+		fold.add_child(one)
+	if not on:
+		fold.add_child(_line("All sound is off.", 15, Cloth.SOFT))
+	var under := [_answer("Sound: " + ("on" if on else "off"), act.bind("volume_sound"), 17), _answer("Back", act.bind("settings"), 17)]
+	for b: Button in under:
+		b.custom_minimum_size.y = 46
+	fold.add_child(_side_by_side(under, 2))
+	_open([], close, fold)
+
+
 ## The light has changed while Settings is out.
 func show_light(light: String, says: String) -> void:
 	if _sheet is SettingsFold:
@@ -913,7 +955,7 @@ func open_testing(options: Dictionary, act: Callable) -> void:
 		_side_by_side([_answer("Skip 8 hours", act.bind("skip")), _answer("Skip a day", act.bind("day"))], 2), _answer("Start again", act.bind("reset"))]
 	if options.get("friends", false):
 		parts.append(_answer("Try friends and iCloud", act.bind("friends")))
-		parts.append(_side_by_side([_answer("Save home to Files", act.bind("to_files")), _answer("Open home from Files", act.bind("from_files"))], 2 if Paper.text < 1.3 else 1))
+		parts.append(_side_by_side([_answer("Save home to Files", act.bind("to_files"), 20), _answer("Open home from Files", act.bind("from_files"), 20)], 2 if Paper.text < 1.3 else 1))
 	parts.append(_answer("Back", act.bind("back")))
 	_open(parts, close)
 

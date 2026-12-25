@@ -29,15 +29,15 @@ func _half_way(ago: float, walks := 9) -> Dictionary:
 func case_only_who_has_been_met() -> void:
 	var made := Sim.new(sim.content, 7)
 	made.start_new(GameClock.time())
-	check(Known.all(made).is_empty(), "a new home knows nobody")
+	check(Known.all(made, main.words).is_empty(), "a new home knows nobody")
 	made.state = _half_way(0.0)
-	var ids := Known.all(made).map(func(o: Dictionary) -> String: return o.id)
+	var ids := Known.all(made, main.words).map(func(o: Dictionary) -> String: return o.id)
 	check(ids == ["bartle", "nell", "baker"], "those who have been spoken to, and nobody else: %s" % [ids])
-	check(Known.all(made)[0].place == "river_mouth" and Known.all(made)[2].place == "", "with a place for those who keep to one")
-	var asks: Array = Known.all(made).filter(func(o: Dictionary) -> bool: return o.asks != "").map(func(o: Dictionary) -> String: return o.id)
+	check(Known.all(made, main.words)[0].place == "river_mouth" and Known.all(made, main.words)[2].place == "", "with a place for those who keep to one")
+	var asks: Array = Known.all(made, main.words).filter(func(o: Dictionary) -> bool: return o.asks != "").map(func(o: Dictionary) -> String: return o.id)
 	check(asks == [Favours.all().f_line.who], "and who asked for something")
 	made.state.places.erase("river_mouth")
-	check(Known.all(made)[0].place == "", "a place nobody has been to isn't named")
+	check(Known.all(made, main.words)[0].place == "", "a place nobody has been to isn't named")
 
 
 ## Every story in the data, told a chapter at a time: what the page quotes has always been said by then.
@@ -49,19 +49,255 @@ func case_nothing_is_given_away() -> void:
 		var n := 0.0
 		for c: Dictionary in Named.chapters(id):
 			n += 1.0
-			heard.append_array(c.says.filter(func(l: Variant) -> bool: return l is String))
+			heard.append_array(Named.lines(made, c) + c.get("new", []) + c.get("late", []))
 			Named._kept(made, id).told[c.id] = n
-			var one: Dictionary = Known.all(made).filter(func(o: Dictionary) -> bool: return o.id == id)[0]
+			var one: Dictionary = Known.all(made, main.words).filter(func(o: Dictionary) -> bool: return o.id == id)[0]
 			check(one.said.size() <= Known.LINES and one.said.all(func(l: String) -> bool: return l in heard), "%s says only what they have said, at '%s'" % [id, c.id])
 		made.state.neighbours.erase(id)
 	for id: String in Folk.moments():
 		var m: Dictionary = Folk.moments()[id]
 		made.state.people = {m.who: {"talks": 1}}
 		Favours.of(made).told = {id: 5.0}
-		for l: String in Known.all(made)[0].said:
-			var line := Known.line(made, Known.all(made)[0], l)
+		for l: String in Known.all(made, main.words)[0].said:
+			var line := Known.line(made, Known.all(made, main.words)[0], l)
 			check(line.words != "" and not line.words.begins_with(":") and not line.words.begins_with("~"), "'%s' can be read" % l)
-			check(l in m.say or l in Folk.about(m.who).first, "and was said")
+			check(l in Folk._saying(made, "moment", id, m.say).say or l in Folk.about(m.who).first, "and was said")
+
+
+## All the stories told in a different order each time, a day apart, with one answer or the other. What can be read again is
+## what was said, word for word, and in that order.
+func case_all_of_it_can_be_read_again() -> void:
+	var rng := RandomNumberGenerator.new()
+	for round in 6:
+		rng.seed = round
+		var made := Sim.new(sim.content, 7)
+		var now := GameClock.time() - 400.0 * 86400.0
+		made.start_new(now)
+		var told := {}
+		var all := []  # What is still to be told, in order, by who tells it.
+		for id: String in Named.all():
+			all.append(Named.chapters(id).map(func(c: Dictionary) -> Array: return ["named", id, c]))
+		for who: String in Folk.people():
+			made.state.people[who] = {"talks": 1}
+			told[who] = Folk.about(who).first.duplicate()
+			all.append(Folk.moments().values().filter(func(m: Dictionary) -> bool: return m.who == who).map(func(m: Dictionary) -> Array: return ["folk", who, m]))
+		all = all.filter(func(list: Array) -> bool: return not list.is_empty())
+		while not all.is_empty():
+			var list: Array = all[rng.randi() % all.size()]
+			var next: Array = list.pop_front()
+			if list.is_empty():
+				all.erase(list)
+			now += 86400.0
+			made.state.last_seen_utc = now
+			var c: Dictionary = next[2]
+			var says: Array = told.get_or_add(next[1], [])
+			if next[0] == "named":
+				says.append_array(Named.lines(made, c))
+				var kept := Named._kept(made, next[1])
+				kept.told[c.id] = now
+				if c.has("choice"):
+					var o: Dictionary = c.choice.options[rng.randi() % 2]
+					kept.choice[c.choice.id] = o.id
+					says.append_array(o.get("says", []))
+			else:
+				says.append_array(Folk._saying(made, "moment", c.id, c.say).say)
+				if c.has("asks"):
+					var o: Dictionary = c.asks.options[rng.randi() % 2]
+					Folk.answer(made, c.id, o, now)
+					says.append_array(o.reply)
+				else:
+					Folk.heard(made, next[1], {"kind": "moment", "id": c.id}, now)
+		for one: Dictionary in Known.all(made, main.words):
+			var again := []
+			for t: Dictionary in Retold.of(made, one, main.words):
+				again.append_array(Retold.lines(t))
+			var missing: Array = told[one.id].filter(func(l: String) -> bool: return l not in again)
+			check(again.all(func(l: String) -> bool: return l in told[one.id]), "nothing that %s never said: %s" % [one.id, again.filter(func(l: String) -> bool: return l not in told[one.id])])
+			check(missing.is_empty() or one.id == "p", "and nothing of %s is left out: %s" % [one.id, missing])
+			if missing.is_empty():
+				check(again == told[one.id], "in the order it was said, for " + one.id)
+
+
+## A favour, a ride and a choice are part of it, and what is still ahead isn't.
+func case_what_was_asked_can_be_read_again() -> void:
+	var made := Sim.new(sim.content, 7)
+	made.start_new(GameClock.time())
+	made.state = _half_way(0.0)
+	var bartle: Dictionary = Known.all(made, main.words)[0]
+	check(not bartle.more and bartle.first, "Bartle has said hello and no more")
+	var nell: Dictionary = Known.all(made, main.words)[1]
+	var f: Dictionary = Favours.all().f_line
+	var said := func() -> Array: return Retold.of(made, nell, main.words).map(func(t: Dictionary) -> Array: return t.says)
+	check(said.call() == [Folk.about("nell").first, f.ask], "Nell has asked for something")
+	Favours.finish(made, "f_line", GameClock.time())
+	check(said.call()[-1] == f.thanks, "and was glad of it")
+	Favours.of(made).asked.f_line = Favours.of(made).done.f_line
+	check(said.call() == [Folk.about("nell").first, f.already], "or it was done before she asked")
+	made.mark_seen("told:cup")
+	check(main.words.jetty.gives[0] in said.call()[-1], "the cup comes after what came before it")
+
+
+## Both pages of everybody, opened after each thing they can tell, ask or be answered, one after another. There are always words
+## on them: their first ones, and whatever was asked and answered last.
+func case_every_page_at_every_point() -> void:
+	await open_home(_half_way(3600.0))
+	main.satchel.open_shelf("neighbours")
+	await wait(0.5)
+	sim.state.people = {}
+	sim.state.neighbours = {}
+	sim.state.choices = {}
+	var now := GameClock.time() - 300.0 * 86400.0
+	for who: String in Folk.people():
+		await process_frame
+		for turn in 2:  # With one answer to everything, and then with the other.
+			sim.state.people = {who: {"talks": 1}}
+			sim.state.favours = {}
+			sim.state.folk = {}
+			sim.state.choices = {}
+			Favours.ensure(sim)
+			Folk.ensure(sim)
+			_read_pages(who, "having met", [Folk.about(who).first[0]])
+			var choice: Dictionary = Folk.about(who).get("choice", {})
+			if not choice.is_empty():
+				Folk.heard(sim, who, {"kind": "choice", "id": "choice " + who}, now)
+				_read_pages(who, "being asked " + choice.id, choice.say)
+				sim.choose(choice.id, sim.content.choices[choice.id][["a", "b"][turn]].id, now)
+				var said: Dictionary = main.words.choices[choice.id]
+				_read_pages(who, "answering " + choice.id, choice.say + [said.ask, said.options[turn]])
+			for m: Dictionary in Folk.moments().values().filter(func(m: Dictionary) -> bool: return m.who == who):
+				now += 86400.0
+				if m.has("asks"):
+					var o: Dictionary = m.asks.options[turn]
+					Folk.answer(sim, m.id, o, now)
+					_read_pages(who, m.id, [m.asks.question, o.label] + o.reply)
+				else:
+					Folk.heard(sim, who, {"kind": "moment", "id": m.id}, now)
+					_read_pages(who, m.id, [])
+			for id: String in Folk.rides():
+				if Folk.rides()[id].who == who:
+					now += 86400.0
+					Favours.tell(sim, id, now)
+					_read_pages(who, id, [Folk.rides()[id].question] if Folk.rides()[id].has("ask") else [])
+			for id: String in Favours.all():
+				var f: Dictionary = Favours.all()[id]
+				if who in [f.who, f.get("to", "")]:
+					now += 86400.0
+					if turn == 0:
+						Favours.ask(sim, id, now)
+						_read_pages(who, "being asked " + id, [])
+					Favours.finish(sim, id, now + 60.0)
+					_read_pages(who, "doing " + id, [])
+			if who == "nell":
+				sim.mark_seen("told:cup")
+				_read_pages(who, "the cup", main.words.jetty.gives)
+	sim.state.people = {}
+	for id: String in Named.all():
+		await process_frame
+		for turn in 2:
+			sim.state.neighbours = {}
+			for c: Dictionary in Named.chapters(id):
+				now += 86400.0
+				var kept := Named._kept(sim, id)
+				kept.told[c.id] = now
+				var o: Dictionary = c.get("choice", {}).get("options", [{}, {}])[turn]
+				if not o.is_empty():
+					kept.choice[c.choice.id] = o.id
+				_read_pages(id, c.id, [c.choice.ask, o.label] + o.get("says", []) if not o.is_empty() else [])
+
+
+## Everybody's page and the one with all of it. `has` is what has to be there to read.
+func _read_pages(id: String, after: String, has: Array) -> void:
+	var met := Known.all(sim, main.words).filter(func(o: Dictionary) -> bool: return o.id == id)
+	if met.is_empty():
+		check(false, "%s is still somebody after %s" % [id, after])
+		return
+	var one: Dictionary = met[0]
+	main.known.page.show_one(one)
+	check(not one.said.is_empty() and _missing(one, one.said).is_empty(), "words on the page of %s after %s" % [id, after])
+	main.known.page.show_told(one)
+	var told := Retold.of(sim, one, main.words)
+	var missing := _missing(one, has + (Retold.lines(told[0]) if not told.is_empty() else []))
+	check(not told.is_empty() and missing.is_empty(), "all that %s told can be read after %s, but not %s" % [id, after, missing])
+
+
+## Which of these can't be read on the page that is open. A page that was open before goes away with the frame, so it isn't counted.
+func _missing(one: Dictionary, lines: Array) -> Array:
+	var texts := []
+	for part: Node in main.known.page._column.get_children():
+		if not part.is_queued_for_deletion():
+			texts.append_array(([part] + part.find_children("*", "Label", true, false)).filter(func(n: Node) -> bool: return n is Label).map(func(l: Label) -> String: return l.text))
+	return lines.filter(func(l: String) -> bool:
+		var words: String = Known.line(sim, one, l.format({"crab": main.crab_name(), "you": Friends.me(sim)})).words
+		return not texts.any(func(t: String) -> bool: return words in t))
+
+
+## Everybody on the page, from wherever the player is: a way that is offered leads to them, and otherwise it says why.
+func case_going_to_somebody() -> void:
+	var s := _half_way(3600.0)
+	s.crab.merge({"place": "river_mouth", "next_place": "long_sand"}, true)
+	s.options = {"ideas": false}
+	await open_home(s)
+	await wait(1.0)
+	var one := func(id: String) -> Dictionary: return Known.all(sim, main.words).filter(func(o: Dictionary) -> bool: return o.id == id)[0]
+	var how := func(id: String) -> String: return main.known.seek.way_to(one.call(id)).how
+	check(how.call("nell") == "far", "Nell is at another landing: " + how.call("nell"))
+	var baker: Dictionary = main.known.seek.way_to(one.call("baker"))
+	check(baker.how == "down" or baker.how == "" and "gets about" in baker.says, "whoever gets about is only there if they are: %s" % baker)
+	check(how.call("bartle") == "down", "Bartle is down on the beach: " + how.call("bartle"))
+	main.satchel.open_shelf("neighbours")
+	await wait(1.0)
+	await picture("known_go")
+	check(main.known.page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.get_meta("says", "").begins_with("Go ")).size() >= 2, "each row says so")
+	main.known.seek.go_to(one.call("bartle"))
+	check(not main.hud.is_open(), "the book closes")
+	await until(func() -> bool: return main.close.is_on(), "down to the beach, over to him, and into a talk", 60.0)
+	check(main.shore != null and main.person.position.distance_to(main.shore.people.bartle.position) < 4.0, "beside him")
+	main.close.finish()
+	main.hud.close()
+	await wait(0.5)
+	check(how.call("bartle") == "here", "from the beach too: " + how.call("bartle"))
+	check(how.call("nell") == "climb", "and Nell is a climb away: " + how.call("nell"))
+	main.known.seek.go_to(one.call("nell"))
+	await until(func() -> bool: return main.shore == null and main.mode == main.Mode.HOME, "up again", 60.0)
+	check(not sim.is_walking(), "but the crab isn't sent off by that")
+	main.known.seek.go_to(one.call("nell"))
+	await until(func() -> bool: return sim.is_walking(), "it goes when it is asked from home", 60.0)
+	check(how.call("nell") == "", "and on the way it says so: " + main.known.seek.way_to(one.call("nell")).says)
+
+
+func case_going_to_somebody_at_home() -> void:
+	var s := _half_way(3600.0)
+	s.creatures.crablets = {"step": "settled", "since_utc": s.last_seen_utc - 9.0 * 86400.0, "home_uid": null}
+	s.neighbours = {}
+	for id: String in Residents.LINE + ["norris"]:
+		s.neighbours[id] = Named.NEW.duplicate(true)
+		s.neighbours[id].told = {"met": float(s.last_seen_utc) - 86400.0}
+	await open_home(s)
+	await wait(2.0)
+	var bo: Dictionary = Known.all(sim, main.words).filter(func(o: Dictionary) -> bool: return o.id == "bo")[0]
+	check(main.known.seek.way_to(bo).how == "here", "Bo is in the garden: %s" % main.known.seek.way_to(bo))
+	main.known.seek.go_to(bo)
+	await until(func() -> bool: return main.home.crablets().talking == "bo", "over to him, and into a talk", 30.0)
+	main.close.finish()
+	main.hud.close()
+	await wait(0.5)
+	main.walker.enter(Vector2i(5, 4), main.home.tile_middle, main.open_at_home)
+	main.known.seek.go_to(bo)
+	main.walker.go([main.free_tile_near(Vector2i(0, 5))] as Array[Vector2i], false)
+	await wait(6.0)
+	check(main.home.crablets().talking == "", "a touch elsewhere calls it off")
+
+
+## Agnes only comes up the sand in the evening.
+func case_somebody_who_is_not_about() -> void:
+	var s := _half_way(3600.0)
+	s.neighbours = {"ingrid": Named.NEW.duplicate(true)}
+	s.neighbours.ingrid.told = {"hello": float(s.last_seen_utc) - 9.0 * 86400.0}
+	s.berg = {}
+	await open_home(s)
+	var ingrid: Dictionary = Known.all(sim, main.words).filter(func(o: Dictionary) -> bool: return o.id == "ingrid")[0]
+	var way: Dictionary = main.known.seek.way_to(ingrid)
+	check(way.answer == "" and "on the ice" in way.says, "nobody is sent to an iceberg that isn't there: %s" % way)
 
 
 func case_after_some_days() -> void:
@@ -148,7 +384,7 @@ func case_whoever_has_gone_ahead_is_listed_there() -> void:
 	made.start_new(GameClock.time())
 	for place: String in ["long_sand", "burrows"]:
 		made.state.places[place] = {"refills_utc": 0.0, "visits": 1, "spots": []}
-	var listed := func() -> String: return Known.all(made).filter(func(o: Dictionary) -> bool: return o.id == "doris")[0].place
+	var listed := func() -> String: return Known.all(made, main.words).filter(func(o: Dictionary) -> bool: return o.id == "doris")[0].place
 	var told := {}
 	for c: Dictionary in Named.chapters("doris"):
 		if c.id == "digs":
@@ -219,9 +455,14 @@ func case_the_page() -> void:
 	await wait(1.5)
 	await picture("known_page")
 	var page: NeighbourBook = main.known.page
-	page.show_one(Known.all(sim)[0])
+	page.show_one(Known.all(sim, main.words)[0])
 	await wait(1.5)
 	await picture("known_bartle")
+	page.show_told(Known.all(sim, main.words)[1])
+	await wait(0.5)
+	await picture("known_told")
+	page.show_one(Known.all(sim, main.words)[0])
+	await wait(0.2)
 	await press("Back")
 	await press("Close")
 	await wait(0.3)

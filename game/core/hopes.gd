@@ -141,6 +141,9 @@ static func now(sim: Sim) -> Dictionary:
 					"names": Names.called(sim.content, Sites.of(site.id))}, true)
 		"favour":
 			var f := favour(sim, id)
+			if Favours.is_met(sim, id):  # Done, and whoever asked hasn't heard.
+				out.merge({"id": "hope_tell", "words": {"who": Folk.name_of(f.who, sim)}}, true)
+				return out
 			out.merge({"id": "hope_favour", "words": {"line": f.line}, "have": int(f.get("have", 0)), "need": int(f.get("need", 0))}, true)
 	return out
 

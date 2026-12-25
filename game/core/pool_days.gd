@@ -30,7 +30,7 @@ const DIRECTS := {"dawn": [["arrange", 5.0], ["admire", 4.0]], "day": [["arrange
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	var out := {}
 	for id: String in ["walter", "pearl", "button", "monty"]:
-		if not Named.all().has(id):
+		if not Named.all().has(id) or place == HOME and not sim.is_walking() and StrandNight.here(sim, sim.state.crab.place, light).has(id):  # Down on the sand.
 			continue
 		var where: Dictionary = {"walter": _walter, "pearl": _pearl, "button": _button, "monty": _monty}[id].call(sim, place, light)
 		if not where.is_empty():
@@ -139,12 +139,12 @@ static func young(sim: Sim, place: String) -> String:
 		return ""
 	if not told(sim, "walter:little"):
 		return "asleep" if next(sim, "walter") == "little" else ""
-	return "" if told(sim, "walter:gone") else "about"
+	return "" if told(sim, "walter:gone") or next(sim, "walter") == "gone" else "about"  # They have gone before he says so.
 
 
 ## What one of them has made. It stays.
 static func has_shelf(sim: Sim, place: String) -> bool:
-	return told(sim, "walter:len") and place == Named.place_of(sim, "walter")
+	return (told(sim, "walter:len") or next(sim, "walter") == "len") and place == Named.place_of(sim, "walter")
 
 
 ## Beside those two, in the garden: a tile, or null if there is no room. They stay at `last` for as long as it is free, since

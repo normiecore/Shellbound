@@ -2,61 +2,56 @@ class_name Known
 extends RefCounted
 ## Everybody the player has met and could talk to, people and animals with a name, for whoever comes back after some days and
 ## has forgotten who was who. It is worked out from what the save already holds, so nothing is written down for it.
-## Each is {id, kind, name, place, said, at, asks}. `kind` is "folk" (data/folk.json) or "named" (data/neighbours.json). `place` is
+## Each is {id, kind, name, place, said, at, asks, first, more}. `kind` is "folk" (data/folk.json) or "named" (data/neighbours.json). `place` is
 ## where they usually are: a place, "home", "aboard", or "" for somebody who gets about. `said` is the end of the last thing
-## they told, `at` is when that was, or 0, and `asks` is what they are hoping for.
+## they told, `at` is when that was, or 0, and `asks` is what they are hoping for. `first` says that it is all they have told
+## so far, and `more` that there is more to read again than fits in `said`.
 ##
-## Only what has been heard is here. Whoever hasn't been met isn't mentioned, a line that is only said sometimes is left out,
-## because nobody can tell now whether it was, and nothing says that there is more to come.
+## Only what has been heard is here. Whoever hasn't been met isn't mentioned, a line that is only said sometimes is left out
+## where nobody can tell now whether it was, and nothing says that there is more to come.
 
 const HOME := "home"
 const ABOARD := "aboard"
 const LINES := 3  ## Of the last thing told, from its end.
 
 
-static func all(sim: Sim) -> Array:
+static func all(sim: Sim, words: Dictionary) -> Array:
 	var out := []
 	for who: String in Folk.people():
 		if Folk.is_known(sim, who):
-			out.append(_person(sim, who))
+			out.append(_person(sim, who, words))
 	for id: String in Named.all():
 		if Named.is_met(sim, id):
-			out.append(_animal(sim, id))
+			out.append(_with_last(sim, words, {"id": id, "kind": "named", "name": Named.about(id).name, "place": _seen(sim, Tasks.where_now(sim, id)), "asks": ""}))
 	return out
 
 
-static func _person(sim: Sim, who: String) -> Dictionary:
-	var said: Array = Folk.about(who).get("first", [])
-	var at := 0.0
-	var told: Dictionary = Favours.of(sim).told
-	for id: String in Folk.moments():
-		var m: Dictionary = Folk.moments()[id]
-		if m.who == who and told.has(id) and float(told[id]) >= at and _is_plain(m.say):
-			said = m.say
-			at = float(told[id])
+## How many there are, without working out what they said.
+static func how_many(sim: Sim) -> int:
+	return Folk.people().keys().filter(func(who: String) -> bool: return Folk.is_known(sim, who)).size() \
+			+ Named.all().keys().filter(func(id: String) -> bool: return Named.is_met(sim, id)).size()
+
+
+static func _person(sim: Sim, who: String, words: Dictionary) -> Dictionary:
 	var asks := ""
 	for f: Dictionary in Favours.open(sim):
 		if Favours.all()[f.id].who == who:
 			asks = f.line
-	return {"id": who, "kind": "folk", "name": Folk.name_of(who, sim), "place": ABOARD if Folk.is_aboard(sim, who) else _seen(sim, Folk.usual_place(sim, who)),
-		"said": _end(said), "at": at, "asks": asks}
+	return _with_last(sim, words, {"id": who, "kind": "folk", "name": Folk.name_of(who, sim),
+		"place": ABOARD if Folk.is_aboard(sim, who) else _seen(sim, Folk.usual_place(sim, who)), "asks": asks})
 
 
-static func _animal(sim: Sim, id: String) -> Dictionary:
-	var said := []
-	var at := 0.0
-	var told: Dictionary = Named.of(sim)[id].told
-	for c: Dictionary in Named.chapters(id):
-		if told.has(c.id) and float(told[c.id]) >= at and c.get("recall", true):
-			var plain: Array = c.get("says", []).filter(func(l: Variant) -> bool: return l is String)
-			if not plain.is_empty():
-				said = plain
-				at = float(told[c.id])
-	return {"id": id, "kind": "named", "name": Named.about(id).name, "place": _seen(sim, Tasks.where_now(sim, id)), "said": _end(said), "at": at, "asks": ""}
+## With the end of the last thing they told, and whether there is more to read again (core/retold.gd).
+static func _with_last(sim: Sim, words: Dictionary, one: Dictionary) -> Dictionary:
+	var told := Retold.of(sim, one, words)
+	var last: Array = Retold.lines(told[-1]) if not told.is_empty() else []
+	return one.merged({"said": _end(last), "at": told[-1].at if not told.is_empty() else 0.0, "first": told.size() < 2,
+		"more": told.size() > 1 or last.size() > LINES})
 
 
-static func _is_plain(say: Array) -> bool:
-	return not say.is_empty() and say.all(func(l: Variant) -> bool: return l is String)
+## What somebody is called in passing: "Hetty", and not "Hetty the baker".
+static func short(one: Dictionary) -> String:
+	return (one.name as String).get_slice(",", 0).get_slice(" the ", 0)
 
 
 static func _end(said: Array) -> Array:

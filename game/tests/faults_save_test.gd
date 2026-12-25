@@ -385,6 +385,8 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var worn: int = home.wardrobe.items.size() - 1
 	_of(home.wardrobe.items[worn], ["wardrobe", "items", worn], places)
 	places.append(["wardrobe", "loved"])
+	var nest: int = home.bag.stored_items.find_custom(func(i: Dictionary) -> bool: return i.id == "clay_nest" and i.has("egg"))
+	_of(home.bag.stored_items[nest], ["bag", "stored_items", nest], places)
 	places.append_array([["places", "long_sand", "picked"], ["paintings_made"], ["hope"]])
 	places.shuffle()
 	for where: Array in places if OS.has_environment("ALL") else places.slice(0, 20):
@@ -402,6 +404,7 @@ func _lived_in() -> Dictionary:
 	h.layouts = {"garden": [{"t": now - 90.0, "line": Layouts.line(rules)}], "1": [{"t": now - 80.0, "line": "bed_roll,%d,%d,0,8000,;" % [corner.x, corner.y]}]}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8001, "style": 0}
 	h.bag.stored_items.append({"id": "feeder", "from_place": "long_sand", "skin": null, "look": {"of": "clay", "paint": "pigface", "mark": "dots", "food": ["taro", "taro"], "left": ["ginger"], "eats_utc": now + 900.0, "n": 3}})
+	h.bag.stored_items.append({"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.low(Pottery.lump()), "glaze": "", "bands": []}, "egg": true})
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	h.home.next_uid = 8002
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
@@ -411,6 +414,7 @@ func _lived_in() -> Dictionary:
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
 	h.colours = ["pigface", "banksia"]
+	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
 	h.sayings = {"a": 1}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
 	h.wardrobe.loved = ["biscuit"]
@@ -430,6 +434,20 @@ func _lived_in() -> Dictionary:
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
 	return h
+
+
+## Every part of a home is either cleared from what friends get, or named here because they are meant to have it. A new part
+## fails until somebody has decided: clear it in Friends.for_friends, or add it here if it can be seen at a visit.
+const FRIENDS_GET := ["save_version", "content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home",
+	"creatures", "places", "people", "choices", "secrets", "wonders", "wardrobe", "kitchen", "berg", "tides", "quiet", "favours", "folk", "patterns_utc",
+	"patterns_new", "patterns_days", "cups_utc", "links", "revive", "kin", "hoard", "paintings_made", "events", "home_snapshots", "bag"]
+
+
+func case_every_part_of_a_home_is_shown_to_friends_on_purpose() -> void:
+	var out := Friends.for_friends(_lived_in())
+	for part: String in out:
+		check(part in FRIENDS_GET, "%s goes to friends' phones, and nobody has said that it may" % part)
+	check(not out.has("handy"), "what the player reaches for is nobody else's business")
 
 
 ## What a newer build knows and this one doesn't is kept, and stops nothing.
