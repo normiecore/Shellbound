@@ -859,11 +859,11 @@ def triangles(budget):
     pts = [np.array([[-HALF, -HALF], [HALF, -HALF], [-HALF, HALF], [HALF, HALF]])]
     vals = [np.full(4, FLOOR)]
     fixed = []
-    edges = [(p, *TILES[p], along, ends, line, 0.0) for p in ORDER for first in [TILES[p][1]]
+    edges = [(p, None, *TILES[p], along, ends, line, 0.0) for p in ORDER for first in [TILES[p][1]]
         for along, ends, line in [("z", (first, 8.0), -8.0), ("z", (first, -8.0 if p in ASIDE else 8.0), 8.0), ("x", (-8.0, 8.0), first), ("x", (-8.0, 8.0), 8.0)]]
     for p, q in ASIDE.items():
-        edges += [(p, *tiles(q), along, ends, line, 16.0) for along, ends, line in [("z", (-8.0, 8.0), 8.0), ("x", (-8.0, 8.0), -8.0), ("x", (-8.0, 8.0), 8.0)]]
-    for p, t, first, along, ends, line, shift in edges:
+        edges += [(p, q, *tiles(q), along, ends, line, 16.0) for along, ends, line in [("z", (-8.0, 8.0), 8.0), ("x", (-8.0, 8.0), -8.0), ("x", (-8.0, 8.0), 8.0)]]
+    for p, q, t, first, along, ends, line, shift in edges:
         rows = len(t)
         s = np.arange(ends[0], ends[1] + 0.01, 1.0)
         s = np.unique(np.r_[s - 0.06, s + 0.06, s[:-1] + 0.5])
@@ -871,8 +871,10 @@ def triangles(budget):
         for out, drop in ((0.03, 0.0), (-0.30, 0.6)):
             w = line + np.sign(line - (0 if along == "z" else (first + 8) / 2)) * out
             lx, lz = (np.full(len(s), w), s) if along == "z" else (s, np.full(len(s), w))
-            a, b = (np.clip(np.floor(lx + 8 - (0.1 * np.sign(lx) if along == "z" else 0)), 0, 15).astype(int), np.clip(np.floor(lz - first), 0, rows - 1).astype(int))
-            v = t[b, a]
+            # What the ground really is at its edge, and not the heights of the tiles, which would leave a stair along it.
+            g = GROUND[q or p]
+            a, b = np.clip(((lx + 8) * 8).astype(int), 0, 127), np.clip(((lz - first) * 8).astype(int), 0, len(g) - 1)
+            v = g[b, a]
             lx, lz = outwards(p, lx + shift, lz)
             fixed.append(np.c_[lx, lz])
             pts.append(np.c_[lx, lz])
@@ -930,7 +932,7 @@ beside_tiles = at_grid(near_landing, pts[:, 0], pts[:, 1]) < 0.8
 earth[beside_tiles] = np.array([0, 1.0, 0]) * 0.8 + earth[beside_tiles] * 0.2
 earth /= np.linalg.norm(earth, axis=1, keepdims=True)
 mid = pts[tris].mean(1)
-stony = (face[:, 1] < 0.80 - 0.18 * smooth(0.3, 0.6, at_grid(W["river_mouth"], mid[:, 0], mid[:, 1]))) & (at_grid(near_landing, mid[:, 0], mid[:, 1]) > 0.7)
+stony = (face[:, 1] < 0.80 - 0.18 * smooth(0.3, 0.6, at_grid(W["river_mouth"], mid[:, 0], mid[:, 1]))) & (at_grid(near_landing, mid[:, 0], mid[:, 1]) > 1.2)
 rock_col = sum(ROCK[p][None] / 255 * at_grid(W[p], pts[:, 0], pts[:, 1])[:, None] for p in ORDER)
 rock_col = mix(rock_col, np.array([0.47, 0.49, 0.32]), at_grid(fields, pts[:, 0], pts[:, 1])[:, None])  # The banks between the old fields are earth.
 open_ = at_grid(OPEN, pts[:, 0], pts[:, 1])

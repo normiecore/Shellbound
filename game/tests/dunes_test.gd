@@ -111,7 +111,7 @@ func the_looks() -> void:
 			await wait(Dunes.SLOW)
 		await wait(0.3)
 		check(shown().all(func(s: Array) -> bool: return step >= s[0] and step <= s[1]) and not shown().is_empty(), "step %d shows its own look: %d sheets" % [step, shown().size()])
-		check(is_equal_approx(main.look.turf.get_shader_parameter("turf"), float(step)), "and the ground is as green as it should be at step %d" % step)
+		check(is_equal_approx(main.look.ground.get_shader_parameter("turf"), float(step)), "and the ground is as green as it should be at step %d" % step)
 		var seats := Haunts.of(behind)
 		for s: Dictionary in seats:
 			var up: float = s.at.y - behind.floor_at(s.at.x, s.at.z)

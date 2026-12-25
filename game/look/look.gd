@@ -32,7 +32,7 @@ var joined := ShaderMaterial.new()  ## The same paint, for many things drawn as 
 var land := ShaderMaterial.new()  ## The island, coloured from a picture seen from above. Made by tools/make_island.py.
 var edge := ShaderMaterial.new()  ## The faint line round what can be picked up.
 var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
-var turf := ShaderMaterial.new()  ## The same paint, for ground that turns green bit by bit. See world/dunes.gd.
+var ground := ShaderMaterial.new()  ## The same paint, for what people walk on: it runs into the hill, and turns green bit by bit in the dunes. See world/ground.gd.
 var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
 var finish := ShaderMaterial.new()
@@ -76,10 +76,10 @@ func _ready() -> void:
 	waves = load("res://look/tex/waves.png")
 	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"], [land, "land"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
-	for each: ShaderMaterial in [water, finish, land]:
+	for each: ShaderMaterial in [water, finish, land, ground]:
 		each.set_shader_parameter("brush", brush)
 	water.set_shader_parameter("waves", waves)
-	for pair: Array in [[tall, "CLEAR"], [joined, "JOINED"], [turf, "TURF"]]:
+	for pair: Array in [[tall, "CLEAR"], [joined, "JOINED"], [ground, "GROUND"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
@@ -87,6 +87,7 @@ func _ready() -> void:
 	edge.shader = load("res://look/shaders/edge.gdshader")
 	Stuffs.give(paint)
 	land.set_shader_parameter("picture", load("res://look/tex/land.png"))
+	ground.set_shader_parameter("hill_picture", land.get_shader_parameter("picture"))
 	land.set_shader_parameter("speck", load("res://look/tex/speck.png"))
 	land.set_shader_parameter("tree_shade", load("res://look/tex/land_shade.png"))
 	_whale_paint = paint.duplicate()
@@ -436,7 +437,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 	if list == _lamps_sent:
 		return
 	_lamps_sent = list
-	for material: ShaderMaterial in [paint, joined, tall, turf, water, land]:
+	for material: ShaderMaterial in [paint, joined, tall, ground, water, land]:
 		material.set_shader_parameter("lamps", list)
 
 

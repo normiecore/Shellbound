@@ -5,14 +5,29 @@ extends RefCounted
 
 const PER_TILE := 8  ## Heights stored for each metre.
 
+const NEVER := 999.0
+
 static var _heights := {}
+
+
+## Where the hill begins beside a place, in the space of its landing: least x and z, most x and z. NEVER is a side where
+## something else carries on. The Middle and the dunes run into each other in the same way.
+static func hill(place: String) -> Vector4:
+	if place == "burrows":  # Inside the hill.
+		return Vector4(-NEVER, -NEVER, NEVER, NEVER)
+	var from: Vector2i = Shore.ORIGIN.get(place, Vector2i.ZERO)
+	return Vector4(-NEVER if Shore.BESIDE.has(place) else -8.0,
+		-NEVER if Shore.INLAND.has(place) and place != "dunes" else from.y - 8.0,
+		NEVER if Shore.ASIDE.has(place) else from.x + 8.0,
+		from.y + 8.0 if place == "middle" else NEVER)
 
 
 static func draw(place: String, look: Look) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.name = "ground"
 	node.mesh = load("res://look/ground/%s.res" % place)
-	node.material_override = look.paint
+	node.material_override = look.ground
+	node.set_instance_shader_parameter("hill", hill(place))
 	node.set_meta("no_shadow", true)  # Its own soft light already darkens every foot and corner.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node

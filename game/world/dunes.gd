@@ -73,7 +73,7 @@ static func _go_to(s: Shore, was: int, step: int, quietly: bool) -> void:
 	if s.extras.get("tween"):
 		(s.extras.tween as Tween).kill()
 		s.extras.erase("tween")
-	var turf := s._look.turf
+	var turf := s._look.ground
 	if not quietly:
 		for sheet: Array in s.extras.sheets:
 			_stand(sheet, 1.0 if _belongs(s, sheet, step) else 0.0)
@@ -111,10 +111,7 @@ static func grow_next(s: Shore) -> void:
 	var number: int = s.extras.get("sheets_made", 0)
 	if number == 0:
 		s.extras.sheets = []
-		s._look.turf.set_shader_parameter("turf_at", Vector3(s.global_position.x + PAN.x - 0.5, s.global_position.z + PAN.z, 7.6))
-	if number == SHEETS - 1:
-		var ground: MeshInstance3D = s.get_node("ground")
-		ground.material_override = s._look.turf
+		s._look.ground.set_shader_parameter("turf_at", Vector3(s.global_position.x + PAN.x - 0.5, s.global_position.z + PAN.z, 7.6))
 	s.extras.sheets_made = number + 1
 	var pan := Vector3(PAN.x, s.floor_at(PAN.x, PAN.z), PAN.z)
 	match number:
