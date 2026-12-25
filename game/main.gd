@@ -118,12 +118,10 @@ var _page_to := 0.0
 var _approach := 0.0  ## Metres left of the first walk in to Long Sand.
 var _whale: MeshInstance3D
 var _whale_t := -1.0
-var _whale_yaw := 0.0
 var _whale_hidden := false  ## Only its shadow goes over.
 var _drops: Array[MeshInstance3D] = []
 var _called := {}  ## The thing touched last, whose name is over it: {uid, left}.
 var _drop_t := -1.0
-var _drop_to := Vector3.ZERO
 var _woken := false  ## The first touch has been made.
 var _watered := false
 var _shake := 0.0
@@ -144,6 +142,10 @@ var _sea_asked := 0
 var _looked_at := {}  ## How many times each thing has been tapped, to tell something else each time.
 var _bridge: JavaScriptObject
 var _bridge_calls := []
+var whale := WhalePasses.new(self)  ## The whale that passes, and drops of water.
+var first := FirstTouch.new(self)  ## The first seedling, and asking for names.
+var calling := Calling.new(self)  ## The thing whose name is up.
+var choices := SettingsChoices.new(self)  ## What each choice in Settings does.
 
 
 func _ready() -> void:
@@ -1586,117 +1588,11 @@ func _touch_sea(where: Vector3) -> void:
 # --- Tending --------------------------------------------------------------------------------------------------
 
 
-## The first touch anywhere wakes you. After that the seedling is the only thing there is to try.
-func _first_touch(at: Vector2) -> void:
-	if not _woken:
-		_woken = true
-		person.action = ""
-		walker.enter(walker.tile, home.tile_middle, open_at_home)
-		sound.play("step")
-		crab.peek = 0.3
-		nipper.say(words.nipper.hello, 9.0)
-		_show_seedling()
-		sim.mark_seen("nipper")
-		return
-	var plant: Dictionary = sim.state.home.plants[0]
-	if _watered:
-		return
-	if screen_gap(home.things[int(plant.uid)].global_position + Vector3(0, 0.3, 0), at) > 70.0:
-		var tile: Variant = home.tile_under(view.project_ray_origin(at), view.project_ray_normal(at))
-		if tile != null:
-			sound.play("step")
-			walker.go([tile] as Array[Vector2i], false)
-		if tile == null or not hands.thing_at(at).is_empty():  # The young tree has green leaves and soil round it, so it is easily mistaken for the seedling.
-			travel.untouched = -4.0
-			_nudge()
-			_show_seedling()
-		return
-	_watered = true
-	hud.hush()
-	walker.go([Sim.tile_of(plant)] as Array[Vector2i], true, _first_water.bind(plant))
-
-
 ## The first time in words, and then only now and again: the seedling stirs each time, and Nipper points at it.
 func _nudge() -> void:
 	if _nudges % 4 == 0:
 		nipper.say(words.nipper.nudge)
 	_nudges += 1
-
-
-## Which one is thirsty, without words: it stirs and Nipper points at it. Whoever has turned or moved the view until it is
-## behind the shelter or out of the picture gets it back, because nothing else happens until it is watered.
-func _show_seedling() -> void:
-	var plant: Dictionary = sim.state.home.plants[0]
-	var node: Node3D = home.things[int(plant.uid)]
-	var at := node.global_position + Vector3(0, 0.3, 0)
-	var size := get_viewport().get_visible_rect().size
-	if view.is_position_behind(at) or not Rect2(30, 90, size.x - 60, size.y - 330).has_point(view.unproject_position(at)):
-		view.turn = wrapf(view.turn, -PI, PI)
-		view.ease_to({"turn": 0.0, "tilt": 0.0, "zoom": 1.0, "slide": Vector3.ZERO}, 0.9)
-	else:
-		nipper.point_out_if_hidden(int(plant.uid))
-	nipper.body.point_at(at, 2.5)
-	if less_motion():
-		return
-	var stirs := home.move(int(plant.uid))
-	for tall: float in [1.3, 0.92, 1.22, 0.95, 1.0]:
-		stirs.tween_property(node, "scale", Vector3(2.0 - tall, tall, 2.0 - tall) if tall < 1.0 else Vector3(1.0, tall, 1.0), 0.24).set_trans(Tween.TRANS_SINE)
-
-
-func _first_water(plant: Dictionary) -> void:
-	_water(plant)
-	await get_tree().create_timer(3.2).timeout
-	if mode != Mode.WAKING:  # The phone was put away for a while, and they came back to the garden.
-		return
-	shake(2.4)
-	sound.play("rumble")
-	crab.sit = 0.0
-	crab.drowsy = false
-	await get_tree().create_timer(1.6).timeout
-	if mode != Mode.WAKING:
-		return
-	crab.peek = 1.0
-	set_mode(Mode.NAMING)
-	await get_tree().create_timer(2.6).timeout
-	while mode == Mode.NAMING and travel.untouched < 0.7:  # Or somebody still tapping would choose a name they never saw.
-		await get_tree().process_frame
-	if mode != Mode.NAMING:
-		return
-	ask_name(func() -> void:
-		set_mode(Mode.HOME)
-		nipper.later(words.nipper.named), words.nipper.name)
-
-
-func ask_name(then: Callable, asks := "") -> void:
-	var names: Array = words.crab_names.duplicate()
-	names.shuffle()
-	if sim.state.crab.name != "":  # Whoever only looked can keep the one it has.
-		names.erase(sim.state.crab.name)
-		names.push_front(sim.state.crab.name)
-	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
-		sim.state.crab.name = chosen
-		sim.dirty = true
-		hud.close()
-		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"], hud.close if sim.state.crab.name != "" else Callable(), sim.state.crab.name)
-
-
-## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen. `then` takes the name if it
-## is asked for friends to see.
-func ask_you(asks: String, then := Callable()) -> void:
-	var names: Array = Friends.offered().map(func(n: Array) -> String: return n[1])
-	names.shuffle()
-	if then.is_valid() and Friends.me(sim) != "":
-		names.erase(Friends.me(sim))
-		names.push_front(Friends.me(sim))
-	hud.open_naming(names.slice(0, 6), then if then.is_valid() else func(chosen: String) -> void:
-		if FitName.is_blank(Friends.tidy_call(chosen)):
-			ask_you(words.nipper.you_unread)
-			return
-		Friends.call_me(sim, chosen)
-		together.tell_name()
-		hud.close()
-		nipper.say(words.nipper.you_are)
-		save(), ["" if then.is_valid() else "Nipper", asks], hud.close)
 
 
 ## Whether sea or a hill is behind a point on the screen, and no sky.
@@ -1772,47 +1668,6 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 	view.swing(to, 0.9)
 
 
-## Whatever is touched at home has its name over it for a while. A plant keeps it longer, because seedlings look much alike.
-func _call(thing: Dictionary) -> void:
-	if thing.has("stage") and content.plants.has(thing.id) or content.objects.has(thing.get("id", "")):
-		_called = {"uid": int(thing.uid), "left": Hands.WARM if thing.has("stage") else NAMED}
-
-
-## What has just been put down says what a touch does, until one of its kind has been touched once. In no other way does a
-## touch depend on when it comes: it always does what the thing is for, and turning is a token beside it.
-func introduce(thing: Dictionary) -> void:
-	if words.touches.has(thing.id) and not sim.seen("touched:" + thing.id):
-		_called = {"uid": int(thing.uid), "left": Hands.WARM, "does": words.hints.touch_to % words.touches[thing.id]}
-
-
-## What a tap walks to before it is about the thing itself: a path, and edging along a bed.
-func thing_to_walk_on(thing: Dictionary) -> bool:
-	return content.is_ground(thing.id) or content.layer_of(thing.id) == Content.RIM and not Inner.is_wall(thing.id)
-
-
-## Such a thing gives its name the first time only, or a stroll along a path would be one name after another.
-func _call_once(thing: Dictionary) -> void:
-	if not sim.seen("named:" + thing.id):
-		sim.mark_seen("named:" + thing.id)
-		_call(thing)
-
-
-func called_uid() -> int:
-	return int(_called.uid) if _called.get("left", 0.0) > 0.0 else -1
-
-
-## Where that name goes, as Hud.show_labels wants it: {name: a point on the screen}. Nothing while something is in the hand.
-func _called_at() -> Dictionary:
-	if _called.is_empty() or mode != Mode.HOME or _called.left <= 0.0 or hands.busy():
-		return {}
-	var thing := sim.by_uid(_called.uid)
-	if thing.is_empty() or not home.things.has(_called.uid) or not home.things[_called.uid].is_visible_in_tree():
-		return {}
-	var high := PlantModels.height(thing.id, int(thing.stage)) if thing.has("stage") else ObjectModels.height(thing.id)
-	var top: Vector3 = home.things[_called.uid].global_position + Vector3(0, high + 0.1, 0)
-	return {} if view.is_position_behind(top) else {content.name_of(thing.id): view.unproject_position(top)}
-
-
 func _tend(plant: Dictionary) -> void:
 	_call(plant)
 	var now := clock.now()
@@ -1850,12 +1705,6 @@ func _water(plant: Dictionary) -> void:
 		sound.play("grow")
 		buzz(0.15)
 		kin.saw("water")
-
-
-## A second of drops falling somewhere.
-func drip(to: Vector3) -> void:
-	_drop_t = 0.0
-	_drop_to = to
 
 
 func _pick(plant: Dictionary) -> void:
@@ -2130,65 +1979,11 @@ func _on_happened(kind: String, id: String) -> void:
 				stories.sight(id)
 
 
-func _start_whale() -> void:
-	if _whale_t >= 0.0 or shore:
-		return
-	_whale_t = 0.0
-	_whale_hidden = false
-	_whale_yaw = crab.yaw() - 0.56 + PI * 0.5
-	sound.play("whale")
-	caption("whale")
-
-
 ## On the first journey, only a shadow. What made it comes later.
 func pass_shadow() -> void:
 	_start_whale()
 	_whale_hidden = true
 	_whale_t = 6.0
-
-
-func _animate_whale(dt: float) -> void:
-	if _whale_t < 0.0:
-		return
-	_whale_t += dt
-	var u := _whale_t / 34.0
-	var way := Vector3(sin(_whale_yaw), 0, cos(_whale_yaw))
-	var centre := Vector3(crab.position.x, 0, crab.position.z)
-	var back := Vector3(-sin(_whale_yaw - PI * 0.5), 0, -cos(_whale_yaw - PI * 0.5))
-	var shadow := centre + way * lerpf(-55.0, 55.0, u)
-	look.set_whale_shadow(Vector2(shadow.x, shadow.z), _whale_yaw, smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.86, 1.0, u)) * 0.95)
-	_whale.position = centre + back * 20.0 + way * lerpf(-52.0, 50.0, u) + Vector3(0, 34.0 + 1.5 * sin(_whale_t * 0.5), 0)
-	_whale.rotation = Vector3(-0.05, _whale_yaw, 0.12)
-	_whale.visible = not _whale_hidden
-	crab.look_at_point(_whale.position, 1.0)
-	# Let the shadow cross the garden first, then look up.
-	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not build.on and not hud.is_open() and not postcards.is_open():
-		hud.close()
-		view.shot = "whale"
-		hud.show_satchel(false)
-	elif _whale_t >= 27.0 and view.shot == "whale":
-		set_mode(mode)
-	if u >= 1.0:
-		_end_whale()
-
-
-func _end_whale() -> void:
-	_whale_t = -1.0
-	_whale.visible = false
-	look.set_whale_shadow(Vector2.ZERO, 0.0, 0.0)
-
-
-func _animate_drops(dt: float) -> void:
-	if _drop_t < 0.0:
-		return
-	_drop_t += dt
-	var from := person.global_transform * Vector3(0.3, 0.75, 0.5)
-	for i in _drops.size():
-		var t := fposmod(_drop_t * 1.9 + i * 0.1, 1.0)
-		_drops[i].visible = _drop_t < 1.1
-		_drops[i].global_position = from.lerp(_drop_to + Vector3(sin(i * 5.0) * 0.2, 0.1, cos(i * 3.0) * 0.2), t) + Vector3(0, 0.35 * t - 0.4 * t * t, 0)
-	if _drop_t >= 1.1:
-		_drop_t = -1.0
 
 
 ## Whether they were at this place not long ago. Then its name is enough.
@@ -2210,153 +2005,7 @@ func _guide() -> void:
 			hud.say(words.hints.wake, 6.0)
 
 
-## The name of what was touched last, and nothing else. All there is to label in a room.
-func label_called(dt: float) -> Dictionary:
-	if not _called.is_empty():
-		_called.left -= dt
-	return _called_at()
-
-
-## What a touch on it does, while its name is there to say so: {name: words}.
-func _does() -> Dictionary:
-	return {content.name_of(sim.by_uid(_called.uid).id): _called.does} if _called.has("does") and not _called_at().is_empty() else {}
-
-
-## Words that say to touch something are touched themselves, too, and must not lead to whatever stands behind them.
-func _says_what_to_do_at(at: Vector2) -> bool:
-	return not _does().is_empty() and hud.label_rect(_does().keys()[0]).grow(6).has_point(at)
-
-
-func _label_things(dt: float) -> void:
-	var at := label_called(dt)
-	if hands.carrying.get("how") in ["gift", "dish"] and not view.is_position_behind(crab.face()):
-		at[crab_name()] = view.unproject_position(crab.face()) + Vector2(0, 12)  # Which crab is meant is never in doubt.
-	elif nipper.points_at_crab() and not view.is_position_behind(crab.eyes_position()):
-		at[crab_name()] = view.unproject_position(crab.eyes_position() + Vector3(0, 1.4, 0))
-	if hud.labels_on and mode == Mode.HOME:
-		if not view.is_position_behind(crab.eyes_position()):
-			at[crab_name()] = view.unproject_position(crab.eyes_position() + Vector3(0, 1.4, 0))
-		if ashore.can_go() and not view.is_position_behind(ashore.beach_middle()):
-			at["Go ashore"] = view.unproject_position(ashore.beach_middle())
-		at["Satchel"] = hud.satchel.position + Vector2(46, 4)
-		if build.is_shown():
-			at["Build"] = build.middle() - Vector2(0, 34)
-	elif hud.labels_on and mode == Mode.SHORE:
-		at["Satchel"] = hud.satchel.position + Vector2(46, 4)
-	hud.show_labels(at, _does())
-	hud.way_home.says = words.steps.go_home if mode == Mode.SHORE else ""
-
-
 # --- Settings, saving and the web page ------------------------------------------------------------------------
-
-
-func open_settings(more := false) -> void:
-	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	var options := {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand, "halved": look.is_halved(),
-		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}
-	if feel.can():
-		options.touch = feel.on
-	if backup.can():
-		options.saving = backup.in_short()
-	options.play_with = (Friends.on() or Visits.on()) and mode in [Mode.HOME, Mode.SHORE, Mode.VISITING]  # As in the satchel.
-	hud.open_settings(version_text(), options, _on_settings, more)
-
-
-## Music, nature and everything touched, each as loud as the player likes. Music that was switched off is at the very left.
-func open_volume() -> void:
-	var now := sound.loudness.duplicate()
-	if not sound.music_on:
-		now.Music = 0.0
-	hud.open_volume(now, sound.on, _on_volume, _on_settings)
-
-
-func _on_volume(part: String, value: float) -> void:
-	if part == "Music":  # Builds from before this page know only on and off.
-		sound.music_on = value > 0.0
-		_keep_option("music", sound.music_on)
-	sound.set_loudness(part, value)
-	_keep_option("loud_" + part.to_lower(), snappedf(value, 0.01))
-
-
-func open_testing() -> void:
-	hud.open_testing({"friends": backup.can()}, _on_settings)
-
-
-func _on_settings(what: String) -> void:
-	if what.begins_with("light:"):
-		set_light(what.get_slice(":", 1))
-		return
-	match what:
-		"sound", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "rate":
-			var value: Variant = false
-			match what:
-				"sound": sound.on = not sound.on
-				"touch":
-					feel.on = not feel.on
-					buzz(0.5)  # So that whoever switches it on knows what it is.
-				"labels": hud.labels_on = not hud.labels_on
-				"ideas": ideas_on = not ideas_on
-			match what:
-				"sound": value = sound.on
-				"touch": value = feel.on
-				"labels": value = hud.labels_on
-				"ideas": value = ideas_on
-				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
-				"still": value = not less_motion()
-				"zoom": value = not option("zoom", false)
-				"hand": value = not hud.left_hand
-				"rate": value = 60 if look.is_halved() else 30
-			_keep_option(what, value)
-			apply_wishes()
-			open_settings(what in ["hand", "zoom", "rate"])
-		"volume":
-			open_volume()
-		"volume_heard":
-			sound.play("done")
-		"volume_sound":
-			sound.on = not sound.on
-			_keep_option("sound", sound.on)
-			open_volume()
-		"settings":
-			open_settings()
-		"name":
-			ask_name(func() -> void: pass)
-		"you":
-			var now_called := Friends.me(self.sim)
-			ask_you(words.nipper.you if now_called == "" else (words.nipper.you_again as String).format({"you": now_called}))
-		"looks":
-			pastimes.leave()  # They get up to be looked at.
-			dressing.open_looks()
-		"friends":
-			save()
-			get_tree().change_scene_to_file("res://friends/friends_test.tscn")
-		"homes":
-			backup.open_page()
-		"saving":
-			backup.switch()
-			open_settings()
-		"play_with":
-			together.open_page()
-		"credits", "privacy":
-			look.covered = true  # The page covers the world, so it rests.
-			hud.open_credits(open_settings.bind(true), Privacy.pieces(backup.can()) if what == "privacy" else [])
-			hud._reading.tree_exiting.connect(func() -> void: look.covered = false)  # However it goes.
-		"testing":
-			open_testing()
-		"to_files":
-			backup.save_to_files()
-		"from_files":
-			backup.open_from_files()
-		"runs":
-			gauge.open_page(open_testing)
-		"back":  # From the page for testing, which is behind More.
-			open_settings(true)
-		"skip":
-			skip(8.0)
-		"day":
-			skip(24.0)
-		"reset":
-			hud.open_choice(words.saving.start_again, [["Start again", start_again], ["Keep this home", hud.close]])
 
 
 ## Pretends some hours have gone by with the game closed. Only the test menu uses this.
@@ -2485,3 +2134,111 @@ func _connect_page() -> void:
 		_bridge.shellboundHide = on_hide
 	var before := save_file.read()
 	clock.skipped = float(before.test_skip_seconds) if Mend.is_number(before.get("test_skip_seconds")) else 0.0
+
+
+# --- In play/whale_passes.gd ----------------------------------------------------------------------------------
+
+
+func drip(to: Vector3) -> void:
+	whale.drip(to)
+
+
+func _start_whale() -> void:
+	whale._start_whale()
+
+
+func _animate_whale(dt: float) -> void:
+	whale._animate_whale(dt)
+
+
+func _end_whale() -> void:
+	whale._end_whale()
+
+
+func _animate_drops(dt: float) -> void:
+	whale._animate_drops(dt)
+
+
+# --- In play/first_touch.gd -----------------------------------------------------------------------------------
+
+
+func _first_touch(at: Vector2) -> void:
+	first._first_touch(at)
+
+
+func _show_seedling() -> void:
+	first._show_seedling()
+
+
+func ask_name(then: Callable, asks := "") -> void:
+	first.ask_name(then, asks)
+
+
+func ask_you(asks: String, then := Callable()) -> void:
+	first.ask_you(asks, then)
+
+
+# --- In play/calling.gd ---------------------------------------------------------------------------------------
+
+
+func _call(thing: Dictionary) -> void:
+	calling._call(thing)
+
+
+func introduce(thing: Dictionary) -> void:
+	calling.introduce(thing)
+
+
+func thing_to_walk_on(thing: Dictionary) -> bool:
+	return calling.thing_to_walk_on(thing)
+
+
+func _call_once(thing: Dictionary) -> void:
+	calling._call_once(thing)
+
+
+func called_uid() -> int:
+	return calling.called_uid()
+
+
+func _called_at() -> Dictionary:
+	return calling._called_at()
+
+
+func label_called(dt: float) -> Dictionary:
+	return calling.label_called(dt)
+
+
+func _does() -> Dictionary:
+	return calling._does()
+
+
+func _says_what_to_do_at(at: Vector2) -> bool:
+	return calling._says_what_to_do_at(at)
+
+
+func _label_things(dt: float) -> void:
+	calling._label_things(dt)
+
+
+# --- In play/settings_choices.gd ------------------------------------------------------------------------------
+
+
+func open_settings(more := false) -> void:
+	choices.open_settings(more)
+
+
+func open_volume() -> void:
+	choices.open_volume()
+
+
+func _on_volume(part: String, value: float) -> void:
+	choices._on_volume(part, value)
+
+
+func open_testing() -> void:
+	choices.open_testing()
+
+
+func _on_settings(what: String) -> void:
+	choices._on_settings(what)
