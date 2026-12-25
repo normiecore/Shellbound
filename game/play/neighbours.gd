@@ -9,6 +9,7 @@ var game: Node
 var cast: Array[Callable] = []
 var talking_to := ""  ## Whoever has the player's attention: they stay where they are until this is "" again.
 var _another_day := {}  ## When the player said they would rather hear it another day, by who had asked.
+var _home := ""  ## The home they said it in.
 var _before := {}  ## How often somebody who won't talk yet was touched, so that they don't do the same thing twice running.
 
 
@@ -42,8 +43,15 @@ func about() -> Array:
 ## As Named.manner, but somebody who was asked to wait for another day has only their usual talk until then.
 func manner(id: String) -> String:
 	var now: float = game.clock.now()
-	var out := Named.manner(game.sim, id, now)
-	return "talks" if out == "news" and _another_day.has(id) and Named.nights(_another_day[id], now) < 1 else out
+	var out := StrandNight.manner(game.sim, id, now)
+	return "talks" if out == "news" and _is_put_off(id, now) else out
+
+
+func _is_put_off(id: String, now: float) -> bool:
+	if _home != str(game.sim.state.save_id):  # Another home was opened, where nobody has been asked.
+		_home = str(game.sim.state.save_id)
+		_another_day.clear()
+	return _another_day.has(id) and Named.nights(_another_day[id], now) < 1
 
 
 ## Somebody was touched. Gives whether they had anything to say or do.
@@ -60,6 +68,9 @@ func talk(id: String, node: Node3D) -> bool:
 			return true
 		"news":
 			next = Named.ready(game.sim, id, now)
+		"talks":  # Somebody who still lies there hurt asks again, and doesn't pass the time of day.
+			if _is_put_off(id, now) and not StrandNight.stands_by(game.sim, id) and Named.ready(game.sim, id, now).get("scene", false):
+				next = Named.ready(game.sim, id, now)
 	if next.is_empty():
 		return _small_talk(id, node)
 	if next.get("tender", "") != "":

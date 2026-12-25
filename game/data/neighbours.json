@@ -523,6 +523,7 @@
       }
      ],
      "nights": 2,
+     "scene": true,
      "tender": "olive: Have you got a minute, love? It's Button. He's all right. He's not quite all right.",
      "says": [
       "~ Button is under the fig, very still, with one leg the wrong way.",
@@ -857,6 +858,7 @@
       }
      ],
      "at": "sounding_caves",
+     "scene": true,
      "tender": "pearl: He's come. He's walked all that way. Come and stand with us.",
      "says": [
       "~ Walter is at the caves. He's out of the bath. His legs are very clean.",
@@ -908,6 +910,7 @@
     {
      "id": "little",
      "nights": 6,
+     "scene": true,
      "tender": "pearl: There's news. There are three of it, and they're very small. Now, or another day?",
      "says": [
       "~ There are three of them, asleep in the flannel.",
@@ -1322,6 +1325,7 @@
        "heard": "button:splint"
       }
      ],
+     "scene": true,
      "tender": "You can sit there, if you like. There's nothing to see.",
      "says": [
       "~ The stage has gone. There's a square of flat grass, and Monty sitting in it.",
@@ -1688,6 +1692,7 @@
        "heard": "doris:hers"
       }
      ],
+     "scene": true,
      "tender": "Are you stopping? I might say something. Don't make a thing of it.",
      "says": [
       "~ There's a row of things on the step. Lids, pegs, a key, half a clock. He's put them in order of size.",
@@ -2489,6 +2494,7 @@
       "sid",
       "doris"
      ],
+     "scene": true,
      "tender": "It's tonight. You might want to sit down for it.",
      "says": [
       "~ The sand moves. Then all of it's moving. Everybody's here, right along, with their lamps turned down.",
@@ -2642,6 +2648,7 @@
       }
      ],
      "nights": 2,
+     "scene": true,
      "tender": "It's about where your little one sleeps. Nobody's taking anything. Is now all right?",
      "says": [
       "It could come home to us. There's room. I've been making the room every night.",
@@ -2810,6 +2817,7 @@
       }
      ],
      "nights": 2,
+     "scene": true,
      "tender": "Can I say something that isn't a joke? It's about the night we lost Pocket. You can say no.",
      "says": [
       "Mum thinks she lost count. She didn't. I was holding its hand.",

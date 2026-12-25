@@ -21,6 +21,7 @@ func _initialize() -> void:
 	island()
 	in_mind()
 	passing_lines()
+	what_is_there_stays()
 	whole_story()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
@@ -253,6 +254,37 @@ func passing_lines() -> void:
 	check("and tells nobody about waving before the player knows of it", not said.call("bartle", "I had a word with that Norris"))
 
 
+## A home in which each has heard all of these up to the one named, twenty days ago. Those left out haven't been met.
+func _heard(upto: Dictionary, hour := 12.0) -> Sim:
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0 - 90 * DAY)
+	sim.state.last_seen_utc = (floorf((T0 + GameClock.zone()) / DAY)) * DAY - GameClock.zone() + hour * 3600.0
+	sim.by_night = hour > 20.0
+	for who: String in upto:
+		for c: Dictionary in Named.chapters(who):
+			if c.id == upto[who]:
+				break
+			Named._kept(sim, who).told[c.id] = float(sim.state.last_seen_utc) - 20 * DAY
+	return sim
+
+
+## What can be seen before it is told is still there when somebody else has told something sad that day.
+func what_is_there_stays() -> void:
+	for each: Array in [
+			[{"button": "fall", "monty": "stage_down"}, 12.0, func(sim: Sim) -> bool: return PoolDays.here(sim, PoolDays.POOL, "day").button.act == "lie"],
+			[{"button": "sits", "monty": "stage_down"}, 12.0, func(sim: Sim) -> bool: return PoolStage.state(sim) == "down"],
+			[{"doris": "sorry", "sid": "stops"}, 12.0, Hoard.is_stopping],
+			[{"agnes": "night", "sid": "brother", "doris": ""}, 22.0, StrandNight.is_on],
+			[{"walter": "voice", "pearl": "home"}, 12.0, func(sim: Sim) -> bool: return PoolDays.here(sim, PoolDays.CAVES, "day").has("walter")],
+			[{"walter": "little", "pearl": "home"}, 12.0, func(sim: Sim) -> bool: return PoolDays.young(sim, PoolDays.POOL) == "asleep"]]:
+		var sim := _heard(each[0].merged({"norris": "told"}), each[1])
+		if each[0].get("walter", "") == "little":
+			sim.state.neighbours.walter.at = PoolDays.POOL
+		var before: bool = each[2].call(sim)
+		sim.state.neighbours.norris.told.low = float(sim.state.last_seen_utc)
+		check("%s: it is there before and after somebody else's sad story" % [each[0]], before and Named.was_tender(sim, sim.state.last_seen_utc) and each[2].call(sim))
+
+
 ## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one
 ## thing every third night, and with either answer to everything. Whatever is asked for by hand is done when it is asked for.
 func whole_story() -> void:
@@ -267,6 +299,7 @@ func whole_story() -> void:
 		sim.state.home.items.append({"id": "bench", "from_place": "long_sand", "skin": null, "uid": 900, "tile": [0, 0], "turn": 0, "placed_utc": T0})
 		var night := 0
 		var sad := {}
+		var again := false
 		var came := {}
 		while night < 500 and not Named.all().keys().all(func(id: String) -> bool: return Named.is_over(sim, id)):
 			night += way[0]
@@ -283,12 +316,13 @@ func whole_story() -> void:
 				if not Named.is_met(sim, id):
 					came[id] = night
 				if c.has("tender"):
-					sad[night] = int(sad.get(night, 0)) + 1
+					again = again or sad.has(night) and not c.get("scene", false)
+					sad[night] = true
 				heard += int(Named.tell(sim, id, now, c.choice.options[way[2]].id if c.has("choice") else ""))
 		var left := Named.all().keys().filter(func(id: String) -> bool: return not Named.is_over(sim, id)).map(func(id: String) -> String: return "%s after %d" % [id, Named.step(sim, id)])
 		print("  every %d nights, %d at a time, answer %d: %d nights, came %s" % [way[0], way[1], way[2], night, came])
 		check("the whole story can be told to the end %s" % [left], left.is_empty())
-		check("never two sad things in one day", sad.values().all(func(n: int) -> bool: return n == 1))
+		check("no second sad thing in one day, unless it is there to be seen", not again)
 		check("somebody new comes one at a time", Named.in_turn().filter(func(id: String) -> bool: return came.has(id)).size() == Named.in_turn().size())
 		check("everybody has come as far as they can with everybody", Ties.all().keys().all(func(id: String) -> bool: return Ties.tie(sim, id) == Ties.all()[id].stages[-1]))
 		check("Keith hasn't changed his mind", Named.manner(sim, "keith", T0 + 500 * DAY) in ["not_yet", ""])

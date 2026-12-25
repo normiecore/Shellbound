@@ -135,7 +135,7 @@ func _open(place: String, inside: Node3D) -> void:
 func _settle(place: String, s: NeighbourSpots) -> void:
 	var now: float = game.clock.now()
 	for one: NeighbourSpots.One in s.ones.values():
-		one.manner = Named.manner(game.sim, one.id, now)
+		one.manner = StrandNight.manner(game.sim, one.id, now)
 		one.keeps = float(Ties.view(game.sim, one.id).get("keeps", 0.0))
 	var asked := "%s %d %s" % [game.light_now(), int(game.sim.state.visit.number), game.sim.ashore]
 	var inside := s.get_parent()
@@ -183,7 +183,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 		if fresh and inside is Shore:
 			Whereabouts.match_far(one.node, inside.is_far)
 		if fresh:
-			one.manner = Named.manner(game.sim, id, now)
+			one.manner = StrandNight.manner(game.sim, id, now)
 
 
 ## As Shore.set_far does for whoever is there when it is called.
