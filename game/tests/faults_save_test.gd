@@ -164,6 +164,17 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 	for made: String in House.WALLS + House.ROOFS + House.SIDES:
 		check(House.SINCE.has(made) or made in ["timber", "stone", "lime", "reed", "shingle", "tile", "thatch", "turf", "door", "window", "wall", "open"],
 				"%s is newer than build 20261224.1014, which would put another in its place. Say in House.SINCE which save_version it needs" % made)
+	var late := {}
+	for id: String in sim.content.objects:
+		if sim.content.layer_of(id) == Content.SOLID and not House.is_too_big(id) and (Sites.is_site(id) or ObjectModels.height(id) > House.TALL):
+			late[id] = sim.content.size_of(id, 0)
+	check(late == House.LATELY, "older builds took these from under a roof, so House.LATELY has to know them: %s" % [late])
+	check(sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) == Content.RIM) == Rims.IDS, "and all edging is in Rims.IDS")
+	var square := {"id": "house", "wall": "timber", "roof": "shingle", "sides": {}, "tile": [2, 2], "turn": 0, "uid": 900}
+	for one: Array in [["flag", [2, 2], 0, 3], ["flag", [3, 2], 0, 1], ["photo_line", [0, 2], 0, 3], ["photo_line", [0, 2], 1, 1], ["photo_line", [2, 0], 1, 3], ["lighthouse", [1, 1], 0, 3], ["armchair", [2, 2], 0, 1],
+			["log_edging", [2, 2], 0, 1], ["log_edging", [102, 2], 0, 3]]:
+		check(House.stands_since({"home": {"items": [square, {"id": one[0], "tile": one[1], "turn": one[2]}]}}) == one[3], "%s at %s, turned %d, needs save_version %d" % one)
+	check(House.stands_since({"home": {}, "rooms": {"1": {"items": [{"id": "pebble_edging"}]}, "2": 5}}) == 3, "and so does edging in a hut")
 	_clean(at)
 
 

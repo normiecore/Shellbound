@@ -542,13 +542,25 @@ func doorstep(house: Dictionary) -> Vector2i:
 	return Vector2i(roundi(at.x + 2.8), roundi(at.z + 5.5 - Home.FRONT))
 
 
+## The free tile nearest to a doorstep where something stands or the garden ends, so that nobody is ever kept out of their
+## house. On its own terrace if there is one, or else wherever the player is.
+func _beside(house: Dictionary, step: Vector2i) -> Vector2i:
+	var best: Vector2i = game.walker.tile
+	var near := INF
+	for tile: Vector2i in game.sim.tiles_of(game.sim.terrace_of(Sim.tile_of(house))):
+		var far := Vector2(tile - step).length()
+		if far < near and game.open_at_home(tile):
+			near = far
+			best = tile
+	return best
+
+
 ## Through the door, into the room behind it (play/indoors.gd). Without one, a light comes on.
 func go_in(house: Dictionary) -> void:
 	var turned := Basis(Vector3.UP, -int(house.turn) * PI * 0.5)
 	var tile := doorstep(house)
 	if game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(house)) or not game.open_at_home(tile):
-		say("no_door", 4.0)
-		return
+		tile = _beside(house, tile)
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
 		if not game.home.things.has(int(house.uid)):
 			return
@@ -562,7 +574,7 @@ func go_in(house: Dictionary) -> void:
 		_puff = 1.0
 		_pane = game.look.put_mesh(BuildModels.light(house.id), game.home)
 		_pane.transform = game.home.rest_of(house)
-		say("inside", 4.5)
+		say("inside" if game.together.party == null else "inside_friends", 4.5)
 		await _wait(1.8)
 		if inside == int(house.uid) and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy():
 			var options := [["Come out", _out]]

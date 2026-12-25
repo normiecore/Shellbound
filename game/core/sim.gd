@@ -681,9 +681,9 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 
 
 ## Whether the place itself would have such a thing, whatever stands there now: no pond, no stairs, and no
-## roof too low for it.
+## house inside a house.
 func takes(id: String, tile: Vector2i) -> bool:
-	return not Groundwork.is_wet(self, tile) and not House.is_stair(self, tile) and (House.at(self, tile).is_empty() or not House.is_too_tall(id))
+	return not Groundwork.is_wet(self, tile) and not House.is_stair(self, tile) and (House.at(self, tile).is_empty() or not House.is_too_big(id))
 
 
 ## Whether nothing stands or grows here and it is dry. Rugs and paths don't count.
