@@ -578,6 +578,13 @@ func go_back() -> void:
 	_mark_out()
 
 
+## There is no more ground to be had, and what can still be built instead.
+func no_more_ground() -> String:
+	var said: Dictionary = game.words.hints.ground_most
+	var squares := House.map(game.sim).size()
+	return said.room if squares == 0 else said.up if squares < House.MOST else said.full
+
+
 ## Why some of it was not drawn, if the player would wonder.
 func _why() -> String:
 	var hints: Dictionary = game.words.hints
@@ -586,7 +593,7 @@ func _why() -> String:
 		return "%s %s" % [game.words.home.stuff[short], game.where_from(short)]
 	if short != "":
 		return "%s %s" % [hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1), game.where_from(short)]
-	var said := {"most": hints.ground_most, "used": hints.land_used, "full": hints.house_full if is_high() else hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
+	var said := {"most": no_more_ground(), "used": hints.land_used, "full": hints.house_full if is_high() else hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
 		"tall": hints.house_tall, "many": hints.house_most, "bare": hints.house_bare,
 		"stairs": hints.house_stairs, "above": hints.house_above, "under": hints.house_under}
 	for reason: String in said:

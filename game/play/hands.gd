@@ -907,7 +907,7 @@ func _why_not(job: Dictionary) -> String:
 	if job.id == Land.SEED:
 		return hints.no_boards if Land.map(game.sim).is_empty() else hints.all_sown
 	if job.id == Land.BOARDS:
-		return hints.land_all
+		return hints.land_all if Land.map(game.sim).size() < Land.MOST else game.build.no_more_ground()
 	if not game.rooms.on() and Land.can_grow(game.sim) and (Groundwork.is_known(game.sim) or game.sim.stored_count(Land.BOARDS) > 0):
 		return hints.no_room_boards
 	return hints.no_room

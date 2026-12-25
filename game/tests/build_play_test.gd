@@ -9,7 +9,7 @@ func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
 			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall", "somebody_comes_for_a_patch",
-			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up"]))
+			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up", "no_more_ground_says_what_else", "plants_grow_in_pots_upstairs"]))
 
 
 func begun(items := [], plants := []) -> Dictionary:
@@ -399,3 +399,64 @@ func case_only_the_stairs_go_up() -> void:
 		was = now
 		check(not House.is_up(main.nipper._tile) and main.crabs.at_home.pals.all(func(p: SmallCrabs.Pal) -> bool: return not House.is_up(p.tile)), "the crabs stay below")
 	check(climbs >= 4, "up and down again: %d" % climbs)
+
+
+## "That is as much garden as the shell can carry" was the end of it for somebody who wanted more. It says what can still be done.
+func case_no_more_ground_says_what_else() -> void:
+	var state := begun()
+	state.home.terraces = ["terrace_1", "terrace_2"]
+	await open_home(state)
+	var said: Dictionary = main.words.hints.ground_most
+	for tile: Vector2i in Content.land_tiles("terrace_2") + Content.land_tiles("terrace_1"):
+		if Land.map(sim).size() < Land.MOST:
+			sim.state.bag.materials.stone = 40
+			Groundwork.change(sim, "sand", tile, main.clock.now())
+	check(Land.map(sim).size() == Land.MOST, "all the ground there can be is laid")
+	main.home.refresh()
+	await open_tray()
+	await open_tab(0)
+	await choose("sand")
+	var next: Vector2i = Content.land_tiles("terrace_1").filter(func(t: Vector2i) -> bool: return t.x > 5 and Land.at(sim, t).is_empty())[0]
+	await draw([next])
+	await lift_finger(next)
+	check(main.hud.toast_text() == said.room, "it says that a room can be built: %s" % main.hud.toast_text())
+	await picture("no_more_ground")
+	check(Groundwork.change(sim, "wall_timber+shingle", Vector2i(3, 3), main.clock.now()) == "", "a room")
+	main.home.refresh()
+	check(main.build.no_more_ground() == said.up, "and then that it can go up: %s" % main.build.no_more_ground())
+
+
+## And what it says about pots is so.
+func case_plants_grow_in_pots_upstairs() -> void:
+	await furnished()
+	Kin.of(sim).came = true
+	for tile: Vector2i in HALL.slice(0, 4):
+		check(Groundwork.change(sim, "wall_lime", House.up(tile), main.clock.now()) in ["", "same"], "a floor above %s" % tile)
+	House.settle(sim)
+	for tile: Vector2i in HALL.slice(4):
+		Groundwork.change(sim, House.BALCONY, House.up(tile), main.clock.now())
+	House.settle(sim)
+	main.home.refresh()
+	var inside: Vector2i = House.up(HALL.slice(0, 4).filter(func(t: Vector2i) -> bool: return not House.is_stair(sim, t))[0])
+	var out: Vector2i = House.up(HALL.slice(4).filter(func(t: Vector2i) -> bool: return not House.is_stair(sim, t))[0])
+	for spot: Vector2i in [inside, out]:
+		check(not sim.can_plant(spot), "not in the floor at %s" % spot)
+		check(sim.can_place("pot", spot, 0), "a pot can stand there")
+		sim.state.home.items.append({"uid": sim._uid(), "id": "pot", "tile": [spot.x, spot.y], "turn": 0, "placed_utc": main.clock.now(), "from_place": "long_sand", "skin": null})
+	main.home.refresh()
+	sim.state.bag.seeds = {"taro": 2}
+	main.walker.enter(House.up(HALL[0]) if House.up(HALL[0]) not in [inside, out] else House.up(HALL[1]), main.home.tile_middle, main.open_at_home)
+	await wait(0.6)
+	for spot: Vector2i in [inside, out]:
+		check(House.is_up(main.walker.tile), "they are upstairs: %s" % main.walker.tile)
+		var on_pot := func() -> Vector2: return main.view.unproject_position(main.home.to_global(main.home.tile_middle(spot) + Vector3(0, 0.85, 0))) + Vector2(0, Hands.ABOVE)
+		main.hands.finger = on_pot.call()
+		check(main.hands.take_out("seed", "taro"), "a seed is in the hand")
+		for i in 3:  # The garden comes up a little.
+			await wait(0.6)
+			main.hands.finger = on_pot.call()
+		check(spot in main.hands.carrying.get("fits", []), "it can go in the pot at %s: %s" % [spot, main.hands.carrying.get("fits", [])])
+		main.hands.let_go()
+		await until(func() -> bool: return not sim.plant_at(spot).is_empty() and not main.chores.busy(), "and it is planted", 12.0)
+		await wait(0.5)
+	await picture("pots_upstairs")
