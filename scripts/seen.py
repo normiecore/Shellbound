@@ -3,6 +3,7 @@
 
     scripts/seen.py build/seen long_sand            one place, about five minutes: all that can lie there, tide finds and a waiting shell
     TILES=1 scripts/seen.py build/seen long_sand    the same find on every tile where one may be left: is any of them out of view?
+    TILES=1 WALK=1 scripts/seen.py build/seen long_sand    a small shell on each, once a touch on the line at the top has led there
 
 Each is drawn with and without the thing. The number is how many points of the picture (390 wide) it changes plainly.
 Under about 80 is easy to miss: look at the pictures in the folder. 0 means something stands in front of it.

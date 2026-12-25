@@ -167,6 +167,27 @@ func case_the_line_leads_there() -> void:
 	check(main.hud.toast_text().contains(main.words.guide.prints.stuck.left(20)), "there already, he says how: %s" % main.hud.toast_text())
 
 
+## Somebody stood next to the small shell and right in front of it. Touching the line said to look, and moved nobody.
+func case_the_player_steps_out_of_the_way() -> void:
+	await with_prints()
+	main.crabs._put_shell(main.shore.spot("entry") + Vector2i(1, -5))
+	var shell: Vector2i = main.crabs.waiting_tile()
+	var front := Vector2i.MAX
+	for d in CrabPlay.PLACES:
+		if main.shore.can_walk(shell + d):
+			main.walker.enter(shell + d, main.shore.at, main.shore.can_walk)
+			main.view.recentre()
+			await wait(1.5)
+			if main.walker.is_hiding(shell):
+				front = shell + d
+				break
+	check(front != Vector2i.MAX, "there is a place in front of it")
+	main.nipper.idea = {"id": "shell", "at": "shell", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
+	check(main.nipper._walk_there(), "they set off")
+	await until(func() -> bool: return not main.walker.is_walking(), "and get there", 10.0)
+	check(not main.walker.is_hiding(shell) and off(shell) == 1, "beside it, and not in front")
+
+
 ## What is about a page opens that page, where it matters. The sign does what its words do.
 func case_the_line_opens_the_right_page() -> void:
 	await open_home(Homes.full(sim.content))

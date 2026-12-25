@@ -168,7 +168,7 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 	var start := tile
 	var path := find_path(tile, ends, {}, {}, true)
 	if beside and eye.is_valid():
-		var clear := _not_in_front(ends)
+		var clear := _not_in_front(ends, _face)
 		var round_it := find_path(tile, clear, {}, {}, true)
 		if clear.has(tile) or not round_it.is_empty() and round_it.size() <= path.size() + 3:
 			path = round_it
@@ -202,15 +202,20 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 
 
 ## Those of the places beside something from which the person would not hide it.
-func _not_in_front(ends: Dictionary) -> Dictionary:
+func _not_in_front(ends: Dictionary, thing: Vector3) -> Dictionary:
 	var out := {}
-	var to_eye: Vector3 = eye.call() - _face
+	var to_eye: Vector3 = eye.call() - thing
 	var front := Vector2(to_eye.x, to_eye.z).normalized()
 	for e: Vector2i in ends:
-		var off: Vector3 = _middle.call(e) - _face
+		var off: Vector3 = _middle.call(e) - thing
 		if Vector2(off.x, off.z).normalized().dot(front) < 0.5:
 			out[e] = true
 	return out
+
+
+## Whether the person hides what lies on a tile next to theirs.
+func is_hiding(t: Vector2i) -> bool:
+	return eye.is_valid() and t != tile and _not_in_front({tile: true}, _middle.call(t)).is_empty()
 
 
 ## Whether nothing stands on the line between two tiles.
