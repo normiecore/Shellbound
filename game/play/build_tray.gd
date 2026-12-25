@@ -20,7 +20,6 @@ const TABS := ["Ground", "Walls", "Roof", "Doors"]
 const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
 const TAB := 36.0  ## How high a tab is.
 const NEAR := 46.0  ## Points from a finger to the wall it means.
-const GLAZE := Color("3f8790")
 
 var game: Node
 var on := false  ## The tray is out.
@@ -805,13 +804,4 @@ func _draw_pill() -> void:
 
 ## A glazed disc with a trowel on it.
 func _draw_button() -> void:
-	var c := Vector2.ONE * R
-	_button.draw_circle(c + Vector2(0, 3), R, Color(0.02, 0.06, 0.10, 0.30), true, -1.0, true)
-	_button.draw_circle(c + Vector2(0, 1), R - 0.5, Color("b98a5c"), true, -1.0, true)
-	_button.draw_circle(c, R - 1.0, Color("fff4dc"), true, -1.0, true)
-	_button.draw_circle(c, R - 4.0, GLAZE.darkened(0.22), true, -1.0, true)
-	_button.draw_circle(c - Vector2(0, 1.2), R - 5.5, GLAZE, true, -1.0, true)
-	_button.draw_arc(c, R - 8.5, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.5), 2.4, true)
-	var picture: Texture2D = game.hud.thumbs.get("build")
-	if picture:
-		_button.draw_texture_rect(picture, Rect2(c - Vector2.ONE * R * 0.98, Vector2.ONE * R * 1.92), false)
+	Glyphs.put(_button, "build", Vector2.ONE * R)

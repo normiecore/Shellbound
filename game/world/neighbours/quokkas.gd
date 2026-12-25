@@ -21,6 +21,7 @@ const DAYS := {
 }
 const SMALL := 0.62  ## Burr, beside a grown quokka.
 const BESIDE := Vector3(0.62, 0, 0.18)  ## Where he likes to be, from his mother.
+const OTHER_SIDE := Vector3(-0.70, 0, 0.25)  ## And the little one from home.
 const FOLLOWS := 0.75  ## Metres she can go before he comes too.
 const PACE := 0.9
 
@@ -33,11 +34,9 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 		if Named.all().has(id):
 			var now: Array = DAYS[id][light]
 			out[id] = {"at": now[0] + Shore.ORIGIN[PLACE], "yaw": now[1], "acts": now[2]}
-	if out.has("marram"):
-		out.marram.live = _with_burr.bind(light == "night", out.marram.acts, out.marram.yaw)
 	var beside := with_little_one(sim)
-	if out.has(beside):
-		out[beside].live = _with_both.bind(out[beside].get("live", Callable()), light == "night")
+	for id: String in out:
+		out[id].with_them = _small_ones.bind(id == beside, light == "night")
 	return out
 
 
@@ -53,50 +52,50 @@ static func with_little_one(sim: Sim) -> String:
 	return "nettle" if Named.ready(sim, "nettle", now).get("id", "") in ["joke", "hand"] else ""
 
 
-static func _with_both(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float, person: Vector3, usual: Callable, night: bool) -> void:
-	if usual.is_valid():
-		usual.call(spots, one, dt, person)
-	var pocket: Animal = one.minds.get("pocket")
-	if not is_instance_valid(pocket):
-		pocket = Regulars.make(spots._look, "quokka", 0)
-		pocket.scale *= 0.80
-		pocket.young = 0.5
-		pocket.name = "pocket"
-		spots.add_child(pocket)
-		pocket.position = _on_ground(spots, one.node.position + Basis(Vector3.UP, one.node.rotation.y) * Vector3(-0.70, 0, 0.25))
-		pocket.rotation.y = one.node.rotation.y + 1.1
-		one.minds.pocket = pocket
-		one.node.tree_exiting.connect(pocket.queue_free)
-	Regulars.live(pocket, dt, person, not night)
+## Burr is always with his mother. The little one from home comes to whoever has something to tell with it, and stays with
+## them for the rest of the visit.
+static func _small_ones(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float, person: Vector3, comes: bool, night: bool) -> void:
+	if one.id == "marram":
+		_beside(spots, one, _small(spots, one, "burr", SMALL, 1.0, BESIDE), BESIDE, dt, person, night)
+	var pocket := spots.get_node_or_null("pocket") as Animal
+	if comes:
+		pocket = _small(spots, one, "pocket", 0.80, 0.5, OTHER_SIDE)
+		pocket.set_meta("with", one.id)
+	if pocket and pocket.get_meta("with", "") == one.id:
+		_beside(spots, one, pocket, OTHER_SIDE, dt, person, night)
 
 
-## He hops after her when she has gone on, and otherwise eats, looks about, or licks whoever is near.
-static func _with_burr(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float, person: Vector3, night: bool, acts: Array, yaw: float) -> void:
-	one.acts = acts
-	one.yaw = yaw
-	var burr: Animal = one.minds.get("burr")
-	var turned := Basis(Vector3.UP, one.node.rotation.y)
-	if not is_instance_valid(burr):
-		burr = Regulars.make(spots._look, "quokka", 0)
-		burr.scale *= SMALL
-		burr.young = 1.0
-		burr.name = "burr"
-		spots.add_child(burr)
-		burr.position = _on_ground(spots, one.node.position + turned * BESIDE)
-		one.minds.burr = burr
-		one.node.tree_exiting.connect(burr.queue_free)
-	var to := _on_ground(spots, one.node.position + turned * BESIDE)
-	var off := Vector2(to.x - burr.position.x, to.z - burr.position.z)
-	one.minds.follows = off.length() > (0.08 if one.minds.get("follows", false) else FOLLOWS)
-	if one.minds.follows:
+static func _small(spots: NeighbourSpots, one: NeighbourSpots.One, called: String, size: float, young: float, at: Vector3) -> Animal:
+	var there := spots.get_node_or_null(called) as Animal
+	if there and not there.is_queued_for_deletion():
+		return there
+	var a := Regulars.make(spots._look, "quokka", 0)
+	a.scale *= size
+	a.young = young
+	spots.add_child(a)
+	a.name = called
+	a.position = _on_ground(spots, one.node.position + Basis(Vector3.UP, one.node.rotation.y) * at)
+	a.rotation.y = one.node.rotation.y + (1.1 if at == OTHER_SIDE else 0.0)
+	one.node.tree_exiting.connect(a.queue_free)
+	return a
+
+
+## Hops after whoever it is with when they have gone on, and otherwise eats, looks about, or licks whoever is near. While they
+## are being talked to it stays where it is.
+static func _beside(spots: NeighbourSpots, one: NeighbourSpots.One, a: Animal, at: Vector3, dt: float, person: Vector3, night: bool) -> void:
+	var to := _on_ground(spots, one.node.position + Basis(Vector3.UP, one.node.rotation.y) * at)
+	var off := Vector2(to.x - a.position.x, to.z - a.position.z)
+	var follows: bool = not one.held and off.length() > (0.08 if a.get_meta("follows", false) else FOLLOWS)
+	a.set_meta("follows", follows)
+	if follows:
 		var by := off.limit_length(PACE * dt)
-		burr.position = _on_ground(spots, burr.position + Vector3(by.x, 0, by.y))
-		burr.rotation.y = lerp_angle(burr.rotation.y, atan2(off.x, off.y), 1.0 - exp(-dt * 8.0))
-		burr.play("go")
-		burr.near = Vector3.INF
-		burr.step(dt, by.length() / burr.scale.x)
+		a.position = _on_ground(spots, a.position + Vector3(by.x, 0, by.y))
+		a.rotation.y = lerp_angle(a.rotation.y, atan2(off.x, off.y), 1.0 - exp(-dt * 8.0))
+		a.play("go")
+		a.near = Vector3.INF
+		a.step(dt, by.length() / a.scale.x)
 		return
-	Regulars.live(burr, dt, person, not night)
+	Regulars.live(a, dt, person, not night or one.held)
 
 
 static func _on_ground(spots: NeighbourSpots, at: Vector3) -> Vector3:

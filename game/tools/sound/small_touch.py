@@ -949,7 +949,8 @@ ALL = {
 }
 # Home is a lawn on the crab's back; see world/home.gd.
 STEP = {"sea": "step_grass", "long_sand": "step_sand", "washing_cove": "step_sand", "river_mouth": "step_earth", "green_pool": "step_earth",
-        "grass_shoulder": "step_grass", "sounding_caves": "step_stone", "iceberg": "step_snow"}
+        "grass_shoulder": "step_grass", "sounding_caves": "step_stone", "iceberg": "step_snow",
+        "dunes": "step_sand", "middle": "step_grass", "burrows": "step_earth"}
 
 
 def entry(files=0, **more):
@@ -971,7 +972,8 @@ def main(names):
         old[name] = entry(takes, **{**more, "from": sorted(_using)})
         print(name, "ok", flush=True)
     old["step"] = entry(0, **{"as": "step_grass", "at": STEP, "gap": 0.12, "spread": 0.05})
-    table = {n: old[n] for n in ["step"] + list(ALL) if n in old}
+    old["step_rug"] = entry(0, **{"as": "pat", "db": -11, "gap": 0.12, "spread": 0.05})  # Bare feet on cloth, with a floor under it.
+    table = {n: old[n] for n in ["step", "step_rug"] + list(ALL) if n in old}
     with open(TABLE, "w") as f:
         f.write("{\n" + ",\n".join('"%s": %s' % (n, json.dumps(v)) for n, v in table.items()) + "\n}\n")
 

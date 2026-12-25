@@ -165,8 +165,12 @@ func case_everybody_stands_along_the_sand() -> void:
 			for chapter: Dictionary in Named.chapters(id):
 				if chapter.id == StrandNight.CHAPTER:
 					break
-				Named._kept(sim, id).told[chapter.id] = main.clock.now() - 9.0 * 86400.0)
+				Named._kept(sim, id).told[chapter.id] = main.clock.now() - 9.0 * 86400.0
+		for chapter: String in ["met", "wants", "presents", "ice"]:
+			Named._kept(sim, "norris").told[chapter] = main.clock.now() - 9.0 * 86400.0)
 	check(StrandNight.is_on(sim), "it is the night")
+	check(Named.manner(sim, "norris", main.clock.now()) == "news" and main.neighbours.manner("norris") == "talks" and one("long_sand", "norris").manner == "talks", "what anybody else has to tell keeps for another day")
+	check(main.neighbours.manner("agnes") == "news", "and she tells hers")
 	for id: String in ["agnes", "sid", "doris", "button", "keith"]:
 		check(one("long_sand", id) != null, "%s is there" % id)
 	check(one("long_sand", "walter") == null, "and nobody who hasn't been met")

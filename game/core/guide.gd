@@ -16,6 +16,7 @@ const ENOUGH := 5  ## Things to pick up on one beach.
 
 static func ideas(sim: Sim, now: float) -> Array:
 	var out := []
+	var room := Rooms.step_out(sim)  # They are about the garden, also while the player is in a room.
 	if sim.ashore:
 		_ashore(sim, now, out)
 	else:
@@ -36,6 +37,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 		if settled:
 			_newcomers(sim, out)
 		_something_now(sim, out)
+	Rooms.step_in(sim, room)
 	return out
 
 
@@ -435,6 +437,22 @@ static func _grows_here(sim: Sim, id: String) -> bool:
 	return sim.state.home.plants.any(func(p: Dictionary) -> bool: return p.id == id)
 
 
+## The idea that leads to something kept in this house (Rooms.house_with): `inside` while the house stands in the garden, and
+## "house_back" while it is in the satchel with all that is in it. `out` if there is no such house.
+static func leads_to(house: Dictionary, inside: String, out: String) -> String:
+	return out if house.is_empty() else inside if house.has("uid") else "house_back"
+
+
+## The same as an idea. Returns whether there is such a house.
+static func _behind_a_door(sim: Sim, out: Array, thing: String, inside: String, words: Dictionary) -> bool:
+	var house := Rooms.house_with(sim, thing)
+	if house.has("uid"):
+		_add(out, inside, "thing", words, {"uid": int(house.uid)})
+	elif not house.is_empty():
+		_add(out, "house_back", "satchel", words.merged({"house": house.id}), {"show": house.id})
+	return not house.is_empty()
+
+
 ## The old doorstep, and the sock that wants hanging up or has company.
 static func _finds_at_home(sim: Sim, out: Array) -> void:
 	if "terrace_3" in sim.state.home.terraces and "s_doorway" not in sim.state.secrets:
@@ -444,6 +462,8 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 		var line := Tales.line_of(sim)
 		if not line.is_empty():
 			_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(line.uid)})
+		elif not _behind_a_door(sim, out, "washing_line", "sock_inside", {"thing": "washing line"}) and sim.stored_count("washing_line") > 0:
+			_add(out, "sock_line", "satchel", {}, {"show": "washing_line"})
 
 
 # --- Any other time ---------------------------------------------------------------------------------------------------
@@ -529,8 +549,12 @@ static func _kin(sim: Sim, out: Array) -> void:
 			_add(out, "kin_put", "satchel", {"name": Kin.called(c), "thing": wish}, {"show": made})
 		elif not Kin.upstairs(sim, made).is_empty():
 			_add(out, "kin_down", "thing", {"name": Kin.called(c), "thing": wish}, {"uid": int(Kin.upstairs(sim, made).uid)})
+		elif _behind_a_door(sim, out, made, "kin_inside", {"name": Kin.called(c), "thing": wish}):
+			pass
 		elif not wheels.is_empty():
 			_add(out, KIN[wish], "thing", {"name": Kin.called(c)}, {"uid": int(wheels[0].uid)})
+		elif _behind_a_door(sim, out, Kin.WHEEL, "kin_wheel_in", {"name": Kin.called(c), "thing": wish}):
+			pass
 		elif sim.stored_count(Kin.WHEEL) > 0 or sim.can_make(Kin.WHEEL):
 			_add(out, "kin_wheel", "satchel", {"name": Kin.called(c)}, {"show": Kin.WHEEL})
 		elif sim.seen("shore") and not sim.is_walking():
@@ -539,7 +563,7 @@ static func _kin(sim: Sim, out: Array) -> void:
 		return
 
 
-## Somebody who would have young if there were a nest for them, and an egg that wants a warm hand today.
+## Somebody who would have young if there were a nest for them, and an egg that wants a warm hand today, or its nest back.
 static func _family(sim: Sim, out: Array) -> void:
 	var egg := Young.egg(sim)
 	var nest := Young.nest(sim)
@@ -553,7 +577,9 @@ static func _family(sim: Sim, out: Array) -> void:
 	if Young.has_nest(sim):  # Also one that waits for them out in the garden.
 		return
 	if sim.stored_count(Kin.HOUSE.nest) > 0:
-		_add(out, "young_put", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
+		_add(out, "young_put" if egg.is_empty() else "young_back", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
+		return
+	if not egg.is_empty() and _behind_a_door(sim, out, Kin.HOUSE.nest, "kin_inside", {"name": Kin.called(parent), "thing": "nest"}):
 		return
 	if not Kin.upstairs(sim, Kin.HOUSE.nest).is_empty():
 		_add(out, "kin_down", "thing", {"name": Kin.called(parent), "thing": "nest"}, {"uid": int(Kin.upstairs(sim, Kin.HOUSE.nest).uid)})
@@ -562,6 +588,8 @@ static func _family(sim: Sim, out: Array) -> void:
 		if item.id == Kin.WHEEL:
 			_add(out, "young_nest", "thing", {"name": Kin.called(parent)}, {"uid": int(item.uid)})
 			return
+	if _behind_a_door(sim, out, Kin.WHEEL, "kin_wheel_in", {"name": Kin.called(parent), "thing": "nest"}):
+		return
 	if sim.stored_count(Kin.WHEEL) > 0:  # Packed away to make room.
 		_add(out, "young_wheel", "satchel", {"name": Kin.called(parent)}, {"show": Kin.WHEEL})
 
@@ -641,7 +669,7 @@ static func next_to_make(sim: Sim) -> String:
 		if sim.can_make(id):
 			return id
 	var had := {}
-	for thing: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
+	for thing: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
 		had[thing.id] = true
 	var can: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return not had.has(id) and sim.can_make(id))
 	for use: String in ["water", "fire", "rest", "table"]:  # Things that do something come before fences and paths.

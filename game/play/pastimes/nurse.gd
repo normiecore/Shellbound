@@ -42,7 +42,7 @@ func _him() -> Animal:
 
 ## What there is to do for him just now, or "". Whatever he has to say comes first.
 func _needs() -> String:
-	if _bed() == null or _him() == null:
+	if _bed() == null or _him() == null or not PoolDays.is_in_bed(game.sim):
 		return ""
 	return "splint" if Named.did(game.sim, "button", "splint") == 0 else "sit"
 

@@ -16,7 +16,7 @@
    "already": ["That was you, cooking? I've been having my sandwiches next to it.", "Have this lantern. I packed it in case the other one got lonely."],
    "gives": {"thing": "lantern"}},
   {"id": "f_bun", "who": "baker", "to": "bartle", "after": [{"met": "bartle"}, {"days": 7}, {"not": [{"told": "r_bartle"}]}],
-   "line": "Take Hetty's bun to Bartle at River Mouth",
+   "line": "Take Hetty's bun to Bartle",
    "ask": ["There's a gentleman at the river who only ever looks at the buns.", "Give him this one, would you? Say it was going spare."],
    "again": "He won't have had a bun yet, then. They keep. I make them to keep.",
    "take": ["A bun? For me? Is it for the journey?", "I'll have half now, and half when it comes.", ": He has all of it now."],

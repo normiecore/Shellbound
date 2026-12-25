@@ -61,6 +61,8 @@ func case_further_along() -> void:
 	await _at_the_shoulder()
 	sim.state.places.long_sand = {"refills_utc": main.clock.now() + 7200.0, "visits": 1, "spots": []}
 	check("long_sand" in sim.can_go() and "washing_cove" not in sim.can_go(), "places that have been seen can be asked for: %s" % [sim.can_go()])
+	for t: Dictionary in Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id.begins_with("see_")):
+		check(main.hopes.way_to(t).answer == main.words.mind.go.format({"place": main.content.place_in(t.to)}), "the page In mind leads to the place it names: %s" % [main.hopes.way_to(t)])
 	await _shown("long_sand")
 	await until(func() -> bool: return sim.is_walking(), "it sets off", 10.0)
 	check(sim.state.crab.next_place == "river_mouth" and sim.bound_for() == "long_sand", "by way of the river")
@@ -105,6 +107,9 @@ func case_what_lies_there() -> void:
 	check("wanted" in ids and ids.find("wanted") < ids.find("climb"), "the stone is an idea: %s" % [ids])
 	await wait(1.0)
 	check("stone" in main.ashore._wants, "and it glints from the start")
+	var wanted: Dictionary = main.nipper._all.filter(func(i: Dictionary) -> bool: return i.id == "wanted")[0]
+	main.nipper.idea = wanted.merged({"id": "gather", "kind": "fibre"}, true)
+	check("stones" in main.nipper._row(wanted).text and "stone" in main.nipper._row(wanted).names.map(func(s: Variant) -> String: return str(s)).reduce(func(a: String, b: String) -> String: return a + b, ""), "whatever is first, this one names what the animal wants: %s" % main.nipper._row(wanted))
 	main.nipper.choose("wanted -1 ")
 	await wait(1.0)
 	says("some stones over here")
