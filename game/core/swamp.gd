@@ -1,16 +1,17 @@
 class_name Swamp
 extends RefCounted
 ## What the creek makes of the circle in the dunes, in two looks: 1, the small pool brims over with lilies on it, and 2, it
-## has spread into a swamp. The second comes once a few plants that like wet ground are grown there and the player has been
-## back a few times. It is always found on arriving: settle() is called while a landing is laid out and nowhere else.
+## has spread into a swamp. The second comes when the player has been back a few times: twice with some plants that like wet
+## ground grown there, and otherwise a little later, so that it comes for everybody. It is always found on arriving: settle() is called while a landing is laid out and nowhere else.
 ## With the gate shut it is as dry as before the next time, and whoever opens it again has the swamp back without waiting.
-## Drawn by world/swamp_view.gd. Kept in state.swamp as {"look": 0 to 2, "visits": how many counted, "last_utc": the latest
-## of them, "been": whether it has ever been a swamp}.
+## Drawn by world/swamp_view.gd. Kept in state.swamp as {"look": 0 to 2, "visits": what those times add up to, "last_utc":
+## the latest of them, "been": whether it has ever been a swamp}.
 
 const PLACE := "dunes"
 const WET := "forest"  ## Where plants come from that like their feet wet.
-const PLANTS := 3  ## So many of them, grown.
-const VISITS := 3  ## So many times back there with those standing.
+const PLANTS := 2  ## With so many of them grown
+const QUICKER := 3  ## one time there counts for so many,
+const VISITS := 6  ## of which it takes this many.
 const APART := 5.0 * 60.0  ## Seconds between two that count.
 
 
@@ -39,9 +40,9 @@ static func wet_plants(sim: Sim, now: float) -> int:
 static func came(sim: Sim, now: float) -> void:
 	ensure(sim)
 	var it: Dictionary = sim.state.swamp
-	if it.been or look(sim) != 1 or wet_plants(sim, now) < PLANTS or it.last_utc != null and absf(now - float(it.last_utc)) < APART:
+	if it.been or look(sim) != 1 or it.last_utc != null and absf(now - float(it.last_utc)) < APART:
 		return
-	it.visits = int(it.visits) + 1
+	it.visits = int(it.visits) + (QUICKER if wet_plants(sim, now) >= PLANTS else 1)
 	it.last_utc = now
 	sim.dirty = true
 
