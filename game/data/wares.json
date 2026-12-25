@@ -1,4 +1,4 @@
-{"note": "Kinds of pottery for the potter's wheel, in the order they are shown. To add one, add a record here and, if it has a pattern of its own, a picture in tools/kiln/stuffs/pots.py. Ids are permanent, because homes refer to them. name and about are read at the wheel. piece is the tide that has to have been met first; without one a kind is there from the start. forms are the kind's own shapes, eight rings of [how high, half as wide] from the foot, in metres on the wheel. Of a ware: glaze is what an older version of the game shows in its place, a flower, white or nothing for bare clay. body is the clay seen at the foot, coat the glaze, thin where it is thin on the rim, deep where it gathers. stops is how far up the glaze ends and how much that line wanders. stuff is the pattern. stuffs, instead of it, is for more than one colour: for each picture round the pot, by turns, one for the lower half and one for the upper. stuffs, instead of it, is for more than one colour: for each picture round the pot, by turns, one for the lower half and one for the upper. stuffs, instead of it, is for more than one colour: for each picture round the pot, by turns, one for the lower half and one for the upper. round is the least number of times it goes round. round is the least number of times it goes round. once means it goes round once, however wide the pot. inside means it goes on inside a bowl. empty means the foot of the pattern has nothing in it, so that it can fill the middle of a plate. Nothing sacred, nothing from graves, and nothing that belongs to a living community, family or maker.",
+{"note": "Kinds of pottery for the potter's wheel, in the order they are shown. To add one, add a record here and, if it has a pattern of its own, a picture in tools/kiln/stuffs/pots.py. Ids are permanent, because homes refer to them. name and about are read at the wheel. piece is the tide that has to have been met first; without one a kind is there from the start. forms are the kind's own shapes, eight rings of [how high, half as wide] from the foot, in metres on the wheel. Of a ware: after is what has to have happened before it can be made, as in data/tides.json. glaze is what an older version of the game shows in its place, a flower, white or nothing for bare clay. body is the clay seen at the foot, coat the glaze, thin where it is thin on the rim, deep where it gathers. stops is how far up the glaze ends and how much that line wanders. stuff is the pattern. stuffs, instead of it, is for more than one colour: for each picture round the pot, by turns, one for the lower half and one for the upper. stuffs, instead of it, is for more than one colour: for each picture round the pot, by turns, one for the lower half and one for the upper. stuffs, instead of it, is for more than one colour: for each picture round the pot, by turns, one for the lower half and one for the upper. round is the least number of times it goes round. round is the least number of times it goes round. once means it goes round once, however wide the pot. inside means it goes on inside a bowl. empty means the foot of the pattern has nothing in it, so that it can fill the middle of a plate. Nothing sacred, nothing from graves, and nothing that belongs to a living community, family or maker.",
 "kinds": [
 {"id": "japan", "name": "Japan",
  "forms": {
@@ -9,7 +9,7 @@
   {"id": "tobikanna", "name": "Tobikanna", "about": "A springy iron held to the turning pot skips, and leaves these marks.", "glaze": "white", "body": "8b6a52", "thin": "b18a5c", "coat": "f3e8cf", "deep": "ddcaa4", "stops": [0.1, 0.004], "stuff": "tobikanna", "inside": true},
   {"id": "nagashi", "name": "Nagashi", "about": "Glaze is poured over the rim and left to run.", "glaze": "white", "body": "8b6a52", "thin": "7a5636", "coat": "efe3c6", "deep": "cfc39c", "stops": [0.1, 0.01], "stuff": "poured", "inside": true},
   {"id": "takokarakusa", "name": "Octopus scroll", "about": "A vine in blue, with curls like an octopus's arms.", "glaze": "white", "body": "efe9dc", "thin": "ffffff", "coat": "ffffff", "deep": "e6eff4", "stops": [0.05, 0.002], "stuff": "takokarakusa"},
-  {"id": "gold_mended", "name": "Mended with gold", "about": "It broke, and somebody mended it with lacquer and gold, so that it would show.", "glaze": "white", "body": "5a4a42", "thin": "41607e", "coat": "2f4f74", "deep": "1d3350", "stops": [0.08, 0.006], "stuff": "gold_mended", "inside": true}]},
+  {"id": "gold_mended", "after": [{"seen": "made:bricks"}], "name": "Mended with gold", "about": "It broke, and somebody mended it with lacquer and gold, so that it would show.", "glaze": "white", "body": "5a4a42", "thin": "41607e", "coat": "2f4f74", "deep": "1d3350", "stops": [0.08, 0.006], "stuff": "gold_mended", "inside": true}]},
 {"id": "china", "name": "China", "piece": "piece_china",
  "forms": {
   "pot": [[0.0, 0.112], [0.0521, 0.126], [0.1043, 0.146], [0.1564, 0.17], [0.2086, 0.193], [0.2607, 0.205], [0.3129, 0.192], [0.365, 0.158]],
@@ -18,7 +18,7 @@
  "wares": [
   {"id": "longquan", "name": "Longquan", "about": "Petals cut in the clay. The green glaze lies deepest in the cuts.", "glaze": "white", "body": "a0705a", "thin": "cbd8c0", "coat": "93bba5", "deep": "5e9484", "stops": [0.07, 0.003], "stuff": "carved_petals"},
   {"id": "jun", "name": "Jun", "about": "Thick blue glaze. The purple is copper, splashed on before the firing.", "glaze": "white", "body": "77604f", "thin": "a99f7c", "coat": "9db9d3", "deep": "6b8fbd", "stops": [0.13, 0.018], "stuff": "copper_splash", "once": true},
-  {"id": "hares_fur", "name": "Hare's fur", "about": "Black iron glaze that runs in the fire, in streaks as fine as fur.", "glaze": "white", "body": "4d3b33", "thin": "8a5427", "coat": "1f1a1b", "deep": "0f0d10", "stops": [0.17, 0.022], "stuff": "hares_fur", "inside": true}]},
+  {"id": "hares_fur", "after": [{"any": [{"made": "kiln"}, {"seen": "made:bricks"}]}], "name": "Hare's fur", "about": "Black iron glaze that runs in the fire, in streaks as fine as fur.", "glaze": "white", "body": "4d3b33", "thin": "8a5427", "coat": "1f1a1b", "deep": "0f0d10", "stops": [0.17, 0.022], "stuff": "hares_fur", "inside": true}]},
 {"id": "aztec", "name": "Aztec", "piece": "piece_aztec",
  "forms": {
   "pot": [[0.0, 0.122], [0.0386, 0.172], [0.0771, 0.212], [0.1157, 0.232], [0.1543, 0.228], [0.1929, 0.2], [0.2314, 0.172], [0.27, 0.176]],
@@ -41,13 +41,13 @@
  "wares": [
   {"id": "moon_jar", "name": "Moon jar", "about": "White, and as round as it wants to be. The big ones were made in two halves.", "glaze": "white", "body": "e9e1d2", "thin": "fbf8f0", "coat": "f4f2ea", "deep": "dfe3e0", "stops": [0.035, 0.003], "stuff": "smooth"},
   {"id": "cranes", "name": "Inlaid cranes", "about": "The cranes are white clay, pressed into cuts in the grey, under green glaze.", "glaze": "white", "body": "9a8a78", "thin": "b4c4b0", "coat": "8fb3a0", "deep": "64907f", "stops": [0.05, 0.002], "stuff": "cranes", "inside": true}]},
-{"id": "turkey", "name": "Iznik", "piece": "piece_iznik",
+{"id": "turkey", "name": "Turkey", "piece": "piece_iznik",
  "forms": {
   "pot": [[0.0, 0.11], [0.0514, 0.15], [0.1029, 0.186], [0.1543, 0.206], [0.2057, 0.204], [0.2571, 0.18], [0.3086, 0.154], [0.36, 0.158]],
   "bowl": [[0, 0.106], [0.019, 0.138], [0.041, 0.168], [0.065, 0.19], [0.09, 0.206], [0.115, 0.217], [0.14, 0.225], [0.162, 0.23]],
   "plate": [[0.0, 0.158], [0.0193, 0.17], [0.0386, 0.182], [0.0579, 0.196], [0.0771, 0.21], [0.0964, 0.223], [0.1157, 0.235], [0.135, 0.244]]},
  "wares": [
-  {"id": "iznik", "name": "Tulips and carnations", "about": "A garden painted under clear glaze. The red goes on so thick you can feel it.", "glaze": "white", "body": "ece4d6", "thin": "4a68c0", "coat": "fdfdfb", "deep": "e8f0f2", "stops": [0.05, 0.002], "stuffs": [["garden_stems", "tulips"], ["garden_stems", "carnations"]], "round": 4, "inside": true}]},
+  {"id": "iznik", "name": "Iznik", "about": "A garden painted under clear glaze. The red goes on so thick you can feel it.", "glaze": "white", "body": "ece4d6", "thin": "4a68c0", "coat": "fdfdfb", "deep": "e8f0f2", "stops": [0.05, 0.002], "stuffs": [["garden_stems", "tulips"], ["garden_stems", "carnations"]], "round": 4, "inside": true}]},
 {"id": "crete", "name": "Crete", "piece": "piece_crete",
  "forms": {
   "pot": [[0.0, 0.104], [0.0486, 0.156], [0.0971, 0.2], [0.1457, 0.226], [0.1943, 0.232], [0.2429, 0.21], [0.2914, 0.168], [0.34, 0.154]],
@@ -75,5 +75,5 @@
   "bowl": [[0, 0.104], [0.019, 0.14], [0.041, 0.171], [0.065, 0.193], [0.09, 0.208], [0.115, 0.217], [0.138, 0.223], [0.158, 0.228]],
   "plate": [[0.0, 0.156], [0.02, 0.168], [0.04, 0.181], [0.06, 0.196], [0.08, 0.211], [0.1, 0.224], [0.12, 0.235], [0.14, 0.243]]},
  "wares": [
-  {"id": "ships", "name": "Delft blue", "about": "White glaze first, then blue, painted fast. There's no rubbing it out.", "glaze": "white", "body": "d8c39c", "thin": "f6f5f0", "coat": "f3f5f5", "deep": "dbe6ee", "stops": [0.05, 0.003], "stuff": "ships", "inside": true}]}
+  {"id": "ships", "name": "Ships in blue", "about": "White glaze first, then blue, painted fast. There's no rubbing it out.", "glaze": "white", "body": "d8c39c", "thin": "f6f5f0", "coat": "f3f5f5", "deep": "dbe6ee", "stops": [0.05, 0.003], "stuff": "ships", "inside": true}]}
 ]}

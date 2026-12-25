@@ -69,6 +69,7 @@ static func is_tried(sim: Sim, id: String) -> bool:
 	return sim.seen("ware_" + id)
 
 
-## The kinds this home can make. Whoever has found a piece keeps what it taught them.
+## The kinds this home can make, each with the wares it can make of it. Whoever has found a piece keeps what it taught them.
 static func known(sim: Sim) -> Array:
-	return kinds().filter(func(k: Dictionary) -> bool: return not k.has("piece") or Tides.of(sim).seen_utc.has(k.piece))
+	return kinds().filter(func(k: Dictionary) -> bool: return not k.has("piece") or Tides.of(sim).seen_utc.has(k.piece)).map(func(k: Dictionary) -> Dictionary:
+		return k.merged({"wares": k.wares.filter(func(w: Dictionary) -> bool: return Deeds.met(sim, w.get("after", [])))}, true))
