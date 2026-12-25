@@ -347,6 +347,8 @@ func test_a_damaged_layout() -> void:
 	for part: Variant in bad:
 		var state: Dictionary = JSON.parse_string(JSON.stringify(sim.state))
 		state.layouts = part
+		Mend.home(state, sim.content, sim.state.last_seen_utc)  # As when a home is opened.
+		Layouts._forget()
 		var other := Sim.new(sim.content, 3)
 		other.resume(state, sim.state.last_seen_utc + 5.0)
 		Layouts._forget()
