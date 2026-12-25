@@ -486,7 +486,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	_far_sun.basis = _sun.basis
 	land.set_shader_parameter("slant", Vector2(key.x, key.z) / key.y)
 	_sun.directional_shadow_max_distance = focus_distance + 26.0
-	RenderingServer.global_shader_parameter_set("g_fog", Vector2(focus_distance + 30.0, 0.0055))
+	RenderingServer.global_shader_parameter_set("g_fog", Vector2(focus_distance + 14.0, 0.0065))
 
 
 ## Leaves out the land and the sea inside a circle, where a pool stands lower than they do. A radius of 0 puts them back.

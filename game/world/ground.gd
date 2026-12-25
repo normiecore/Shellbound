@@ -4,7 +4,6 @@ extends RefCounted
 ## beforehand by tools/make_ground.py from Shore.LAYOUTS. After changing a layout, run that again.
 
 const PER_TILE := 8  ## Heights stored for each metre.
-
 const NEVER := 999.0
 
 static var _heights := {}

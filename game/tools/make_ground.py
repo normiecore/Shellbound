@@ -623,6 +623,9 @@ def sweep(b, h, p, out, above, floor, soft_shape):
     look = [b.look(z) for z in p[:, 1]]; get = lambda name: np.array([l[name] for l in look])
     rocky = np.array([l.get('rock', 0.) for l in look]); is_rock = rocky.mean() > .75
     top = np.array([top_colour(b, z, h, 0) for z in p[:, 1]]); top = tint(b, p, top, .05); rim, drip = get('rim'), get('drip')
+    # A step belongs to the ground it is cut from: what it is made of leans towards the colour on top, and nothing on it is near black.
+    if not is_rock: drip = mix(drip, top, .30)
+    layer = lambda: mix(get('earth'), top[:, None], .0 if is_rock else .30)
     is_pool = len(b.places) > 1 and p[:, 1].mean() < -8
     P3 = lambda o, y: np.c_[p[:, 0]+out[:, 0]*o, h+y, p[:, 1]+out[:, 1]*o]
     k = np.minimum(1, drop/.35); draw = np.array([shown[i] or shown[(i+1) % n] for i in range(n)]) & inside & np.roll(inside, -1)
@@ -663,16 +666,16 @@ def sweep(b, h, p, out, above, floor, soft_shape):
     thin = np.clip(.5+.45*nm, 0, 1)            # pressed flat here, thick there
     r = [(-.07, 0*hang), (.012, -hang*.30), (.024+.014*ni.clip(-1, 1), -hang*.84), (-.012, -hang-.03*k)]
     rows = [P3(o*np.ones(n), y) for o, y in r]
-    cols = [mix(top, rim, .08*thin[:, None]), mix(mix(top, drip, .22), rim, .42*thin[:, None]**2), mix(top, drip, .62), drip*.8]
+    cols = [mix(top, rim, .08*thin[:, None]), mix(mix(top, drip, .22), rim, .42*thin[:, None]**2), mix(top, drip, .55), mix(drip, layer()[:, 0], .35)*.88]
     norms = [slant(1, .10), slant(1, .75), slant(.05, 1), slant(-.6, 1)]
     for i in range(3): strip(rows[i], rows[i+1], cols[i], cols[i+1], normals=np.r_[norms[i], norms[i+1]])
     dark = rows[3]; hang = hang-.025*k
-    most = float(np.max(drop[draw])) if draw.any() else .3; layers = int(np.clip(round((most-.12)/.19), 1, 3 if is_pool else 5)); earth = get('earth'); prev = dark
+    most = float(np.max(drop[draw])) if draw.any() else .3; layers = int(np.clip(round((most-.12)/.19), 1, 3 if is_pool else 5)); earth = layer(); prev = dark
     for c in range(layers):
         t = (c+1.)/layers; y = -hang-.055*k-(drop+.05-hang-.055*k)*np.clip(t+.10*nm*(t < 1), 0, 1)
         o = -.02+.045*t+b.rng.uniform(-.018, .018, n)+(.018 if c % 2 else 0)
         C = P3(o, y); col = earth[:, c % earth.shape[1]]
-        strip(prev, C, drip*.45 if c == 0 else col*1.08, col*.97, flat=c % 2 == 1); prev = C
+        strip(prev, C, mix(drip, col, .5)*.68 if c == 0 else col*1.08, col*.97, flat=c % 2 == 1); prev = C
     seen = np.arange(n)[draw]
     for i in seen:                                # things set in the earth, and grass along the edge
         j = (i+1) % n; span = np.linalg.norm(p[j]-p[i]); s = b.rng.random(); q = p[i]*(1-s)+p[j]*s; o = out[i]; d = min(drop[i], drop[j])
