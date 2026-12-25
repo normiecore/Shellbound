@@ -37,7 +37,7 @@ static func form(makes: String) -> Array:
 	match makes:
 		"bowl": return low(settle([[0.0, 0.098], [0.017, 0.110], [0.036, 0.141], [0.058, 0.168], [0.082, 0.188], [0.107, 0.201], [0.132, 0.209], [0.156, 0.213]]))
 		"nest": return low(settle([[0.0, 0.175], [0.017, 0.196], [0.035, 0.213], [0.053, 0.225], [0.072, 0.233], [0.091, 0.238], [0.111, 0.241], [0.130, 0.243]]))
-	return settle([[0.0, 0.112], [0.036, 0.139], [0.076, 0.165], [0.118, 0.184], [0.160, 0.190], [0.202, 0.183], [0.240, 0.168], [0.270, 0.158]])
+	return settle([[0.0, 0.104], [0.042, 0.132], [0.090, 0.164], [0.142, 0.190], [0.196, 0.203], [0.246, 0.196], [0.288, 0.172], [0.318, 0.153]])
 
 
 ## Part of the way from one shape to another.
@@ -197,8 +197,11 @@ static func tidy(look: Variant) -> Dictionary:
 	for band: Variant in from.get("bands") if from.get("bands") is Array else []:
 		if band is Array and band.size() == 2 and (band[0] is float or band[0] is int) and band[1] is String and bands.size() < BANDS:
 			bands.append([snappedf(clampf(band[0], BAND_AT[0], BAND_AT[1]), 0.001), _known(band[1])])
-	return {"rings": settle(rings if good else lump()).map(func(r: Array) -> Array: return [snappedf(r[0], 0.0001), snappedf(r[1], 0.0001)]),
+	var out := {"rings": settle(rings if good else lump()).map(func(r: Array) -> Array: return [snappedf(r[0], 0.0001), snappedf(r[1], 0.0001)]),
 		"glaze": _known(from.get("glaze")), "bands": bands}
+	if WareModels.WARES.has(from.get("ware")):  # Only pots made since there were any have one.
+		out.ware = from.ware
+	return out
 
 
 static func _known(id: Variant) -> String:

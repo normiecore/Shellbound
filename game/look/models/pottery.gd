@@ -17,7 +17,7 @@ static func pot(look: Dictionary) -> ArrayMesh:
 	var key := JSON.stringify(look)
 	if not _made.has(key):
 		var tidy := Pottery.tidy(look)
-		var out: Mesh = draw(tidy.rings, tidy.glaze, tidy.bands, {"grows": Pottery.GROWS, "sides": 22, "glow": DRY if tidy.glaze == "" and tidy.bands.is_empty() else WET})
+		var out: Mesh = WareModels.draw(tidy.rings, tidy.ware, {"grows": Pottery.GROWS}) if tidy.has("ware") else draw(tidy.rings, tidy.glaze, tidy.bands, {"grows": Pottery.GROWS, "sides": 22, "glow": DRY if tidy.glaze == "" and tidy.bands.is_empty() else WET})
 		if look.get("flower") is String and FLOWERS.has(Crosses.like(look.flower)):
 			var m := MeshKit.new(5)
 			_stem(m, look.flower, (Pottery.height(tidy.rings) - 0.01) * Pottery.GROWS, (tidy.rings[-1][1] - Pottery.WALL) * Pottery.GROWS)
@@ -52,6 +52,8 @@ static func made(id: String, look: Dictionary) -> ArrayMesh:
 ## Only the clay of it.
 static func shell_of(id: String, look: Dictionary) -> ArrayMesh:
 	var tidy := Pottery.tidy(look)
+	if tidy.has("ware"):
+		return WareModels.draw(tidy.rings, tidy.ware, {"grows": Pottery.NEST_GROWS if id == "clay_nest" else Pottery.GROWS})
 	return draw(tidy.rings, tidy.glaze, tidy.bands, {"grows": Pottery.NEST_GROWS if id == "clay_nest" else Pottery.GROWS, "sides": 22, "glow": DRY if tidy.glaze == "" and tidy.bands.is_empty() else WET})
 
 
