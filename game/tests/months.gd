@@ -845,7 +845,7 @@ func workshop(busy: float) -> void:
 	if here_count(sim, "workbench") == 0:
 		return
 	var asked := likes("follow") and r.randf() < 0.4 * busy and Guide.ideas(sim, t).any(func(i: Dictionary) -> bool: return i.id == "bench")
-	if not asked and r.randf() > 0.12 * busy:
+	if not asked and sim.seen("used:workbench") and r.randf() > 0.12 * busy:
 		return
 	var can := []
 	for job: String in Workshop.jobs(sim):
@@ -856,6 +856,7 @@ func workshop(busy: float) -> void:
 	if can.is_empty():
 		return
 	var what: Array = pick(can)
+	sim.mark_seen("used:workbench")
 	for item: Dictionary in Workshop.make(sim, what[0], {"of": what[1], "mark": pick(Workshop.MARKS), "paint": pick([""] + sim.state.bag.gifts.keys())}):
 		place(sim, item.id, t, r, true)
 
