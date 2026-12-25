@@ -602,8 +602,8 @@ func _process(dt: float) -> void:
 func _look_into_houses(up_here: bool) -> void:
 	var at := here_home()
 	at.houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
-	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(walker.tile))
-	at.look_in(walker.tile if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
+	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(crabs.looks_in(walker.tile)))
+	at.look_in(crabs.looks_in(walker.tile) if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
