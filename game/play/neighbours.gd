@@ -126,8 +126,8 @@ func _say(id: String, node: Node3D, lines: Array, done := Callable(), again := C
 		return
 	var with := {"cast": _who, "who": id, "ended": func() -> void: talking_to = ""}
 	if again.is_valid():
-		with.again = again
-	game.close.talk(node, Named.about(id).name, lines, done, with)
+		with.again = func() -> String: return game.islanders.fill(again.call())
+	game.close.talk(node, Named.about(id).name, lines.map(game.islanders.fill), done, with)
 	talking_to = id  # After the call: it may have ended a talk with somebody else.
 
 
@@ -136,4 +136,4 @@ func _who(id: String) -> Dictionary:
 	if Named.all().has(id):
 		var there := node_of(id)
 		return {"node": there, "name": Named.about(id).name}
-	return game.islanders._cast(id)
+	return game.islanders.who_says(id)

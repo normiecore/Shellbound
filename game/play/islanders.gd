@@ -30,7 +30,7 @@ func begin() -> void:
 	_said_here.clear()
 	_along = null
 	for line: String in Folk.take_news(game.sim):
-		game.nipper.later(_fill(line))
+		game.nipper.later(fill(line))
 	refresh()
 	if Folk.caller(game.sim) != "" and _caller != null:
 		game.nipper.later(Sayings.turn(game.sim, "caller").format({"who": Folk.name_of(Folk.caller(game.sim), game.sim).get_slice(",", 0).get_slice(" the ", 0)}))
@@ -188,7 +188,7 @@ func _point_out() -> void:
 	for seat: Dictionary in Folk.seats(game.sim):
 		if Folk.has_landed(game.sim, seat) and seated.has(seat.who) and not _said_here.has(seat.id):
 			_said_here[seat.id] = true
-			game.nipper.later(_fill(Folk.rides()[seat.id].here))
+			game.nipper.later(fill(Folk.rides()[seat.id].here))
 
 
 func tap_home(at: Vector2) -> bool:
@@ -275,7 +275,7 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 	var whom: Node3D = _cast(who).get("node")
 	if whom:
 		talks_to(who, whom, Folk.name_of(who, game.sim), lines.map(func(line: String) -> String:
-			var said := _fill(line.substr(_mark(line).length()))
+			var said := fill(line.substr(_mark(line).length()))
 			var speaker := _speaker(who, line)
 			return Sayings.TOLD + said if speaker == "" else said if speaker == who else speaker + ": " + said), done)
 		return
@@ -284,7 +284,7 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 	for line: String in lines:
 		if _speaker(who, line) != speaker:
 			break
-		group.append(_fill(line.substr(_mark(line).length())))
+		group.append(fill(line.substr(_mark(line).length())))
 	game.sound.voice(speaker, group[0], "", 0.5)  # Only heard: whoever is here has the closer view.
 	var called := "" if speaker == "" else ("Nipper" if speaker == "nipper" else Folk.name_of(speaker, game.sim))
 	game.hud.open_talk(called, group, _play.bind(who, lines.slice(group.size()), done))
@@ -299,9 +299,17 @@ func _cast(who: String) -> Dictionary:
 	return {"node": there, "name": "Nipper" if who == "nipper" else Folk.name_of(who, game.sim)}
 
 
+## Whose line it is, for the closer view: as above, but somebody who isn't in sight is still known, and only heard.
+func who_says(who: String) -> Dictionary:
+	var there := _cast(who)
+	if there.is_empty() and (who == "nipper" or Folk.people().has(who)):
+		return {"node": null, "name": "Nipper" if who == "nipper" else Folk.name_of(who, game.sim)}
+	return there
+
+
 ## They look between the player and the view, so that their face can be seen.
 func talks_to(who: String, whom: Node3D, called: String, lines: Array, after: Callable) -> void:
-	game.close.talk(whom, called, lines, after, {"cast": _cast, "who": who})
+	game.close.talk(whom, called, lines, after, {"cast": who_says, "who": who})
 	if whom is PersonModel and whom.action == "" and game.shore:
 		whom.rotation.y = game.close.faces(whom.get_parent())
 
@@ -317,7 +325,8 @@ static func _speaker(who: String, line: String) -> String:
 	return who if mark == "" else mark.trim_suffix(": ")
 
 
-func _fill(line: String) -> String:
+## With the names the player has given put in.
+func fill(line: String) -> String:
 	return line.format({"crab": game.crab_name(), "you": Friends.me(game.sim)})
 
 

@@ -27,6 +27,7 @@ var _labels := {}
 var _does: Label  ## What a touch does, under one of the names.
 var _said := NamedLabel.new()
 var _said_left := 0.0
+var _unread := false  ## Said while something was open over it. Its time begins once that has gone.
 var _who := Label.new()  ## Whose words those are, if they are somebody's.
 var dial := SkyDial.new()
 var _dial_on := false
@@ -246,7 +247,8 @@ func _process(dt: float) -> void:
 	if _fps.visible and Engine.get_process_frames() % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
-	if not framing:
+	_unread = _unread and _sheet != null
+	if not framing and not _unread:
 		_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
 	_lay_aside(dt)
@@ -476,6 +478,7 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := [], h
 	_said.text = text
 	_said.names = names
 	_who.text = who
+	_unread = _sheet != null
 	_said_left = seconds if seconds > 0.0 else (2.6 + text.length() * 0.05) * Paper.text  # Whoever wants larger words may want longer to read them.
 	if _aside:
 		_aside.queue_free()
@@ -864,9 +867,10 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 	fold.still = still
 	fold.out = _sheet.out if _sheet is SettingsFold else 0.0  # Something on it was changed. It is out already.
 	if more:
-		var up_close := _answer("Talking up close: " + ("zoom" if options.get("zoom", false) else "melt"), act.bind("zoom"), 17)  # Too long for a switch.
-		up_close.custom_minimum_size.y = 48
-		fold.add_child(up_close)
+		if not options.get("still", false):  # With less movement it always melts, whatever was chosen.
+			var up_close := _answer("Talking up close: " + ("zoom" if options.get("zoom", false) else "melt"), act.bind("zoom"), 17)  # Too long for a switch.
+			up_close.custom_minimum_size.y = 48
+			fold.add_child(up_close)
 		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("What you're called", act.bind("you"), 17), _answer("How you look", act.bind("looks"), 17),
 				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
 		if options.get("homes", false):
