@@ -1083,6 +1083,14 @@ func summary() -> String:
 		s.creatures.keys().map(func(k: String) -> String: return k + " " + s.creatures[k].step), s.bag.materials]
 
 
+## The small button beside what was just put down that turns it.
+func turn_by_token() -> void:
+	var is_there := func() -> Array: return main.arrange.tokens.filter(func(t: Dictionary) -> bool: return main.arrange._out > 0.95 and t.kind == "turn" and t.at != Vector2.INF and t.age > 0.5)
+	await until(func() -> bool: return not is_there.call().is_empty(), "there is a button that turns it", 6.0)
+	if not is_there.call().is_empty():
+		await tap_at(is_there.call()[0].at)
+
+
 func picture(what: String) -> void:
 	if pictures == "":
 		return

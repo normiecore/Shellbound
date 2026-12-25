@@ -221,7 +221,7 @@ func step(dt: float) -> void:
 	game.hud.dark = game.look.night
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)
-	game.hud.show_labels(game.label_called(dt))
+	game.hud.show_labels(game.label_called(dt), game._does())
 	game.sound.set_scene("sea", light, false)
 
 
@@ -244,9 +244,6 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if not ready.is_empty() and game.content.plants.has(ready.id) and (sim.has_gift(ready, game.clock.now()) or sim.can_care(ready)):
 			game._tend(ready)
 			return
-	if game.hands.is_warm(thing) and not game.uses.is_on_it(thing, at):
-		game.hands.turn(thing)
-		return
 	for point in room.door_points():
 		if game.screen_gap(room.to_global(point), at) < minf(30.0, near):
 			_to_door()

@@ -246,7 +246,6 @@ func case_nothing_is_still_in_mind_in_another_home() -> void:
 	await open_home(garden([["log_stool", 2, 3]], [], [], "another"), true)
 	check(int(thing("log_stool").uid) == uid, "something has the same number here")
 	check(main.hands.warm_thing().is_empty() and main.arrange.tokens.is_empty() or main.arrange._out == 0.0, "nothing lies beside it")
-	check(not main.hands.is_warm(thing("log_stool")), "and a touch does not turn it")
 
 
 ## Deck chairs were taken for decking, which is laid in rows: after one was set down a pale one waited beside it, and one
