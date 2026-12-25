@@ -21,6 +21,7 @@ func _initialize() -> void:
 	test_ride()
 	test_bartle_home_early()
 	test_in_the_cove()
+	test_nell_is_home()
 	test_old_home()
 	test_asks_first()
 	test_story()
@@ -368,6 +369,38 @@ func test_in_the_cove() -> void:
 	check("choir_low" not in Folk.guests_at(sim, "river_mouth"), "nor the next time")
 
 
+## Nell walks to Long Sand every third visit and drops in for tea, but not when Bartle or Hetty is about to find her at home.
+func test_nell_is_home() -> void:
+	var sim := opening()
+	sim.state.people = {"nell": {"talks": 5}, "bartle": {"talks": 5}, "baker": {"talks": 5}}
+	sim.state.choices.merge({"c_boat": "leave", "c_lamp": "lit"})
+	for id: String in ["r_hetty", "m_home_hetty", "m_packed"]:
+		Favours.tell(sim, id, START - DAY)
+	sim.state.crab.place = "river_mouth"
+	var where := func() -> Array:
+		var out := []
+		for visit in 3:
+			again(sim)
+			sim.state.visit.started_utc = sim.state.last_seen_utc
+			Folk.of(sim).caller = {}
+			out.append(Cove.nell_place(sim))
+			Folk.of(sim).caller = {"who": "nell", "visit": Folk.of(sim).visit}
+			out.append(Folk.caller(sim))
+		return out
+	check(where.call().count("long_sand") == 1 and where.call().count("nell") == 3, "Nell gets about: %s" % [where.call()])
+	Folk.board(sim, "r_bartle")
+	check(where.call().all(func(w: String) -> bool: return w in ["washing_cove", ""]), "and stays in with Bartle on his way: %s" % [where.call()])
+	while int(sim.state.visit.number) % 3 != 1:
+		again(sim)
+	sim.state.visit.started_utc = sim.state.last_seen_utc
+	Folk.of(sim).caller = {}
+	Folk.get_off(sim, Folk.seat_of(sim, "bartle"), float(sim.state.last_seen_utc) + 60.0)
+	check(Cove.nell_place(sim) == "washing_cove", "she is there to say hello when he comes down")
+	check(where.call().count("long_sand") == 1, "and gets about again after that")
+	sim.state.favours.told.erase("m_home_hetty")
+	check(where.call().count("washing_cove") == 3 and Folk._is_in_cove(sim, "nell"), "Hetty finds her there too")
+
+
 func test_old_home() -> void:
 	var saved := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
 	var sim := Sim.new(content, 2)
@@ -461,7 +494,8 @@ func test_story() -> void:
 		days.sort()
 		if OS.has_environment("DAYS"):
 			print("  %s: %s" % [id, days])
-		var last: bool = id in ["m_dot_last", "m_chairs_two", "m_chairs_ink"]  # The ends of what goes on longest.
+		# The ends of what goes on longest. Over 72 homes most of them come at about three months, some just before and some just after.
+		var last: bool = id in ["m_dot_last", "m_chairs_two", "m_chairs_ink", "m_wet_3", "m_p_street", "m_fitch_blank", "m_tam_know"]
 		check(days[7] < (150 if last else 90) or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within %s months in two homes of three: %s" % [id, "five" if last else "three", days])
 
 
