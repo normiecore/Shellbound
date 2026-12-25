@@ -235,6 +235,56 @@ func case_up_the_river() -> void:
 	await until(func() -> bool: return sim.walked_in == "green_pool", "the player is up at the pool", 60.0)
 
 
+## The dunes, what is past them and the burrow in the hill are gone into too. In the dunes he spoke of a river, and stopping
+## beside the gap in the fence left it behind the camera.
+func case_through_to_the_next_place() -> void:
+	for way: Array in [["dunes", "long_sand", "", "dunes"], ["middle", "long_sand", "dunes", "middle"], ["burrows", "grass_shoulder", "", "burrows"]]:
+		await home_at(way[1], func(s: Dictionary) -> void:
+			s.places.erase(way[3])
+			s.steps_seen.append("got")
+			var doris: Dictionary = s.neighbours.get_or_add("doris", Named.NEW.duplicate(true))
+			doris.told.merge({"met": GameClock.time(), "wants": GameClock.time()}))
+		await down()
+		if way[2] != "":
+			main.walker.enter(Vector2i(8, -8), main.shore.at, main.shore.can_walk)
+			await until(func() -> bool: return sim.walked_in == way[2], "the player is in " + way[2])
+		await wait(1.0)
+		main.arrivals.know_all()
+		main.nipper._rethink()
+		check(main.nipper._all.all(func(i: Dictionary) -> bool: return i.id != "pool"), "there is no river at " + sim.here())
+		only(way[0])
+		await line_is(way[0])
+		await until(func() -> bool: return main.hud.note.shown.get("key", "") == main.nipper.key_now(), "the words are up")
+		await tap_at(on_line())
+		await until(func() -> bool: return sim.walked_in == way[3], "a touch on the line goes through to " + way[3], 60.0)
+
+
+## "Over here, by me" is no help from somebody behind the camera.
+func case_by_me_only_in_sight() -> void:
+	for sees: bool in [true, false]:
+		await home_at("river_mouth", func(s: Dictionary) -> void: s.steps_seen.append("got"))
+		await down()
+		var spots: Array = sim.state.places.river_mouth.spots
+		if not sees:  # All that is left is a long way off, and he waits beside it.
+			for i in spots.size():
+				spots[i].taken = i != 3
+			main.ashore.dress()
+		main.walker.enter(Vector2i(2, 13), main.shore.at, main.shore.can_walk)
+		await wait(1.0)
+		main.arrivals.know_all()
+		main.nipper._rethink()
+		only("gather" if sees else "extra")
+		await wait(8.0)
+		if not sees:
+			main.turn_towards(main.person.global_position * 2.0 - main.nipper.body.global_position)
+			await until(func() -> bool: return main.nipper._head_on_screen() == Vector2.INF, "he is out of the picture", 20.0)
+		main.hud.hush()
+		main.nipper._said_once.clear()
+		main.nipper._told = 0
+		await until(func() -> bool: return main.hud.toast_text() != "", "he says something", 40.0)
+		check(main.nipper.idea.at == "pickup" and main.hud.toast_text().contains("by me") == sees, "in sight %s: %s" % [sees, main.hud.toast_text()])
+
+
 func case_down_to_the_beach() -> void:
 	await with_prints(Callable(), false)
 	main.arrivals.know_all()

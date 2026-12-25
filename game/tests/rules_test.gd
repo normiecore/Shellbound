@@ -135,6 +135,7 @@ func test_guide() -> void:
 				"climb", "back", "bare", "bare_up": sim.come_home(now)
 				"listen", "wind", "plug": Calm.part(sim, Guide.FINDS[sim.here()][0]).seen = ["one"]
 				"pool", "burrows": sim.walk_in(now)
+				"middle": sim.walk_in(now, "middle")
 				"earth": Named.do(sim, "doris", "dug", now)
 				"fern": sim.find_secret("s_steps", now)
 				"hook": sim.find_secret("s_hook", now)

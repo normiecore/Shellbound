@@ -202,7 +202,7 @@ const SPOTS := {
 	},
 	"dunes": {
 		"entry": [7, 15], "pickups": [[3, 8], [8, 6], [12, 11], [6, 13], [10, 13], [12, 6]], "patch_grass": [11, 13], "patch_flower": [2, 9], "patch_found": [13, 13],
-		"plot_1": [6, 11], "plot_2": [10, 11], "plot_3": [4, 9], "plot_4": [12, 9], "plot_5": [6, 7], "plot_6": [10, 7],
+		"plot_1": [6, 11], "plot_2": [10, 11], "plot_3": [4, 9], "plot_4": [12, 9], "plot_5": [6, 7], "plot_6": [10, 7], "way_on": [7, 1],
 	},
 	"middle": {
 		"entry": [7, 15], "pickups": [[5, 8], [10, 9], [9, 4], [6, 11], [11, 6]], "patch_grass": [5, 10], "patch_flower": [11, 10], "patch_found": [4, 12],
