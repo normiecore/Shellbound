@@ -568,7 +568,7 @@ func _name_it(uid: int) -> void:
 	var c := play.rules.by_uid(uid)
 	var names: Array = play.rules.called[c.kind] + play.rules.more_names
 	names.shuffle()
-	var free := names.filter(func(n: String) -> bool: return not play.rules.mine().any(func(o: Dictionary) -> bool: return o.name == n))
+	var free := names.filter(func(n: String) -> bool: return n not in Given.taken(play.game.sim))
 	names = free + names.filter(func(n: String) -> bool: return n not in free)  # Two may share one, once all are given out.
 	if c.name != "":  # Whoever only looked can keep the one it has.
 		names.erase(c.name)

@@ -552,8 +552,8 @@ func _answers(friend: Dictionary, item: Dictionary, how: String) -> void:
 			p.whole.play("wiggle" if glad else "look_out")
 		game.sound.effect("chirp", 0.8 if how == "wont" else 1.2, 0.8)
 		middle = p.middle()
-	elif friend.who.begins_with("animal:"):
-		var c := Kin.by_uid(game.sim, int(friend.who.get_slice(":", 1)))
+	elif not _at_home(friend.who).is_empty():
+		var c := _at_home(friend.who)
 		for a in _animals_of(c):
 			a.play("wary" if how == "wont" else "gentle", true)
 			a.glad = 0.0 if how == "wont" else 4.2
@@ -583,6 +583,16 @@ func _answers(friend: Dictionary, item: Dictionary, how: String) -> void:
 func _says(line: String, friend: Dictionary, item: Dictionary) -> void:
 	var text := line.format({"name": friend.name, "thing": str(Wardrobe.about(item.id).name).to_lower() if not item.is_empty() else ""})
 	game.hud.say(_first_up(text), 5.0)
+
+
+## Whoever of core/kin.gd a key belongs to, or {}. One of the animals with a name may be about as itself instead.
+func _at_home(who: String) -> Dictionary:
+	if who.begins_with("named:") and (game.shore != null or game.rooms.on() or _named(who.get_slice(":", 1)) != null):
+		return {}
+	for c: Dictionary in Kin.mine(game.sim):
+		if Kin.key(c) == who:
+			return c
+	return {}
 
 
 func _animals_of(c: Dictionary) -> Array:
@@ -678,10 +688,10 @@ func _middle_of(who: String) -> Vector3:
 	if who.begins_with("crab:"):
 		var p := _pal_of(who)
 		return p.middle() if p != null and p.node.visible else Vector3.INF
-	if who.begins_with("named:"):
-		var a := _named(who.get_slice(":", 1))
-		return a.global_position + Vector3(0, 0.25, 0) if a != null else Vector3.INF
-	for a: Animal in _animals_of(Kin.by_uid(game.sim, int(who.get_slice(":", 1)))) if who.begins_with("animal:") else []:
+	var named := _named(who.get_slice(":", 1)) if who.begins_with("named:") else null
+	if named != null:
+		return named.global_position + Vector3(0, 0.25, 0)
+	for a: Animal in _animals_of(_at_home(who)):
 		if a.is_visible_in_tree():
 			return a.global_position + Vector3(0, 0.25, 0)
 	return Vector3.INF

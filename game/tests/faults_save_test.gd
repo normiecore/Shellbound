@@ -432,6 +432,20 @@ func _lived_in() -> Dictionary:
 	return h
 
 
+## Every part of a home is either cleared from what friends get, or named here because they are meant to have it. A new part
+## fails until somebody has decided: clear it in Friends.for_friends, or add it here if it can be seen at a visit.
+const FRIENDS_GET := ["save_version", "content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home",
+	"creatures", "places", "people", "choices", "secrets", "wonders", "wardrobe", "kitchen", "berg", "tides", "quiet", "favours", "folk", "patterns_utc",
+	"patterns_new", "patterns_days", "cups_utc", "links", "revive", "kin", "hoard", "paintings_made", "events", "home_snapshots", "bag"]
+
+
+func case_every_part_of_a_home_is_shown_to_friends_on_purpose() -> void:
+	var out := Friends.for_friends(_lived_in())
+	for part: String in out:
+		check(part in FRIENDS_GET, "%s goes to friends' phones, and nobody has said that it may" % part)
+	check(not out.has("handy"), "what the player reaches for is nobody else's business")
+
+
 ## What a newer build knows and this one doesn't is kept, and stops nothing.
 func case_what_this_build_does_not_know_is_kept() -> void:
 	var home := _lived_in()

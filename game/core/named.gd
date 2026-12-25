@@ -17,6 +17,8 @@ extends RefCounted
 ## `find` is {after, do}: once that holds somebody has spoken of them, and the page "In mind" says to go and see who it is.
 ## `do` is how the page "In mind" puts what a chapter waits for, if that is something done by hand.
 ## `tender` is what they say before something sad, so that the player can say "another day". Then it is asked again.
+## `scene` is on a chapter that can be seen before it is told, such as somebody lying hurt. What is there stays until it has been
+## heard, so nothing sad that somebody else has told that day holds it back.
 ##
 ## `lines` is what they say on a day with no news. `before` is what they do when touched before they'll talk: somebody who
 ## seemed to be part of the scenery, until something the player did changed their mind. `things` is what is said about things
@@ -118,6 +120,14 @@ static func nights(from: float, to: float) -> int:
 	return maxi(0, _day(to) - _day(from))
 
 
+## The same between a chapter and the last one. For what is told in the evening a night lasts until noon, so that nobody speaks
+## of last night while it is still going on.
+static func _nights_to(chapter: Dictionary, from: float, to: float) -> int:
+	if {"evening": true} in chapter.get("after", []):
+		return maxi(0, TurtleNights.night_of(to) - TurtleNights.night_of(from))
+	return nights(from, to)
+
+
 static func _day(at: float) -> int:
 	return floori((at + GameClock.zone()) / 86400.0)
 
@@ -135,9 +145,9 @@ static func ready(sim: Sim, id: String, now: float) -> Dictionary:
 
 
 static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
-	if is_met(sim, id) and nights(of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)) and (chapter.has("nights") or chapter.has("tender") or not _has_missed(sim, id, now)):
+	if is_met(sim, id) and _nights_to(chapter, of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)) and (chapter.has("nights") or chapter.has("tender") or not _has_missed(sim, id, now)):
 		return false
-	if chapter.has("tender") and was_tender(sim, now):
+	if chapter.has("tender") and not chapter.get("scene", false) and was_tender(sim, now):
 		return false
 	return chapter.get("with", []).all(func(other: String) -> bool: return is_met(sim, other)) and Deeds.met(sim, chapter.get("after", []))
 
@@ -170,10 +180,10 @@ static func lines(sim: Sim, chapter: Dictionary) -> Array[String]:
 
 
 ## Goes on to the next chapter once the one that was ready has been heard. A chapter with a choice needs an answer, and
-## without one it stays as it was, to be asked again. Returns whether it went on.
-static func tell(sim: Sim, id: String, now: float, answer := "") -> bool:
-	var next := ready(sim, id, now)
-	if next.is_empty():
+## without one it stays as it was, to be asked again. `next` is the one that was heard, as it may have got light since it
+## began. Returns whether it went on.
+static func tell(sim: Sim, id: String, now: float, answer := "", next := ready(sim, id, now)) -> bool:
+	if next.is_empty() or is_told(sim, id, next.id):
 		return false
 	var option := {}
 	if next.has("choice"):
