@@ -6,7 +6,7 @@ extends "res://tests/faults_drawnrooms_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["a_cottage", "a_hut", "who_wants_the_bed", "a_bowl_indoors", "a_small_crab", "somebody_sits_down", "small_crabs_in_a_drawn_room", "a_drawn_room", "nobody_to_come", "what_they_like"]))
+		OS.set_environment("ONLY", ",".join(["a_cottage", "a_hut", "who_wants_the_bed", "the_bed_is_put_away", "a_bowl_indoors", "a_small_crab", "somebody_sits_down", "small_crabs_in_a_drawn_room", "a_drawn_room", "nobody_to_come", "what_they_like"]))
 
 
 ## A grown quokka, a dragon and a frog live here, and a small crab.
@@ -123,6 +123,22 @@ func case_who_wants_the_bed() -> void:
 	apart("the bed")
 	check(mates().all(func(o: Critters.One) -> bool: return not o.seat.get("cosy", false)), "and whoever was there has made room")
 	main.hud.close()
+	await go_out()
+
+
+## Whoever lies on something that goes in the satchel gets down, and doesn't hang in the air.
+func case_the_bed_is_put_away() -> void:
+	await quiet_home([["cottage", 1, 1]])
+	company()
+	await go_in("cottage")
+	var r := Content.rect_of(main.rooms.room.level).position
+	furnish([["bed", r.x + 1, r.y]])
+	await until(func() -> bool: return mates().any(func(o: Critters.One) -> bool: return o.seat.get("cosy", false) and o.asleep), "somebody is asleep on the bed", 90.0)
+	main.arrange.put_away([thing("bed")])
+	check(thing("bed").is_empty(), "the bed is in the satchel")
+	await wait(4.0)
+	for one: Critters.One in mates():
+		check(not one.seat.get("cosy", false) and (KinPlay._moves(one) or one.node.position.y < main.home.tile_middle(one.tile).y + 0.1), "%s is down on the floor" % one.id)
 	await go_out()
 
 

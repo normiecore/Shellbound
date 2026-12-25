@@ -75,6 +75,7 @@ var _open: Callable  ## tile to bool: somebody could stand there.
 var home: Home  ## Where walls may stand between two tiles. On a beach there are none.
 var shut := {}  ## Tiles that something has been put on since they came.
 var others := {}  ## Tiles where somebody who isn't one of these stands or is going: true for those they make way for.
+var go_round := false  ## Whether they walk round each other. In a small room it shows when one goes through another.
 var elsewhere := Vector2i.MAX  ## Somewhere with more room, when hardly any ground can be reached from where the player comes.
 var grounds := {}  ## Pieces of drawn ground, {surface: its tiles}.
 var _wet := {}  ## Water tiles, to how far from land they are.
@@ -707,12 +708,13 @@ func _go(one: One, to: Vector2i, how := "go") -> bool:
 	var came := {one.tile: one.tile}
 	var queue: Array[Vector2i] = [one.tile]
 	var head := 0
+	var stood := ones.filter(func(o: One) -> bool: return go_round and o != one).map(func(o: One) -> Vector2i: return o.tile)
 	while head < queue.size() and not came.has(to):
 		var here := queue[head]
 		head += 1
 		for d in AROUND:
 			var t := here + d
-			if came.has(t) or not one.range_.has(t) or shut.has(t) or t == _now.get("tile", Vector2i(-99, 0)):
+			if came.has(t) or not one.range_.has(t) or shut.has(t) or t in stood or t == _now.get("tile", Vector2i(-99, 0)):
 				continue
 			if d.x != 0 and d.y != 0 and not (one.range_.has(here + Vector2i(d.x, 0)) and one.range_.has(here + Vector2i(0, d.y))):
 				continue
@@ -734,7 +736,7 @@ func _go(one: One, to: Vector2i, how := "go") -> bool:
 
 func _walk_on(one: One, dt: float) -> void:
 	var aim: Vector3 = _middle.call(one.path[0])
-	var taken := one.path.size() == 1 and ones.any(func(o: One) -> bool: return o != one and o.tile == one.path[0] and o.path.is_empty() and o.flight.is_empty())
+	var taken := (one.path.size() == 1 or go_round) and ones.any(func(o: One) -> bool: return o != one and o.tile == one.path[0] and (o.path.is_empty() or go_round) and o.flight.is_empty())
 	if taken or _hides_them(one.path[0], one) or not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)) or home and not home.can_cross(one.tile, one.path[0] - one.tile):
 		one.path.clear()
 		_do(one, "rest", 1.0)

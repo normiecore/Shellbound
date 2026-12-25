@@ -37,6 +37,7 @@ func begin() -> void:
 func go_in(house: int) -> void:
 	_behind = house
 	_settle_in()
+	out.go_round = true
 	_here = 0.0
 	_still = 0.0
 	_sat = false

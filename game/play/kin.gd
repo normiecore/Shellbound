@@ -533,16 +533,27 @@ func _lie_down(one: Critters.One, thing: Dictionary) -> void:
 	if thing.is_empty() or not Cosy.ON.has(thing.id):
 		one.node.play("rest")
 		return
-	var places: Array = Cosy.ON[thing.id]
+	var on: Transform3D = _home.things[int(thing.uid)].transform
+	var places: Array = Cosy.ON[thing.id].filter(func(p: Vector3) -> bool: return _has_no_one(on * p, one))
+	if places.is_empty():
+		one.node.play("rest")
+		return
 	var where: Vector3 = places[randi() % places.size()]
 	if Cosy.is_flat(thing.id):
 		for each: Vector3 in places:  # Not where the player sits on the same rug.
-			if _off(_home.things[int(thing.uid)].transform * each) > _off(_home.things[int(thing.uid)].transform * where) + 0.3:
+			if _off(on * each) > _off(on * where) + 0.3:
 				where = each
 	one.seat = Haunts._on_thing("nest", thing, _home, where, 0.5).merged({"cosy": true, "stay": Cosy.stay(game.light_now(), randf())})
 	one.spot = "nest"
 	_hop(one, one.seat.at)
 	one.flight.seat = one.seat
+	one.flight.tile = _home.tile_at(one.seat.at)  # A rug covers several, and nobody else is to stand on this one.
+
+
+## Whether none of the others is there or on the way there.
+func _has_no_one(place: Vector3, but: Critters.One) -> bool:
+	var tile := _home.tile_at(place)
+	return out.ones.all(func(o: Critters.One) -> bool: return o == but or o.node.position.distance_to(place) > 0.6 and o.flight.get("tile", o.tile) != tile and (o.path.is_empty() or o.path[-1] != tile))
 
 
 ## It is there. The first time in each sort of place, something is said about it.

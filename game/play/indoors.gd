@@ -149,6 +149,7 @@ func out_now() -> void:
 	game.walker.enter(game.free_tile_near(step), game.home.tile_middle, game.open_at_home)
 	if not house.is_empty():
 		game.person.rotation.y = -int(house.turn) * PI * 0.5
+		game.hands.keep_warm(int(house.uid))  # A touch on it goes in, so this is where it can be turned or put away.
 	game.housemates.follow_out()
 	game.view.recentre()
 	game.view.cut()
