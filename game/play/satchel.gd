@@ -393,6 +393,9 @@ func _offer() -> void:
 		cloth.act = game.cooking.offer()
 		_offer_many(game.cooking.most())
 		return
+	if mode == "home:dining":
+		cloth.act = game.furniture.sets.dining.offer()
+		return
 	if _chosen == "" or not (mode in ["", "making"] or _chosen.begins_with("sew")):
 		return
 	cloth.chosen = cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == _chosen)
@@ -466,6 +469,9 @@ func _do() -> void:
 		var times := many
 		many = 1
 		game.cooking.start(true, times)
+		return
+	if mode == "home:dining":
+		game.furniture.sets.dining.press()
 		return
 	if cloth.chosen < 0 or cloth.act.is_empty():
 		return
@@ -639,9 +645,26 @@ func add_gift(id: String) -> void:
 
 
 func add_keepsake(id: String) -> void:
+	if Plates.is_one(id):
+		_add("keepsake", id, _plate_picture(id), "kept", Plates.name_of(id))
+		return
 	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
 		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten",
 		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}.get(id, "Keepsake"))
+
+
+## A mended plate's picture is painted the first time it is laid out, as a dish's is.
+func _plate_picture(id: String) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	if not pictures.has(id) and not pictures.is_empty():
+		_paint_plate(id)
+	return pictures.get(id)
+
+
+func _paint_plate(id: String) -> void:
+	await Thumbs.add(game.hud.thumbs, game.look, self, id, [[FoodModels.plate(id)], 0.42, 0.02], null)
+	if game.hud.cloth.open and (mode in ["", "shelf"] or mode.begins_with("home:")):
+		fill()
 
 
 func _add(kind: String, id: String, picture: Texture2D, under: String, called: String) -> void:
@@ -888,7 +911,7 @@ func _tell(thing: Dictionary) -> void:
 			_touching = false
 			game.postcards.open()
 		"keepsake":
-			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 7.0)
+			game.hud.say(game.furniture.sets.dining.line("plate") if Plates.is_one(thing.id) else game.words.keepsakes.get(thing.id, "Something you don't recognise."), 7.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":
