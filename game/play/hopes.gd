@@ -116,7 +116,7 @@ func came_for() -> String:
 	return key
 
 
-func _go(stop: String, task: Dictionary) -> void:
+func _go(stop: String, task := {}) -> void:
 	_meant = task
 	game.crabs.close_book()
 	if stop == game.sim.state.crab.place:
