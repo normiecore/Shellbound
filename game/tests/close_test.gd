@@ -183,10 +183,13 @@ func case_nobody_stands_in_front() -> void:
 		await wait(2.5)
 		var eye: Vector3 = main.view.global_position
 		var from := one.node.global_position
-		var before := from + Vector3(eye.x - from.x, 0, eye.z - from.z).normalized() * 0.3
+		var way := Vector3(eye.x - from.x, 0, eye.z - from.z).normalized()
+		var before := from + way * 0.15
+		for far: float in [0.3, 0.5]:  # The more steeply it looks down, the nearer somebody has to be to hide them.
+			before = from + way * far if main.close.is_in_front(from + way * far) else before
 		check(main.close.is_in_front(before), "that is in front")
 		check(not main.close.is_in_front(from * 2.0 - before), "and behind them isn't")
-		check(not main.close.is_in_front(from + (before - from).rotated(Vector3.UP, PI / 2.0) * 3.4), "nor beside them")
+		check(not main.close.is_in_front(from + way.rotated(Vector3.UP, PI / 2.0)), "nor beside them")
 		main.hud.close()
 		await wait(2.5)
 		var also := group._one({"id": "quokka", "kind": 0, "spot": "ground"}, 0, "", true)

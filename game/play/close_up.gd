@@ -338,6 +338,8 @@ func is_in_front(at: Vector3, wide := 0.4, high := 0.5) -> bool:
 func _leave_out() -> void:
 	_looked = true
 	var about: Array[Node3D] = [game.person]
+	if game.shore:
+		about.append_array(game.shore.people.values())
 	for group: Variant in game.wildlife.ashore.values() + [game.wildlife.at_home, game.wildlife.on_ice, game.kin.out]:
 		if is_instance_valid(group) and group.is_visible_in_tree():
 			for one: Critters.One in group.ones:
@@ -361,8 +363,8 @@ func _leave_things_out() -> void:
 	var who := {"at": node.global_position + _middle, "tall": _tall, "wide": _wide}
 	for uid: int in game.home.things:
 		var thing: Node3D = game.home.things[uid]
-		if thing.visible and thing.global_position.distance_to(node.global_position) > 0.1 and (_hides(thing) if not _how.is_empty() else
-				thing.global_position.distance_to(node.global_position) < _framed.distance + 3.0 and _clear.covers(thing, who, _eye())):
+		var off := thing.global_position.distance_to(node.global_position)
+		if thing.visible and (off > 0.1 and _hides(thing) if not _how.is_empty() else off < _framed.distance + 3.0 and _clear.covers(thing, who, _eye())):  # They may stand right under an arch.
 			game.home.show_thing(uid, false)
 			_things_out.append(uid)
 

@@ -1,12 +1,12 @@
 extends "res://tests/faults.gd"
 ## Everybody who speaks, at every spot where they may stand, with the player on three sides of them and the view turned three ways: how the closer view
-## sees them. One line for each, and a picture. Put side by side by scripts/talk_views.py, which plays it.
+## sees them. One line for each, and a picture.
 ##   ... -s res://tests/talk_views.gd -- FOLDER PLACE[,PLACE...] [WHO,WHO]
 ## PLACE is home, ice, or a beach, which brings the places behind it. ZOOM=1 is for the view that flies.
 ## Each line: VIEW name, degrees they look past the view, percent of them that can be seen, percent of the upper two thirds of
 ## the picture that something nearer than them fills, degrees the view turned, and whether the player is in the picture.
 
-const Homes_ := preload("res://tests/homes.gd")
+const Homes := preload("res://tests/homes.gd")
 const LINE := "I knew a rock once that was better company than some."
 const SIDES := 3
 ## Who else stands where, besides what the scripts in world/neighbours say for the hour: {place: {id: [where]}}.
@@ -139,8 +139,8 @@ func people(place: String) -> void:
 
 
 func at_home() -> void:
-	for full: bool in [false, true]:
-		await open_home(Homes_.full(main.content) if full else {})
+	for full: bool in ([true] if OS.has_environment("FULL") else [false, true]):
+		await open_home(Homes.full(main.content) if full else {})
 		if not full:
 			main.save_file.erase()
 			(load("res://tests/shot.gd") as Script).furnish(main)
@@ -163,6 +163,8 @@ func at_home() -> void:
 			for side in SIDES:
 				if wanted(id):
 					await stand_by(all[id], side)
+					while id == "nipper" and not main.nipper._path.is_empty():  # He comes along.
+						await wait(0.2)
 					main.close.talk(all[id], id, [LINE])
 					await look("%s_%s_%d" % [kind, id, side], all[id])
 		var spots: NeighbourSpots = main.whereabouts.spots.home
@@ -257,8 +259,8 @@ func look(called: String, node: Node3D) -> void:
 	var to: Vector3 = main.view.global_position - middle
 	var off := absf(wrapf(atan2(front.x, front.z) - atan2(to.x, to.z), -PI, PI))
 	var me: Vector3 = main.person.global_position + Vector3(0, 0.8, 0)
-	printerr("VIEW %s off %d seen %d front %d turned %d tilt %d you %s size %d" % [called, rad_to_deg(off), 100 * seen / maxi(whole, 1), 100 * changed(plain, clipped, 0.6) / (390 * 844 * 6 / 10),
-		rad_to_deg(absf(wrapf(main.view.global_rotation.y - was, -PI, PI))), rad_to_deg(-main.view.global_rotation.x), "in" if main.person.visible and main.view.is_position_in_frustum(me) else "out", whole * 100 / (390 * 844)])
+	printerr("VIEW %s off %d seen %d front %d turned %d tilt %d you %s size %d, out %s" % [called, rad_to_deg(off), 100 * seen / maxi(whole, 1), 100 * changed(plain, clipped, 0.6) / (390 * 844 * 6 / 10),
+		rad_to_deg(absf(wrapf(main.view.global_rotation.y - was, -PI, PI))), rad_to_deg(-main.view.global_rotation.x), "in" if main.person.visible and main.view.is_position_in_frustum(me) else "out", whole * 100 / (390 * 844), main.close._things_out.map(func(uid: int) -> String: return sim.by_uid(uid).id)])
 
 
 func drawn() -> Image:

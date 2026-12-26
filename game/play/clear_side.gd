@@ -9,7 +9,8 @@ const SIDES := 24  ## How many it looks from.
 const HIGHER := [0.0, 0.2, 0.42]  ## Radians it may look down more steeply, to see over something.
 const ROUND := 9.0  ## Metres from somebody that things matter.
 const LEARNS := 6.0  ## And from the player.
-const BODY := [[0.0, 0.42, 1.6], [0.0, 0.1, 1.0], [-0.32, 0.2, 0.7], [0.32, 0.2, 0.7], [0.0, -0.3, 0.4]]  ## Where on them it looks, across and up, and what that is worth: their face the most, and their feet the least.
+const BODY := [[0.0, 0.42, 1.0], [-0.16, 0.34, 0.5], [0.16, 0.34, 0.5], [0.0, 0.1, 0.8], [-0.32, 0.2, 0.7], [0.32, 0.2, 0.7], [0.0, -0.3, 0.4]]  ## Where on them it looks, across and up, and what that is worth: their face the most, and their feet the least.
+const EYE := 0.75  ## The giant crab's own eyes, from the middle out, before CrabModel.SIZE.
 const LOW := 1.2  ## The view stays this far above the ground, as in View.follow.
 
 var game: Node
@@ -93,6 +94,9 @@ func _shapes_near(at: Vector3, out: Array) -> Array:
 			near.append([shape, m.global_transform.affine_inverse()])
 	for part: Array in game.crab.limbs() + [game.crab.head()]:
 		near.append([part[1], (part[0] as Transform3D).affine_inverse()])
+	var wide: float = EYE * CrabModel.SIZE
+	for i in 2:  # They look about, so not by their exact shape.
+		near.append([AABB(-Vector3.ONE * wide, Vector3.ONE * wide * 2.0), Transform3D(Basis(), -game.crab.eye(i))])
 	return near
 
 
@@ -120,15 +124,18 @@ func _hindered(who: Dictionary, yaw: float, pitch: float, near: Array) -> float:
 ## Whether this one thing covers a part of them from there.
 func covers(thing: Node3D, who: Dictionary, eye: Vector3) -> bool:
 	var near := []
-	for m: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
-		if m.mesh and m.is_visible_in_tree():
+	for m: Node in [thing] + thing.find_children("*", "MeshInstance3D", true, false):
+		if m is MeshInstance3D and m.mesh and m.is_visible_in_tree():
 			var shape := _shape_of(m.mesh)
 			if shape:
 				near.append([shape, m.global_transform.affine_inverse()])
 	var at: Vector3 = who.at
 	var across := Vector3(eye.z - at.z, 0, at.x - eye.x).normalized()
-	return BODY.any(func(to: Array) -> bool:
-		return _is_shut(eye, at + across * float(to[0]) * float(who.wide) + Vector3(0, float(to[1]) * float(who.tall), 0), near))
+	for x: float in [-0.36, -0.24, -0.12, 0.0, 0.12, 0.24, 0.36]:  # A post is thin.
+		for y: float in [0.4, 0.2, -0.05]:
+			if _is_shut(eye, at + across * x * float(who.wide) + Vector3(0, y * float(who.tall), 0), near):
+				return true
+	return false
 
 
 func _is_shut(eye: Vector3, to: Vector3, near: Array) -> bool:
