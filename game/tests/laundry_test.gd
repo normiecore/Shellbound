@@ -443,7 +443,7 @@ func case_a_quilt() -> void:
 	main.dressing.ask_hung(line(), int(quilt.peg))
 	await wait(0.8)
 	check(not main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind in ["wear", "down"]), "it can't be worn")
-	await touch_button("back")
+	await touch_button("make")
 	await until(func() -> bool: return Linen.off(sim, bed).is_empty(), "it goes back")
 	check(drawn_as("bed") == "bed" and Wardrobe.items(sim).is_empty(), "on its bed")
 	sim.state.kitchen.hot_until_utc = null

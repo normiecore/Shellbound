@@ -478,6 +478,8 @@ func _ground_things() -> void:
 			if sim.content.layer_of(thing.id) in [Content.LAND, Content.SURFACE, Content.HOUSE]:
 				continue
 			var shape := "" if thing.has("stage") else drawn(thing)
+			if shape == "picnic_blanket~bare":
+				continue  # Only its small basket stands there.
 			if Joins.joins(thing.id) and "~" in shape:
 				Joins.shade(_contact, rest_of(thing, soils), shape)
 			else:

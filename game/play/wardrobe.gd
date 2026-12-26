@@ -101,7 +101,7 @@ func ask_hung(on: Dictionary, peg: int) -> void:
 	var item: Dictionary = hung[peg]
 	var uid := int(item.uid)
 	var is_linen := Linen.is_linen(item)
-	var offers := [["back", _go_and.bind(on, peg, _take_down.bind([uid]))] if is_linen else ["wear", _go_and.bind(on, peg, _wear_hung.bind(uid))]]
+	var offers := [["make", _go_and.bind(on, peg, _take_down.bind([uid]))] if is_linen else ["wear", _go_and.bind(on, peg, _wear_hung.bind(uid))]]
 	var says: String = (game.words.laundry.is_damp if Laundry.is_wet(item) else "{what}.").format({"what": Wardrobe.about(item.id).name})
 	var friend := _known(item.whose) if item.has("whose") else {}
 	if friend.get("kind", "") != "":
