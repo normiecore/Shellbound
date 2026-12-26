@@ -133,6 +133,8 @@ func take(thing: Dictionary, i: int) -> void:
 	var node := node_of(thing)
 	var from: Vector3 = node.global_transform * (slots_of(thing.id)[i] as Vector3)
 	var was := at_place(thing, i)
+	if was.get("kind") == "dish" and game.cooking.mouth_full():
+		return
 	if Shelf.room(thing) > 0:
 		Shelf.take(game.sim, thing, i)
 	else:

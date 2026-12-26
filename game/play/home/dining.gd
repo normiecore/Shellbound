@@ -275,8 +275,7 @@ func bring(dish: String) -> bool:
 
 
 func eat_at(table: Dictionary, place: int) -> void:
-	if game.cooking.is_eating():
-		say("busy")
+	if game.cooking.mouth_full():
 		return
 	var dish := Meals.dish_at(table, place)
 	if dish.is_empty():

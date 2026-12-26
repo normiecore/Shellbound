@@ -438,7 +438,7 @@ func _serve() -> void:
 
 ## Finds somewhere to sit if there is somewhere near, then eats.
 func eat(dish: String) -> void:
-	if _bites > 0.0 or Kitchen.bowls(game.sim, dish) < 1:
+	if mouth_full() or Kitchen.bowls(game.sim, dish) < 1:
 		return
 	game.hud.cloth.open = false
 	if game.furniture.sets.dining.bring(dish):
@@ -472,6 +472,13 @@ func _tuck_in(dish: String) -> void:
 
 func is_eating() -> bool:
 	return _bites > 0.0
+
+
+## Whether they are still eating the last one, and says so. Ask before anything else is taken off a shelf to be eaten.
+func mouth_full() -> bool:
+	if is_eating():
+		game.furniture.sets.dining.say("busy", 2.4)
+	return is_eating()
 
 
 ## Eats something that is no longer in the satchel, holding `held`: the bowl, or a spoon at a table.

@@ -145,7 +145,7 @@ func leaves() -> Array:
 
 func _touch_tray(thing: Dictionary) -> void:
 	var then := func() -> void:
-		if not _tea.is_empty():
+		if not _tea.is_empty() or game.cooking.mouth_full():
 			return
 		_for = int(thing.uid)
 		if leaves().is_empty():
