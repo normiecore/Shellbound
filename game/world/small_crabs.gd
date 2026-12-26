@@ -212,6 +212,8 @@ func remove(p: Pal) -> void:
 ## Gives it the right mesh for its age, shell and glaze.
 func _dress(p: Pal) -> void:
 	var worn: Dictionary = clothes.call(p.c) if clothes.is_valid() else {}
+	if p.scene == "hat":
+		worn = SillyPlay.hat_down(worn)
 	var looks := "%s %s %s %d %s %s %s" % [p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), p.c.get("keeps", []), flower.to_html() if p.c.kind == "garden" else "", worn]
 	if looks == p.looks:
 		return
@@ -1090,6 +1092,14 @@ static func _prop(what: String) -> ArrayMesh:
 			"stone": m.ball(Vector3.ZERO, Vector3(0.09, 0.07, 0.08), Color("9aa0a6"), 9, 6, 0.10)
 			"drop": m.ball(Vector3.ZERO, Vector3(0.06, 0.075, 0.06), Color("8fd0e6"), 9, 6)
 			"berry": m.ball(Vector3.ZERO, Vector3(0.085, 0.08, 0.085), Color("c8324f"), 10, 7)
+			"wool":  # A ball of it, and a good deal that has come off, all round it like a nest.
+				var wool := Color("d9694a")
+				m.ball(Vector3(0.0, 0.07, -0.01), Vector3(0.105, 0.095, 0.105), wool, 11, 8)
+				for i in 7:
+					var wide := 0.112 + 0.012 * (i * 3 % 7)
+					var lie := Transform3D(Basis(Vector3.UP, i * 0.9) * Basis(Vector3.RIGHT, 0.22 + 0.05 * (i % 3)), Vector3(cos(i * 2.4) * 0.022, 0.028 + 0.010 * (i % 4), sin(i * 2.4) * 0.022))
+					m.tube(range(15).map(func(k: int) -> Vector3: return lie * Vector3(cos(k * TAU / 14.0) * wide, sin(k * TAU / 14.0 * 3.0) * 0.012, sin(k * TAU / 14.0) * wide)), range(15).map(func(_k: int) -> float: return 0.013), wool.darkened(0.06 * (i % 3)), 5, 14)
+				m.tube([Vector3(0.10, 0.03, 0.10), Vector3(0.17, 0.05, 0.15), Vector3(0.20, 0.11, 0.13), Vector3(0.16, 0.14, 0.10)], [0.013, 0.013, 0.012, 0.010], wool, 5, 8)
 			"bite": m.ball(Vector3.ZERO, Vector3(0.05, 0.045, 0.05), Color("c8324f"), 8, 5)
 			"hat":
 				m.ball(Vector3(0, 0.02, 0), Vector3(0.24, 0.03, 0.24), Color("f2b632"), 12, 4)

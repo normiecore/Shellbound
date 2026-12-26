@@ -66,6 +66,83 @@
    ],
    "hint": "Lay something at a second chair."
   },
+  "hat": {
+   "words": [
+    "A size too big",
+    "Nothing to see here"
+   ],
+   "hint": "A hat doesn't always stay where you put it."
+  },
+  "rug": {
+   "words": [
+    "Room for one more",
+    "Both of them got the good spot"
+   ],
+   "hint": "There's room for two on a rug, if they like each other."
+  },
+  "pillow": {
+   "words": [
+    "It was warm",
+    "Nobody's told the pillow"
+   ],
+   "hint": "Whoever is asleep on a rug is warm. Somebody small knows that."
+  },
+  "pot": {
+   "words": [
+    "Newly planted",
+    "Water twice a week"
+   ],
+   "hint": "Leave a pot empty for a while."
+  },
+  "ball": {
+   "words": [
+    "Entirely on purpose",
+    "Don't anybody move"
+   ],
+   "hint": "A beach ball stays still. Mostly."
+  },
+  "throne": {
+   "words": [
+    "The management",
+    "You may approach"
+   ],
+   "hint": "A good chair, and nobody in it. It won't be empty for long."
+  },
+  "mirror": {
+   "words": [
+    "Looking well today",
+    "Who's that, then?"
+   ],
+   "hint": "Somebody would stop at a mirror."
+  },
+  "statue": {
+   "words": [
+    "One of these is real",
+    "A good likeness"
+   ],
+   "hint": "There's a statue of a crab to be made. It'll have a visitor."
+  },
+  "tangle": {
+   "words": [
+    "It was a ball a moment ago",
+    "Helping with the knitting"
+   ],
+   "hint": "Wool in an open basket. What could happen?"
+  },
+  "try": {
+   "words": [
+    "It's a bit roomy",
+    "Does it come in blue?"
+   ],
+   "hint": "It's looking for something to wear, and it isn't fussy."
+  },
+  "bath": {
+   "words": [
+    "Do you mind?",
+    "Another five minutes"
+   ],
+   "hint": "The tin bath is for everybody. So is the big teapot."
+  },
   "habit": {
    "words": [],
    "hint": "Leave it in peace for a while, and watch."
