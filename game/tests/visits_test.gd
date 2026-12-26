@@ -439,6 +439,7 @@ func test_newer_gift() -> void:
 	content.plants["new_fruit"] = content.plants.ginger
 	var news := deliver(pal, NOW + 20.0)
 	check(news.get("gifts") == 1 and news.printed and ann.state.home.items[-1].gift.id == "new_fruit", "and comes in later: %s" % [news])
+	check(Visits.by_uid(ann, int(ann.state.home.items[-1].get("pal", 0))).get("name") == ann.state.home.items[-1].from and not Friends.thing_for(ann.state.home.items[-1]).has("pal"), "it is known which friend it came from, and nobody else hears")
 	Visits.take_read(ben, pal, gate())
 	check(pal.acts.is_empty(), "once")
 	content.plants.erase("new_fruit")
