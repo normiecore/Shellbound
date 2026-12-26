@@ -506,6 +506,15 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 						each.item = {"id": each.id, "from_place": "long_sand", "skin": null}
 					elif each.kind == "thing":
 						_thing(each.item, said)
+	if item.id in Meals.TABLES and look.has("tea"):  # The pot in the middle. One of a newer build is left as it is.
+		if look.tea is Dictionary and look.tea.get("id") is String:
+			if look.tea.get("skin") != null and not look.tea.skin is String:
+				said.append("%s.look.tea.skin" % item.id)
+				look.tea.skin = null
+			_thing(look.tea, said)
+		else:
+			said.append("%s.look.tea" % item.id)
+			look.erase("tea")
 	if item.id == "picnic_blanket" and look.has("dishes"):
 		if look.dishes is Array:
 			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)

@@ -442,6 +442,8 @@ func _lived_in() -> Dictionary:
 	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1})
 	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
 	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
+	var laid: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id in Meals.TABLES)]
+	laid.look = (laid.look if laid.get("look") is Dictionary else {}).merged({"tea": {"id": "tea_tray", "from_place": "long_sand", "skin": "pigface"}}, true)
 	h.home.next_uid = 8010
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}

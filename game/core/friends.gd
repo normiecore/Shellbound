@@ -439,6 +439,9 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 					if on.has("done"):  # Eaten, or nearly, and no meal again for whoever gets the table.
 						each.done = clampi(whole(on.done), 0, 3)
 					return each)
+			"tea":
+				if not Tea.pot_on(thing).is_empty():
+					out.tea = {"id": value.id, "from_place": "long_sand", "skin": value.skin if value.get("skin") is String and Wardrobe.dyes().has(value.skin) else null}
 			"clay":
 				out.clay = Pottery.tidy(value)
 			"last":  # On the workbench: only what is made next time starts from it.

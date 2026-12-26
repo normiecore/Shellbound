@@ -211,7 +211,17 @@ func _take_cup() -> void:
 	_tea.left = SIPS
 	game.person.hold_bowl(game.look, FoodModels._painted(FoodModels.form("tea"), _tea.color, (_tea.color as Color).lightened(0.3)))
 	_sip(true)
-	say(_tea.line, 3.6)
+	if _tea.line != "":
+		say(_tea.line, 3.6)
+
+
+## Drinks a cup that was poured at a table, just as one from the tray. Returns whether there was a hand free for it.
+func drink(uid: int, color: Color) -> bool:
+	if not _tea.is_empty() or game.cooking._bites > 0.0:
+		return false
+	_tea = {"left": SIPS, "color": color, "line": "", "uid": uid}
+	_take_cup()
+	return true
 
 
 func _sip(on: bool) -> void:

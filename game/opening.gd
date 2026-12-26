@@ -298,6 +298,7 @@ const TOGETHER := [
 	preload("res://play/seeking.gd"),
 	preload("res://play/settings_choices.gd"),
 	preload("res://play/surroundings.gd"),
+	preload("res://play/tea_table.gd"),
 	preload("res://play/things_tab.gd"),
 	preload("res://play/touch_sounds.gd"),
 	preload("res://play/trying.gd"),

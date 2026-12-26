@@ -50,6 +50,7 @@ var wash_day := WashDay.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
 var furniture := Furniture.new(self)
+var tea := TeaTable.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var residents := ResidentPlay.new(self)
@@ -166,7 +167,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -598,6 +599,7 @@ func _process(dt: float) -> void:
 	trying.step(dt)
 	cooking.step(dt)
 	furniture.step(dt)
+	tea.step(dt)
 	chill.step(dt)
 	crabs.step(dt)
 	residents.step(dt)
