@@ -54,6 +54,13 @@ func weighing() -> void:
 		if i == 20:
 			check(is_equal_approx(Carry.pace(s), 0.95) and Carry.is_heavy(s) and Carry.looks(s) == 2, "a twentieth over is a twentieth slower")
 	check(is_equal_approx(Carry.pace(s), Carry.SLOWEST), "and it never gets slower than that")
+	s.state.fishing = {"giant": {"id": "mulloway"}}
+	check(is_equal_approx(Carry.pace(s), Carry.SLOWEST), "a giant fish makes that no faster")
+	s.state.pack = {}
+	s.had = s.state.bag.materials.duplicate()
+	check(is_equal_approx(Carry.pace(s), Carry.WITH_GIANT), "and alone it slows them as well")
+	s.state.erase("fishing")
+	s.state.pack = {"stone": 40}
 	check(Carry.weight({"fibre": 1, "driftwood": 1, "stone": 1}) == 6, "grass is light, wood is not, and stone is heavy")
 	s.come_home(T0 + 60.0)
 	check(Carry.is_heavy(s) and Carry.unload(s) == {"stone": 40} and Carry.pace(s) == 1.0 and has(s, "stone") == 40, "it stays in the satchel until it is put down, and all of it is still there")
@@ -223,11 +230,11 @@ func load_up(amounts: Dictionary) -> void:
 func speed_of(from: Vector2i, by: Vector2i) -> float:
 	main.walker.enter(from, main.shore.at, main.shore.can_walk)
 	await wait(0.3)
-	main.walker.go([from + by] as Array[Vector2i])
+	main.walker.go([from + by] as Array[Vector2i], false)
 	await wait(0.6)
-	var was: Vector3 = main.walker.position
+	var was: Vector3 = main.person.position
 	await wait(0.6)
-	return was.distance_to(main.walker.position) / 0.6
+	return was.distance_to(main.person.position) / 0.6
 
 
 func too_much_to_carry() -> void:
@@ -251,7 +258,7 @@ func too_much_to_carry() -> void:
 	var slow := await speed_of(from, Vector2i(0, -4))
 	check(slow < usual * 0.75 and slow > 0.8, "they walk slower: %.2f instead of %.2f" % [slow, usual])
 	await picture("burdened")
-	main.satchel.open("bag")
+	main.satchel.open("")
 	await wait(1.0)
 	check(int(main.hud.cloth.purse_of.get("driftwood", 0)) == Carry.at_hand(sim, "driftwood"), "the satchel shows what is in it, and not what is at home")
 	main.hud.close()
@@ -281,7 +288,8 @@ func the_walk_home() -> void:
 	check(main.walker.is_walking() and main.mode == main.Mode.SHORE, "they walk back by themselves")
 	await picture("walking_home")
 	var here: Vector2i = main.walker.tile
-	main.ashore.tap(on_screen(main.walker.global_position + Vector3(0.9, 0, 0.6)))
+	main.hud.hush()
+	await tap_at(on_screen(main.person.global_position + Vector3(0.9, 0, 0.6)))
 	await wait(2.5)
 	check(main.mode == main.Mode.SHORE and not main.walker.is_walking(), "a touch on the ground stops them on the way, at %s from %s" % [main.walker.tile, here])
 	main.walker.enter(far, main.shore.at, main.shore.can_walk)

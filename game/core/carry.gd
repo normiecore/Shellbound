@@ -16,6 +16,7 @@ const STORE := "storehouse"
 const PILE_FROM := 12  ## So many pieces there are before they are worth a pile.
 const WEIGHT := {"fibre": 1, "reeds": 1, "shells": 1, "wax": 1, "bark": 1, "glass": 1, "stone": 3, "sandstone": 3, "bricks": 3}  ## Anything else is 2.
 const SLOWEST := 0.55  ## It never gets slower than this part of a walk.
+const WITH_GIANT := 0.6
 
 
 static func ensure(sim: Sim) -> void:
@@ -106,9 +107,10 @@ static func is_heavy(sim: Sim) -> bool:
 	return part(sim) > 1.0
 
 
-## What is left of the usual walk: a twentieth over is a twentieth slower.
+## What is left of the usual walk: a twentieth over is a twentieth slower, and a giant fish in their arms slows anybody.
 static func pace(sim: Sim) -> float:
-	return clampf(2.0 - part(sim), SLOWEST, 1.0)
+	var free: float = 1.0 if sim.state.get("fishing", {}).get("giant", {}).is_empty() else WITH_GIANT
+	return clampf(2.0 - part(sim), SLOWEST, free)
 
 
 # --- At home ------------------------------------------------------------------------------------------------------
