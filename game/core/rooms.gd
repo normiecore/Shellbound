@@ -58,6 +58,7 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 	var into_satchel := func(thing: Dictionary) -> void:
 		for key: String in ["uid", "tile", "turn", "on"]:
 			thing.erase(key)
+		thing.id = Hanging.of(thing.id)
 		sim.state.bag.stored_items.append(thing)
 	var hung := []
 	for part: String in ["items", "plants"]:
