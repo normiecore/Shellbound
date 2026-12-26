@@ -9,7 +9,7 @@ const POST := 1.66  ## How high the rope ends.
 const CORNER := Vector3(0.40, 0, 0.40)  ## Where the post stands on its square, out of the way of what grows there.
 const APART := 0.15  ## Between the rope up and the rope down.
 const EVERY := 1.45  ## Metres from one bucket to the next, or more if there is so much rope that they would run out.
-const MOST := 64  ## Buckets.
+const MOST := 48  ## Buckets.
 const CLEAR := 0.5  ## So far above the ground a rope stays, with a bucket on it.
 const BETWEEN := 4  ## Posts on the way, at most.
 const SLOW := 0.16  ## Metres a second while the crab rests.
@@ -48,14 +48,15 @@ func build(look: Look) -> void:
 	add_child(_buckets)
 
 
+## Light, as there are many: together no more than one large plant.
 static func _bucket() -> Mesh:
 	var m := MeshKit.new(3)
 	m.stuff = "wood"
-	m.tube([Vector3(0, -0.300, 0), Vector3(0, -0.295, 0), Vector3(0, -0.17, 0), Vector3(0, -0.165, 0)], [0.01, 0.058, 0.080, 0.066], Color("d9694a"), 9, 3)
+	m.tube([Vector3(0, -0.300, 0), Vector3(0, -0.295, 0), Vector3(0, -0.17, 0), Vector3(0, -0.165, 0)], [0.01, 0.058, 0.080, 0.066], Color("d9694a"), 7, 3)
 	m.stuff = "smooth"
-	m.ball(Vector3(0, -0.170, 0), Vector3(0.066, 0.008, 0.066), Color("7fd0d2"), 9, 4)
+	m.ball(Vector3(0, -0.170, 0), Vector3(0.066, 0.008, 0.066), Color("7fd0d2"), 7, 3)
 	m.stuff = "rope"
-	m.tube([Vector3(-0.075, -0.17, 0), Vector3(-0.045, -0.06, 0), Vector3(0, 0, 0), Vector3(0.045, -0.06, 0), Vector3(0.075, -0.17, 0)], [0.009, 0.009, 0.013, 0.009, 0.009], HomeKit.ROPE, 4, 6)
+	m.tube([Vector3(-0.075, -0.17, 0), Vector3(-0.045, -0.06, 0), Vector3(0, 0, 0), Vector3(0.045, -0.06, 0), Vector3(0.075, -0.17, 0)], [0.009, 0.009, 0.013, 0.009, 0.009], HomeKit.ROPE, 3, 4)
 	return m.mesh()
 
 
