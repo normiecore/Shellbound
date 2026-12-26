@@ -15,6 +15,14 @@ func _init(main: Node) -> void:
 	game = main
 
 
+## Somebody the player knows, by their id, as in Known.all(), or {}.
+func one_of(id: String) -> Dictionary:
+	for one: Dictionary in Known.all(game.sim, game.words):
+		if one.id == id:
+			return one
+	return {}
+
+
 ## {how, place, answer, says}. `how` is
 ##   "here"   they are where the player is        "down"  on the beach below
 ##   "up"     at home, and the player isn't       "far"   at another landing, `place`, that the crab can go to
