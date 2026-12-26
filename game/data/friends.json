@@ -334,7 +334,7 @@
   "share": "Come and see my home in {game}. My code is {code}.",
   "invited": "A friend has asked you over. They'll open the door in a moment.",
   "at_door": "You're at the door. Your friend has been asked to let you in.",
-  "send_home": "Send {name} home? They take along what they picked up, and can't come back until you open your home another time.",
+  "send_home": "Send {name} home? They take along what they picked up. They can still look round the copy of your home, but won't walk in on you for now.",
   "send_home_who": "Who should go home?",
   "goodnight": "Say goodnight? Everyone goes home with what they picked up.",
   "go_home": "Go home now?",
