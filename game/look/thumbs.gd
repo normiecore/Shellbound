@@ -51,6 +51,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.neighbours = SignModels.job("meet")
 	jobs.rod = [[FishingModels.together()], 1.62, 1.2]
 	jobs.rod_pail = [[FishingModels.together(true)], 1.62, 1.2]
+	jobs.lump = [[LumpModels.ashore()], 0.62, 0.40]
 	jobs.tides = [[TideModels.find("bottle")], 0.62, 0.40]
 	jobs.recipes = [[FoodModels.bowl("green_soup")], 0.50, 0.24]
 	jobs.guests = [[SharedModels.book_alone()], 0.56, 0.40]

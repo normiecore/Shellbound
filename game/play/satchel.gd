@@ -22,6 +22,8 @@ const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
 
 var game: Node
+const Finds := preload("res://look/models/home/finds.gd")
+const ERRANDS := ["carry", "lump"]  ## What somebody has on their mind to do something with. It lies before all else.
 const LASTING := ["dish", "stored", "potted", "keepsake", "seed"]  ## What gets a daisy when it is new in the satchel.
 const SUGGESTED := 6  ## At most this many things to make lie in the satchel itself. All of them are behind "Make".
 const MOST_COUNTS := 5  ## Counts of materials that lie side by side at their full size.
@@ -212,6 +214,9 @@ func _lay_out() -> void:
 		return
 	for id: String in Favours.parcels(game.sim):
 		_add("carry", id, pictures.get("carry:" + id, pictures.get("carry")), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
+	if SeaFinds.in_bag(game.sim):
+		var lump := face_of("lump", SeaFinds.lump(game.sim).id)
+		_add("lump", SeaFinds.lump(game.sim).id, lump[0], "to mend" if SeaFinds.is_clean(SeaFinds.lump(game.sim)) else "to clean", lump[1])
 	if Fishing.is_along(game.sim):
 		_add("rod", "rod", pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod"), "%d of %d" % [Fishing.filled(game.sim), Fishing.room(game.sim)], "Rod")
 	for id: String in game.sim.state.kitchen.dishes:
@@ -254,7 +259,7 @@ func _lay_out() -> void:
 	_mark_new(cloth)
 	var handy := _take_handy(cloth)
 	for i in handy.size():
-		cloth.things.insert(i + cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "carry").size(), handy[i])
+		cloth.things.insert(i + cloth.things.filter(func(t: Dictionary) -> bool: return t.kind in ERRANDS).size(), handy[i])
 	_sort_out(cloth)
 	if game.sim.seen("made"):
 		_page("make", "Make")
@@ -619,6 +624,8 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 		return {"says": says.eat}
 	if thing.kind == "material":
 		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") and _known().any(func(id: String) -> bool: return game.content.objects[id].cost.has(thing.id)) else {}  # Not for what only the workbench or a wall takes.
+	if thing.kind == "lump":
+		return {"says": game.words.sea_lumps.bench} if game.mode in [game.Mode.HOME, game.Mode.PROW] and not game.together.away.on() else {}
 	if thing.kind == "rod":
 		return {"says": game.words.fishing.here if game.shore else game.words.fishing.back} if not game.together.away.on() and not game.together.in_company() else {}
 	if game.together.away.on():
@@ -657,6 +664,10 @@ func _do() -> void:
 		return
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
+		return
+	if thing.kind == "lump":
+		_touching = false
+		game.sea_lumps.to_bench()
 		return
 	if thing.kind == "rod":
 		_do_with_rod()
@@ -914,10 +925,30 @@ func face_of(kind: String, id: String, dye := "") -> Array:
 		"carry":
 			picture = pictures.get("carry:" + id, pictures.get("carry"))
 			called = Favours.all()[id].carry
+		"lump":
+			var clean: bool = SeaFinds.is_clean(SeaFinds.lump(game.sim))
+			picture = _find_picture(id) if clean else pictures.get("lump")
+			called = SeaFinds.all()[id].name if clean else game.words.sea_lumps.name
 		"rod":
 			picture = pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod")
 			called = "Rod"
 	return [picture, SHORT_NAMES.get(called, called)]
+
+
+## What the sea brought, clean and without its missing parts. Painted the first time it is laid out.
+func _find_picture(id: String) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	if not pictures.has("found:" + id) and not pictures.is_empty():
+		_paint_find(id)
+	return pictures.get("found:" + id)
+
+
+func _paint_find(id: String) -> void:
+	var mesh: ArrayMesh = Finds.own_mesh(id, JSON.stringify(Finds.USUAL[id].keys().map(func(_part: String) -> String: return "")))
+	var box := mesh.get_aabb()
+	await Thumbs.add(game.hud.thumbs, game.look, self, "found:" + id, [[mesh], box.size.length() * 0.85, box.end.y], game.hud.thumbs.get("lump"))
+	if game.hud.cloth.open and mode == "":
+		fill()
 
 
 ## A mended plate's picture is painted the first time it is laid out, as a dish's is.
@@ -1199,7 +1230,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode not in ["", "making"] and thing.kind != "dye" and not (thing.kind == "garment" and mode == "sewing"):
 		_choose(thing, index)
 		return
-	if thing.kind in ["carry", "material", "rod"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
+	if thing.kind in ["carry", "lump", "material", "rod"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
 		_tell(thing)
 		return
 	if game.together.away.on():
@@ -1299,6 +1330,9 @@ func _tell(thing: Dictionary) -> void:
 			game.hud.say((words.bag_pail if Fishing.has(game.sim, "pail") else words.bag).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
+		"lump":
+			var found: bool = SeaFinds.is_clean(SeaFinds.lump(game.sim))
+			game.hud.say("%s %s" % [SeaFinds.all()[thing.id].clean, game.words.sea_lumps.mend] if found else game.words.sea_lumps.about, 6.0)
 		"dish":
 			var away: bool = game.mode == game.Mode.SHORE or game.together.away.on()
 			game.hud.say(game.cooking.would_do(thing.id) + ("" if away or game.rooms.on() else " " + (game.words.home.dish as String) % game.crab_name()), 6.0)
