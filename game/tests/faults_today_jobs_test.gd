@@ -106,3 +106,18 @@ func case_a_present_is_not_a_seed() -> void:
 	main.nipper.idea = {"id": "give", "show": "pigface", "at": "face"}
 	main.satchel.open()
 	check(main.satchel._chosen == "gift:pigface", "the picked one is chosen: " + main.satchel._chosen)
+
+
+## A second bowl while the first is still being eaten did nothing at all.
+func case_one_bowl_after_the_other() -> void:
+	await calm()
+	sim.state.kitchen.dishes = {"berry_jam": 3}
+	main.cooking.eat("berry_jam")
+	await until(func() -> bool: return main.cooking.is_eating(), "they eat", 20.0)
+	main.cooking._bites = 60.0
+	await satchel()
+	await choose("dish", "berry_jam")
+	await tap_act()
+	check(cloth().open and main.hud._said.text == main.furniture.sets.dining.line("busy"), "it says to wait: " + main.hud._said.text)
+	check(Kitchen.bowls(sim, "berry_jam") == 2, "and the bowl is still there")
+	main.cooking.enough()
