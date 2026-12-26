@@ -26,7 +26,7 @@ static func own_mesh(id: String, own: String) -> ArrayMesh:
 		of[USUAL[id].keys()[i]] = made[i]
 	var m := MeshKit.new()
 	draw(m, id, of)
-	return m.build()
+	return m.mesh()
 
 
 ## Draws a find into `m`. `of` is {part: material}, with "" for a part that is still missing.
