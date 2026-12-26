@@ -17,6 +17,11 @@ New
 - All your friends are on one page, and an invitation is a link they tap.
 - Give a friend anything from your satchel, or swap things when you're in the same garden.
 - When friends visit, you can go into your own house, and they can come in with you.
+- When you're at a friend's home together, you can write to each other. Touch the speech button to turn it on.
+- Touch a plant, a flower in a vase or a meal, then choose what to do. Nothing happens until you choose.
+- Clothes pick up earth and sand. Wash them, hang them up wet, and wear them warm from the sun.
+- A bowl over your satchel shows while a meal is doing you good, and each kind of dish now adds something of its own.
+- Shelves can be wide, tall or low, use their lowest board, and show off the pots you make.
 - Every home has a fruit of its own.
 - Things in your satchel are quicker to find, with what you build with first, and you can pull it up to see them all.
 - The island hangs together better, with softer ground and hills in a light haze.
