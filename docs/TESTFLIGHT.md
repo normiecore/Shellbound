@@ -44,10 +44,10 @@ Needed once, for visits while a friend is away. Game Center and iCloud backup wo
    Add no indexes. Records are found by name, and an index would let people list them.
 4. `SHELLBOUND_CLOUDKIT: 1` is set in `.github/workflows/testflight.yml`.
 5. `visits=true` is set under `[shellbound]` in `game/project.godot`. After the next build, try it on two phones with different
-   Apple Accounts. One lets friends visit (satchel > Friends), touches Invite a friend, sends the message and closes the
-   game. The other touches I have an invitation, pastes it, goes over, waters something and leaves a present. While they
+   Apple Accounts. One lets friends visit (satchel > Friends), touches Add a friend, sends an invitation and closes the
+   game. The other touches Add a friend, pastes it, goes over, waters something and leaves a present. While they
    are there the first opens the game: within a minute the two should see each other, and the parcel should stand there.
-   The first closes the game again, and the other should still be in the garden. Then choose Stop visits, and check in the
+   The first closes the game again, and the other should still be in the garden. Then choose More > Stop visits, and check in the
    console that the records `home-`, `copy-`, `invite-` and `door-` are gone.
 6. Before it reaches the App Store, change the privacy answers from Data Not Collected. A copy of the home is kept where
    the developer can read it too, so it counts as Gameplay Content and a User ID, used for how the app works and not for

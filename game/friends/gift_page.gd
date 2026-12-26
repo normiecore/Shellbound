@@ -16,6 +16,7 @@ var _main: Button
 var _item := {}
 var _elsewhere := false
 var _to := ""  ## Who the parcel is for, or "" for the friend whose home the player is at.
+var _pal := {}  ## The friend it is sent to from home, or {}.
 var _last: Tile  ## What was touched last, whose amount can be changed.
 var _amount: Label
 var _steps := []  ## The buttons for less, more and all.
@@ -172,8 +173,14 @@ func begin() -> void:
 		game.hud.open_choice(Friends.say("wrap_who"), together.others().map(func(id: String) -> Array: return [together.called(id), _wrap_for.bind(id)]) + [[Friends.say("wrap_not"), game.hud.close]], game.hud.close)
 
 
-func _wrap_for(id: String) -> void:
+## For a friend who isn't here, sent from home.
+func begin_for(pal: Dictionary) -> void:
+	_wrap_for("", pal)
+
+
+func _wrap_for(id: String, pal := {}) -> void:
 	_to = id
+	_pal = pal
 	_last = null
 	var all := Presents.in_satchel(game.sim)
 	if not all.any(func(l: Dictionary) -> bool: return l.why == ""):
@@ -201,6 +208,8 @@ func _wrap_for(id: String) -> void:
 
 
 func _whose() -> String:
+	if not _pal.is_empty():
+		return giving.together.neighbours.called(_pal)
 	return giving.together.called(_to) if _to != "" else giving.together.host_name()
 
 
@@ -268,7 +277,9 @@ func _give() -> void:
 	var together := giving.together
 	game.hud.close()
 	var gift := {"kind": Presents.BUNDLE, "id": Presents.BUNDLE, "holds": lines}
-	if _to != "" and together.others().has(_to) and together.hosting():
+	if not _pal.is_empty():
+		together.neighbours.send_parcel(_pal, gift)
+	elif _to != "" and together.others().has(_to) and together.hosting():
 		giving.give_to(_to, gift)
 	elif _to == "" and not together.away.pal.is_empty():  # Chosen now, because the friend may have come or gone meanwhile.
 		together.neighbours.leave_gift(gift, -1)

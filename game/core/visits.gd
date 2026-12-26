@@ -914,7 +914,7 @@ static func can_leave_gift(pal: Dictionary) -> bool:
 	return not pal.acts.any(func(a: Dictionary) -> bool: return a.do == "gift")
 
 
-static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector2i, now: float) -> bool:
+static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector2i, now: float, from_home := false) -> bool:
 	if not can_leave_gift(pal) or not Friends.can_be_given(sim.content, gift):
 		return false
 	var pieces := Presents.take(sim, Presents.lines(gift))
@@ -928,6 +928,8 @@ static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector
 	gift.clear()
 	gift.merge(wrapped)  # Whoever called shows the very same.
 	pal.acts.append({"n": _next_n(pal, now), "do": "gift", "gift": gift, "tile": [tile.x, tile.y]})
+	if from_home:
+		pal.acts[-1].sent = true
 	return true
 
 
@@ -1015,7 +1017,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		pal.has = has
 		sim.dirty = true
 	var crab: String = json.data.crab if sim.crabs.kinds.has(json.data.get("crab")) else ""
-	var out := {"pal": pal, "new": fresh, "invited": invited, "gifts": 0, "watered": [], "printed": false, "wrote": false}
+	var out := {"pal": pal, "new": fresh, "invited": invited, "gifts": 0, "sent": false, "watered": [], "printed": false, "wrote": false}
 	var acts := Friends._list(json.data.get("acts")).slice(0, 50)
 	acts = acts.filter(func(a: Variant) -> bool: return a is Dictionary and _whole(a.get("n"), -1) > int(place.n) and _whole(a.n) <= LATEST)
 	acts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _whole(a.n) < _whole(b.n))
@@ -1028,7 +1030,10 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 					if not Friends.can_be_given(sim.content, act.get("gift")) or Friends.leave_parcel(sim, act.gift, _tile(act), name, now).is_empty():
 						break
 					out.gifts = 1
-					page = _page(sim, page, name, crab, now, "parcel")
+					if act.get("sent") == true:
+						out.sent = true  # They weren't here, so it isn't a visit for the guest book.
+					else:
+						page = _page(sim, page, name, crab, now, "parcel")
 			"water":
 				var plant := sim.by_uid(_whole(act.get("uid"), -1))
 				if plant.has("stage") and int(plant.stage) == _whole(act.get("stage"), -1) and sim.care(plant, now):

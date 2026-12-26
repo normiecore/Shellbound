@@ -34,8 +34,9 @@ func _friends_words() -> Array:
 
 
 func case_nothing_of_friends() -> void:
-	check(Friends.on() and not Visits.on(), "friends can come over, but not while the player is out")
+	check(Friends.on() and Visits.on(), "friends can come over, and visit while the player is out")
 	Friends.switched_on = false
+	Visits.switched_on = false
 	var s := Homes.full(sim.content)
 	s.home.items = s.home.items.filter(func(t: Dictionary) -> bool: return t.id not in ONLY_WITH_FRIENDS)
 	s.bag.stored_items = s.bag.stored_items.filter(func(t: Dictionary) -> bool: return t.id not in ONLY_WITH_FRIENDS)

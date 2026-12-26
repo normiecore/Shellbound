@@ -73,8 +73,9 @@ static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 		for part: String in ["seen_utc", "last_utc", "times", "letters"]:
 			if str(a.tides[part]) != str(b.tides[part]): out.append("tides %s" % part)
 	if a.has("tales") and a.tales.sock != b.tales.sock: out.append("sock")
-	for part: String in ["options", "postcards", "friends"]:
+	for part: String in ["options", "postcards"]:
 		if a.has(part) and str(a[part]) != str(b.get(part)): out.append("%s: %s %s" % [part, a[part], b.get(part)])
+	_same(a.get("friends"), b.get("friends"), "friends", out)
 	for n: String in a.get("rooms", {}):
 		var room: Dictionary = b.get("rooms", {}).get(n, {"items": [], "plants": []})
 		_same_list(a.rooms[n].items, room.items, func(i: Dictionary) -> String: return "%d %s %s %d %s" % [i.uid, i.id, i.tile, i.turn, _worn(i)], "in room " + n, out)
@@ -97,6 +98,21 @@ static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 	if a.has("kin"):
 		_same_list(a.kin.mine, b.kin.mine, func(k: Dictionary) -> String: return "%d %s %s %s" % [k.uid, k.get("id"), k.name, k.came_utc], "animal at home", out, [" "])
 	return out
+
+
+## Whatever is in `was` is there just as it was, at every depth. Only a part that wasn't there may have come. Tracks are
+## swept away after three days, and `sent` says which note is still to go.
+static func _same(was: Variant, now: Variant, where: String, out: PackedStringArray) -> void:
+	if was is Dictionary and now is Dictionary:
+		for key: String in was:
+			if key in ["prints", "sent"]:
+				continue
+			_same(was[key], now.get(key), "%s.%s" % [where, key], out)
+	elif was is Array and now is Array and was.size() == now.size():
+		for i: int in was.size():
+			_same(was[i], now[i], "%s.%d" % [where, i], out)
+	elif was != null and str(was) != str(now):
+		out.append("%s: %s became %s" % [where, was, now])
 
 
 ## Whatever is in `was` must still be there, at every depth. More may have come, and what is there may have moved on.
