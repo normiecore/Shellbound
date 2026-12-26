@@ -330,6 +330,8 @@ func _say(parts: Array) -> void:
 
 ## At the bottom of the screen, as wide as it is, and smaller if large words wouldn't fit.
 func _place() -> void:
+	if not is_inside_tree():  # It is asked for a moment ahead, and the page may have been left by then.
+		return
 	var size := get_viewport().get_visible_rect().size
 	var wide := minf(size.x - 36.0, 440.0)
 	_box.custom_minimum_size.x = wide

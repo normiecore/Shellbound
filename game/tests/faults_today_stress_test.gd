@@ -141,6 +141,9 @@ func small_phone() -> void:
 func over_and_over() -> void:
 	page.found.begin({}, "")
 	page.found.end("stopped", {})
+	page.open_first()
+	root.remove_child(page)  # As going back to the game does. A script's fault here would close the app.
+	await frames(3)
 	page.queue_free()
 	await frames(3)
 	var seen := []
