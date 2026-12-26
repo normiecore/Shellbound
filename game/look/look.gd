@@ -34,6 +34,8 @@ var land := ShaderMaterial.new()  ## The island, coloured from a picture seen fr
 var edge := ShaderMaterial.new()  ## The faint line round what can be picked up.
 var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
 var ground := ShaderMaterial.new()  ## The same paint, for what people walk on: it runs into the hill, and turns green bit by bit in the dunes. See world/ground.gd.
+var melting := ShaderMaterial.new()  ## The same paint, for what goes away grain by grain. See look/melt.gd.
+var melting_tall := ShaderMaterial.new()  ## And for what sinks away.
 var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
 var finish := ShaderMaterial.new()
@@ -83,7 +85,7 @@ func _ready() -> void:
 	for each: ShaderMaterial in [water, finish, land, ground]:
 		each.set_shader_parameter("brush", brush)
 	water.set_shader_parameter("waves", waves)
-	for pair: Array in [[tall, "CLEAR"], [joined, "JOINED"], [ground, "GROUND"]]:
+	for pair: Array in [[tall, "CLEAR"], [joined, "JOINED"], [ground, "GROUND"], [melting, "MELT"], [melting_tall, "CLEAR\n#define MELT"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
@@ -229,6 +231,8 @@ func _keep_to_budget(dt: float) -> void:
 	var off := budget.step(dt, triangles, heat >= 2)
 	if off != stage.mesh_lod_threshold:
 		stage.mesh_lod_threshold = off
+		for each: ShaderMaterial in [melting, melting_tall]:
+			each.set_shader_parameter("nearer", 0.0012 * off)  # A dot is about a thousandth of its distance wide.
 
 
 ## A page that fills the screen is open, so the world behind it isn't drawn at all, awake or at rest.
@@ -308,8 +312,9 @@ func put_mesh(mesh: Mesh, parent: Node3D, at := Vector3.ZERO, shadow := true) ->
 
 
 func keep_clear(eye: Vector3, person: Vector3, on: bool) -> void:
-	tall.set_shader_parameter("eye", eye)
-	tall.set_shader_parameter("person", Vector4(person.x, person.y, person.z, float(on)))
+	for each: ShaderMaterial in [tall, melting_tall]:
+		each.set_shader_parameter("eye", eye)
+		each.set_shader_parameter("person", Vector4(person.x, person.y, person.z, float(on)))
 
 
 ## What to draw the shadow of a mesh with: a rough copy where one is known, or else the mesh itself.
@@ -443,7 +448,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 	if list == _lamps_sent:
 		return
 	_lamps_sent = list
-	for material: ShaderMaterial in [paint, joined, tall, ground, water, land]:
+	for material: ShaderMaterial in [paint, joined, tall, melting, melting_tall, ground, water, land]:
 		material.set_shader_parameter("lamps", list)
 
 
@@ -499,7 +504,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 ## They only have a hole in them while there is one to be seen, because it costs a little everywhere.
 func open_pool(at: Vector3, radius: float) -> void:
 	_has_hole = radius > 0.0
-	for solid: ShaderMaterial in [paint, joined, tall]:
+	for solid: ShaderMaterial in [paint, joined, tall, melting, melting_tall]:
 		solid.set_shader_parameter("wet_below", 0.0 if radius <= 0.0 else -0.82)
 	for ground: ShaderMaterial in [land, water]:
 		var whole := "land" if ground == land else "water"
