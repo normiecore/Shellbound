@@ -196,7 +196,7 @@ static func listed(of: Array) -> String:
 static func for_friends(state: Dictionary) -> Dictionary:
 	var out := {"save_version": state.get("save_version", 1), "last_seen_utc": state.get("last_seen_utc"), "crab": giant_for(state.crab), "creatures": state.get("creatures", {}).duplicate(true),
 		"home": {"items": state.home.items.map(thing_for), "plants": state.home.plants.map(thing_for), "terraces": state.home.get("terraces", []).duplicate()},
-		"kin": tidy_kin(state.get("kin")), "folk": tidy_folk(state.get("folk")), "wardrobe": {"items": clothes_out(state).duplicate(true)}, "cups_utc": Cups.tidy(state.get("cups_utc")),
+		"kin": tidy_kin(state.get("kin")), "folk": tidy_folk(state.get("folk")), "wardrobe": {"items": clothes_out(state).duplicate(true)}, "blankets": Blankets.for_friends(state), "cups_utc": Cups.tidy(state.get("cups_utc")),
 		"visit": {"started_utc": _group(state.get("visit")).get("started_utc"), "number": _group(state.get("visit")).get("number")}, "favours": {"told": {}}, "choices": {}}
 	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):
 		out.favours.told.r_bartle = 1.0
@@ -789,6 +789,7 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):  # He has moved, and doesn't come to sit up here any more.
 		Favours.of(sim).told["r_bartle"] = 1.0
 	out.wardrobe.items = _tidy_clothes(_group(state.get("wardrobe")).get("items"))
+	Calm.part(sim, "knitting").blankets = Blankets.tidy(state.get("blankets"))
 	out.cups_utc = Cups.tidy(state.get("cups_utc"))
 	out.last_seen_utc = moment(state.get("last_seen_utc"))
 	var visit := _group(state.get("visit"))
@@ -810,6 +811,8 @@ static func tidy_news(with: Dictionary, content: Content) -> Dictionary:
 		parts.terraces = _tidy_terraces(from.terraces)
 	if from.get("clothes") is Array:
 		parts.clothes = _tidy_clothes(from.clothes)
+	if from.get("blankets") is Array:
+		parts.blankets = Blankets.tidy(from.blankets)
 	if from.get("kin") is Dictionary:
 		parts.kin = tidy_kin(from.kin)
 	if from.get("folk") is Dictionary:

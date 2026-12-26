@@ -11,7 +11,7 @@ const CREAM := "moonflower"
 const MOST := 90  ## Pictures that are kept.
 ## The lowest and the highest point of each, of a picture 1 high.
 const REACH := {"knit_cowl": [0.24, 0.78], "knit_hat": [0.18, 0.84], "knit_bobble": [0.12, 0.74], "knit_shawl": [0.16, 0.82], "knit_jumper": [0.10, 0.90], "knit_ears": [0.14, 0.78], "knit_long_cap": [0.12, 0.84],
-	"knit_poncho": [0.14, 0.86], "knit_lace": [0.18, 0.84], "knit_patterned": [0.10, 0.90], "knit_cable": [0.10, 0.90]}
+	"knit_poncho": [0.14, 0.86], "knit_lace": [0.18, 0.84], "knit_patterned": [0.10, 0.90], "knit_cable": [0.10, 0.90], "knit_blanket": [0.12, 0.88]}
 const POM := {"knit_bobble": Vector3(0.0, 0.80, 0.24), "knit_long_cap": Vector3(0.56, 0.78, 0.18)}  ## Across, up and how thick.
 
 static var _kept := {}
@@ -47,6 +47,10 @@ static func spans(id: String, t: float) -> Array:
 					out.append([middle - wide, middle + wide])
 				return out
 			return [[-half, half]]
+		"knit_blanket":
+			if t < 0.075 or t > 0.925:  # Tassels at both ends.
+				return range(8).map(func(i: int) -> Array: return [(i - 3.5) * 0.205 - 0.055, (i - 3.5) * 0.205 + 0.055])
+			return [[-0.80, 0.80]]
 	# A jumper: the body, and a sleeve on each side that hangs down and out.
 	if t > 0.91:
 		return [[-0.25, 0.25]]

@@ -21,6 +21,15 @@ const KETTLE := Vector3(0.07, 1.02, 0.09)  ## The top of the one on the stove, w
 const HONEY := Color("c98f55")
 
 
+static func state(thing: Dictionary, sim: Sim) -> String:
+	return Blankets.code_on(sim, int(thing.get("uid", 0))) if thing.id in Blankets.BEDS else ""
+
+
+static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
+	if thing.id in Blankets.BEDS:
+		BlanketModels.dress(node, thing, look, sim)
+
+
 ## A rounded box: how it is wide, high and deep, standing on `at`. `square` is how nearly it is a box.
 static func _loaf(m: MeshKit, at: Vector3, size: Vector3, color: Variant, square := 5.0, nu := 20, nv := 8) -> void:
 	m.surf(nu, nv, func(u: float, v: float) -> Vector3:

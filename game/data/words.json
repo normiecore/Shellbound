@@ -1272,6 +1272,11 @@
   "scarves": {
     "help": "Everything here is counted in rows. Ten of wool knits ten rows. Finish a piece and its rows add up, and that opens the next pattern or the next wool. The shadows are still to come: touch one to see how far off it is.",
     "scarf": "Scarf",
+    "blanket": "Blanket", "told_blanket": "That's every row. Finish it, and it can go on a bed.", "in_basket": "in the basket", "on_bed": "on the {bed}", "lay": "Lay it on a bed", "lay_here": "Lay it here", "lay_other": "Another bed",
+    "off_bed": "Take it off", "for_bed": "It goes on a bed, or in somebody's nest.", "lies_on": "It's on the {bed}.",
+    "no_bed": "It wants a bed, a bed-roll or a clay nest to lie on, and there isn't one yet. It keeps.", "has_blanket": "has a blanket", "elsewhere": "indoors",
+    "swaps_blanket": "The one that's there comes back to the basket.", "bed_says": "Over the quilt, for you or whoever naps there.", "nest_says": "Tucked into the nest, over the straw.",
+    "laid_away": "It's on the {bed} now, waiting for whoever comes in.", "back_in_basket": "It's folded in the basket.",
     "rows": "{n} rows",
     "until": "{n} more rows",
     "shadow": "{n} more rows in finished pieces, and this opens.",
