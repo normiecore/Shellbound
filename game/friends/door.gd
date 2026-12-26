@@ -36,6 +36,8 @@ var gate := Gate.new()
 var code := ""  ## The one friends type, or "" when somebody was asked over.
 var _want := ""
 var _signed_in := false
+var may_write := false  ## Whether Apple lets whoever is signed in write to others. Not for a child, nor where the phone's owner forbids it.
+var _no_sign_in := false  ## Somebody didn't sign in when asked. They are asked again when they look for a friend, or when the phone wakes.
 var _leave_in := -1.0
 var _look_in := -1.0
 var _apart := 0.0
@@ -100,7 +102,8 @@ func quietly(host: bool, secret: String) -> void:
 	quiet_for = who_for(host, secret)
 	_tries = 0
 	gate.begin(host, secret)
-	_start("host" if host else "visit")
+	if _signed_in or not _no_sign_in:  # Apple's page to sign in comes up once, and not each time somebody goes out or home.
+		_start("host" if host else "visit")
 
 
 static func who_for(host: bool, secret: String) -> String:
@@ -192,6 +195,15 @@ func is_unheard() -> bool:
 	return _open and _failed >= UNHEARD
 
 
+## Why friends who are playing now can't meet me by themselves, as a line of data/friends.json, or "".
+func why_apart() -> String:
+	if quiet_for == "" or _want != "":
+		return ""
+	if not _signed_in:
+		return "no_apple"
+	return "no_meeting" if _failed >= UNHEARD else ""
+
+
 func code_text() -> String:
 	return Gate.written(code)
 
@@ -220,6 +232,7 @@ func _stop_searching() -> void:
 func woke() -> void:
 	if _inviting or _want != "":
 		return
+	_no_sign_in = false
 	if quiet_for != "" and not _signed_in:  # They may have been in the phone's own Settings to sign in.
 		_start(quiet_for.get_slice(" ", 0).replace("guest", "visit"))
 		return
@@ -319,7 +332,11 @@ func step(dt: float, lost: bool) -> void:
 func _on_apple(e: Dictionary) -> void:
 	match e.get("e"):
 		"signed_in":
+			var is_new := not _signed_in
+			may_write = Friends.yes(e.get("personal"))
 			_signed_in = bool(e.get("allowed", true))  # Where the phone's owner forbids it, we ask again next time.
+			if is_new and _signed_in and _want == "" and quiet_for != "":  # Later than we waited for it.
+				_want = "host" if quiet_for.begins_with("host") else "visit"
 			_me = str(e.get("id", ""))
 			if _signed_in or _want == "":
 				_go_on()
@@ -327,6 +344,7 @@ func _on_apple(e: Dictionary) -> void:
 				_want = ""
 				_complain("no_apple")
 		"sign_in_failed":
+			_no_sign_in = true
 			if _want != "":
 				_want = ""
 				_complain("no_apple")

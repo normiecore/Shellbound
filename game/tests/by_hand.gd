@@ -6,6 +6,7 @@ extends SceneTree
 ##   look NAME (a picture, and the words on it) | text (what is written on screen) | see (what can be touched, and where)
 ##   gather N (touch the nearest N things lying about) | where (what stands where on screen)
 ##   leave HOURS (close, come back later) | evening HOUR (come back when it is next that time)
+##   away MINUTES (another app for a while, with the game still open)
 ##   down (to the beach) | up (home again) | front (to the seat) | go X Y S (walk to a tile, and wait S seconds)
 ##   sweep COLS ROWS (touches the whole picture and keeps one of every touch that met nothing)
 ##   gaps (every stretch of the visit so far in which nothing new was met) | why X Y (what a touch there would meet) | quit
@@ -226,6 +227,11 @@ func obey(w: PackedStringArray) -> void:
 		"gather":
 			for i in int(n[0]):
 				await gather()
+		"away":
+			main.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+			main.clock.skipped += n[0] * 60.0
+			main.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+			await quiet(2.0)
 		"leave", "evening":
 			note(gaps())
 			_ahead = main.clock.skipped + 3600.0 * (n[0] if w[0] == "leave" else fposmod(n[0] - main.clock.local_hour(), 24.0))

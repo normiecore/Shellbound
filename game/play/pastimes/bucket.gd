@@ -133,6 +133,7 @@ func ended() -> void:
 	_put_away()
 	if game.home.things.has(_uid):
 		game.home.show_thing(_uid, true)
+		game.hands.keep_warm(_uid)  # What else it is good for lies beside it.
 	_uid = -1
 	game.person.action = ""
 	if game.walker.is_walking() or game.walker.is_seated():

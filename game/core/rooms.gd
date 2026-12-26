@@ -59,6 +59,7 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 	var into_satchel := func(thing: Dictionary) -> void:
 		for key: String in ["uid", "tile", "turn", "on"]:
 			thing.erase(key)
+		thing.id = Hanging.of(thing.id)
 		sim.state.bag.stored_items.append(thing)
 	var hung := []
 	for part: String in ["items", "plants"]:
@@ -72,7 +73,7 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 					thing.turn = 0
 			var tile: Variant = Sim.tile_of(thing) if thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(Mend.is_number) else null
 			var hangs: bool = things and sim.content.layer_of(thing.id) == Content.WALL
-			if tile != null and (hangs or (rules.can_place(thing.id, tile, int(thing.turn)) if things else rules.can_plant(tile))):
+			if tile != null and (hangs or (rules.can_place(thing.id, tile, int(thing.turn)) if things else rules.can_plant(tile, -1, thing.id))):
 				if not things:
 					Mend._plant(thing, int(sim.content.rules.growth_stages), float(sim.state.last_seen_utc), PackedStringArray())
 				if not Mend.is_number(thing.get("uid")) or taken.has(int(thing.uid)):
@@ -103,6 +104,11 @@ static func floor_of(room: Dictionary) -> int:
 
 static func has_room(house: Dictionary) -> bool:
 	return int(house.get("room", 0)) > 0
+
+
+## Whether with this many more there are more huts and cottages than can be furnished. One that is still going up counts.
+static func too_many(sim: Sim, id: String, more := 1) -> bool:
+	return LEVELS.has(Sites.of(id)) and (garden(sim).items + sim.state.bag.stored_items).filter(func(i: Dictionary) -> bool: return LEVELS.has(Sites.of(i.id))).size() + more > MOST
 
 
 ## The number of this house's room, making one if it has none yet. 0 when there are as many as there can be.

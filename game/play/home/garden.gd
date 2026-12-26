@@ -257,17 +257,31 @@ func _climb(trellis: Dictionary, id: String) -> void:
 	game.hands.puff(node_of(trellis).global_position, 0.6)
 
 
-## A touch on a flower takes that one back. Anywhere else, there is one to choose for the nearest empty jar.
+## A touch on a flower asks about that one. Anywhere else, there is one to choose for the nearest empty jar.
 func _touch_stand(stand: Dictionary, at: Vector2) -> void:
 	var near := _jar_near(stand, [at])
+	var on := Models.flowers_in(stand)
+	if on[near] == "" and _picked().is_empty() and on.any(func(id: String) -> bool: return id != ""):
+		near = _jar_near(stand, [at], true)  # Nothing to put in, so it is one of the others they want.
+	if on[near] == "":
+		_fill_jar(stand, near)
+		return
+	var offers := [["take", _empty_jar.bind(stand, near)]]
+	if "" in on and not _picked().is_empty():
+		offers.append(["add", _fill_jar.bind(stand, on.find(""))])
+	game.arrange.ask(stand, offers)
+
+
+func _fill_jar(stand: Dictionary, jar: int) -> void:
+	_walk_to(stand, func() -> void:
+		_slot = jar
+		_ask_flower(stand))
+
+
+func _empty_jar(stand: Dictionary, near: int) -> void:
 	_walk_to(stand, func() -> void:
 		var on := Models.flowers_in(stand)
-		var full: bool = "" not in on
-		if on[near] == "" and _picked().is_empty() and on.any(func(id: String) -> bool: return id != ""):
-			near = _jar_near(stand, [at], true)  # Nothing to put in, so it is one of the others they want.
-		if on[near] == "" and not full:
-			_slot = near
-			_ask_flower(stand)
+		if on[near] == "":
 			return
 		var id: String = on[near]
 		on[near] = ""
@@ -345,7 +359,7 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 const PLACES := {"head": 1.66, "neck": 1.10, "body": 0.86}  ## How high up it each kind of clothes is.
 
 
-## A touch on something it has on takes that back. Anywhere else, there is something to choose for it.
+## A touch on something it has on asks about that. Anywhere else, there is something to choose for it.
 func _touch_crow(crow: Dictionary, at: Vector2) -> void:
 	var near := ""
 	var gap := INF
@@ -354,22 +368,33 @@ func _touch_crow(crow: Dictionary, at: Vector2) -> void:
 		if off < gap:
 			gap = off
 			near = slot
+	var on := {}
+	for item: Dictionary in Wardrobe.on_scarecrow(game.sim, int(crow.uid)):
+		on[Wardrobe.about(item.id).slot] = item
+	var wanted: String = near
+	if not on.has(near) and near in ["neck", "body"]:  # They are nearly the same place.
+		wanted = "body" if near == "neck" else "neck"
+	if not on.has(wanted) and not on.is_empty() and _spare().is_empty():
+		wanted = on.keys()[0]
+	if not on.has(wanted):
+		_dress_crow(crow)
+		return
+	var item: Dictionary = on[wanted]
+	var offers := [["take", _walk_to.bind(crow, func() -> void:
+		if Wardrobe.on_scarecrow(game.sim, int(crow.uid)).has(item):
+			_take_back(crow, item))]]
+	if not _spare().is_empty():
+		offers.append(["add", _dress_crow.bind(crow)])
+	game.arrange.ask(crow, offers)
+
+
+func _dress_crow(crow: Dictionary) -> void:
 	_walk_to(crow, func() -> void:
-		var on := {}
-		for item: Dictionary in Wardrobe.on_scarecrow(game.sim, int(crow.uid)):
-			on[Wardrobe.about(item.id).slot] = item
-		var wanted: String = near
-		if not on.has(near) and near in ["neck", "body"]:  # They are nearly the same place.
-			wanted = "body" if near == "neck" else "neck"
-		if on.has(wanted):
-			_take_back(crow, on[wanted])
-		elif not _spare().is_empty():
-			_for = int(crow.uid)
-			lay_out()
-		elif not on.is_empty():
-			_take_back(crow, on.values()[0])
-		else:
-			say("no_clothes"))
+		if _spare().is_empty():
+			say("no_clothes")
+			return
+		_for = int(crow.uid)
+		lay_out())
 
 
 func _take_back(crow: Dictionary, item: Dictionary) -> void:

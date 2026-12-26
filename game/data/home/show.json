@@ -21,6 +21,8 @@
 {"id": "flag", "name": "Flag", "cost": {"driftwood": 2, "fibre": 2}, "tags": ["perch"], "day": 16, "after": [{"been": "grass_shoulder"}],
  "about": "So that ships know whose crab this is.",
  "idea": "There was wind to spare up on the Grass Shoulder. A flag would know what to do with it."},
+{"id": "short_photo_line", "name": "Short picture line", "found": true, "cost": {}, "size": [2, 1], "tags": ["display", "line"], "pocket": "sizes", "about": "Four pegs, for the ones that turned out."},
+{"id": "long_photo_line", "name": "Long picture line", "found": true, "cost": {}, "size": [4, 1], "tags": ["display", "line"], "pocket": "sizes", "under": [1, 2], "about": "Eight pegs. Somebody has been busy."},
 {"id": "photo_line", "name": "Picture line", "cost": {"driftwood": 2, "fibre": 2}, "size": [3, 1], "under": [1], "tags": ["display", "line"], "day": 19, "after": [{"made": "picture_frame"}],
  "about": "Six pegs, for anything flat you're fond of.",
  "idea": "We're going to run out of frames. We're not going to run out of string.",
@@ -34,9 +36,10 @@
 {"id": "harbour_clock", "name": "Harbour clock", "cost": {"driftwood": 3, "stone": 2}, "tags": ["chime"], "day": 30, "after": [{"been": "washing_cove"}],
  "about": "It's right, and it never mentions it.",
  "idea": "Nell's cove had a clock once. It fell in the sea, so now only the fish are on time."},
+{"id": "narrow_cabinet", "name": "Narrow cabinet", "found": true, "cost": {}, "tags": ["display"], "pocket": "sizes", "about": "For the very best four."},
 {"id": "cabinet", "name": "Cabinet", "cost": {"driftwood": 6, "stone": 2}, "size": [2, 1], "tags": ["display"], "big": true, "day": 34, "after": [{"made": "keepsake_shelf"}],
  "about": "Eight places, for people who said they'd stop at four.",
- "idea": "The shelf holds four, and we don't seem to be the sort of people who stop at four."}
+ "idea": "The shelf holds six, and we don't seem to be the sort of people who stop at six."}
 ],
 "say": {
 "no_name": "It's waiting for a name.",

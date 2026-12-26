@@ -100,7 +100,7 @@ func only_once() -> void:
 	for id: String in content.objects:
 		var o: Dictionary = content.objects[id]
 		if (o.get("found", false) or o.get("cost", {}).is_empty()) and Hanging.of(id) == id:
-			check(id in once or id in AGAIN, id + " is either the only one or can be had again. Say which, in data/friends.json or here.")
+			check(id in once or id in AGAIN or Sizes.kind(id) != id, id + " is either the only one or can be had again. Say which, in data/friends.json or here.")
 
 
 ## Whatever can be given leaves once, comes back as it was, and arrives as it was.

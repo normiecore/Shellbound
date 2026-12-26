@@ -10,6 +10,8 @@ const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere el
 const TURNING := 0.6  ## Seconds after the view was turned by hand in which the next touch is most likely more of that.
 const AGAIN := 0.3  ## Seconds after a tap in which a second touch near it may slide to zoom, for one thumb.
 const READING := 0.6  ## Seconds a page has been open before the world behind it slows down, so that it has come in.
+const A_MOMENT := 120.0  ## Seconds without the game that are no different from sitting still in it.
+const A_WHILE := 1800.0  ## And after which whatever was going on is over. Up to then the player carries on where they were.
 const NAMED := 3.5  ## Seconds a thing that was touched has its name over it.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
@@ -44,6 +46,7 @@ var chores := Chores.new(self)
 var arrange := Arrange.new(self)
 var on_walls := OnWalls.new(self)
 var dressing := Dressing.new(self)
+var wash_day := WashDay.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
 var furniture := Furniture.new(self)
@@ -74,6 +77,7 @@ var hopes := HopePlay.new(self)
 var arrivals := Arrivals.new(self)
 var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
+var showing := LookIn.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
 var field := FieldPlay.new(self)
@@ -162,7 +166,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -585,6 +589,7 @@ func _process(dt: float) -> void:
 	_aim_view(dt)
 	_leave_out_hidden()
 	crab.leave_out_unseen(view)
+	look.leave_out_sky(view)
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)
@@ -605,6 +610,7 @@ func _process(dt: float) -> void:
 	wildlife.step(dt)
 	kin.step(dt)
 	dressing.step(dt)
+	wash_day.step(dt)
 	links.step(dt)
 	beds.step(dt)
 	field.step(dt)
@@ -616,6 +622,7 @@ func _process(dt: float) -> void:
 	postcards.step(dt)
 	crab_button.step(dt)
 	turn_button.step(dt)
+	showing.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
@@ -726,18 +733,46 @@ func coming_in_for() -> float:
 
 func _tick() -> void:
 	var now := clock.now()
-	if now - sim.state.last_seen_utc > 120.0:
+	if is_behind():
 		_come_back(now)
 		return
 	_set_dark()
-	sim.tick(now)
+	if now - sim.state.last_seen_utc > A_MOMENT:
+		_carry_on(now)
+	else:
+		sim.tick(now)
 	home.refresh()
 	cooking.tick()
 	chill.place()
 	dressing.refresh()  # Rosy cheeks fade when the meal has worn off.
 
 
-## The phone was put away with the game still open.
+## Whether the game was away for so long that whatever was going on is over, and the player begins at home again.
+func is_behind() -> bool:
+	return clock.now() - sim.state.last_seen_utc > (A_WHILE if sim.seen("water") else A_MOMENT)
+
+
+## A message was answered or a call taken with the game still open. Time catches up, and the player is where they were, in
+## the same light, with the same page open. Of a walk the giant crab took meanwhile only the end is told.
+func _carry_on(now: float) -> void:
+	backup.opened(sim.state)  # Another phone may have played on.
+	var crab_now: Dictionary = sim.state.crab
+	var was := [crab_now.place, sim.is_walking(), crab_now.next_place]
+	var stood := crab_pose()
+	sim.tick(now, true)
+	if sim.is_walking():
+		if was != [crab_now.place, true, crab_now.next_place]:
+			_on_happened("left", crab_now.next_place)
+	elif was[1] or was[0] != crab_now.place:
+		_on_happened("arrived", crab_now.place)
+	var pose := crab_pose()
+	if stood[0].distance_to(pose[0]) > 1.0 and not shore:
+		crab.jump_to(pose[0], pose[1])
+		view.cut()
+	sim.dirty = true
+
+
+## The phone was put away for longer with the game still open.
 func _come_back(now: float) -> void:
 	var state := sim.state
 	backup.opened(state)
@@ -756,6 +791,7 @@ func _come_back(now: float) -> void:
 	bond.cancel()
 	ashore.leave_now()
 	postcards.close()
+	together.neighbours.keep_link()
 	hud.close()
 	hud.note.open = false
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
@@ -861,7 +897,7 @@ func _aim_view(dt: float) -> void:
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
-	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, 1.0 - exp(-dt * 6.0))
 	if quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
@@ -895,7 +931,7 @@ func _aim_view(dt: float) -> void:
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
-		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
+		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
 	var close_to: bool = close.has_view() and is_instance_valid(close.node)
 	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close_to else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
@@ -1042,11 +1078,12 @@ func can_stand_at_home(tile: Vector2i) -> bool:
 
 
 func free_tile_near(tile: Vector2i) -> Vector2i:
-	for r in 7:
-		for x in range(-r, r + 1):
-			for y in range(-r, r + 1):
-				if open_at_home(tile + Vector2i(x, y)):
-					return tile + Vector2i(x, y)
+	for allowed: Callable in [open_at_home, can_stand_at_home]:  # In a garden with something on every square, among the plants.
+		for r in 7:
+			for x in range(-r, r + 1):
+				for y in range(-r, r + 1):
+					if allowed.call(tile + Vector2i(x, y)):
+						return tile + Vector2i(x, y)
 	return free_tile_near(House.down(tile)) if House.is_up(tile) else tile  # The floor has gone.
 
 
@@ -1098,6 +1135,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		travel.touched()
+		if event is InputEventScreenTouch and event.pressed:
+			hands.hand_over()
 		if not hands.busy():
 			_holder = event.index
 		if event.index == _holder:
@@ -1114,6 +1153,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if build.takes(event) or trying.takes(event) or arrange.takes(event) or wild.takes(event):
 			return
+		if showing.is_on():
+			showing.touched()
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
 			if event is InputEventScreenDrag and _slid > TAP_SLIP or event is InputEventScreenTouch and event.pressed and not _touches.is_empty():
@@ -1130,7 +1171,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_for = 0.0
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or arrivals.has(event.position) \
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or hud.meal.has(event.position) or arrivals.has(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
@@ -1256,6 +1297,7 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 
 
 func _tap(at: Vector2) -> void:
+	showing.tapped(at)
 	if postcards.framing:
 		if hud.dial_has(at):
 			turn_light()
@@ -1276,8 +1318,10 @@ func _tap(at: Vector2) -> void:
 		return
 	if mode in [Mode.SHORE, Mode.VISITING] and hud.way_home.has(at):
 		sound.effect("tap", 1.0, 0.5)
-		if together.away.on():
+		if together.away.on() and shore:
 			together.away.go_up()
+		elif together.away.on():
+			together.open_page()  # It asks, because a stray touch must not end a visit.
 		else:
 			ashore.go_up()
 		return
@@ -1293,6 +1337,9 @@ func _tap(at: Vector2) -> void:
 		return
 	if crab_button.has(at):
 		crab_button.tap()
+		return
+	if hud.meal.has(at):
+		cooking.tell()
 		return
 	if turn_button.has(at):
 		turn_button.tap()
@@ -1334,7 +1381,8 @@ func _tap(at: Vector2) -> void:
 			return
 		_:
 			if mode == Mode.HOME:
-				travel.go()
+				if label != crab_name() or not travel.offer_present():
+					travel.go()
 				return
 	match mode:
 		Mode.WAKING:
@@ -1462,7 +1510,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if thing.is_empty() and pastimes.tap_home(at, origin, ray):
 		return
 	if travel.eye_gap(at) < minf(Travel.EYE_REACH if thing.is_empty() else 36.0, on_me if on_me < 24.0 else INF) and not hands.hides(crab.eyes_position()):
-		if is_sure():
+		if is_sure() and not travel.offer_present():
 			travel.go()
 		return
 	if thing.is_empty() and ashore.touch_hook(at):
@@ -1618,7 +1666,7 @@ func _land_behind(at: Vector2) -> bool:
 
 ## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
 ## no log or rock on the beach hides that either, and no ice stands in the way.
-func _clear_of_crab(to: float, world: Vector3) -> float:
+func _clear_of_crab(to: float, world: Vector3, at := "") -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
 	var half := 1.0 / view.get_camera_projection().x.x  # Of the picture's width, one step away.
@@ -1638,6 +1686,7 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					hidden += 2 * int(Iceberg.hides(shore.to_local(p), shore.to_local(from)))
 			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
+			hidden += 3 * int(not shore.shows_front(at, from))
 			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
 			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.
 				hidden += 3
@@ -1658,7 +1707,8 @@ func is_behind_us(world: Vector3, from: Vector3) -> bool:
 
 ## Brings something into the picture by turning round the player.
 ## `aside` keeps the player from standing right in front of something near, on the side further from the crab's legs.
-func turn_towards(world: Vector3, aside := 0.0) -> void:
+## `at` is the spot it is, for what has a front (Shore.FACES).
+func turn_towards(world: Vector3, aside := 0.0, at := "") -> void:
 	if not view.can_move():
 		return
 	var away: Vector3 = person.global_position - world
@@ -1668,11 +1718,13 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 		aside = 0.0
 	if wrapf(atan2(from_crab.x, from_crab.z) - atan2(away.x, away.z), -PI, PI) < 0.0:
 		aside = -aside
+	if shore and shore.front_of(at) != Vector3.ZERO:
+		away = away.normalized() + shore.global_basis * shore.front_of(at)
 	var to: float = atan2(away.x, away.z) - base - view.want().yaw + aside
 	if view.shot == "cave":  # The view stays on the open side, or it would be of the back of a wall.
 		to = clampf(wrapf(to, -PI, PI), -0.3, 0.3)
 	elif shore and world != crab.position:
-		to = _clear_of_crab(to, world)
+		to = _clear_of_crab(to, world, at)
 	view.swing(to, 0.9)
 
 
@@ -1684,7 +1736,11 @@ func _tend(plant: Dictionary) -> void:
 		_walk_up_to(plant)
 		return
 	home.pop(int(plant.uid), 0.06, false)
-	chores.tend(plant, "pick" if sim.has_gift(plant, now) else "water")
+	if sim.has_gift(plant, now):  # Picking is chosen, never what a stray touch does.
+		arrange.ask_plant(plant)
+		_walk_up_to(plant)
+		return
+	chores.tend(plant, "water")
 	arrange.tending(plant)
 
 
@@ -1712,6 +1768,8 @@ func _water(plant: Dictionary) -> void:
 		home.pop(int(plant.uid), 0.22)
 		sound.play("grow")
 		buzz(0.15)
+		if Kitchen.is_fed(sim, clock.now()):
+			hud.meal.pop()
 		kin.saw("water")
 
 
@@ -1743,8 +1801,13 @@ func take_ripe(plant: Dictionary) -> bool:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.got("%s%s%s" % [Sayings.capital(gift), ["", "", words.links.twice, words.links.thrice][clampi(int(got.n), 0, 3)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
+	hud.got("%s%s%s" % [Sayings.capital(gift), ["", "", words.links.twice, words.links.thrice][clampi(int(got.n), 0, 3)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a " + Cuttings.seed_word(plant.id) if got.seed else "") + _bark(got.more)])
 	return true
+
+
+## A second line for what else came with it.
+func _bark(more: Dictionary) -> String:
+	return words.cuttings.bark % int(more.fibre) if more.has("fibre") else ""
 
 
 ## Something picked up flies to the satchel, which takes it with a bump.
@@ -1766,7 +1829,7 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 func _touch_thing(thing: Dictionary) -> void:
 	_call(thing)
 	if words.touches.has(thing.id):
-		sim.mark_seen("touched:" + thing.id)
+		sim.mark_seen("touched:" + Sizes.kind(thing.id))
 	if crabs.touch_thing(thing):
 		return
 	var uid := int(thing.uid)
@@ -1783,6 +1846,8 @@ func _touch_thing(thing: Dictionary) -> void:
 		lines = [_when_ready(thing), words.plants.get(thing.id, ""), "%s from %s, planted on %s." % [content.name_of(thing.id), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":
 			lines[2] = "Somebody planted it here before you came."
+		elif Fruits.is_one(thing.id) or Cuttings.is_one(thing.id) and content.place_in(thing.from_place) == "":  # No beach has one, so it isn't from where the crab happened to stand.
+			lines[2] = "%s, planted on %s." % [content.name_of(thing.id), date]
 	elif content.objects.has(thing.id):
 		var cost: Dictionary = content.objects[thing.id].cost
 		var stuff: String = "it came" if cost.is_empty() else words.home.stuff_where.what[cost.keys()[0]]
@@ -1850,7 +1915,7 @@ func _lie_down(item: Dictionary) -> void:
 		var options := [["Just lie here", lie_back]]
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])
-		options.append(["Now", _get_up.bind("")])
+		options.append(["Now", _get_up.bind(light_override)])  # As light or dark as it is, whatever the clock says.
 		hud.open_choice("When would you like to get up? Some animals are only about at one time of day.", options)
 		quiet.lies_down())
 
@@ -2108,7 +2173,10 @@ func _notification(what: int) -> void:
 			if what == NOTIFICATION_APPLICATION_PAUSED:
 				together.slept()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_tick_in = 0.0  # Time catches up before anything is touched.
 		together.woke()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and mode != Mode.LOADING:
+		together.in_front()
 
 
 ## Whatever was touching the screen is never heard of again, so nothing may wait for it to let go.

@@ -125,7 +125,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	else:
 		sim.state = SaveFile.decode(FileAccess.get_file_as_string(file))
 		began = float(sim.state.last_seen_utc) + DAY
-		var said := Mend.home(sim.state.duplicate(true), content, began)
+		var said := Mend.home(sim.state, content, began)  # As the game does when it opens one.
 		if Array(said).any(func(line: String) -> bool: return line.ends_with(".tile") or line.ends_with(".uid")):  # A part from a later build that is filled in is no fault.
 			fault("a kept home needs mending: %s" % [said], file)
 	var who := "%s, seed %d%s" % [name, seed_value, "" if file == "" else ", " + file.get_file()]
@@ -480,7 +480,7 @@ func by_hand(place: String) -> void:
 
 ## The little one that turns up in the garden: a wheel, a bowl and a nest for it, and something kind each day.
 func raise() -> void:
-	if Kin.is_due(sim):
+	if Kin.is_due(sim, t):
 		Kin.arrive(sim, t)
 		return
 	for c: Dictionary in Kin.about(sim):
@@ -796,7 +796,7 @@ func craft(busy: float) -> void:
 		var dish := Kitchen.cook(sim, mix, t, hot) if not mix.is_empty() else ""
 		if dish != "":
 			if r.randf() < 0.7 and Kitchen.take_bowl(sim, dish):
-				Kitchen.eaten(sim, t)
+				Kitchen.eaten(sim, t, dish)
 			elif likes("giant"):
 				sim.give_dish(dish)
 	var clothes: Array = Wardrobe.garments().keys().filter(func(id: String) -> bool: return Wardrobe.can_sew(sim, id) and not Wardrobe.has(sim, id))
@@ -1085,7 +1085,7 @@ func ledger() -> Dictionary:
 		for id: String in Shelf.shows(item):
 			add.call("find", id)
 		for held: Variant in [item.get("holds")] + Holds.on(item):
-			if held != null:
+			if held != null and not held.has("done"):  # What was eaten at the table is gone, and only its plate is left.
 				add.call({"keepsake": "find", "dish": "bowl", "gift": "gift", "thing": "thing"}[held.kind], held.id)
 	for plant: Dictionary in Rooms.plants(sim) + sim.state.bag.get("potted", []):
 		add.call("plant", plant.id)

@@ -9,13 +9,13 @@ static func _stage_seconds(sim: Sim, id: String) -> float:
 
 static func _add_plant(sim: Sim, id: String, tile: Vector2i, from: String, now: float) -> Dictionary:
 	var plant := {"uid": sim._uid(), "id": id, "tile": [tile.x, tile.y], "planted_utc": now, "from_place": from,
-		"stage": 0, "stage_ready_utc": now + _stage_seconds(sim, id) * Workshop.haste(sim, tile), "cared_this_stage": false, "gift_ready_utc": null}
+		"stage": 0, "stage_ready_utc": now + _stage_seconds(sim, id) * Workshop.haste(sim, tile, {}, id), "cared_this_stage": false, "gift_ready_utc": null}
 	sim.state.home.plants.append(plant)
 	return plant
 
 
 static func plant_seed(sim: Sim, id: String, tile: Vector2i, now: float) -> Dictionary:
-	if int(sim.state.bag.seeds.get(id, 0)) < 1 or not sim.can_plant(tile):
+	if int(sim.state.bag.seeds.get(id, 0)) < 1 or not sim.can_plant(tile, -1, id):
 		return {}
 	sim.state.bag.seeds[id] = int(sim.state.bag.seeds[id]) - 1
 	if sim.state.bag.seeds[id] == 0:
@@ -38,7 +38,7 @@ static func unplant(sim: Sim, plant: Dictionary) -> bool:
 	return true
 
 
-## Water a plant. Works once per stage and takes a quarter off what is left of it, or a third after a meal.
+## Water a plant. Works once per stage and takes a quarter off what is left of it, a third after a meal, or half after greens.
 static func care(sim: Sim, plant: Dictionary, now: float) -> bool:
 	if not sim.can_care(plant):
 		return false
@@ -48,13 +48,13 @@ static func care(sim: Sim, plant: Dictionary, now: float) -> bool:
 		plant.stage_ready_utc = now + 75.0
 	else:
 		var left: float = maxf(0.0, plant.stage_ready_utc - now)
-		plant.stage_ready_utc = now + left * (1.0 - (Kitchen.FED_CARE if Kitchen.is_fed(sim, now) else sim.content.rules.care_cuts_remaining_stage_by))
+		plant.stage_ready_utc = now + left * (1.0 - Kitchen.care(sim, now))
 	sim.mark_seen("water")
 	sim.dirty = true
 	return true
 
 
-## Pick what a grown plant is offering, and one more where bees come and one under a round window. Returns {gift, seed, n, crossed} or nothing, and with it
+## Pick what a grown plant is offering, and one more where bees come and one under a round window. Returns {gift, seed, n, more, crossed} or nothing, and with it
 ## what `unpick` needs: `was` and `until`, when it bore and when it will again, and `bloom`, since when the new sort's was open.
 static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	if not sim.has_gift(plant, now):
@@ -62,6 +62,9 @@ static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	var bag: Dictionary = sim.state.bag
 	var n := int(sim.content.rules.harvest_gives.gift) + int(Links.has_bees(sim, plant)) + int(plant in Links.by_a_lamp(sim)) + UnderGlass.more(sim, plant)
 	bag.gifts[plant.id] = int(bag.gifts.get(plant.id, 0)) + n
+	var more: Dictionary = Cuttings.GIVES.get(plant.id, {})
+	for m: String in more:
+		bag.materials[m] = int(bag.materials.get(m, 0)) + int(more[m])
 	var seed_given: bool = int(bag.seeds.get(plant.id, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
 	if seed_given:
 		bag.seeds[plant.id] = int(bag.seeds.get(plant.id, 0)) + int(sim.content.rules.harvest_gives.seed)
@@ -70,10 +73,10 @@ static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	var was := float(plant.gift_ready_utc)
 	var blooms: Dictionary = sim.state.crosses.duplicate()
 	var crossed := Crosses.take(sim, plant, now)
-	plant.gift_ready_utc = now + sim.content.plants[plant.id].bear_hours * Sim.HOUR * Workshop.haste(sim, Sim.tile_of(plant))
+	plant.gift_ready_utc = now + sim.content.plants[plant.id].bear_hours * Sim.HOUR * Workshop.haste(sim, Sim.tile_of(plant), plant)
 	sim.mark_seen("picked")
 	sim.dirty = true
-	return {"gift": plant.id, "seed": seed_given, "n": n, "crossed": crossed, "was": was, "until": plant.gift_ready_utc, "bloom": blooms.get(crossed, 0.0)}
+	return {"gift": plant.id, "seed": seed_given, "n": n, "more": more, "crossed": crossed, "was": was, "until": plant.gift_ready_utc, "bloom": blooms.get(crossed, 0.0)}
 
 
 ## What was just picked goes back on the plant, all of it or nothing. `got` is what `pick` returned. False if some of it has
@@ -87,8 +90,11 @@ static func unpick(sim: Sim, plant: Dictionary, got: Dictionary) -> bool:
 		seeds[got.gift] = 1
 	if got.crossed != "":
 		seeds[got.crossed] = int(seeds.get(got.crossed, 0)) + 1
-	if int(bag.gifts.get(got.gift, 0)) < int(got.n) or seeds.keys().any(func(id: String) -> bool: return int(bag.seeds.get(id, 0)) < seeds[id]):
+	if int(bag.gifts.get(got.gift, 0)) < int(got.n) or seeds.keys().any(func(id: String) -> bool: return int(bag.seeds.get(id, 0)) < seeds[id]) \
+			or got.more.keys().any(func(m: String) -> bool: return int(bag.materials.get(m, 0)) < int(got.more[m])):
 		return false
+	for m: String in got.more:
+		bag.materials[m] = int(bag.materials[m]) - int(got.more[m])
 	_take_from(bag.gifts, got.gift, int(got.n))
 	for id: String in seeds:
 		_take_from(bag.seeds, id, seeds[id])

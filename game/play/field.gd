@@ -3,14 +3,13 @@ extends Node
 ## Working a field by touch, a row at a time: mending the plough, ploughing, sowing, watering, picking, and what each
 ## place adds of its own. The rules are in core/fields.gd, and world/field.gd draws it.
 
-const AGAIN := 8.0  ## Seconds in which a second touch on a plant that wants nothing asks whether to dig it up.
+const PICKS := "row"  ## What Pick does here: a row at a time.
+const SOWS := "sow_row"  ## And for sowing it from end to end.
 const PACE := 0.42  ## Seconds a bed takes to plough.
 
 var game: Node
 var _bed := ""  ## The one the satchel was opened for.
 var _place := ""
-var _asked := ""
-var _asked_at := -99.0
 var _look := 0.0
 var _ploughing := false
 
@@ -114,12 +113,19 @@ func _use_plough(place: String, _which: String) -> void:
 	game.nipper.knows("field")
 	if Fields.has_plough(sim):
 		_plough(place)
-	elif Fields.mend_plough(sim):
+	elif _missing() == "":
+		var v := view(place)
+		game.wild.ask(game.ashore.part(), func() -> Vector3: return v.plough.global_position + Vector3(0, 0.35, 0), [["mend", game.words.fields.mend, _mend.bind(place)]])
+		game.hud.say(game.words.fields.can_mend, 6.0)
+	else:
+		game.hud.say(game.words.fields.broken % _missing(), 7.0)
+
+
+func _mend(place: String) -> void:
+	if here() == place and Fields.mend_plough(game.sim):
 		_do("hammer", "make")
 		_after(place)
 		game.hud.say(game.words.fields.mended, 6.0)
-	else:
-		game.hud.say(game.words.fields.broken % _missing(), 7.0)
 
 
 func _missing() -> String:
@@ -187,6 +193,14 @@ func _use_weed(place: String, _which: String) -> void:
 	if best < 0:
 		game.hud.say(game.words.fields.weed_none if Fields.beds(sim, place).is_empty() else game.words.fields.weed_enough, 6.0)
 		return
+	var v := view(place)
+	game.wild.ask(game.ashore.part(), func() -> Vector3: return v.weed.global_position + Vector3(0, 0.2, 0), [["rake", game.words.fields.weed_rake, _rake_in.bind(place, best)]])
+
+
+func _rake_in(place: String, best: int) -> void:
+	var sim: Sim = game.sim
+	if here() != place or not view(place).weed.visible:
+		return
 	var from: Vector3 = view(place).weed.global_position
 	Fields.rake_in(sim, best, game.clock.now())
 	_do("dig", "scoop")
@@ -249,24 +263,21 @@ func _use_bed(place: String, b: String) -> void:
 	var id: String = Fields.beds(sim, place)[b].id
 	if Fields.stage(sim, place, b, now) < 0:  # From a newer build.
 		game.hud.say(words.growing, 5.0)
-	elif Fields.has_gift(sim, place, b, now):
-		_pick(place, row)
+	elif is_ripe(place, b):
+		game.sound.play("tap")  # Pick all lies beside it.
 	elif Fields.can_water(sim, place, b, now):
 		for each: String in Fields.beds(sim, place).keys():
 			if Fields.row_of(each) == row:
 				Fields.water(sim, place, each, now)
 		_do("water", "water")
 		_after(place)
-	elif _asked == place + b and game.time() - _asked_at < AGAIN:
-		_asked = ""
-		game.hud.open_choice(words.dig % game.content.name_of(id).to_lower(), [[words.dig_yes, _dig.bind(place, b)], [words.dig_no, game.hud.close]])
 	else:
-		_asked = place + b
-		_asked_at = game.time()
 		var up := Fields.stage(sim, place, b, now) == 2
 		var at_home := Fields.pace(sim, place, id) > 1.0
-		game.hud.say(game.beds.of_a_plant(id, up, Fields.waits(sim, place, b, now), words.picked if up else words.fast if at_home else words.growing), 6.0)
+		game.hud.say(words.picked if up else words.fast if at_home else words.growing, 6.0)
 		game.sound.effect("plant", 1.0, 0.5)
+	if Fields.stage(sim, place, b, now) >= 0:
+		game.wild.touched_bed(self, game.ashore.part(), b)
 
 
 # --- What goes in and comes out -------------------------------------------------------------------------------------------
@@ -296,7 +307,7 @@ func fill(_cloth: Cloth) -> void:
 			game.satchel.add_potted(each[1])
 
 
-## A seed goes in here and all along the row, as far as they last. A dug-up plant is one, and goes where it was meant.
+## One seed for each touch, or a dug-up plant. A button beside it plants the rest of the row (`sow_on`).
 func act(thing: Dictionary) -> void:
 	game.hud.cloth.open = false
 	game.hud.hush()
@@ -305,16 +316,18 @@ func act(thing: Dictionary) -> void:
 	var now: float = game.clock.now()
 	if not Fields.put_in(game.sim, _place, _bed, thing.kind, thing.id, now):
 		return
-	if thing.kind == "seed":
-		Fields.sow_row(game.sim, _place, Fields.row_of(_bed), thing.id, now)
 	_do("dig", "scoop")
 	_after(_place)
+	game.wild.touched_bed(self, game.ashore.part(), _bed)
 
 
 func _pick(place: String, row: int) -> void:
-	var v := view(place)
-	var sim: Sim = game.sim
-	var got := Fields.pick_row(sim, place, row, game.clock.now())
+	gathered(Fields.pick_row(game.sim, place, row, game.clock.now()), func(b: String) -> Vector3: return middle(place, b))
+	_after(place)
+
+
+## What came of picking several beds at once flies to the satchel and is named: {bed: {gift, seed, n}}, and where each stands.
+func gathered(got: Dictionary, from: Callable) -> void:
 	_do("pick", "pick")
 	var n := {}
 	var seeds := {}
@@ -326,24 +339,71 @@ func _pick(place: String, row: int) -> void:
 		var flying := Node3D.new()
 		game.add_child(flying)
 		game.look.put_mesh(PlantModels.gift(got[b].gift), flying)
-		flying.global_position = v.part.to_global(v.bed_at(b) + Vector3(0, _half_high(place, b), 0))
+		flying.global_position = from.call(b)
 		get_tree().create_timer(0.09 * i).timeout.connect(func() -> void: game.into_satchel(flying, flying.queue_free))
 		i += 1
 	var said := PackedStringArray()
 	for id: String in n:
 		var gift: String = game.content.plants[id].gift
-		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + (game.words.fields.and_seed if seeds.has(id) else ""))
+		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + ((game.words.cuttings.and_one if Cuttings.is_one(id) else game.words.fields.and_seed) if seeds.has(id) else ""))
+	if said.size() > Hud.GOT_LINES:  # No more than that can be read beside the satchel.
+		var rest := said.size() - Hud.GOT_LINES + 1
+		said = said.slice(0, -rest)
+		said.append(game.words.fields.and_more % rest)
 	game.hud.got("\n".join(said))
-	_after(place)
 
 
-func _dig(place: String, b: String) -> void:
-	game.hud.close()
-	if Fields.dig_up(game.sim, place, b, game.clock.now()) == "":
+# --- For the button beside a plant (play/wild.gd) ---------------------------------------------------------------------------
+
+
+func middle(place: String, b: String) -> Vector3:
+	var v := view(place)
+	return v.part.to_global(v.bed_at(b) + Vector3(0, _half_high(place, b), 0))
+
+
+## What stands there, how big it is, and seconds until there is more of it: [id, stage, seconds], or nothing.
+func plant_at(place: String, b: String) -> Array:
+	var now: float = game.clock.now()
+	var at := Fields.stage(game.sim, place, b, now)
+	return [] if at < 0 else [Fields.beds(game.sim, place)[b].id, at, Fields.waits(game.sim, place, b, now)]
+
+
+func is_ripe(place: String, b: String) -> bool:
+	return Fields.has_gift(game.sim, place, b, game.clock.now())
+
+
+## More of the same seed, and room for it in the row.
+func can_sow_on(place: String, b: String) -> bool:
+	var id: String = Fields.beds(game.sim, place).get(b, {}).get("id", "")
+	return int(game.sim.state.bag.seeds.get(id, 0)) > 0 and Fields.suits(game.sim, place, id) \
+			and Array(Fields.empty_beds(game.sim, place)).any(func(each: String) -> bool: return Fields.row_of(each) == Fields.row_of(b))
+
+
+func sow_on(place: String, b: String) -> void:
+	if Fields.sow_row(game.sim, place, Fields.row_of(b), Fields.beds(game.sim, place)[b].id, game.clock.now()).is_empty():
 		return
 	_do("dig", "scoop")
-	game.hud.bump()
 	_after(place)
+
+
+func pick_ripe(place: String, b: String) -> void:
+	_pick(place, Fields.row_of(b))
+
+
+## Returns the step that `undo` takes back.
+func dig(place: String, b: String) -> Dictionary:
+	var was: Dictionary = Fields.beds(game.sim, place).get(b, {})
+	if Fields.dig_up(game.sim, place, b, game.clock.now()) == "":
+		return {}
+	_after(place)
+	return {"was": was, "potted": game.sim.state.bag.potted.back()}
+
+
+func undo(place: String, b: String, step_: Dictionary) -> bool:
+	if not Fields.undo_dig(game.sim, Fields.beds(game.sim, place), b, step_.was, step_.potted):
+		return false
+	_after(place)
+	return true
 
 
 func _do(what: String, heard: String) -> void:

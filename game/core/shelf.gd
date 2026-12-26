@@ -1,13 +1,19 @@
 class_name Shelf
 extends RefCounted
-## A keepsake shelf holds up to four finds, a cabinet eight, and a few other things some too. Saved on the thing itself as
+## A keepsake shelf holds up to six finds, two on each board, a cabinet eight, and a few other things some too. Saved on the thing itself as
 ## `shows`, and handed back when it is put away. On some of them each find has a place the player chose: `spots`, a list as
 ## long as `shows`. Without it, or when it makes no sense, they stand in order, as in homes from before there was one.
+## A shelf and a cabinet also take what somebody made on the wheel: `pots`, a list of {at: the place, thing: the pot, whole}.
+## A build from before that carries it along, and nothing is lost.
 ## A table has one place for a dish, a flower or a find (`holds`, see Sim.set_on) and these for finds beside it.
 
 const ROOM := 4
-const ROOMS := {"keepsake_shelf": ROOM, "cabinet": 8, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "low_table": 3, "hung_keepsake_shelf": ROOM}
-const CHOSEN := ["keepsake_shelf", "cabinet", "table", "low_table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
+const TABLES := ["table", "long_table"]  ## What a dish or a flower can lie on, in a first place of its own.
+const ROOMS := {"keepsake_shelf": 6, "low_shelf": 8, "tall_shelf": 8, "wide_shelf": 12, "cabinet": 8, "narrow_cabinet": 4, "one_wall_shelf": 2, "three_wall_shelf": 6, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "long_table": 6, "low_table": 3, "hung_keepsake_shelf": ROOM}
+const CHOSEN := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "table", "long_table", "low_table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
+
+const POTS_ON := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf"]
+const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest"]
 
 
 ## How many finds a thing has places for. None, for most things.
@@ -31,19 +37,82 @@ static func spots(item: Dictionary) -> Array:
 	return out if out.size() == many else range(many)
 
 
+## What was made on the wheel and stands here, by place. A find that was put where one stood by an older build comes first.
+static func pots(item: Dictionary) -> Dictionary:
+	var out := {}
+	if item.get("id") not in POTS_ON or not item.get("pots") is Array:
+		return out
+	var taken := spots(item)
+	for each: Variant in item.pots:
+		if is_pot(each) and int(each.at) in range(room(item)) and int(each.at) not in taken and not out.has(int(each.at)):
+			out[int(each.at)] = each.thing
+	return out
+
+
+static func is_pot(each: Variant) -> bool:
+	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY
+
+
+## Whether this thing in the satchel can stand on a shelf. A nest with an egg in it is somebody's.
+static func is_for_show(thing: Dictionary) -> bool:
+	return thing.get("id") in CLAY and not is_same(thing.get("egg"), true)
+
+
+## The satchel's own, one of each look: [key, the pot].
+static func pots_in_satchel(sim: Sim) -> Array:
+	var out := {}
+	for thing: Dictionary in sim.state.bag.stored_items:
+		if is_for_show(thing):
+			out[Sim.look_key(thing)] = thing
+	return out.keys().map(func(key: String) -> Array: return [key, out[key]])
+
+
+## Out of the satchel, by the key of its look, and into a place.
+static func _put_pot(sim: Sim, item: Dictionary, key: String, place: int) -> bool:
+	var stored: Array = sim.state.bag.stored_items
+	for i in range(stored.size() - 1, -1, -1):
+		if is_for_show(stored[i]) and Sim.look_key(stored[i]) == key:
+			var thing: Dictionary = stored.pop_at(i)
+			thing.erase("fresh")
+			item.pots = item.get("pots", []) + [{"at": place, "thing": thing}]
+			sim.dirty = true
+			return true
+	return false
+
+
+## All of them that `goes` says yes to, back into the satchel. Returns how many.
+static func _pots_back(sim: Sim, item: Dictionary, goes: Callable) -> int:
+	if not item.get("pots") is Array:
+		return 0
+	var left := []
+	var many := 0
+	for each: Variant in item.pots:
+		if is_pot(each) and goes.call(each):
+			sim.state.bag.stored_items.append(each.thing)
+			many += 1
+		else:
+			left.append(each)
+	item.pots = left
+	if left.is_empty():
+		item.erase("pots")
+	sim.dirty = true
+	return many
+
+
 static func fits(item: Dictionary, id: String) -> bool:
 	return room(item) > 0 and (item.id != "plate_rack" or id.begins_with("plate:"))
 
 
 ## Into place `spot`, or the first that is free.
 static func put(sim: Sim, item: Dictionary, id: String, spot := -1) -> bool:
-	if not fits(item, id) or id not in sim.state.bag.keepsakes or shows(item).size() >= room(item):
+	if not fits(item, id) or id not in sim.state.bag.keepsakes or shows(item).size() + pots(item).size() >= room(item):
 		return false
-	var taken := spots(item)
+	var held := spots(item)
+	var taken := held + pots(item).keys()
 	if spot < 0 or spot >= room(item) or spot in taken:
 		spot = range(room(item)).filter(func(i: int) -> bool: return i not in taken)[0]
 	sim.state.bag.keepsakes.erase(id)
-	_keep(sim, item, shows(item) + [id], taken + [spot])
+	_keep(sim, item, shows(item) + [id], held + [spot])
 	return true
 
 
@@ -70,16 +139,44 @@ static func _keep(sim: Sim, item: Dictionary, all: Array, where: Array) -> void:
 	sim.dirty = true
 
 
+## A shelf on a wall has fewer places than the same one on the floor. What no longer fits goes into the satchel. Returns how
+## many that were.
+static func fit_in(sim: Sim, item: Dictionary) -> int:
+	if room(item) == 0:
+		return 0
+	var many := maxi(shows(item).size() - room(item), 0)
+	if many > 0:
+		sim.state.bag.keepsakes.append_array(shows(item).slice(room(item)))
+		_keep(sim, item, shows(item).slice(0, room(item)), range(room(item)))
+	if item.has("pots"):
+		var stay := pots(item)
+		many += _pots_back(sim, item, func(each: Dictionary) -> bool: return not is_same(stay.get(int(each.at)), each.thing))
+	return many
+
+
 static func clear(sim: Sim, item: Dictionary) -> void:
 	sim.state.bag.keepsakes.append_array(shows(item))
 	item.erase("shows")
 	item.erase("spots")
+	_pots_back(sim, item, func(_each: Dictionary) -> bool: return true)
 
 
 ## How large a find is drawn there: never so large that it reaches into the next place or through the board above.
 static func scale_of(item: Dictionary, size: Vector3) -> float:
-	var most := [0.7, 0.34, 0.5] if item.id == "table" else [0.85, 0.40, 0.38]
+	var most := [0.7, 0.34, 0.5] if item.id in TABLES else [0.85, 0.40, 0.38]
 	return minf(most[0], minf(most[1] / maxf(maxf(size.x, size.z), 0.01), most[2] / maxf(size.y, 0.01)))
+
+
+const BACKS := {"keepsake_shelf": -0.10, "low_shelf": -0.10, "tall_shelf": -0.10, "wide_shelf": -0.10, "cabinet": -0.17, "narrow_cabinet": -0.17, "one_wall_shelf": -0.385, "three_wall_shelf": -0.385, "hung_keepsake_shelf": -0.385}  ## Where the back of it is, which nothing reaches into.
+
+
+## How something with this box stands in a place: as large as it may be, on the board, and as far forward as it needs to be.
+static func stand(item: Dictionary, at: Vector3, box: AABB, on_board := false) -> Transform3D:
+	var big := scale_of(item, box.size)
+	if on_board:
+		at.y -= box.position.y * big
+	at.z = maxf(at.z, BACKS.get(item.id, -INF) - box.position.z * big)
+	return Transform3D(Basis.from_scale(Vector3.ONE * big), at)
 
 
 # --- By place, for whatever the player chooses the place on -------------------------------------------------------
@@ -89,22 +186,25 @@ static func scale_of(item: Dictionary, size: Vector3) -> float:
 static func places(item: Dictionary) -> Array:
 	if item.get("id") not in CHOSEN:
 		return []
-	return ([ObjectModels.PLATE] if item.id == "table" else []) + ObjectModels.shelf(item.id)
+	return ([ObjectModels.plate(item.id)] if item.id in TABLES else []) + ObjectModels.shelf(item.id)
 
 
-## What is in a place: {kind, id}, or {}.
+## What is in a place: {kind, id}, or {}. A pot is a "stored" and comes with the `thing` itself.
 static func at(item: Dictionary, place: int) -> Dictionary:
-	if item.get("id") == "table":
+	if item.get("id") in TABLES:
 		if place == 0:
 			return item.holds if item.get("holds") != null else {}
 		place -= 1
+	elif item.has("pots") and pots(item).has(place):
+		var pot: Dictionary = pots(item)[place]
+		return {"kind": "stored", "id": pot.id, "thing": pot}
 	var i := spots(item).find(place)
 	return {"kind": "keepsake", "id": shows(item)[i]} if i >= 0 else {}
 
 
 ## Whether this could go there now.
 static func takes(item: Dictionary, place: int, kind: String) -> bool:
-	return place >= 0 and place < places(item).size() and at(item, place).is_empty() and (kind == "keepsake" or item.id == "table" and place == 0)
+	return place >= 0 and place < places(item).size() and at(item, place).is_empty() and (kind == "keepsake" or item.id in TABLES and place == 0 and kind != "stored" or kind == "stored" and item.id in POTS_ON)
 
 
 ## The first place this could go, or -1.
@@ -115,10 +215,13 @@ static func first_free(item: Dictionary, kind: String) -> int:
 	return -1
 
 
+## `id` is what it is called, and for a pot the key of its look (Sim.look_key).
 static func set_at(sim: Sim, item: Dictionary, place: int, kind: String, id: String) -> bool:
 	if not takes(item, place, kind):
 		return false
-	if item.id == "table":
+	if kind == "stored":
+		return _put_pot(sim, item, id, place)
+	if item.id in TABLES:
 		return sim.set_on(item, kind, id) if place == 0 else put(sim, item, id, place - 1)
 	return put(sim, item, id, place)
 
@@ -128,7 +231,10 @@ static func take_at(sim: Sim, item: Dictionary, place: int) -> Dictionary:
 	var was := at(item, place)
 	if was.is_empty():
 		return {}
-	if item.id == "table" and place == 0:
+	if item.id in TABLES and place == 0:
 		return sim.take_held(item)
-	take(sim, item, spots(item).find(place - int(item.id == "table")))
+	if was.kind == "stored":
+		_pots_back(sim, item, func(each: Dictionary) -> bool: return is_same(each.thing, was.thing))
+		return was
+	take(sim, item, spots(item).find(place - int(item.id in TABLES)))
 	return was

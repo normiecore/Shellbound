@@ -11,8 +11,8 @@ const STILL := 12.0  ## Points a finger may move in that time.
 const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
 const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second.
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
-	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
-	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
+	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "low_shelf": "wood", "tall_shelf": "wood", "wide_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "short_bench": "wood", "long_bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
+	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "small_rug": "cloth", "large_rug": "cloth", "table": "wood", "long_table": "wood", "hammock": "cloth",
 	"sewing_basket": "cloth", "knitting_basket": "cloth", "mending_tray": "wood", "fire_ring": "stone",
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "guest_book": "wood", "patchwork": "cloth", "patchwork_cushion": "cloth",
@@ -253,7 +253,7 @@ func take_out(how: String, id: String, like := {}) -> bool:
 	match how:
 		"seed": mesh = PlantModels.body(id, 0, true)
 		"potted": mesh = PlantModels.body(id, int(MakeSpace.next_potted(game.sim, id).stage))
-		"gift", "dye": mesh = PlantModels.gift(id)
+		"gift", "dye": mesh = PlantModels.gift(id) if id != Wardrobe.OWN else ObjectModels.whole("water_bowl", "")
 		"dish": mesh = FoodModels.bowl(id)
 		"garment": mesh = game.dressing.in_hand(int(id))
 		"keepsake": mesh = FoodModels.keepsake(id)
@@ -280,6 +280,12 @@ func _go_to_face(dt: float) -> void:
 	if carrying.by_itself > 0.3 and not game.view.is_position_behind(game.crab.face()):
 		finger = finger.lerp(game.view.unproject_position(game.crab.face()) + Vector2(0, ABOVE * 0.6), 1.0 - exp(-dt * 7.0))
 	if carrying.by_itself > 1.15:
+		hand_over()
+
+
+## Something on its way to the crab by itself is given now. Nothing else can be touched while it is in the hand.
+func hand_over() -> void:
+	if carrying.has("by_itself"):
 		carrying.face = true
 		carrying.stow = false
 		let_go()
@@ -417,7 +423,7 @@ func _places_for(job: Dictionary) -> Array:
 			if crew.size() > 1:
 				if not Groups.fits(game.sim, job.way, _moves_to(job, crew, t)):
 					continue
-			elif not (game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
+			elif not (game.sim.can_plant(t, job.uid, job.id) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
 				continue
 			out.append(t)
 			if not job.plant and House.is_across(game.sim, game.sim.cells(job.id, t, job.turn)):
@@ -718,6 +724,8 @@ func let_go() -> void:
 	if job.stow or job.tile == null:
 		_put_back(job)
 		return
+	if job.how == "stored" and job.id in Shelf.CLAY and _on_a_shelf(job):
+		return
 	game.on_walls.settle(job)
 	var sim: Sim = game.sim
 	var now: float = game.clock.now()
@@ -776,6 +784,9 @@ func _move(job: Dictionary) -> bool:
 		if not sim.move_thing(job.thing, job.tile, job.turn):
 			job.thing.id = before[0].id
 			return false
+		if Shelf.fit_in(sim, job.thing) > 0:
+			game.hud.say(game.words.home.shelf_smaller, 5.0)
+			game.hud.bump()
 	else:
 		var moves := _moves_to(job, things, job.tile)
 		if not Groups.fits(sim, Groups.in_the_way(sim, things), moves):
@@ -896,9 +907,19 @@ func dig_up(plant: Dictionary) -> void:
 	puff(flying.global_position, 0.7)
 	game.sound.effect("scoop", 0.95, 0.8)
 	game.buzz(0.4)
+	var stood: Vector3 = game.home.rest_of(plant).origin + Vector3(0, 0.3, 0)
+	var tile := Sim.tile_of(plant)
 	MakeSpace.lift_out(game.sim, plant, game.clock.now())
+	var kept: Dictionary = game.sim.state.bag.potted.back()
 	game.home.refresh()
 	game.into_satchel(flying, flying.queue_free)
+	game.arrange.offer_undo(func() -> Vector3: return game.home.to_global(stood), func() -> void:
+		if MakeSpace.put_back(game.sim, kept, tile, game.clock.now()):
+			game.home.refresh()
+			puff(game.home.to_global(stood), 0.5)
+			game.sound.effect("pick", 0.9, 0.7)
+		else:
+			game.hud.say(game.words.hints.undo_not, 4.0))
 	var called: String = game.content.name_of(plant.id)
 	if game.sim.seen("dug"):
 		game.hud.got(called)
@@ -958,6 +979,8 @@ func _why_not(job: Dictionary) -> String:
 			return hints.indoors_house
 		if game.content.layer_of(job.id) in [Content.LAND, Content.SURFACE] or job.id == Land.SEED:
 			return hints.indoors_ground
+	if job.plant and job.id in Cuttings.IN_WATER:
+		return game.words.cuttings.water
 	if job.id == Land.SEED:
 		return hints.no_boards if Land.map(game.sim).is_empty() else hints.all_sown
 	if job.id == Land.BOARDS:
@@ -1012,6 +1035,8 @@ func _let_go_gift(job: Dictionary) -> void:
 func _use_small(job: Dictionary, at: Vector2) -> bool:
 	if job.how == "garment":
 		return game.dressing.drop_garment(int(job.id), at, finger)
+	if job.how in ["dye", "gift"] and game.wash_day.flower(job.id, at, finger):
+		return true
 	if job.how == "dye":
 		return game.dressing.drop_dye(job.id, at) or game.arrange.dye_at(job.id, [at, finger])
 	if job.how == "gift" and game.crabs.fed(job.id, at, finger):
@@ -1022,9 +1047,9 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		return false
 	for where: Vector2 in [at, finger]:
 		var under := thing_at(where)
-		if job.how == "keepsake" and under.get("id") != "table" and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
+		if job.how == "keepsake" and under.get("id") not in Shelf.TABLES and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
 			return true
-		var table: Dictionary = under if under.get("id") == "table" and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
+		var table: Dictionary = under if under.get("id") in Shelf.TABLES and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
 		if not under.is_empty() and not under.has("stage") and (game.uses.given(under, job.how, job.id) or game.furniture.given(under, job.how, job.id)):
@@ -1044,6 +1069,19 @@ func cancel() -> void:
 	_warm_for = 0.0
 	unpress()
 	lay_down()
+
+
+## A pot let go over a shelf with a free place stands there, and not on the ground behind it.
+func _on_a_shelf(job: Dictionary) -> bool:
+	var pot: Dictionary = game.sim.next_stored(job.id)
+	if not Shelf.is_for_show(pot):
+		return false
+	for where: Vector2 in [finger - Vector2(0, ABOVE), finger]:
+		var under := thing_at(where)
+		if under.get("id") in Shelf.POTS_ON and game.uses.lay(under, "stored", Sim.look_key(pot)):
+			job.node.queue_free()
+			return true
+	return false
 
 
 ## The hand is empty again, and what was in it is where it came from.

@@ -43,9 +43,9 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 	s.home.terraces = Content.TERRACE_RECTS.keys()
 	s.bag.materials = {"driftwood": 40, "stone": 40, "fibre": 40}
 	for id: String in content.objects:
-		if id == Friends.PARCEL or s.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
+		if id == Friends.PARCEL or Sizes.kind(id) != id or s.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
 			continue
-		s.bag.stored_items.append({"id": id, "from_place": "river_mouth", "skin": null})
+		s.bag.stored_items.append({"id": Hanging.of(id), "from_place": "river_mouth", "skin": null})
 		var at: Variant = Friends.room_for(sim, id, Vector2i(sim.rng.randi_range(-2, 6), sim.rng.randi_range(-10, 5)))
 		if at != null:
 			sim.place_stored(id, at, 0, now - 40.0 * DAY)
@@ -66,6 +66,12 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 			if s.home.plants.any(func(p: Dictionary) -> bool: return p.id == id):
 				break
 	_build_on(sim, now - 6.0 * DAY)
+	for id: String in content.objects:  # The other sizes of a thing take what room is left, so that a new one moves nothing else.
+		if Sizes.kind(id) != id and content.layer_of(id) != Content.WALL:
+			s.bag.stored_items.append({"id": Hanging.of(id), "from_place": "river_mouth", "skin": null})
+			var left: Variant = Friends.room_for(sim, id, Vector2i(2, -2))
+			if left != null:
+				sim.place_stored(id, left, 0, now - 40.0 * DAY)
 	s.bag.potted = [{"id": "taro", "planted_utc": now - 30.0 * DAY, "from_place": "river_mouth", "stage": 1, "stage_ready_utc": 900.0, "cared_this_stage": false, "gift_ready_utc": null},
 			{"id": "pigface", "planted_utc": now - 30.0 * DAY, "from_place": "long_sand", "stage": int(content.rules.growth_stages), "stage_ready_utc": null, "cared_this_stage": true, "gift_ready_utc": 0.0}]
 	for id: String in content.creatures:

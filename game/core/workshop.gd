@@ -76,12 +76,29 @@ static func make(sim: Sim, job: String, look: Dictionary) -> Array:
 	return out
 
 
+## Takes back what has just been made and is still in the satchel: `made` is what make() returned. It gives back exactly
+## what that took. Returns whether it did.
+static func unmake(sim: Sim, job: String, of: String, made: Array) -> bool:
+	var stored: Array = sim.state.bag.stored_items
+	var at := made.map(func(item: Dictionary) -> int: return stored.find_custom(func(i: Dictionary) -> bool: return is_same(i, item)))
+	if made.is_empty() or -1 in at:
+		return false
+	at.sort()
+	at.reverse()
+	for i: int in at:
+		stored.remove_at(i)
+	sim.state.bag.materials[of] = int(sim.state.bag.materials.get(of, 0)) + int(COST[job])
+	sim.dirty = true
+	return true
+
+
 # --- Glass ------------------------------------------------------------------------------------------------------------
 
 
 ## How long something takes on this square, of what it takes in the open: where the player is, or where this `plant` grows.
-## Every room has the same squares, so a plant is looked for in each.
-static func haste(sim: Sim, tile: Vector2i, plant := {}) -> float:
+## Every room has the same squares, so a plant is looked for in each. `id` is for one that isn't there yet. Glass and the
+## shade of a tree fern (core/cuttings.gd) don't add up.
+static func haste(sim: Sim, tile: Vector2i, plant := {}, id := "") -> float:
 	var home: Dictionary = sim.state.home
 	if not plant.is_empty():
 		for each: Dictionary in [Rooms.garden(sim)] + Rooms.all(sim).values():
@@ -90,7 +107,7 @@ static func haste(sim: Sim, tile: Vector2i, plant := {}) -> float:
 	for item: Dictionary in home.items:
 		if (item.id == "glasshouse" or UnderGlass.built(item) >= UnderGlass.GLASS) and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 			return UNDER_GLASS
-	return 1.0
+	return Cuttings.SHADE if Cuttings.is_shaded(sim, home.plants, tile, plant.get("id", id)) else 1.0
 
 
 # --- Feeders ----------------------------------------------------------------------------------------------------------

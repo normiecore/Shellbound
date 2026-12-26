@@ -394,7 +394,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "fruits", "swaps", "wild", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -417,6 +417,9 @@ func _lived_in() -> Dictionary:
 	var h := rules.state
 	var corner := Content.rect_of("room_hut").position
 	h.hoard = {"pegs": 2, "visit": 9}
+	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true}, true)
+	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],
+		"best": {"mulloway": {"cm": 84.0, "place": "long_sand", "light": "dusk", "t": now - 90.0}}, "first": {"mulloway": {"place": "long_sand", "light": "dusk", "t": now - 90.0}}, "dry": 2, "n": 9, "told": {}}
 	h.layouts = {"garden": [{"t": now - 90.0, "line": Layouts.line(rules)}], "1": [{"t": now - 80.0, "line": "bed_roll,%d,%d,0,8000,;" % [corner.x, corner.y]}]}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0},
 		{"id": "hung_painting", "from_place": "long_sand", "skin": null, "look": {"painting": "p1"}, "uid": 8003, "tile": [corner.x, corner.y], "turn": 3},
@@ -431,6 +434,8 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "saw_bench", "from_place": "long_sand", "skin": null, "look": {"n": 3, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.stored_items.append({"id": "rope_walk", "from_place": "long_sand", "skin": null, "built": 2, "given": {"reeds": 3, "fibre": 4}, "look": {"n": 2, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1})
+	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
+	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
 	h.home.next_uid = 8008
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
@@ -442,16 +447,22 @@ func _lived_in() -> Dictionary:
 	h.unfold = {"walks": 2, "last_utc": now - 400.0, "known": {"field": {"t": now - 400.0}}}
 	h.fruits = {"own": ["mango", "fig"], "visit": 3, "gave": true}
 	h.swaps = {"waiting": [{"id": "00ab00ab00ab00ab", "gave": [{"kind": "material", "id": "glass", "many": 2}], "want": [{"kind": "seed", "id": "taro", "many": 1}], "t_utc": now - 50.0}], "done": [{"id": "10ab00ab00ab00ab", "gift": {"kind": "seed", "id": "taro"}, "t_utc": now - 60.0}]}
-	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}}}
+	h.cuttings = {"middle": {"boronia": {"back_utc": now + 500.0}}, "river_mouth": {"beach_hibiscus": {"back_utc": now - 60.0}}}
+	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}, "tree_0_6": {"t": now - 60.0, "grows_utc": null},
+		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
 	h.colours = ["pigface", "banksia"]
+	h.kitchen.merge({"last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
 	h.recent = ["seed:taro", "gift:pigface"]
 	h.sayings = {"a": 1}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
 	h.wardrobe.loved = ["biscuit"]
+	h.wardrobe.items[-1].first_dye = "sea_daisy"
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
+	h.crabs.book.values()[0].waved = 1  # Waved off once, and not back yet.
+	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true}
 	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
 	var little: Dictionary = Kin.USUAL.duplicate(true)
 	little.merge({"uid": 1, "name": "Clover", "came_utc": now - 5000.0, "age": "young", "cared": 3, "want": "water", "moments": [{"what": "came", "t": now - 5000.0, "thing": ""}], "who": "little_one"}, true)
@@ -463,6 +474,7 @@ func _lived_in() -> Dictionary:
 	h.folk.aboard = [{"id": ride, "who": Folk.rides()[ride].who, "walks": 1, "visit": 80}]
 	h.neighbours = {"norris": {"told": {"met": now - 9000.0, "wants": now - 100.0}, "days": 3, "last_day": "2026-12-20", "choice": {"later": "a"}, "at": "", "said": {"a": 2}, "did": {"later": [now - 50.0]}}}
 	h.friends.seen = ["norris", "little_one"]
+	h.friends.merge({"writes": true, "unread": ["0123456789abcdef"]}, true)
 	var page := GuestBook.begin(rules, "n_fern", "moss", now - 90000.0)
 	GuestBook.did(rules, page, "water")
 	GuestBook.write(rules, page, {"n": 77, "s": "shell", "l": GuestBook.lines()[0][0]})
@@ -470,7 +482,7 @@ func _lived_in() -> Dictionary:
 	h.friends.on_way = [{"kind": "stored", "id": "stool", "item": {"id": "stool", "from_place": "long_sand", "skin": "pigface"}}, {"kind": "seed", "id": "taro"}, {"kind": "material", "id": "glass", "many": 4}, {"kind": "potted", "id": "taro", "plant": {"id": "taro", "stage": 1, "cared_this_stage": false, "stage_ready_utc": 60.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": now - 9000.0}}]
 	h.friends.away = _with_friends(now)
 	h.patterns_new = ["log_stool"]
-	h.quiet = {"mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
+	h.quiet = {"suds": {"flower": "pigface", "uid": 1}, "mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
@@ -526,7 +538,7 @@ func case_damaged_things_friends_and_quiet_things() -> void:
 			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
 				continue
 			had[item.id] = true
-			for key: String in ["holds", "shows", "spots", "look", "on"]:
+			for key: String in ["holds", "shows", "spots", "pots", "look", "on"]:
 				if item.has(key):
 					places.append(inside + [i, key])
 					if item[key] is Array or item[key] is Dictionary:
@@ -577,7 +589,7 @@ func _ask_all(s: Sim, now: float) -> void:
 				Holds.is_dry(each, now)
 				Meals.tidy(each)
 				Meals.ware_of(s, each)
-		if item.id in [Meals.TABLE, Meals.CUPBOARD]:
+		if item.id in Meals.TABLES or item.id == Meals.CUPBOARD:
 			FurnitureModels.state(item, s)
 	Meals.sweep(s)
 	Plates.at_tray(s)
@@ -626,6 +638,22 @@ func case_presents_outlive_a_damaged_record() -> void:
 
 func _stored(home: Dictionary, id: String) -> int:
 	return home.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id == id).size()
+
+
+## What hung on a wall that is gone lies in the satchel under its own name. Called hung_ it counted as none and stayed there for good.
+func case_what_hung_can_be_put_out_again() -> void:
+	var home := _settled()
+	home.home.items = []
+	home.home.plants = []
+	var one := func(id: String, more := {}) -> Dictionary: return {"id": Hanging.MARK + id, "from_place": "long_sand", "skin": null}.merged(more)
+	home.bag.stored_items = [one.call("mirror")]
+	home.home.items.append(one.call("harbour_clock", {"uid": 900, "tile": [3, 3], "turn": 0}))
+	home.rooms = {"1": {"terraces": ["room"], "items": [one.call("picture_frame", {"uid": 901, "tile": null, "turn": 0})], "plants": [], "style": 0}}
+	Mend.home(home, sim.content, GameClock.time())
+	var rules := Sim.new(sim.content, 3)
+	rules.resume(home, GameClock.time())
+	for id: String in ["mirror", "harbour_clock", "picture_frame"]:
+		check(rules.stored_count(id) == 1, "a %s can be put out again: %s" % [id, rules.state.bag.stored_items])
 
 
 ## A dish on a table that can't be read used to stop the drawing of everything after it.

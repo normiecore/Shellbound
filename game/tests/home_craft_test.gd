@@ -115,7 +115,7 @@ func wheel() -> void:
 	await until(func() -> bool: return page() == null, "it is kept")
 	await picture("kept")
 	await back_to_normal("after keeping it")
-	check(int(sim.state.bag.materials.stone) == stone - 1 and stored("clay_vase").size() == 1, "one stone, one vase: %s" % [sim.state.bag.stored_items])
+	check(int(sim.state.bag.materials.stone) == stone and stored("clay_vase").size() == 1, "one vase, of the clay that came with the wheel: %s" % [sim.state.bag.stored_items])
 	check(not thing("potters_wheel").look.has("clay"), "the wheel is empty again")
 	sim.state.bag.materials.stone = 0
 	await tap_thing("potters_wheel", Vector3(-0.66, 0.4, 0))
@@ -278,7 +278,8 @@ func vase() -> void:
 	await wait(1.0)
 	await picture("vase")
 	await tap_thing("clay_vase", Vector3(0, 0.3, 0))
-	await until(func() -> bool: return not it.look.has("flower") and int(sim.state.bag.gifts.pigface) == 2, "a touch takes it out again")
+	await touch_button("take")
+	await until(func() -> bool: return not it.look.has("flower") and int(sim.state.bag.gifts.pigface) == 2, "it can be taken out again")
 	check(main.furniture.given(it, "gift", "pigface"), "one let go over it goes in")
 	main.furniture.put_away(it)
 	sim.put_away(it)

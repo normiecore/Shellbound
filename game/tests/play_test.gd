@@ -506,11 +506,13 @@ func touch_hook() -> void:
 		return
 	await wait(3.0)
 	var at := func() -> Vector2: return on_screen(main.ashore.shores.river_mouth.transform * Shore.HOOK)
-	for i in 10:
-		if in_view(at.call()) and not main.view.is_position_behind(main.ashore.shores.river_mouth.transform * Shore.HOOK) and not is_for_the_four(at.call()):  # The four may stand in front of it.
-			break
-		await drag(Vector2(120, 380), Vector2(200, 380))
-		await wait(0.8)
+	var look_round := func() -> void:
+		for i in 10:
+			if in_view(at.call()) and not main.view.is_position_behind(main.ashore.shores.river_mouth.transform * Shore.HOOK) and not is_for_the_four(at.call()):  # The four may stand in front of it.
+				break
+			await drag(Vector2(120, 380), Vector2(200, 380))
+			await wait(0.8)
+	await look_round.call()
 	await tap_at(at.call())
 	# Somebody small may be standing in front of it. Hear them out, then touch
 	# it again, as anybody would.
@@ -520,6 +522,9 @@ func touch_hook() -> void:
 			break
 		await end_talk("what somebody in front of the hook had to say")
 		await until(func() -> bool: return not main.close.is_on(), "the view is back")
+		if "s_hook" in sim.state.secrets:
+			break
+		await look_round.call()  # After a talk the view may be back where it began, with the hook out of sight.
 		await tap_at(at.call())
 	await until(func() -> bool: return "s_hook" in sim.state.secrets, "reaching the lamp hook from the garden", 25.0)
 	await end_talk("the story of the hook")
@@ -551,6 +556,22 @@ func water_in_a_row() -> void:
 	await wait(1.0)
 
 
+## One of the buttons that a touch lays out beside a thing, at home or ashore. See play/arrange.gd, `ask`.
+func button_spot(kind: String) -> Vector2:
+	for from: Node in [main.arrange, main.wild]:
+		for token: Dictionary in from.tokens:
+			if from._out >= 0.95 and token.kind == kind and token.at != Vector2.INF:
+				return token.at
+	return Vector2.INF
+
+
+func touch_button(kind: String) -> void:
+	await until(func() -> bool: return button_spot(kind) != Vector2.INF, "%s lies beside it" % kind, 12.0)
+	await wait(0.4)
+	if button_spot(kind) != Vector2.INF:
+		await tap_at(button_spot(kind))
+
+
 func tend_all() -> void:
 	# The four small crabs stand among the plants until each has said hello, and a touch near them is theirs until then.
 	for i in 4:
@@ -570,16 +591,17 @@ func tend_all() -> void:
 			spot = await sight_of(plant)
 		var aim := "aimed at %s, tile there %s, touches %s" % [spot.round(), main.home.tile_under(main.view.project_ray_origin(spot), main.view.project_ray_normal(spot)), main._touches]
 		var done := func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant)
+		var asks := func() -> bool: return gift and main.arrange.is_asking(int(plant.uid))
 		main.hud.hush()
 		await tap_at(spot)
 		for f in 60:
-			if done.call() or main.chores.busy() or main.hud.toast_text() != "":
+			if done.call() or asks.call() or main.chores.busy() or main.hud.toast_text() != "":
 				break
 			await process_frame
 		# Somebody standing in front may have answered instead, or another plant. Then it is touched again once they have gone,
 		# as a player would. A touch that nothing answered is never tried again, because that is what this looks for.
 		for again in 4:
-			if done.call() or main.chores.busy() or main.hud.toast_text() == "":
+			if done.call() or asks.call() or main.chores.busy() or main.hud.toast_text() == "":
 				break
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
 			await hear_out()  # They stay as long as they are talked to, and go on afterwards.
@@ -587,6 +609,8 @@ func tend_all() -> void:
 			await wait(5.0)
 			await tap_at(await sight_of(plant))
 			await wait(1.0)
+		if asks.call():
+			await touch_button("pick")
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
 
@@ -613,6 +637,8 @@ func sight_of(plant: Dictionary) -> Vector2:
 				continue  # A touch there is for the visitor.
 			if is_for_the_four(spot):
 				continue
+			if is_instance_valid(main.stories._doorstep) and main.screen_gap(main.home.global_transform * (main.stories.step_at() + Vector3(0, 0.1, 0)), spot) < main.REACH + 10.0:
+				continue  # The old doorstep lies behind it here, and the nearer of the two would answer.
 			if main.beckon._may_show() and main.beckon._here.any(func(who: Dictionary) -> bool: return main.beckon._spot(who) != Vector2.INF and spot.distance_to(main.beckon._spot(who) + BeckonMarks.MIDDLE) < Beckon.REACH + 10.0):
 				continue  # And there it is for whoever has something to say.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i % 7 == 6):  # Not one that only just counts.
@@ -886,6 +912,13 @@ func visit_crab(suggest: bool) -> void:
 		await wait(0.6)
 	check(eye != Vector2.ZERO, "one of its eyes can be found from the garden")
 	await tap_at(eye)
+	await wait(1.0)
+	var sit: Button = null
+	for b: Button in main.hud.find_children("*", "Button", true, false):
+		if b.is_visible_in_tree() and b.text == main.words.steps.present.sit:
+			sit = b
+	if sit:  # With a present asked for and one in the satchel, it asks which was meant.
+		await tap_at(sit.get_global_rect().get_center())
 	await until(func() -> bool: return main.travel.seated, "tapping its eye sits you beside it", 20.0)
 	await wait(4.0)
 	await picture("prow")
@@ -918,6 +951,12 @@ func visit_crab(suggest: bool) -> void:
 	var gifts: Array = sim.state.bag.gifts.keys().filter(func(g: String) -> bool: return int(sim.state.bag.gifts[g]) > 0)
 	if gifts.size() and main.travel.seated:
 		var had := int(sim.state.bag.gifts[gifts[0]])
+		var was := INF
+		for i in 20:  # Once it sets off the view swings round by itself, and an eye that is in sight now is not in a moment.
+			if absf(wrapf(main.view.turn - was, -PI, PI)) < 0.02:
+				break
+			was = main.view.turn
+			await wait(0.5)
 		for i in 12:  # Look round until one of its eyes can be reached.
 			if range(2).any(func(n: int) -> bool: return in_view(on_screen(main.crab.eye(n)))):
 				break
@@ -995,8 +1034,9 @@ var _last_tap := ""  ## For the message when something was waited for in vain.
 
 func tap_at(at: Vector2) -> void:
 	if not Rect2(0, 0, 390, 844).has_point(at):
-		print("Asked for by ", Engine.capture_script_backtraces()[0].format() if not Engine.capture_script_backtraces().is_empty() else "somebody unknown")
-	check(Rect2(0, 0, 390, 844).has_point(at), "a tap at %s is on the screen (mode %s, view %s, slide %s, person %s)" % [at.round(), main.mode, main.view.shot, main.view.slide, main.walker.tile])
+		var asked := Engine.capture_script_backtraces()
+		var by := asked[0].format().replace("\n", " ") if not asked.is_empty() else "somebody unknown"
+		check(false, "a tap at %s is on the screen (mode %s, view %s, slide %s, person %s), asked for by %s" % [at.round(), main.mode, main.view.shot, main.view.slide, main.walker.tile, by])
 	var from := Time.get_ticks_msec()
 	touch(at, true)
 	await process_frame

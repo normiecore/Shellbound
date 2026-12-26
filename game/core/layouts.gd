@@ -135,7 +135,7 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 	var jobs := []
 	for i in wants.size():
 		if found.has(i):
-			jobs.append(found[i].merged({"id": wants[i].id if Hanging.can(wants[i].id) else str(found[i].thing.id), "tile": wants[i].tile, "turn": wants[i].turn}))
+			jobs.append(found[i].merged({"id": wants[i].id if Hanging.can(wants[i].id) and Hanging.of(wants[i].id) == Hanging.of(found[i].thing.id) else Hanging.of(found[i].thing.id), "tile": wants[i].tile, "turn": wants[i].turn}))
 		elif wants[i].id not in STAYS and not Sites.is_site(wants[i].id):
 			out.missing.append(wants[i].id)
 	for thing: Dictionary in left:
@@ -170,11 +170,11 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 
 
 static func _is_like(thing: Dictionary, part: Dictionary, close: int) -> bool:
-	if Hanging.of(thing.id) != Hanging.of(part.id) and not (close == 0 and Sites.MARK + str(thing.id) == part.id):  # Finished since.
+	if Sizes.kind(Hanging.of(thing.id)) != Sizes.kind(Hanging.of(part.id)) and not (close == 0 and Sites.MARK + str(thing.id) == part.id):  # Finished since.
 		return false
 	match close:
 		0: return int(thing.uid) == part.uid
-		1: return ("" if thing.get("skin") == null else str(thing.skin)) == part.skin
+		1: return Hanging.of(thing.id) == Hanging.of(part.id) and ("" if thing.get("skin") == null else str(thing.skin)) == part.skin
 	return true
 
 
@@ -226,7 +226,7 @@ static func _number(paper: Sim, thing: Dictionary) -> int:
 ## A plant only goes into the earth here. One in a pot goes with that.
 static func _is_free(paper: Sim, thing: Dictionary, tile: Vector2i, turn: int, id := "") -> bool:
 	if thing.has("stage"):
-		return paper.item_at(tile).is_empty() and paper.can_plant(tile)
+		return paper.item_at(tile).is_empty() and paper.can_plant(tile, -1, thing.id)
 	return paper.can_place(id if id != "" else str(thing.id), tile, turn)
 
 
@@ -289,7 +289,7 @@ static func carry_out(sim: Sim, plan_: Dictionary, now: float, emptied := Callab
 	for b: Dictionary in bring:
 		var placed := {}
 		if b.thing.has("stage"):
-			placed = MakeSpace._set_down(sim, b.thing, b.tile, now) if sim.can_plant(b.tile) else {}
+			placed = MakeSpace._set_down(sim, b.thing, b.tile, now) if sim.can_plant(b.tile, -1, b.thing.id) else {}
 		else:
 			var stored: Array = sim.state.bag.stored_items
 			stored.append(stored.pop_at(_find(stored, b.thing)))  # The last of a kind comes out first.
@@ -357,7 +357,7 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 	var fits := true
 	for job: Dictionary in jobs:
 		if job.thing.has("stage"):
-			fits = fits and paper.can_plant(job.tile)
+			fits = fits and paper.can_plant(job.tile, -1, job.thing.id)
 			paper.state.home.plants.append({"id": job.thing.id, "uid": _number(paper, {}), "tile": [job.tile.x, job.tile.y]})
 		else:
 			fits = fits and _stand(paper, job.thing, job.tile, job.turn, job.id)

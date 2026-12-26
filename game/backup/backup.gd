@@ -20,9 +20,12 @@ var copies := HomeCopies.new()
 var on := false
 var told_full := false
 var last_kept := 0  ## When the last copy was handed to iCloud.
+var refused := false  ## The phone would not take the last one, so nothing may say that it is there.
+var _kept_before := 0  ## `last_kept` before that one.
 var _notes := {}
 var _since := 0
 var link := ""  ## What the game was opened by, if it was a link, until somebody deals with it.
+var links := 0  ## How many there have been.
 var _looked := false  ## What iCloud has is known. After a new install it may still be on its way.
 var _ask := {}
 var _asked := false
@@ -134,6 +137,7 @@ func _on_apple(event: Dictionary) -> void:
 	match event.get("e"):
 		"opened":
 			link = str(event.get("url", ""))
+			links += 1
 			print("Opened by a link")  # scripts/try-in-simulator.sh waits for this.
 		"all_kept":
 			_looked = true
@@ -145,6 +149,8 @@ func _on_apple(event: Dictionary) -> void:
 				_think()
 			if is_instance_valid(_page) and _page == game.hud._sheet:
 				_again.call()
+		"keeping":
+			_was_kept(event.get("ok") == true)
 		"shared", "share_failed":
 			if _filing:
 				_filing = false
@@ -189,6 +195,7 @@ func _keep() -> void:
 		return
 	copy.size = text.length()
 	copies.all[key] = copy
+	_kept_before = last_kept
 	last_kept = copy.at
 	copies.known[copy.writer] = copies.newest()[copy.writer].at  # Later than this one if the clock was ahead for a while.
 	_changed = false
@@ -197,10 +204,23 @@ func _keep() -> void:
 	_write_notes()
 
 
+## The phone's answer to a copy. One that it refused is tried again with the next change, and until then Settings says so.
+func _was_kept(well: bool) -> void:
+	var before := refused
+	refused = not well
+	if refused:
+		last_kept = _kept_before
+		_changed = true
+		_write_notes()
+	if refused != before and is_instance_valid(_page) and _page == game.hud._sheet:
+		_again.call()
+
+
 func _process(dt: float) -> void:
 	if not on or not can():
 		return
-	_open_for += dt
+	if game.shore == null and not game.hud.is_open():  # Back on a beach or at a page, the question can still come once they are home.
+		_open_for += dt
 	_next -= dt
 	if _next <= 0.0:
 		_next = EVERY
@@ -428,7 +448,7 @@ func open_backups(look := true) -> void:
 		rows.append(["cloud", words.to_cloud, in_short(), on, func() -> void:
 			switch()
 			open_backups()])
-		note = words.off if not on else words.full if told_full else ""
+		note = words.off if not on else words.refused if refused else words.full if told_full else ""
 		if ProjectSettings.get_setting("shellbound/test_version", false):  # So that iCloud can be tried on one phone with nothing to lose.
 			rows.append(["down", words.to_files, words.to_files_note % (words.home_of % _here()), false, save_to_files])
 			rows.append(["home", words.from_files, words.stays % (words.home_of % _here()), false, open_from_files])
@@ -447,7 +467,7 @@ func in_short() -> String:
 	var words: Dictionary = game.words.backup.short
 	if not on:
 		return words.off
-	return words.full if told_full else (words.kept % _when(last_kept) if last_kept else words.not_yet)
+	return words.refused if refused else words.full if told_full else (words.kept % _when(last_kept) if last_kept else words.not_yet)
 
 
 func switch() -> void:
@@ -456,6 +476,7 @@ func switch() -> void:
 	_changed = true
 	_write_notes()
 	if on:
+		game.nipper._small_news.erase(game.words.nipper.home_copies)  # He was going to say how, and a touch there would now switch it off.
 		_notes.quiet_until = 0
 		_looked = false
 		_asked = false
@@ -483,6 +504,12 @@ func by_home() -> Array:
 	var out := {}
 	for copy: Dictionary in homes():
 		(out.get_or_add(_id_of(copy), []) as Array).append(copy)
+	# The first is the one that opens. After a clock that was ahead, the latest date is not where the home was last left.
+	for days: Array in out.values():
+		var last := {}
+		for copy: Dictionary in days:
+			last[copy] = [int(not days.any(func(c: Dictionary) -> bool: return HomeCopies.goes_on(c, copy))), int(copy.at <= GameClock.time() + 60.0), copy.at]
+		days.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return last[a] > last[b])
 	return out.values()
 
 

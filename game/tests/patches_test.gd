@@ -61,6 +61,8 @@ func one(place: String, id: String) -> void:
 	await picture("%s_%s" % [place, id])
 	main.hud.hush()
 	await tap_at(at)
+	if sim.content.plants.has(kind):  # What grows there is asked about first. Reeds and stones are simply taken.
+		await touch_button("pick")
 	await until(func() -> bool: return int(bag.get(kind, 0)) > had, "a touch on %s at %s takes some" % [id, place], 8.0)
 	await wait(1.0)
 	check(not gift.visible and main.shore.patches[id].stem.visible, "and leaves what grows there")
@@ -115,5 +117,6 @@ func roots(pool: Shore) -> void:
 	main.hud.hush()
 	var had := int(sim.state.bag.gifts.get("taro", 0))
 	await tap_at(on_screen(pool.patch_middle("patch_flower")))
+	await touch_button("pick")
 	await until(func() -> bool: return int(sim.state.bag.gifts.get("taro", 0)) > had, "a touch on the taro picks its roots, with a shell behind it", 8.0)
 	check(not main.crabs._scene, "and nobody is met by accident")

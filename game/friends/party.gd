@@ -23,7 +23,7 @@ extends RefCounted
 ##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
 ##   bye {out}                   `out` is there when the host sends somebody home, and the home isn't just closed
 
-const VERSION := 4
+const VERSION := 5  ## 5: plants that grow from cuttings.
 const MOST := 4
 const LONGEST := 90000  ## Letters in one message. Apple carries no more, and only a host has reason to say this much.
 const LONG := 4000  ## Letters in what anybody else has to say.
@@ -85,7 +85,7 @@ var _answers := {}  ## Presents already answered, so that one sent twice is take
 var _told := {}  ## How many sure messages each has been sent.
 var _homes := 0  ## Homes sent, so that pieces of two are never mixed.
 var _home_id := 0  ## The last one that came. Only a later one takes its place.
-var _gift_n := 0
+var _gift_n := my_trip * 1000  ## Never the numbers of the visit before, whose last answer may still be on its way.
 var _heres := 0
 var _next_here := 0.0
 var _next_gifts := 0.0
@@ -135,7 +135,7 @@ func met(id: String, name: String) -> void:
 
 
 func _get_to_know(id: String, name: String, early: bool) -> void:
-	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "away": -1.0, "away_c": 0, "trip": -1.0, "greeted": false, "s": 0, "me": {}, "early": early,
+	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "away": -1.0, "away_c": 0, "trip": -1.0, "woken": 0, "greeted": false, "s": 0, "me": {}, "early": early,
 		"sure": 0, "awaited": 0, "since": 0.0, "owed": false, "asked": -LATE}
 	_lost_sight.erase(id)
 	_say_hello(id, true)
@@ -400,7 +400,7 @@ func hear(from: String, text: String) -> void:
 			if who.greeted and m.get("w") is Dictionary:
 				told.emit(from, str(m.get("x", "")), m.w)
 		"present":
-			if who.greeted and m.get("gift") is Dictionary:
+			if who.greeted and m.get("gift") is Dictionary and who.woken == 0:  # Otherwise it may be from before I slept, and the giver has it back. If not, it comes again.
 				var n := Friends.whole(m.get("n"))
 				var known := _receipt(from, n)
 				if not _answers.has(known) and not _is_too_much(from):
@@ -432,6 +432,8 @@ func hear(from: String, text: String) -> void:
 				person_moved.emit(from, who.tile, false)
 		"back":
 			who.trip = Time.get_ticks_msec() - Friends.number(m.get("t"))
+			if Friends.number(m.get("t")) >= who.woken:
+				who.woken = 0
 		"walk":
 			if not may(from, "walk", 30.0, 6.0):
 				return  # What they say every second puts them right.
@@ -663,6 +665,10 @@ func woke(slept := 0.0) -> void:
 		lost(host)
 		for id: String in people.keys():
 			lost(id)
+	elif slept > NAP:  # They may have let go all the same, if they never heard that I was away.
+		for who: Dictionary in people.values():
+			who.woken = Time.get_ticks_msec()
+			who.trip = -1.0  # So that they are asked at once.
 
 
 # --- A home as text ----------------------------------------------------------------------------------------------

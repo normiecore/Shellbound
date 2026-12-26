@@ -8,18 +8,18 @@ const Show := preload("res://look/models/home/show.gd")
 const Indoors := preload("res://look/models/home/indoors.gd")
 
 const BACK := -0.41  ## Where a wall drawn with Build has its face. World/room.gd's are a little further off, see Home.rest_of.
-const HEIGHT := {"hung_painting": 1.80, "hung_picture_frame": 1.90, "hung_harbour_clock": 1.95, "hung_mirror": 1.98, "hung_keepsake_shelf": 1.75,
+const HEIGHT := {"one_wall_shelf": 1.44, "three_wall_shelf": 1.70, "hung_painting": 1.80, "hung_picture_frame": 1.90, "hung_harbour_clock": 1.95, "hung_mirror": 1.98, "hung_keepsake_shelf": 1.75,
 	"wall_hanging": 1.86, "wall_lamp": 1.70, "wall_lamp_off": 1.70}
-const UNDER := {"hung_painting": [], "hung_picture_frame": [], "hung_harbour_clock": [], "hung_mirror": [], "hung_keepsake_shelf": [], "wall_hanging": [], "wall_lamp": []}
-const TOUCH := {"hung_painting": [Vector3(0, 1.40, BACK)], "hung_picture_frame": [Vector3(0, 1.42, BACK)], "hung_harbour_clock": [Vector3(0, 1.50, BACK)],
+const UNDER := {"one_wall_shelf": [], "three_wall_shelf": [], "hung_painting": [], "hung_picture_frame": [], "hung_harbour_clock": [], "hung_mirror": [], "hung_keepsake_shelf": [], "wall_hanging": [], "wall_lamp": []}
+const TOUCH := {"one_wall_shelf": [Vector3(0, 1.30, BACK)], "three_wall_shelf": [Vector3(0, 0.90, BACK), Vector3(0, 1.30, BACK), Vector3(0, 1.72, BACK)], "hung_painting": [Vector3(0, 1.40, BACK)], "hung_picture_frame": [Vector3(0, 1.42, BACK)], "hung_harbour_clock": [Vector3(0, 1.50, BACK)],
 	"hung_mirror": [Vector3(0, 1.65, BACK), Vector3(0, 1.20, BACK)], "hung_keepsake_shelf": [Vector3(0, 1.12, BACK), Vector3(0, 1.52, BACK)],
 	"wall_hanging": [Vector3(0, 1.60, BACK), Vector3(0, 1.15, BACK)], "wall_lamp": [Vector3(0, 1.52, BACK)]}
 const PAINT := {"hung_picture_frame": Show.PAINT.picture_frame, "hung_harbour_clock": Show.PAINT.harbour_clock, "wall_hanging": HomeKit.CORAL}
-const MATTER := {"hung_painting": "wood", "hung_picture_frame": "wood", "hung_harbour_clock": "wood", "hung_mirror": "wood", "hung_keepsake_shelf": "wood",
+const MATTER := {"one_wall_shelf": "wood", "three_wall_shelf": "wood", "hung_painting": "wood", "hung_picture_frame": "wood", "hung_harbour_clock": "wood", "hung_mirror": "wood", "hung_keepsake_shelf": "wood",
 	"wall_hanging": "cloth", "wall_lamp": "metal"}
 const MOVES := {"hung_harbour_clock": {"hour": DIAL, "minute": DIAL}, "hung_picture_frame": {"picture": Vector3.ZERO}}
 const LAMPS := {"wall_lamp": [Vector3(0, 1.56, -0.18), 0.70]}
-const SHELF := {"hung_keepsake_shelf": [Vector3(-0.21, 1.475, -0.26), Vector3(0.21, 1.475, -0.26), Vector3(-0.21, 1.055, -0.26), Vector3(0.21, 1.055, -0.26)]}
+const SHELF := {"one_wall_shelf": [Vector3(-0.21, 1.265, -0.26), Vector3(0.21, 1.265, -0.26)], "three_wall_shelf": [Vector3(-0.21, 1.685, -0.26), Vector3(0.21, 1.685, -0.26), Vector3(-0.21, 1.265, -0.26), Vector3(0.21, 1.265, -0.26), Vector3(-0.21, 0.845, -0.26), Vector3(0.21, 0.845, -0.26)], "hung_keepsake_shelf": [Vector3(-0.21, 1.475, -0.26), Vector3(0.21, 1.475, -0.26), Vector3(-0.21, 1.055, -0.26), Vector3(0.21, 1.055, -0.26)]}
 
 const DIAL := Vector3(0, 1.50, -0.27)
 const PICTURE := Vector3(0, 1.40, BACK + 0.045)
@@ -172,13 +172,26 @@ static func _hung_mirror(m: MeshKit) -> void:
 
 
 static func _hung_keepsake_shelf(m: MeshKit) -> void:
-	for y: float in [1.03, 1.45]:
+	_boards(m, [1.03, 1.45])
+
+
+static func _one_wall_shelf(m: MeshKit) -> void:
+	_boards(m, [1.24])
+
+
+static func _three_wall_shelf(m: MeshKit) -> void:
+	_boards(m, [0.82, 1.24, 1.66])
+
+
+## Boards at these heights, with a painted panel behind them.
+static func _boards(m: MeshKit, at: Array) -> void:
+	for y: float in at:
 		m.part(1 if y < 1.2 else 2, "lay")
 		m.box(Vector3(0, y, BACK + 0.15), Vector3(0.90, 0.045, 0.30), Color("c4a57c"))
 		for x: float in [-0.34, 0.34]:
 			m.tube([Vector3(x, y - 0.14, BACK + 0.02), Vector3(x, y - 0.09, BACK + 0.10), Vector3(x, y - 0.02, BACK + 0.22)], [0.020, 0.020, 0.018], HomeKit.DARK_WOOD, 6, 4)
 	m.part(3, "hang")
-	m.box(Vector3(0, 1.26, BACK + 0.012), Vector3(0.80, 0.42, 0.022), Color("4f7f86"), Vector3.ZERO, 0.002)
+	m.box(Vector3(0, (at[0] + at[-1]) * 0.5 + (0.02 if at.size() > 1 else 0.10), BACK + 0.012), Vector3(0.80, maxf(0.20, at[-1] - at[0]), 0.022), Color("4f7f86"), Vector3.ZERO, 0.002)
 
 
 # --- What only hangs -----------------------------------------------------------------------------------------------

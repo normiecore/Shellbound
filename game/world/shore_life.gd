@@ -50,9 +50,10 @@ func _show_patches(growing: Dictionary) -> void:
 	for id: String in growing:
 		var kind: String = growing[id][0]
 		var turn := 0.25 if kind in Materials.FOUND or kind in Materials.SPECIAL else hash(shore.place + id) % 7 * 0.9  # Those have a front.
-		var stem := shore._look.put_mesh(PatchModels.stem(kind), shore._stands_there, shore.at(shore.spot(id)), false) if id != "patch_boat" else FarSand.hold(shore._look, shore._stands_there)
+		var own: bool = growing[id].size() > 2 and growing[id][2]
+		var stem := shore._look.put_mesh(PatchModels.stem(kind) if not own else PlantModels.body(kind, 2), shore._stands_there, shore.at(shore.spot(id)), false) if id != "patch_boat" else FarSand.hold(shore._look, shore._stands_there)
 		stem.rotation.y = turn
-		if kind not in PatchModels.OURS and not Favours.is_lost(kind):
+		if not own and kind not in PatchModels.OURS and not Favours.is_lost(kind):
 			shore._look.put_mesh(PatchModels.rough(), stem, Vector3.ZERO, false)
 		var gift := Node3D.new()
 		shore._lying.add_child(gift)
