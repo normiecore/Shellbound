@@ -113,9 +113,10 @@ func start_with(id: String) -> void:
 		if not game.sim.is_on(there):
 			_switch(there)
 		_fire = uid
-		pot.clear()
+		if not game.together.sharing_pot():  # Begun meanwhile.
+			pot.clear()
 		game.satchel.open("cooking")
-		if game.hud.cloth.open and id in Kitchen.larder(game.sim):
+		if game.hud.cloth.open and id in Kitchen.larder(game.sim) and pot.size() < Kitchen.MOST:
 			pot.append(id)
 			game.satchel.fill())
 

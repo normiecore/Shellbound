@@ -121,3 +121,18 @@ func case_one_bowl_after_the_other() -> void:
 	check(cloth().open and main.hud._said.text == main.furniture.sets.dining.line("busy"), "it says to wait: " + main.hud._said.text)
 	check(Kitchen.bowls(sim, "berry_jam") == 2, "and the bowl is still there")
 	main.cooking.enough()
+
+
+## Something is in a shared pot already when somebody gets there with a thing of their own.
+func case_what_is_in_a_shared_pot_stays() -> void:
+	await calm([["fire_ring", 1, 1]])
+	sim.state.bag.gifts = {"taro": 2, "banana": 1}
+	main.cooking.start_with("taro")
+	main.cooking._fire = int(thing("fire_ring").uid)
+	main.cooking.pot.append("banana")
+	main.together._pot_shared = true
+	await until(func() -> bool: return cloth().open and main.satchel.mode == "cooking", "the tray", 20.0)
+	check(main.cooking.pot == ["banana", "taro"], "both are in it: %s" % [main.cooking.pot])
+	main.together._pot_shared = false
+	main.satchel._roll_up()
+	await wait(0.5)
