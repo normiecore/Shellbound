@@ -51,7 +51,12 @@
    "plum_ginger": "Something tall and red, with something purple wandering round its feet.",
    "sky_daisy": "Something that rustles, beside something that smells of dinner.",
    "lagoon_daisy": "Something small and yellow, beside something that smells of dinner.",
-   "midnight_glory": "Two that were only ever made at home, one blue and one dark red."
+   "midnight_glory": "Two that were only ever made at home, one blue and one dark red.",
+   "mango": "Something golden that no beach here has. Somebody's home might.",
+   "fig": "Something purple and soft that no beach here has. Somebody's home might.",
+   "lychee": "Something red in bunches that no beach here has. Somebody's home might.",
+   "starfruit": "Something yellow with five corners that no beach here has. Somebody's home might.",
+   "papaya": "Something orange on a tall stem that no beach here has. Somebody's home might."
   }
  },
  "crab_names": ["Biscuit", "Pebble", "Marlow", "Barley", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Tugboat", "Saltash", "Dumpling"],
@@ -836,7 +841,12 @@
   "sea_spinach": "Grows in sand and salt and never complains.",
   "taro": "Big leaves that hold one drop of water each.",
   "moonflower": "Opens in the evening. The moths know.",
-  "lilly_pilly": "Slow. Worth it. Give it a corner with room."
+  "lilly_pilly": "Slow. Worth it. Give it a corner with room.",
+  "mango": "The good ones are always on the side you aren't standing.",
+  "fig": "The leaves are as big as hands, and as warm.",
+  "lychee": "Rough on the outside. It's all kindness further in.",
+  "starfruit": "Cut one across and there's your star.",
+  "papaya": "It holds its fruit close and its leaves up out of the way."
  },
  "touches": {
   "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
@@ -991,7 +1001,13 @@
     "coming_grass": "It'll be a little while. Grass doesn't hang about.",
     "undo_not": "That can't be undone any more. What came of it has been used."
   },
-  "links": {
+  "fruits": {
+  "first": "There's a seed caught in the rim of the shell. A {tree}, by the look of it. None of the beaches we know has one, so I'd say it's ours.",
+  "same": "They grow the same fruit as we do. Then have a look in the satchel: I'd kept a {tree} seed back. Now there's something to swap.",
+  "afar": "That's from their island. We'd never have found one of those here. Two islands' fruit in one pot, now, that I'd like to try.",
+  "plant": "Plant the {tree} seed"
+ },
+ "links": {
     "twice": ", twice over",
     "thrice": ", three times over",
     "fuller": "There are more of them about here than there were. Word must have got round about the garden.",

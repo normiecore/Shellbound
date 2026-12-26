@@ -925,6 +925,7 @@ static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector
 		for piece: Dictionary in pieces:
 			Friends.receive(sim, piece)
 		return false
+	Fruits.sent(sim, Presents.lines(wrapped))
 	gift.clear()
 	gift.merge(wrapped)  # Whoever called shows the very same.
 	pal.acts.append({"n": _next_n(pal, now), "do": "gift", "gift": gift, "tile": [tile.x, tile.y]})

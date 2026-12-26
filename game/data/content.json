@@ -58,7 +58,12 @@
   {"id": "plum_ginger", "name": "Plum ginger", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "plum flowers", "tags": ["flower", "tall"]},
   {"id": "sky_daisy", "name": "Sky daisy", "area": "home", "phase": "first", "grow_hours": 30, "bear_hours": 24, "gift": "pale blue flowers", "tags": ["flower", "low"]},
   {"id": "lagoon_daisy", "name": "Lagoon daisy", "area": "home", "phase": "first", "grow_hours": 24, "bear_hours": 24, "gift": "sea-green flowers", "tags": ["flower", "low"]},
-  {"id": "midnight_glory", "name": "Midnight glory", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "midnight flowers", "tags": ["flower", "trails"]}
+  {"id": "midnight_glory", "name": "Midnight glory", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "midnight flowers", "tags": ["flower", "trails"]},
+  {"id": "mango", "name": "Mango tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "mangoes", "tags": ["tree", "fruit", "tall", "food"]},
+  {"id": "fig", "name": "Fig tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "figs", "tags": ["tree", "fruit", "tall", "food"]},
+  {"id": "lychee", "name": "Lychee tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "lychees", "tags": ["tree", "fruit", "tall", "food"]},
+  {"id": "starfruit", "name": "Starfruit tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "starfruit", "tags": ["tree", "fruit", "tall", "food"]},
+  {"id": "papaya", "name": "Papaya tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "papayas", "tags": ["tree", "fruit", "tall", "food"]}
  ],
  "objects": [
   {"id": "tarp_shelter", "name": "Tarp shelter", "phase": "first", "cost": {"driftwood": 3, "fibre": 2}, "tags": ["shelter"], "size": [2, 2]},

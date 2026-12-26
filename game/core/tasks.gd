@@ -39,6 +39,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_crosses(sim, words, out)
 	_beds(sim, words, out)
 	_fields(sim, words, out)
+	_fruits(sim, words, out)
 	_unseen(sim, words, out)
 	Rooms.step_in(sim, room)
 	return out
@@ -388,6 +389,13 @@ static func _fields(sim: Sim, words: Dictionary, out: Array) -> void:
 		_add(out, "field", "long_sand", "grow", said.title, [_step(said.mend, Fields.has_plough(sim), "field"), _step(said.plough, Fields.rows(sim, "long_sand") > 0, "field"), _step(said.sow, sown, "field")])
 	if Unfold.knows(sim, "creek") or Fields.has_creek(sim):
 		_add(out, "creek", "dunes", "try", said.creek, [_step(said.gate, Fields.has_creek(sim) or sim.seen("creek_in"), "creek")])
+
+
+## The home's own fruit, until it stands somewhere.
+static func _fruits(sim: Sim, words: Dictionary, out: Array) -> void:
+	for id: String in Fruits.own(sim):
+		var line: String = words.fruits.plant.format({"tree": sim.content.name_of(id).to_lower()})
+		_add(out, "fruit_" + id, HOME, "grow", line, [_step(line, Fruits.is_planted(sim, id))])
 
 
 ## The dunes, one step at a time.

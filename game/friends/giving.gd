@@ -20,6 +20,7 @@ func _give(to: String, gift: Dictionary, with: Dictionary, mine: bool) -> bool:
 	if mine and sent.is_empty():
 		return false
 	if mine:
+		Fruits.sent(game.sim, Presents.lines(gift))
 		gift = sent.gift  # With what belongs to each thing: something made together keeps its names.
 	var n := together.party._gift_n + 1  # Known beforehand, because the answer can come before present() returns.
 	together._giving[n] = {"gift": gift, "mine": mine, "to": to, "why": with.get("why", ""), "sent": sent}
@@ -251,6 +252,9 @@ func take_out(item: Dictionary, wanted: Array, elsewhere := false) -> void:
 	game.save()
 	if taken.is_empty():  # It couldn't be read.
 		return
+	if Fruits.from_afar(game.sim, taken) != "" and not game.sim.seen("fruit_from_afar"):
+		game.sim.mark_seen("fruit_from_afar")
+		game.nipper.later(game.words.fruits.afar)
 	game.crabs.sparkle(at)
 	game.crabs.tune([0, 4, 7, 12], 0.09, 0.4)
 	game.sound.effect("gift", 1.0, 0.8)

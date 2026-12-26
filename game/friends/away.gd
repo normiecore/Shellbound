@@ -45,6 +45,7 @@ func open(state: Dictionary) -> void:
 	game.rooms.out_now()
 	sim = Sim.new(game.content)
 	sim.state = state
+	Fruits.saw(game.sim, state.home.plants)
 	sim.crabs.data  # An empty book, because small crabs are looked up there.
 	hour = _hour_to
 	if game.nipper.body.get_parent() != game.home:  # He keeps an eye on things while we are out.

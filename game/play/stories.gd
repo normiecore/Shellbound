@@ -44,7 +44,10 @@ func build() -> void:
 	game.close.said.connect(_night_goes_on)
 	game.sim.happened.connect(func(kind: String, id: String) -> void:
 		if kind == "peg":
-			game.hud.say(str(Named.about(id).things.peg_gone).trim_prefix(Sayings.TOLD), 5.0))
+			game.hud.say(str(Named.about(id).things.peg_gone).trim_prefix(Sayings.TOLD), 5.0)
+		elif kind == "fruit":
+			var line: String = game.words.fruits.first if Fruits.own(game.sim).size() == 1 else game.words.fruits.same
+			game.nipper.later(line.format({"tree": game.content.name_of(id).to_lower()})))
 	var m := MeshKit.new(90)
 	Scenery.boat(m, Vector3.ZERO, 0.0, Color("3d7f8c"))
 	m.stick(Vector3(0, 0.2, 0.15), Vector3(0, 3.3, 0.15), 0.05, Color("8a6a52"), 7)
