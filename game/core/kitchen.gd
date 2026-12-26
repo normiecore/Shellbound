@@ -33,6 +33,11 @@ static func is_edible(content: Content, id: String) -> bool:
 	return id in _data.edible or "food" in content.plants.get(id, {}).get("tags", [])
 
 
+## What picking a plant gives, in the one word it has on the fire's tray and in the recipes.
+static func word_for(content: Content, id: String) -> String:
+	return "ginger" if id == "ginger" else content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
+
+
 ## Every dish made here, the newest first. Not one that this version doesn't know.
 static func known(sim: Sim) -> Array:
 	var made: Dictionary = sim.state.kitchen.recipes_utc

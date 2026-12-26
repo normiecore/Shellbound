@@ -396,7 +396,7 @@ func test_nothing_left_over() -> void:
 		for id: String in words[group]:
 			check(groups[group].has(id), "the words %s.%s belong to nothing" % [group, id])
 	for id: String in words.tides:
-		check(read("tides").tides.any(func(t: Dictionary) -> bool: return t.id == id) or id in ["letters", "old_letter", "find", "book", "letters_title", "nipper"], "the words tides.%s belong to nothing" % id)
+		check(read("tides").tides.any(func(t: Dictionary) -> bool: return t.id == id) or id in ["letters", "old_letter", "find", "book", "letters_title", "write_back", "nipper"], "the words tides.%s belong to nothing" % id)
 	for id: String in Contact.UNDER.keys() + Contact.POSTS + Hands.MATTER.keys():
 		check(content.objects.has(id), "%s has a shadow or a sound and is not a thing" % id)
 	for id: String in ShorePlants.HEIGHT.keys() + ShorePlants.LEAF.keys() + Wardrobe.dyes().keys():

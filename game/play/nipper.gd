@@ -906,31 +906,24 @@ func _go_far() -> bool:
 		game.sim.mark_seen("went")
 		game.ashore.go_down()
 		return true
-	return idea.get("id", "") == "hope_favour" and _go_to_somebody()
+	return idea.get("id", "") in ["hope_favour", "hope_tell"] and _go_to_somebody()
 
 
-## What they asked for is ready, so it is time to see them. Before that there is nowhere to go for it.
+## What they asked for is ready, so it is time to see them, wherever they are, as from their page in Who's who. If they can't
+## be gone to, it is said why. Before that there is nowhere to go for it.
 func _go_to_somebody() -> bool:
 	var id := Hopes.id_of(game.sim.state.hope)
 	var f := Hopes.favour(game.sim, id)
-	if f.is_empty() or f.place == "" or not (Favours.all()[id].has("to") or Favours.is_met(game.sim, id)):
+	if f.is_empty() or not (Favours.all()[id].has("to") or Favours.is_met(game.sim, id)):
 		return false
-	var stop: String = game.content.landing_of(f.place)
-	var said: Dictionary = game.words.mind
-	if stop == game.sim.state.crab.place and not game.crab_is_moving():
-		if game.shore == null:
-			game.ashore.go_down()
-		elif game.shore.people.has(f.who):
-			game.ashore.go_and_talk(f.who)
-		else:
-			return false
-	elif game.shore:  # Up first. The crab goes when it is asked again, so nobody is taken off a beach by one touch.
-		game.ashore.go_up()
-		later(said.at.format({"place": game.content.place_in(f.place)}))
-	elif game.crab_is_moving():
-		say(said.going)
+	var one: Dictionary = game.known.seek.one_of(f.who)
+	if one.is_empty():
+		return false
+	var way: Dictionary = game.known.seek.way_to(one)
+	if way.answer != "":
+		game.known.seek.go_to(one)
 	else:
-		game.travel.go_and_show(stop)
+		say(way.says)
 	return true
 
 

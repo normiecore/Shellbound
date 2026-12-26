@@ -19,9 +19,11 @@ var _to_draw: Array[int] = []  ## Small heads that are out of date.
 var _filled := false  ## Every small head has been drawn once.
 var _picks := []
 var _changed := false
+var _back: Callable  ## To the page before, if there was one.
 
 
-func _init(from: CrabPlay, safe: Vector2) -> void:
+func _init(from: CrabPlay, safe: Vector2, back := Callable()) -> void:
+	_back = back
 	_looks = HeadModels.tidy(from.game.sim.state.get("looks"))
 	super(from, "looks", safe)
 
@@ -44,7 +46,7 @@ func show_kinds() -> void:
 	_add_row(HeadModels.SHADES.keys().map(func(id: String) -> Button: return _dot("shade", id, Color(HeadModels.SHADES[id]))))
 	_add_row(HeadModels.EYES.keys().map(func(id: String) -> Button: return _eye(id))
 			+ range(HeadModels.EXTRAS.size()).map(func(i: int) -> Button: return _head("extras", HeadModels.EXTRAS[i], HeadModels.STYLES.size() + i)))
-	_foot("")
+	_foot("", _back)
 	_to_draw.assign(range(_holders.size()))
 	_heads.render_target_update_mode = SubViewport.UPDATE_ONCE
 

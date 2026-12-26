@@ -29,6 +29,7 @@ const RUNS := 2  ## Shared days before it comes running,
 const FOLLOWS := 4  ## and before it keeps you company in the garden.
 const FULL := 8  ## Things in the garden with which somebody may turn up on the very first visit.
 const MOMENTS := 24  ## As many as are kept.
+const SEATS := {"tree_frog": "water", "gull": "perch", "water_dragon": "stone", "honeyeater": "nectar", "flying_fox": "line", "penguin": "burrow"}
 const USUAL := {"uid": 0, "id": "quokka", "kind": "", "name": "", "from": "alone", "creature": "", "parents": [], "came_utc": 0.0, "age": "grown", "cared": 0,
 	"shared": 0, "day": "", "done": false, "pleased": false, "want": "", "met": true, "favourite": "", "knows": false, "made": {}, "moments": [], "lives": "home",
 	"who": "", "nature": "", "job": "", "can": [], "seen": {}, "did": 0}
@@ -256,7 +257,19 @@ static func wish(sim: Sim, c: Dictionary) -> String:
 
 static func _has_food(sim: Sim, c: Dictionary) -> bool:
 	var can := likes(c)
-	return sim.state.bag.gifts.keys().any(func(id: String) -> bool: return id in can) or Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id in can and sim.is_grown(p))
+	var now := float(sim.state.last_seen_utc)  # What is grown but not ripe yet can't be picked for anybody.
+	return sim.state.bag.gifts.keys().any(func(id: String) -> bool: return id in can) or Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id in can and sim.has_gift(p, now))
+
+
+## What someone who moved in has nowhere to be without, as a word in `page.seats`, when there is none in the garden. Otherwise
+## "". The one who put it away may not know that this is why nobody is there.
+static func misses(sim: Sim, c: Dictionary) -> String:
+	var tag: String = SEATS.get(c.creature, "") if c.from == "settled" else ""
+	var at := Rooms.garden(sim)
+	if tag == "" or tag == "nectar" and at.plants.any(func(p: Dictionary) -> bool: return sim.is_grown(p) and tag in sim.content.plants.get(p.id, {}).get("tags", [])) \
+			or at.items.any(func(i: Dictionary) -> bool: return tag in sim.content.objects.get(i.id, {}).get("tags", [])):
+		return ""
+	return tag
 
 
 ## What the wheel should make next: "bowl" or "nest" for whoever is waiting for one, or "".
