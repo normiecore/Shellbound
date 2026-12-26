@@ -41,6 +41,7 @@ var houses := HouseView.new()  ## The rooms drawn with the Build button.
 var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
 var company := HomeCompany.new(self)  ## The animals who live here.
 var ground := HomeGround.new(self)  ## The terraces and their edges.
+var lines := WheelLines.new(self)  ## What the water wheel sends about.
 
 
 func _init() -> void:
@@ -54,6 +55,8 @@ func build(look: Look, rules: Sim) -> void:
 	add_child(_batch)
 	look.beside.watch(_batch)
 	add_child(_contact)
+	add_child(lines)
+	lines.build(look)
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
@@ -378,6 +381,7 @@ func refresh(drying := false) -> void:
 			_batch.held.erase(uid)
 			_shown.erase(uid)
 			_rests.erase(uid)
+	lines.read(sim, _batch.held)
 
 
 ## Joins everything that stands still at once, for a home that is about to be shown whole.
@@ -674,6 +678,7 @@ static func _moved_house(node: Node3D, goal: Vector3) -> bool:
 
 func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_moving: bool) -> void:
 	_batch.step(dt, things)
+	lines.step(dt, crab_is_moving)
 	_drink_for -= dt
 	for id: String in animals:
 		var node: Node3D = animals[id]

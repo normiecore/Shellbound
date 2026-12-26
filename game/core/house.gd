@@ -26,7 +26,7 @@ const REMOVE := "remove_house"
 const WHOLE := "whole_house"  ## Takes all of a house down with one touch.
 const MOST := 24  ## Squares, for what a phone can draw.
 const LATELY := {"flag": Vector2i(1, 1), "photo_line": Vector2i(3, 1), "short_photo_line": Vector2i(2, 1), "long_photo_line": Vector2i(4, 1), "lighthouse": Vector2i(2, 2), "site_bread_oven": Vector2i(2, 1), "site_cabinet": Vector2i(2, 1),
-	"site_storehouse": Vector2i(2, 2), "site_saw_bench": Vector2i(2, 1), "site_kiln": Vector2i(1, 1), "site_rope_walk": Vector2i(3, 1)}  ## What could stand under no roof up to build 20261224.1915, and how large it is.
+	"site_storehouse": Vector2i(2, 2), "site_saw_bench": Vector2i(2, 1), "site_kiln": Vector2i(1, 1), "site_rope_walk": Vector2i(3, 1), "site_water_wheel": Vector2i(2, 2)}  ## What could stand under no roof up to build 20261224.1915, and how large it is.
 const TALL := 2.31  ## Higher than this and it would come out of the roof, so it is drawn smaller there.
 
 static var _plan := {}
