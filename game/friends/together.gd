@@ -37,7 +37,8 @@ var sewing: Sewing
 var touches: Touches
 var guests: GuestPages
 var swapping: Swapping  ## Exchanging things in person.
-var parts: Array[VisitPart] = []  ## The eight above. A touch goes to the first that wants it.
+var chat: Chat  ## Writing to each other.
+var parts: Array[VisitPart] = []  ## The nine above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -107,7 +108,8 @@ func build() -> void:
 	touches = Touches.new(self)
 	guests = GuestPages.new(self)
 	swapping = Swapping.new(self)
-	parts = [answers, showing, portrait, settle, sewing, touches, guests, swapping]
+	chat = Chat.new(self)
+	parts = [answers, showing, portrait, settle, sewing, touches, guests, swapping, chat]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -1161,7 +1163,7 @@ func tap(at: Vector2) -> bool:
 		return false
 	if button_has(at):
 		game.sound.effect("tap", 1.0, 0.5)
-		open_words()
+		chat.open()
 		return true
 	for part in parts:
 		if part.tap(at):

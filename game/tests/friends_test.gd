@@ -345,7 +345,7 @@ func test_tidy() -> void:
 			check(words.has(hit.get_string(1)), "%s says %s" % [file, hit.get_string(1)])
 	for why: String in ["left", "dropped", "full", "version", "unreadable"]:
 		check(words.has("over_" + why), "a visit that ends says why: " + why)
-	check(Friends.gestures().size() == 10 and Friends.phrases().size() == 20 and Friends.builds().size() == 4, "ten gestures, twenty phrases, four things to build")
+	check(Friends.gestures().size() == 10 and Friends.phrases().size() == 23 and Friends.builds().size() == 4, "ten gestures, twenty-three phrases, four things to build")
 
 
 func test_parcels() -> void:
