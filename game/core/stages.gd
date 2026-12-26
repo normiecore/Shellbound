@@ -12,6 +12,9 @@ extends RefCounted
 ## `after` on a stage is in the language of core/deeds.gd. Until then nobody hears of it. {"built": "ID", "n": 2} there, or in
 ## any other data file, holds from the day the second stage was done.
 ##
+## A stage may cost one of a kind (Materials.SPECIAL), which lies at its place while it is wanted. Let `after` say that
+## somebody has been there: {"been": "PLACE"}.
+##
 ## A model file draws a stage with `static func _ID_up(m: MeshKit, n: int, of: int)`: only what stage `n` adds, on a thing
 ## that has `of` of them (look/models/part_built.gd). play/stages.gd is what the player sees and does.
 
@@ -139,6 +142,23 @@ static func standing(sim: Sim, id := "") -> Dictionary:
 		if (id == "" or item.id == id) and has(sim.content, item.id) and is_open(sim, item):
 			return item
 	return {}
+
+
+## One-of-a-kind pieces that wait to be found at a place now, as {where it lies: which}.
+static func lying(sim: Sim, place: String) -> Dictionary:
+	var out := {}
+	for m: String in Materials.SPECIAL:
+		if Materials.SPECIAL[m][0] == place and is_wanted(sim, m):
+			out[Materials.SPECIAL[m][1]] = m
+	return out
+
+
+static func is_wanted(sim: Sim, special: String) -> bool:
+	var more := -int(sim.state.bag.materials.get(special, 0))
+	for item: Dictionary in Rooms.items(sim):
+		if has(sim.content, Sites.of(item.id)) and (Sites.is_site(item.id) or is_open(sim, item)):
+			more += int(wants(sim, item).get(special, 0))
+	return more > 0
 
 
 # --- What comes from elsewhere ----------------------------------------------------------------------------------------

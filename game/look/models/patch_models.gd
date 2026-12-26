@@ -5,7 +5,7 @@ extends RefCounted
 
 const FINE := 0.016  ## How far a wild plant may be from the one at home, in metres. River Mouth has little to spare.
 
-const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
+const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark", "ship_wheel"]
 
 static var _made := {}
 
@@ -20,7 +20,7 @@ static func gift(kind: String) -> Mesh:
 
 ## Where the star goes over it.
 static func high(kind: String) -> float:
-	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72}
+	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05}
 	if Favours.is_lost(kind):
 		return 0.55
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
@@ -40,11 +40,7 @@ static func _part(kind: String, part: String) -> Mesh:
 		if Favours.is_lost(kind):
 			_made[key] = LostModels.draw(kind).mesh()
 		elif kind in OURS:
-			_made[key] = {"driftwoodstem": _driftwood_stem, "driftwoodgift": _driftwood_gift, "fibrestem": _fibre_stem, "fibregift": _fibre_gift,
-				"shellsstem": _shells_stem, "shellsgift": _shells_gift, "claystem": _clay_stem, "claygift": _clay_gift,
-				"glassstem": _glass_stem, "glassgift": _glass_gift, "copperstem": _copper_stem, "coppergift": _copper_gift,
-				"reedsstem": _reeds_stem, "reedsgift": _reeds_gift, "waxstem": _wax_stem, "waxgift": _wax_gift,
-				"sandstonestem": _sandstone_stem, "sandstonegift": _sandstone_gift, "barkstem": _bark_stem, "barkgift": _bark_gift}[key].call().mesh()
+			_made[key] = Callable(PatchModels, "_%s_%s" % [kind, part]).call().mesh()
 		else:
 			_made[key] = Nature.simpler(PlantModels.gift(kind) if part == "gift" else PlantModels.body(kind, 2), FINE)
 			if part == "stem":
@@ -353,4 +349,16 @@ static func _bark_gift() -> MeshKit:
 			return each[0] + b * Vector3((u - 0.5) * long, cos(a) * out, sin(a) * out),
 			func(u: float, v: float, _p: Vector3) -> Color: return Color("f0e2cd") if roundi(v * 14.0 + u * 6.0) % 3 else Color("c99f82"))
 	m.stuff = ""
+	return m
+
+
+## Among the driftwood, against the same old root.
+static func _ship_wheel_stem() -> MeshKit:
+	return _driftwood_stem()
+
+
+## A ship's wheel, as it leans where the sea has put it down.
+static func _ship_wheel_gift() -> MeshKit:
+	var m := MeshKit.new(93)
+	FurnitureModels.SETS.yard.ship_wheel(m, Transform3D(Basis(Vector3.UP, -0.15) * Basis(Vector3.RIGHT, -0.32), Vector3(0.0, 0.50, 0.12)), 0.40)
 	return m

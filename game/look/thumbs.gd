@@ -24,7 +24,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		await Cover.breath()
 	for kind: String in Materials.PLAIN:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
-	for kind: String in Materials.FOUND:
+	for kind: String in Materials.FOUND + Materials.SPECIAL.keys():
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
 	for kind: String in Materials.MADE:
 		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
