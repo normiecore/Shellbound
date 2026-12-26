@@ -43,11 +43,11 @@ func refresh() -> void:
 		game.person.dress(worn, rosy)
 
 
-## The page for choosing how you look, from the sewing basket or from Settings.
-func open_looks() -> void:
+## The page for choosing how you look, from the sewing basket or from Settings. `back` is for where it was opened from.
+func open_looks(back := Callable()) -> void:
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
-	game.crabs.book = LooksPage.new(game.crabs, game.hud._safe)
+	game.crabs.book = LooksPage.new(game.crabs, game.hud._safe, back)
 	game.hud.show_page(game.crabs.book)
 
 
@@ -230,8 +230,11 @@ func fill(cloth: Cloth) -> void:
 			ready.append(thing)
 		else:
 			thing.short = "%d more flower%s" % [int(short.flower), "" if int(short.flower) == 1 else "s"] if short.has("flower") else Satchel.list(short) + " more"
+			thing.from = short.keys()[0]
 			later.append(thing)
 	cloth.things.append_array(ready)
+	if Wardrobe.items(sim).any(Wardrobe.is_dyed):  # First, as among the colours of a chair, and as free.
+		cloth.things.append({"kind": "dye", "id": Wardrobe.OWN, "picture": game.hud.thumbs.get("water_bowl"), "under": "plain water", "name": "Own colour"})
 	for id: String in sim.state.bag.gifts:
 		if Wardrobe.dyes().has(id) and int(sim.state.bag.gifts[id]) > 0:
 			cloth.things.append({"kind": "dye", "id": id, "picture": game.hud.thumbs.get("gift:" + id), "under": "for dyeing", "name": _first_up(game.content.plants.get(id, {}).get("gift", "flower"))})
@@ -296,7 +299,7 @@ func act(thing: Dictionary) -> void:
 		"sew":
 			sew(thing.id)
 		"dye":
-			game.hud.say(game.words.home.dye, 4.0)
+			game.hud.say(game.words.home.dye_out if thing.id == Wardrobe.OWN else game.words.home.dye, 4.0)
 
 
 ## Two or three seconds of needle and thread, and it is on.
@@ -343,7 +346,8 @@ func sew(id: String) -> void:
 # --- Dyeing -----------------------------------------------------------------------------------------------------------
 
 
-## Whatever the flower was let go over, worn or hanging, takes its colour.
+## Whatever the flower was let go over, worn or hanging, takes its colour, or its own again from plain water. Undo lies
+## beside it for a while, and gives back the colour it had and the flower.
 func drop_dye(plant: String, at: Vector2) -> bool:
 	_over = ""
 	var sim: Sim = game.sim
@@ -352,17 +356,82 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 		var theirs := Wardrobe.items_on(sim, friend.who)
 		if not theirs.is_empty():
 			theirs.sort_custom(func(a: Dictionary, _b: Dictionary) -> bool: return Wardrobe.about(a.id).slot == ("head" if at.y < friend.at.y else "neck"))
-			if not Wardrobe.likes_dye(plant, friend.who, friend.kind):  # Said before the flower is used up.
+			var to: Variant = Wardrobe.own_dye(theirs[0]) if plant == Wardrobe.OWN else plant
+			if not Wardrobe.likes_dye(to, friend.who, friend.kind):  # Said before the flower is used up.
 				_answers(friend, theirs[0], "wont")
 				return true
-			if Wardrobe.dye(sim, int(theirs[0].uid), plant):
+			if theirs[0].dye == to:  # Nor does it go on to whatever the player has on behind them.
+				_says(Wardrobe.words().same_colour, friend, theirs[0])
+				return true
+			if _dye(theirs[0], plant, func() -> Vector3: return _middle_of(friend.who)):
 				game.sound.play("water")
 				show_friends()
-				_answers(friend, theirs[0], "colour" if plant in Wardrobe.taste(friend.who, friend.kind).get("colours", []) else "fine")
+				_answers(friend, theirs[0], "colour" if to in Wardrobe.taste(friend.who, friend.kind).get("colours", []) else "fine")
 				return true
+	var best := _clothes_at(at)
+	if best.is_empty() or not _dye(best, plant, _place_of(best)):
+		return false
+	game.sound.play("water")
+	game.buzz(0.25)
+	game.home.refresh()
+	if best.at == "worn":
+		_flourish()
+		game.person.flash()
+	return true
+
+
+func _dye(item: Dictionary, plant: String, where: Callable) -> bool:
+	var was: Variant = item.dye
+	var uid := int(item.uid)
+	if not (Wardrobe.undye(game.sim, uid) if plant == Wardrobe.OWN else Wardrobe.dye(game.sim, uid, plant)):
+		return false
+	game.arrange.offer_undo(where, _undye.bind(uid, was, item.dye, plant if plant != Wardrobe.OWN else ""))
+	game.save()
+	return true
+
+
+func _undye(uid: int, was: Variant, now_dyed: Variant, flower: String) -> void:
+	if not Wardrobe.dye_back(game.sim, uid, was, now_dyed, flower):
+		game.hud.say(game.words.hints.undo_not, 4.0)
+		return
+	refresh()
+	show_friends()
+	game.home.refresh()
+	game.hud.bump()
+	game.sound.effect("water", 1.5, 0.45)
+	game.buzz(0.2)
+	game.save()
+
+
+## Where a garment the player has on, or that hangs on a line, is in the world.
+func _place_of(item: Dictionary) -> Callable:
+	if item.at == "line":
+		var line := int(item.line_uid)
+		var peg := int(item.peg)
+		return func() -> Vector3: return game.home.things[line].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0)) if game.home.things.has(line) else Vector3.INF
+	return func() -> Vector3: return game.person.global_transform * Vector3(0, 0.62, 0)
+
+
+## Whether something out of the satchel was let go over clothes that the same out of the sewing basket would dye.
+func is_for_dyeing(plant: String, at: Vector2) -> bool:
+	return Wardrobe.dyes().has(plant) and not _clothes_at(at, 34.0).is_empty()
+
+
+## Why a flower from the basket coloured nothing.
+func why_not_dyed(plant: String, at: Vector2) -> String:
+	var best := _clothes_at(at)
+	if not best.is_empty() and best.dye == (Wardrobe.own_dye(best) if plant == Wardrobe.OWN else plant):
+		return Wardrobe.words().same_colour
+	var friend := who_at(at, at)
+	return (Wardrobe.words().nothing_to_dye as String).format({"name": friend.name}) if best.is_empty() and not friend.is_empty() else game.words.home.dye_missed
+
+
+## What the player has on, or what hangs on a line, nearest to a point on the screen. Or {}.
+func _clothes_at(at: Vector2, reach := DYE_REACH) -> Dictionary:
+	var sim: Sim = game.sim
 	var person: PersonModel = game.person
 	var best := {}
-	var near := DYE_REACH
+	var near := reach
 	var spots := {"head": 1.5, "neck": 0.95, "body": 0.62, "feet": 0.12}
 	for slot: String in Wardrobe.worn(sim):
 		var gap: float = game.screen_gap(person.global_transform * Vector3(0, spots[slot], 0), at)
@@ -377,15 +446,7 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 				if gap < near:
 					near = gap
 					best = hung[peg]
-	if best.is_empty() or not Wardrobe.dye(sim, int(best.uid), plant):
-		return false
-	game.sound.play("water")
-	game.buzz(0.25)
-	game.home.refresh()
-	if best.at == "worn":
-		_flourish()
-		person.flash()
-	return true
+	return best
 
 
 # --- On an animal -----------------------------------------------------------------------------------------------------
@@ -506,10 +567,16 @@ func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 	var them: Vector3 = game.person.global_transform * Vector3(0, 0.8, 0)
 	var to_them: float = minf(game.screen_gap(them, at), game.screen_gap(them, finger))
 	var peg := _peg_under(at, finger)
+	var crow := _crow_under(item, at, finger, to_them)
 	if not friend.is_empty():
 		give(friend, item)
 	elif item.at in ["basket", "worn"] and not peg.is_empty() and (item.at == "worn" or peg[2] < to_them):
 		_hang_up(item, peg[0], peg[1])
+	elif not crow.is_empty():
+		if item.at == "friend":
+			Wardrobe.take_off(game.sim, uid)
+			show_friends()
+		game.furniture.sets.garden.lend(crow, uid)
 	elif item.at != "worn" and to_them < WEAR_REACH:
 		if item.at == "friend":
 			Wardrobe.take_off(game.sim, uid)
@@ -526,6 +593,17 @@ func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 	return true
 
 
+## The scarecrow something was let go over, if it would fit one and the player isn't nearer. Or {}.
+func _crow_under(item: Dictionary, at: Vector2, finger: Vector2, to_them: float) -> Dictionary:
+	if item.at == "worn" or Wardrobe.about(item.id).slot == "feet" or game.mode != game.Mode.HOME:
+		return {}
+	for where: Vector2 in [at, finger]:
+		var under: Dictionary = game.hands.thing_at(where)
+		if under.get("id") == "scarecrow" and game.screen_gap(game.home.things[int(under.uid)].global_transform * Vector3(0, 1.2, 0), where) < to_them:
+			return under
+	return {}
+
+
 ## Puts it on them, or says why not. Returns whether it stayed on.
 func give(friend: Dictionary, item: Dictionary) -> bool:
 	var slot: String = Wardrobe.about(item.id).slot
@@ -534,7 +612,8 @@ func give(friend: Dictionary, item: Dictionary) -> bool:
 	if slot not in friend.slots and not Wardrobe.taste(friend.who, friend.kind).get("bare", false):
 		game.sound.effect("tap", 0.7, 0.7)
 		var own: String = Wardrobe.taste(friend.who, friend.kind).get("own", says.no_head)
-		_says(own if slot in Wardrobe.FITS_ANYONE else says.too_big, friend, item)
+		var fits: String = says.fits[friend.slots[0] if friend.slots.size() == 1 else "both"]
+		_says(own if slot in Wardrobe.FITS_ANYONE else (says.too_big as String).replace("{fits}", fits), friend, item)
 		return false
 	if how != "wont" and item.at == "friend" and item.get("who") == friend.who:
 		_says(says.has_it, friend, item)

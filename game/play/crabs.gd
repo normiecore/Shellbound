@@ -719,6 +719,8 @@ func touch_thing(thing: Dictionary) -> bool:
 			var line := rules.line_for(int(thing.uid))
 			if House.is_up(Sim.tile_of(thing)):
 				game.hud.say(say("shell_up"), 5.0)
+			elif game.rooms.on():
+				game.hud.say(say("shell_indoors"), 5.0)
 			elif line.is_empty():
 				var change: bool = rules.out().any(rules.wants_shell)
 				game.hud.say(say("shell_wait" if change else "shell_idle"), 5.0)

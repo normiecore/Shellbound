@@ -19,6 +19,8 @@ static func ideas(sim: Sim, now: float) -> Array:
 	var room := Rooms.step_out(sim)  # They are about the garden, also while the player is in a room.
 	if sim.ashore:
 		_ashore(sim, now, out)
+		if Hopes.waits_here(sim):
+			Hopes.into(sim, out)
 	else:
 		var settled := int(sim.state.visit.number) > WAVED
 		if not settled:
@@ -103,11 +105,12 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	var lying := left_lying(sim, place)
 	var got: int = sim.state.places[place].spots.size() - lying
 	var short := enough(sim, place) - got
-	var gather := {"have": got, "need": got + short}
+	var asked := asks_for(sim, place)
+	var gather := {"have": got, "need": asked}
 	if short > 0 and not sim.seen("made"):
-		if got < ENOUGH:
+		if got < asked:
 			_add_gather(sim, out, gather)
-		else:  # Plenty, but one thing is still missing. Counting on from five would look like a line that never ends.
+		elif got >= ENOUGH or still_wanted(sim, place) != "":  # Plenty, but one thing is still missing. Counting on would look like a line that never ends.
 			var kind := still_wanted(sim, place)
 			_add(out, "one_seed" if kind == "seed" else "one_more", "pickup", {}, {"kind": kind})
 	# Whoever is waiting in a shell, unless there is still something to pick up for the first thing to make.
@@ -389,11 +392,18 @@ static func _vanes(sim: Sim, out: Array) -> void:
 static func enough(sim: Sim, place: String) -> int:
 	var spots: Array = sim.state.places[place].spots
 	var got := spots.size() - left_lying(sim, place)
-	var need := mini(ENOUGH, maxi(spots.size() - 1, 1))
+	var need := asks_for(sim, place)
 	if got >= need and got < spots.size() and not sim.seen("made"):
 		if not sim.content.objects.keys().any(sim.can_make) or not sim.seen("planted") and sim.state.bag.seeds.is_empty():
 			return got + 1
 	return need
+
+
+## How many the line at the top asks for. It stays the same while somebody picks, so the last one asked for is the last one.
+## What was left there for whoever is fed or warm comes on top, and must not raise it.
+static func asks_for(sim: Sim, place: String) -> int:
+	var here: Dictionary = sim.state.places[place]
+	return mini(ENOUGH, maxi(here.spots.size() - here.get("extras", []).size() - 1, 1))
 
 
 ## What would let them make something, or else plant something: "driftwood", "stone", "fibre" or "seed", if it lies here.
@@ -415,6 +425,8 @@ static func still_wanted(sim: Sim, place: String) -> String:
 		if missing < least:
 			least = missing
 			best = short[0]
+	if best == "" and lying.has("seed") and not sim.seen("planted") and sim.state.bag.seeds.is_empty():
+		return "seed"
 	return best
 
 
@@ -591,6 +603,8 @@ static func _kin(sim: Sim, out: Array) -> void:
 		if not Kin.HOUSE.has(wish):
 			_add(out, KIN[wish], "kin", {"name": Kin.called(c)})
 			return
+		if Kin.stands(sim, wish):
+			continue
 		var made: String = Kin.HOUSE[wish]
 		var wheels: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 		if sim.stored_count(made) > 0:
@@ -676,7 +690,7 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 	if placed.has("fire_ring") and sim.seen("cooked") and sim.seen("ate") and (sim.state.kitchen.recipes_utc.size() < DISHES or int(sim.state.visit.number) % 4 == 0):
 		var mix := Kitchen.untried(sim)
 		if not mix.is_empty():
-			_add(out, "cook_new", "thing", {"thing": Content.listed(mix.map(func(id: String) -> String: return sim.content.plants[id].gift))}, {"uid": placed.fire_ring})
+			_add(out, "cook_new", "thing", {"thing": Content.listed(mix.map(func(id: String) -> String: return Kitchen.word_for(sim.content, id)))}, {"uid": placed.fire_ring})
 	if sim.seen("cooked") and not sim.seen("ate") and not sim.state.kitchen.dishes.is_empty():
 		_add(out, "eat", "satchel")
 	var fresh := Patterns.fresh(sim).filter(func(id: String) -> bool: return sim.content.objects.has(id))
@@ -910,7 +924,7 @@ static func last_time(sim: Sim) -> Dictionary:
 		var what := "planted" if thing.has("stage") else "made"
 		var at: Variant = thing.get("planted_utc" if what == "planted" else "placed_utc")
 		var found: bool = sim.content.objects.get(thing.id, {}).get("found", false)  # Come upon or given, not made.
-		if at == null or found or thing.get("memory") == "here_before" or at <= sim.state.created_utc or at >= sim.state.visit.started_utc:
+		if at == null or found or thing.get("memory") == "here_before" or at <= sim.state.created_utc or at < sim.last_came_utc or at >= sim.state.visit.started_utc:
 			continue
 		if what == "made" and sim.content.objects.get(thing.id, {"found": true}).get("found", false):  # Come upon, or given.
 			continue

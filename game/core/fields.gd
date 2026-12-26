@@ -5,7 +5,8 @@ extends RefCounted
 ## after another. Each field also has something of its own that spares the player work:
 ##   Long Sand       every tide leaves weed. Raked into a row, that row bears twice the next time.
 ##   The dunes       a creek can be let in to the circle there, once there is shelter. From then on it waters every bed, and
-##                   what likes wet ground grows fast. The six oldest beds of the circle are kept by core/revive.gd.
+##                   what likes wet ground grows fast. The six oldest beds of the circle are kept by core/revive.gd,
+##                   and go by the same rules. Once the circle thrives every bed in it gives two.
 ##   Grass Shoulder  the wind carries seed from what is grown to an empty bed beside it.
 ## Kept in state.fields as {"plough": mended or not, "at": {place: {"rows": ploughed, "beds": {bed: {"id", "t", "from",
 ## "cared", "gift_utc", "rich"}}, "weed_utc": when there is weed again, "wind_utc": when the wind last sowed, "creek": whether it runs}}}.
@@ -213,6 +214,13 @@ static func can_water(sim: Sim, place: String, b: String, now: float) -> bool:
 	return at >= 0 and at < 2 and int(_in(sim, place, b).get("cared", -1)) < at
 
 
+## Seconds until what stands there is bigger, or bears again.
+static func waits(sim: Sim, place: String, b: String, now: float) -> float:
+	var p := _in(sim, place, b)
+	var at := stage(sim, place, b, now)
+	return float(p.get("gift_utc", now)) - now if at == 2 else _half(sim, place, p.id) * (at + 1) - (now - float(p.t))
+
+
 ## Works once in each stage.
 static func water(sim: Sim, place: String, b: String, now: float) -> bool:
 	if not can_water(sim, place, b, now):
@@ -235,7 +243,7 @@ static func pick(sim: Sim, place: String, b: String, now: float) -> Dictionary:
 		return {}
 	var p := _in(sim, place, b)
 	var bag: Dictionary = sim.state.bag
-	var n := 2 if p.get("rich", false) else 1
+	var n := 2 if p.get("rich", false) or Revive.yields(sim, place) > 1 else 1
 	p.erase("rich")
 	bag.gifts[p.id] = int(bag.gifts.get(p.id, 0)) + n
 	var with_seed: bool = int(bag.seeds.get(p.id, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
@@ -272,6 +280,18 @@ static func dig_up(sim: Sim, place: String, b: String, now: float) -> String:
 	beds(sim, place).erase(b)
 	sim.dirty = true
 	return p.id
+
+
+## Puts back what was just dug up, as if it had never been, unless the bed is taken or the plant has gone elsewhere since.
+## `beds_` is where the bed is kept, here or in core/revive.gd, `was` what stood in it and `potted` what is in the satchel.
+static func undo_dig(sim: Sim, beds_: Dictionary, b: String, was: Dictionary, potted: Dictionary) -> bool:
+	var at: int = sim.state.bag.potted.find_custom(func(p: Dictionary) -> bool: return is_same(p, potted))
+	if at < 0 or beds_.has(b):
+		return false
+	sim.state.bag.potted.remove_at(at)
+	beds_[b] = was
+	sim.dirty = true
+	return true
 
 
 # --- What each climate does for the player -----------------------------------------------------------------------------
@@ -328,10 +348,18 @@ static func _set_creek(sim: Sim, on: bool, now: float) -> void:
 		var p := _in(sim, "dunes", b)
 		if not p.is_empty():
 			before[b] = (now - float(p.t)) / _half(sim, "dunes", p.id)
+	var oldest := {}
+	var old := Revive.planted(sim, "dunes")
+	for spot: String in old:
+		if sim.content.plants.has(old[spot].id):
+			oldest[spot] = (now - float(old[spot].t)) / _half(sim, "dunes", old[spot].id)
 	_open(sim, "dunes").creek = on
 	for b: String in before:
 		var p := _in(sim, "dunes", b)
 		p.t = now - before[b] * _half(sim, "dunes", p.id)
+	for spot: String in oldest:
+		var p: Dictionary = Revive.planted(sim, "dunes")[spot]
+		p.t = now - oldest[spot] * _half(sim, "dunes", p.id)
 	sim.dirty = true
 
 
@@ -368,6 +396,8 @@ static func look_after(sim: Sim, now: float) -> void:
 	if has_creek(sim):
 		for b: String in beds(sim, "dunes"):
 			water(sim, "dunes", b, now)
+		for spot: String in Revive.planted(sim, "dunes"):  # The six oldest beds stand among the others.
+			Revive.water(sim, "dunes", spot, now)
 	var up := {}
 	for place: String in SHAPE:
 		for b: String in beds(sim, place):

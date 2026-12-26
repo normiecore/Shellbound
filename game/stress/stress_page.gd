@@ -116,6 +116,9 @@ func start() -> void:
 	if _phone.get("saving", false):
 		_say([_line("Low Power Mode is on, and with it an iPhone never draws more than 30 frames a second. Switch it off in the iPhone's Settings, under Battery, then touch Start again."), _answer("Start", start, true), _answer("Back to the game", leave)])
 		return
+	if _heat() >= VERY_HOT:  # It would end at once, and the last result would be gone.
+		_say([_line("The phone is very hot. Let it cool for a while, then touch Start again."), _answer("Start", start, true), _answer("Back to the game", leave)])
+		return
 	found.begin(_phone, _app_version())
 	_begin("detail")
 
@@ -131,6 +134,7 @@ func _begin(what: String) -> void:
 	else:
 		_climb = Limits.Climb.new(FIRST[what], MOST[what])
 		_show_many(what, 0)
+	DisplayServer.screen_set_keep_on(keeps_awake())
 	_say([_answer("Stop and see what it found", stop)])
 
 
@@ -165,6 +169,11 @@ func _process(_dt: float) -> void:
 		_judge()
 	if part != "":
 		_tell()
+
+
+## While it runs and no longer: left lying there afterwards, the phone may lock by itself.
+func keeps_awake() -> bool:
+	return part != ""
 
 
 func _judge() -> void:
@@ -208,6 +217,7 @@ func stop() -> void:
 func _end(how: String) -> void:
 	part = ""
 	found.end(how, _phone)
+	DisplayServer.screen_set_keep_on(keeps_awake())
 	_show_many("garden", 4)  # So that the phone can cool.
 	open_result()
 
@@ -219,6 +229,8 @@ func _heat() -> int:
 func _on_apple(event: Dictionary) -> void:
 	if event.get("e") == "phone":
 		_phone = event
+		if part != "" and _phone.get("saving", false):
+			_end("saving")
 
 
 func _notification(what: int) -> void:
@@ -227,6 +239,8 @@ func _notification(what: int) -> void:
 		found.put_away()
 	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
 		_away = false
+		found.come_back()
+		apple.ask("phone")  # Low Power Mode may just have been switched on or off.
 		_before = ticks.call()
 		_settle = SETTLE
 		_stretch = Limits.Stretch.new()
@@ -267,6 +281,7 @@ func send() -> void:
 
 
 func leave() -> void:
+	DisplayServer.screen_set_keep_on(true)  # As the game expects to find it.
 	get_tree().change_scene_to_file(GAME)
 
 
@@ -315,6 +330,8 @@ func _say(parts: Array) -> void:
 
 ## At the bottom of the screen, as wide as it is, and smaller if large words wouldn't fit.
 func _place() -> void:
+	if not is_inside_tree():  # It is asked for a moment ahead, and the page may have been left by then.
+		return
 	var size := get_viewport().get_visible_rect().size
 	var wide := minf(size.x - 36.0, 440.0)
 	_box.custom_minimum_size.x = wide

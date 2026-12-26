@@ -72,6 +72,9 @@ func inviting() -> void:
 	check(code.length() == Visits.INVITE_LONG and shelf.records.has(Visits.invite_record(code)), "and what it leads to is there: " + shared())
 	check(phones.ann.sim.state.friends.away.key in shelf.records[Visits.invite_record(code)].text, "with the way in")
 	await press("ann", "Close")
+	await friends_page("ann")
+	check(read_page("ann").contains("Your invitation is out"), "her page says so: " + read_page("ann"))
+	await press("ann", "Close")
 
 
 ## Ann's phone is in her pocket from before Ben has read his message.
@@ -131,11 +134,22 @@ func side_by_side() -> void:
 	await until(func() -> bool: return company("ann").people.ben.walker.tile == main.walker.tile and not main.walker.is_walking(), "Ann sees him walk")
 	var bench := put("bench")
 	await until(func() -> bool: return away("ben").home.things.has(int(bench.uid)), "Ben sees what she puts out")
+	var sand: Vector3 = main.ashore.land().transform * Vector3(0, 0, -5) * Vector3(1, 0, 1) + Vector3(0, 60, 0)
+	check(main.ashore.beach_under(sand, Vector3.DOWN), "there is a beach")
+	away("ben").tap(Vector2(-900, -900), sand, Vector3.DOWN)
+	check(toast("ben").contains("stays up in the garden"), "a touch on it says why nobody goes down: " + toast("ben"))
 	await friends_page("ann")
 	await picture("ann", "page_with_guest")
 	await fits("ann", "the page with a guest")
 	check(button("ann", "Say goodnight") == null and not read_page("ann").contains("Share"), "she has nothing to close")
 	check(button("ann", "Pip, with a light on") == null and button("ann", "Pip") == null, "and he is there once")
+	var card: Dictionary = party("ann").people.ben.me
+	var known_as: String = card.name
+	card.name = "=Otter"
+	await friends_page_again("ann")
+	check(button("ann", "Otter, here with you") != null and button("ann", "Pip, with a light on") == null, "also once he calls himself something else")
+	card.name = known_as
+	await friends_page_again("ann")
 	await press("ann", "Pip, here with you")
 	await picture("ann", "guest_card")
 	await fits("ann", "a guest")
@@ -146,6 +160,11 @@ func side_by_side() -> void:
 	check(button("ann", "Send them home") != null, "and back from there she is with him again")
 	await press("ann", "Back")
 	await press("ann", "Close")
+
+
+func friends_page_again(who: String) -> void:
+	await press(who, "Close")
+	await friends_page(who)
 
 
 ## She puts the phone away in the middle of it.
@@ -284,13 +303,15 @@ func gone_for_good() -> void:
 	near("ann").go(pal("ann"))
 	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "Ann is at Ben's, and he is there", 120.0)
 	check(phones.ben.main.together.hosting(), "in his garden this time")
-	Visits.let_go(phones.ben.sim, Visits.pals(phones.ben.sim)[0])
-	phones.ben.main.together.stop()
-	await until(func() -> bool: return not away("ann").pal.is_empty(), "he is no friend of hers any more, and she sees nobody")
+	await friends_page("ben")
+	await press("ben", "Fern, here with you")
+	await press("ben", "More")
+	await press("ben", "Stop being friends")
+	await press("ben", "Stop being friends")
+	await press("ben", "Close")
+	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.HOME, "she is no friend of his any more, and finds herself at home", 40.0)
 	await wait(25.0)
 	check(party("ben") == null and party("ann") == null, "they don't meet again")
-	phones.ann.main.together.go_home()
-	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.HOME, "she goes home")
 
 
 ## A second friend by the same message, and both wait in the garden.

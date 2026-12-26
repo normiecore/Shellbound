@@ -182,3 +182,101 @@ func case_going_up_waits_for_slow_hands() -> void:
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "home again", 60.0)
 	var said: String = main.nipper._row({"id": "wanted", "at": "pickup", "words": {"who": "green tree frog"}, "kind": "stone", "have": 0, "need": 1}).text
 	check("{" not in said, "no bare brackets: %s" % said)
+
+
+## "Pick up what's lying about" stood at 2 of 3, and picking the third made it 3 of 4.
+func case_the_last_one_asked_for_is_the_last() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		s.visit.number = 1
+		s.steps_seen.erase("made")
+		s.steps_seen.erase("planted")
+		s.bag.seeds = {}
+		s.bag.materials = {})
+	sim.go_ashore(main.clock.now())
+	sim.walk_in(main.clock.now())
+	var here: Dictionary = sim.state.places[sim.walked_in]
+	here.erase("extras")
+	here.spots = [{"kind": "driftwood", "taken": false}, {"kind": "fibre", "taken": false}, {"kind": "stone", "taken": false}, {"kind": "seed:taro", "taken": false}]
+	for n in 3:
+		var i: int = ids().find("gather_in")
+		if check_has(i):
+			var idea: Dictionary = Guide.ideas(sim, main.clock.now())[i]
+			check(idea.have == n and idea.need == 3, "%d of %d, and not %d of 3" % [idea.have, idea.need, n])
+		here.spots[n].taken = true
+	check("gather_in" not in ids(), "the third finishes it: %s" % [ids()])
+	check("one_seed" in ids() or "one_more" in ids(), "what is still missing is asked for by its name: %s" % [ids()])
+	here.spots[2].taken = false
+	here.extras = ["fed"]
+	here.spots.append({"kind": "stone", "taken": false})
+	var fed: int = ids().find("gather_in")
+	if check_has(fed):
+		check(Guide.ideas(sim, main.clock.now())[fed].need == 3, "one more left for whoever has eaten doesn't raise it")
+
+
+## "Keep this at the top" closed the page, and the line went on about somewhere else.
+func case_what_is_kept_shows_at_once() -> void:
+	await home_at("washing_cove", func(s: Dictionary) -> void:
+		s.visit.number = 5
+		s.places.erase("washing_cove")
+		s.home.items = s.home.items.filter(func(i: Dictionary) -> bool: return i.id != "hut"))
+	main.arrivals.know_all()
+	main.nipper._rethink()
+	check("new_beach" in ids(), "there is something the game would show first: %s" % [ids()])
+	main.hopes.open_page(true)
+	await wait(0.5)
+	main.hopes.keep("crab:garden")
+	await wait(1.0)
+	check(main.nipper.idea.id == "hope_garden" and main.hud.goal_text().begins_with("Grow ten plants"), "it is at the top: %s" % main.hud.goal_text())
+	await wait(Nipper.STAYS + 5.0)
+	check(main.nipper.idea.id == "hope_garden", "and stays: %s" % main.nipper.idea.id)
+	main.hopes.let_go()
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE and not main.walker.is_walking(), "down they go", 60.0)
+	main.hopes.keep("crab:garden")
+	check(main.hud.toast_text() == main.words.mind.kept_below, "on a beach it says when: %s" % main.hud.toast_text())
+	main.ashore.go_up()
+	await until(func() -> bool: return main.mode == main.Mode.HOME and not main.walker.is_walking(), "and up again", 60.0)
+	await until(func() -> bool: return main.nipper.idea.id == "hope_garden", "there it is: %s" % main.nipper.idea.id, 20.0)
+
+
+## Steps found at the caves, and the crab had walked on by the next evening.
+func case_the_steps_in_the_caves_are_kept_in_mind() -> void:
+	await home_at("grass_shoulder", func(s: Dictionary) -> void:
+		s.places.sounding_caves = {"refills_utc": s.last_seen_utc + 9000.0, "visits": 1, "spots": [{"kind": "stone", "taken": false}]}
+		s.secrets = ["s_marks"]
+		s.steps_seen = s.steps_seen.filter(func(what: String) -> bool: return what not in ["below", "told:below"]))
+	var found: Array = Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "stones")
+	check(found.size() == 1 and found[0].place == "sounding_caves" and Tasks.next_step(found[0]).text == "See where the steps go", "In mind has them: %s" % [found])
+	if found.size() == 1:
+		check(main.hopes.way_to(found[0]).answer == main.words.mind.go.format({"place": main.content.place_in("sounding_caves")}), "and a way there")
+
+
+## A small crab of theirs sat in the very tuft they were sent to, and took every touch.
+func case_what_is_asked_for_wins_the_touch() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		s.visit.number = 3
+		s.places.long_sand.spots = [{"kind": "fibre", "taken": false}, {"kind": "stone", "taken": false}, {"kind": "stone", "taken": false}, {"kind": "stone", "taken": false}, {"kind": "stone", "taken": false}])
+	await down()
+	await wait(1.0)
+	var idea := {"id": "gather", "at": "pickup", "uid": -1, "kind": "fibre", "have": 0, "need": 4, "words": {}, "names": {}}
+	main.nipper.idea = idea
+	var at := on_screen(main.shore.pickup_nodes[0].global_position + Vector3(0, 0.15, 0))
+	var under := func() -> Array: return main.ashore._under_finger(at, main.view.project_ray_origin(at), main.view.project_ray_normal(at)).map(func(o: Array) -> String: return str(o[2].get_method()))
+	var pal: SmallCrabs.Pal = main.crabs.ashore.add(sim.crabs.bring_home("long_sand", main.clock.now()), main.shore.pickup_tile(0))
+	pal.wait = 99.0
+	pal.node.global_position = main.shore.pickup_nodes[0].global_position
+	check(main.crabs.gap_ashore(at) < INF, "it sits right there")
+	check(main.ashore.is_asked_for(at) and "_go_and" in under.call()[0], "the grass comes first: %s" % [under.call()])
+	check("tap_ashore" not in under.call().slice(0, 2), "and the crab doesn't answer for it")
+	check(not main.ashore.is_asked_for(at + Vector2(80, 0)), "and only there")
+	main.nipper.idea = idea.merged({"kind": "driftwood"}, true)
+	check(not main.ashore.is_asked_for(at), "and only while it is asked for")
+	# Nipper in front of it steps aside for whoever asks again beside it.
+	main.nipper.idea = idea
+	var tile: Vector2i = main.shore.pickup_tile(0)
+	var eye: Vector3 = main.shore.to_local(main.view.global_position) - main.shore.at(tile)
+	main.nipper._path.clear()
+	main.nipper._place(tile + Vector2i(roundi(signf(eye.x) if absf(eye.x) > absf(eye.z) else 0.0), roundi(signf(eye.z) if absf(eye.z) >= absf(eye.x) else 0.0)))
+	main.nipper.stand_back(main.nipper._middle(tile), main.shore.to_local(main.view.global_position), true)
+	await wait(0.3)
+	check(not main.nipper._hides_it(), "he no longer hides it")

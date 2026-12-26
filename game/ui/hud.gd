@@ -288,7 +288,7 @@ func _process(dt: float) -> void:
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
 	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing and not _closer_on_cog()), dt * 4.0)
-	way_home.step(dt, labels_on and not is_open() and not cloth.open and not note.open and not building and not framing)
+	way_home.step(dt, not is_open() and not cloth.open and not note.open and not building and not framing)
 	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
 	if cog.modulate.a > 0.0:  # Drawn again only while something about it moves.
 		var now := [cog_wants > 0.0, snappedf(_cog_turn, 0.001), Glyphs.sheet != null, thumbs.has("settings")]
@@ -990,7 +990,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 
 
 ## `loudness` is that of Sound, `changed` is told a part and how loud it is by now, and `act` is that of Settings.
-func open_volume(loudness: Dictionary, on: bool, changed: Callable, act: Callable) -> void:
+func open_volume(loudness: Dictionary, on: bool, changed: Callable, act: Callable, waits := false) -> void:
 	var fold := SettingsFold.new()
 	fold.still = still
 	fold.out = _sheet.out if _sheet is SettingsFold else 0.0
@@ -1003,6 +1003,8 @@ func open_volume(loudness: Dictionary, on: bool, changed: Callable, act: Callabl
 		fold.add_child(one)
 	if not on:
 		fold.add_child(_line("All sound is off.", 15, Cloth.SOFT))
+	elif waits:
+		fold.add_child(_line("Music waits while something else is playing on this phone.", 15, Cloth.SOFT))
 	var under := [_answer("Sound: " + ("on" if on else "off"), act.bind("volume_sound"), 17), _answer("Back", act.bind("settings"), 17)]
 	for b: Button in under:
 		b.custom_minimum_size.y = 46

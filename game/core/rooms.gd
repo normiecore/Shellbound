@@ -58,6 +58,7 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 	var into_satchel := func(thing: Dictionary) -> void:
 		for key: String in ["uid", "tile", "turn", "on"]:
 			thing.erase(key)
+		thing.id = Hanging.of(thing.id)
 		sim.state.bag.stored_items.append(thing)
 	var hung := []
 	for part: String in ["items", "plants"]:
@@ -102,6 +103,11 @@ static func floor_of(room: Dictionary) -> int:
 
 static func has_room(house: Dictionary) -> bool:
 	return int(house.get("room", 0)) > 0
+
+
+## Whether with this many more there are more huts and cottages than can be furnished. One that is still going up counts.
+static func too_many(sim: Sim, id: String, more := 1) -> bool:
+	return LEVELS.has(Sites.of(id)) and (garden(sim).items + sim.state.bag.stored_items).filter(func(i: Dictionary) -> bool: return LEVELS.has(Sites.of(i.id))).size() + more > MOST
 
 
 ## The number of this house's room, making one if it has none yet. 0 when there are as many as there can be.

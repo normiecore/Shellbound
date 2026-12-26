@@ -1,15 +1,12 @@
 class_name BedPlay
 extends Node
-## The hollows in the dunes: planting in them, looking after what grows there, and seeing the place come back.
+## The six oldest hollows in the dunes, worked together as each row of the circle is (play/field.gd): planting in them, looking after what grows there, and seeing the place come back.
 ## The rules are in core/revive.gd, and world/dunes.gd draws it.
 
 const PLACE := "dunes"
-const AGAIN := 8.0  ## Seconds in which a second touch on a plant that wants nothing asks whether to dig it up.
 
 var game: Node
 var _spot := ""  ## The hollow that the satchel was opened for.
-var _asked := ""
-var _asked_at := -99.0
 var _look := 0.0
 
 
@@ -19,6 +16,11 @@ func _init(main: Node) -> void:
 
 func _is_here() -> bool:
 	return game.shore != null and game.ashore.part().place == PLACE
+
+
+## Whether the player is by an empty hollow that this would grow in.
+func has_room(id: String) -> bool:
+	return _is_here() and Revive.suits(game.sim, PLACE, id) and Dunes.PLOTS.any(func(spot: String) -> bool: return not Revive.planted(game.sim, PLACE).has(spot))
 
 
 ## The one a touch is on and how far it is from it, or ["", INF].
@@ -72,18 +74,19 @@ func _use(spot: String) -> void:
 	elif not game.content.plants.has(p.id):  # From a newer build.
 		game.hud.say(words.growing, 5.0)
 	elif Revive.has_gift(sim, PLACE, spot, now):
-		_pick(spot)
+		game.field.gathered(Revive.pick_all(sim, PLACE, now), _middle)
+		_after()
 	elif Revive.can_water(sim, PLACE, spot, now):
-		_water(spot)
-	elif _asked == spot and game.time() - _asked_at < AGAIN:
-		_asked = ""
-		game.hud.open_choice(words.dig % game.content.name_of(p.id).to_lower(), [[words.dig_yes, _dig.bind(spot)], [words.dig_no, game.hud.close]])
+		for each: String in Revive.planted(sim, PLACE):
+			Revive.water(sim, PLACE, each, now)
+		busy_with("water", "water")
+		_after()
 	else:
-		_asked = spot
-		_asked_at = game.time()
-		var up := Revive.stage(sim, p, now) == 2
-		game.hud.say(words.picked if up else words.growing, 5.0)
+		var fast := Fields.pace(sim, PLACE, p.id) > 1.0
+		game.hud.say(words.picked if Revive.stage(sim, p, now) == 2 else game.words.fields.fast if fast else words.growing, 6.0)
 		game.sound.effect("plant", 1.0, 0.5)
+	if game.content.plants.has(p.get("id", "")):
+		game.wild.touched_bed(self, game.ashore.part(), spot)
 
 
 ## What could go in, for the satchel laid out for it: [[kind, id]].
@@ -111,7 +114,10 @@ func fill(_cloth: Cloth) -> void:
 func act(thing: Dictionary) -> void:
 	game.hud.cloth.open = false
 	game.hud.hush()
-	if not _is_here() or not Revive.put_in(game.sim, PLACE, _spot, thing.kind, thing.id, game.clock.now()):
+	var now: float = game.clock.now()
+	if not _is_here():
+		return
+	if Revive.sow_all(game.sim, PLACE, Dunes.PLOTS, _spot, thing.id, now).is_empty() if thing.kind == "seed" else not Revive.put_in(game.sim, PLACE, _spot, thing.kind, thing.id, now):
 		return
 	busy_with("sow", "scoop")
 	_after()
@@ -127,34 +133,32 @@ func busy_with(what: String, heard: String) -> void:
 		game.person.action = ""
 
 
-func _water(spot: String) -> void:
-	if Revive.water(game.sim, PLACE, spot, game.clock.now()):
-		busy_with("water", "water")
-		_after()
+# --- For the button beside a plant (play/wild.gd), as in play/field.gd ------------------------------------------------------
 
 
-func _pick(spot: String) -> void:
-	var from := _middle(spot)
-	var got := Revive.pick(game.sim, PLACE, spot, game.clock.now())
-	busy_with("pick", "pick")
-	var flying := Node3D.new()
-	game.add_child(flying)
-	game.look.put_mesh(PlantModels.gift(got.gift), flying)
-	flying.global_position = from
-	game.into_satchel(flying, flying.queue_free)
-	var gift: String = game.content.plants[got.gift].gift
-	game.hud.got("%s%s%s" % [Sayings.capital(gift), game.words.links.twice if int(got.n) > 1 else "", ", and a seed" if got.seed else ""])
+func middle(_place: String, spot: String) -> Vector3:
+	return _middle(spot)
+
+
+func plant_at(_place: String, spot: String) -> Array:
+	var p: Dictionary = Revive.planted(game.sim, PLACE).get(spot, {})
+	var now: float = game.clock.now()
+	return [p.id, Revive.stage(game.sim, p, now), Revive.waits(game.sim, PLACE, spot, now)] if game.content.plants.has(p.get("id", "")) else []
+
+
+func dig(_place: String, spot: String) -> Dictionary:
+	var was: Dictionary = Revive.planted(game.sim, PLACE).get(spot, {})
+	if Revive.dig_up(game.sim, PLACE, spot, game.clock.now()) == "":
+		return {}
 	_after()
+	return {"was": was, "potted": game.sim.state.bag.potted.back()}
 
 
-func _dig(spot: String) -> void:
-	game.hud.close()
-	var id := Revive.dig_up(game.sim, PLACE, spot, game.clock.now())
-	if id == "":
-		return
-	busy_with("sow", "scoop")
-	game.hud.bump()
+func undo(_place: String, spot: String, step_: Dictionary) -> bool:
+	if not Fields.undo_dig(game.sim, Revive.planted(game.sim, PLACE), spot, step_.was, step_.potted):
+		return false
 	_after()
+	return true
 
 
 func _after() -> void:
