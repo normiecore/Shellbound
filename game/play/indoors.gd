@@ -302,7 +302,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if not thing.is_empty() and game.chores.help(int(thing.uid)):
 		game._call(thing)
 		return
-	if game.housemates.tap(at, minf(34.0, near - 6.0)):
+	var door := INF
+	for point in room.door_points():
+		door = minf(door, game.screen_gap(room.to_global(point), at))
+	if game.housemates.tap(at, minf(minf(34.0, near - 6.0), door)):  # Whoever sits in front of the door doesn't shut it.
 		return
 	var tile: Variant = room.tile_under(origin, ray)
 	if tile != null:
@@ -310,10 +313,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if not ready.is_empty() and game.content.plants.has(ready.id) and (sim.has_gift(ready, game.clock.now()) or sim.can_care(ready)):
 			game._tend(ready)
 			return
-	for point in room.door_points():
-		if game.screen_gap(room.to_global(point), at) < minf(30.0, near):
-			_to_door()
-			return
+	if door < minf(30.0, near):
+		_to_door()
+		return
 	if game.person.action == "" and game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, near):
 		game.view.recentre()
 		return
