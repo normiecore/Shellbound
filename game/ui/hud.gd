@@ -65,6 +65,7 @@ var _outside := Callable()
 var player_head := func() -> Rect2: return Rect2()  ## Where that is on the screen, or nothing.
 var _goal_laid := []  ## What _goal_wide was worked out for.
 var _goal_wide := 0.0
+var lifted := 0.0  ## How much higher words stand while there are two buttons under them (play/pastimes.gd).
 var _aside: Bubble  ## The same words as _said, over the head of whoever was touched, while that can be seen.
 var touched_at := Vector2.ZERO  ## Where the last touch outside a sheet was.
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
@@ -270,7 +271,7 @@ func _process(dt: float) -> void:
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
 	_lay_aside(dt)
 	var high := _said.get_line_count() * _said.get_line_height()
-	var spare := maxf(44.0 * meal.modulate.a, maxf((cloth.height() + cloth.over() - 56) * cloth.out, under - 56.0))  # Over the button that closes it, too.
+	var spare := maxf(44.0 * meal.modulate.a, maxf((cloth.height() + cloth.over() - 56) * cloth.out, maxf(under - 56.0, lifted)))  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(20))
 	_who.self_modulate.a = _said.self_modulate.a
