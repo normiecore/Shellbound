@@ -809,7 +809,9 @@ func _view() -> Image:
 	eye.global_transform = game.view.global_transform
 	eye.global_position += eye.global_basis.z * maxf(0.0, 1.0 - game.view.zoom) * View.SHOTS[game.rooms.shot()].distance  # A step back, for a view and not a lawn.
 	eye.rotate_object_local(Vector3.RIGHT, 0.12)
+	get_tree().call_group("crowd", "look_from", eye, float(small.size.x))
 	await RenderingServer.frame_post_draw
+	get_tree().call_group("crowd", "look_from", null)
 	var image := small.get_texture().get_image()
 	small.queue_free()
 	image.convert(Image.FORMAT_RGB8)

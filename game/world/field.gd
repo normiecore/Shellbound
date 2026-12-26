@@ -1,8 +1,8 @@
 class_name Field
 extends Node3D
 ## One of the three fields as it is seen: turned earth, what grows in it and what stands about to work it with. The rules
-## are in core/fields.gd, and a touch goes through play/field.gd. A row is drawn as one, because a phone minds the number
-## of things more than their detail, and only what has changed is made again.
+## are in core/fields.gd, and a touch goes through play/field.gd. All its plants are one Crowd, so that a large field costs a
+## phone little more than a small one, and only what has changed is made again.
 
 const SIZE := {"long_sand": 0.88, "dunes": 0.88, "grass_shoulder": 0.80}  ## Beside the same plant at home.
 const BROAD := {"banana": 0.7, "coconut": 0.7, "pandanus": 0.75, "banksia": 0.8, "lilly_pilly": 0.8, "mango": 0.8, "fig": 0.8, "lychee": 0.8, "starfruit": 0.8, "papaya": 0.8}  ## These would hang over the next bed.
@@ -22,7 +22,7 @@ var creek: MeshInstance3D
 var part: Shore
 var _look: Look
 var _earth: MeshInstance3D
-var _rows := {}  ## Row: [what it shows, node].
+var _crowd: Crowd
 var _was := {}  ## Bed: what it shows.
 var _dug := -1
 var _plough_whole := -1
@@ -46,6 +46,8 @@ static func on(of_part: Shore, at_place: String) -> Field:
 	f.part = of_part
 	f._look = of_part._look
 	of_part.add_child(f)
+	f._crowd = Crowd.new(of_part._look)
+	f.add_child(f._crowd)
 	return f
 
 
@@ -66,6 +68,7 @@ func next_bed(sim: Sim) -> String:
 
 ## Draws everything as it is. `quietly` lets what has changed grow in, for somebody who is standing there.
 func show_all(sim: Sim, now: float, quietly := false) -> void:
+	_crowd.far = _is_far()
 	_show_earth(sim)
 	for row in Fields.SHAPE[place].y:
 		_show_row(sim, row, now, quietly)
@@ -87,6 +90,7 @@ func _show_earth(sim: Sim) -> void:
 	for b: String in Fields.ploughed(sim, place):
 		DuneModels.bed(m, bed_at(b), place == "grass_shoulder")
 	_earth = _look.put(m, self, Vector3.ZERO, false)
+	_earth.set_meta("no_shadow", true)  # Or Shore.set_far gives it one, and the whole of it is drawn twice.
 	_far(_earth)
 
 
@@ -96,35 +100,26 @@ static func _key(sim: Sim, at_place: String, b: String, now: float) -> String:
 
 
 func _show_row(sim: Sim, row: int, now: float, quietly: bool) -> void:
-	var beds := PackedStringArray()
-	var keys := PackedStringArray()
-	for column: int in Fields.SHAPE[place].x:
-		beds.append(Fields.bed(row, column))
-		keys.append(_key(sim, place, beds[column], now))
-	var whole := "|".join(keys)
-	if _rows.get(row, ["", null])[0] == whole:
-		return
-	if _rows.has(row) and is_instance_valid(_rows[row][1]):
-		_rows[row][1].queue_free()
-	var changed := {}
 	var ground: Shore = part if part.get_parent() is not Shore else part.get_parent()
-	for i in beds.size():
-		if _was.get(beds[i], "") != keys[i]:
-			changed[beds[i]] = keys[i]
-			_was[beds[i]] = keys[i]
-			if keys[i] == "":
-				ground.growing.erase(tile(place, beds[i]))
-			else:
-				ground.growing[tile(place, beds[i])] = true
+	var changed := {}
+	for column: int in Fields.SHAPE[place].x:
+		var b := Fields.bed(row, column)
+		var key := _key(sim, place, b, now)
+		if _was.get(b, "") == key:
+			continue
+		changed[b] = key
+		_was[b] = key
+		if key == "":
+			ground.growing.erase(tile(place, b))
+		else:
+			ground.growing[tile(place, b)] = true
+		if key == "" or quietly:
+			_crowd.drop(b)
+		else:
+			_plant(b, key)
 	if not quietly or changed.is_empty():
-		_rows[row] = [whole, _plants(beds, keys)]
 		return
 	# What is new comes up by itself, and joins the others when it is up.
-	var still := PackedStringArray()
-	for i in beds.size():
-		still.append("" if changed.has(beds[i]) else keys[i])
-	var others := _plants(beds, still)
-	_rows[row] = [whole, others]
 	for b: String in changed:
 		if changed[b] == "":
 			continue
@@ -139,13 +134,37 @@ func _show_row(sim: Sim, row: int, now: float, quietly: bool) -> void:
 		t.tween_property(one, "scale", Vector3.ONE, GROWS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_callback(one.queue_free)
 	get_tree().create_timer(GROWS - 0.05).timeout.connect(func() -> void:
-		if is_inside_tree() and _rows[row][0] == whole:
-			if is_instance_valid(_rows[row][1]):
-				_rows[row][1].queue_free()
-			_rows[row] = [whole, _plants(beds, keys)])
+		if is_inside_tree():
+			for b: String in changed:
+				if changed[b] != "" and _was[b] == changed[b]:  # Else somebody has picked or dug it up meanwhile.
+					_plant(b, changed[b]))
 
 
-## The plants of these beds, joined: the low ones and any tall ones.
+## How large it is, which way it is turned and where it stands.
+func _stand(b: String, id: String) -> Transform3D:
+	var size: float = SIZE[place] * BROAD.get(id, 1.0)
+	return Transform3D(Basis(Vector3.UP, float(hash(b) % 628) / 100.0).scaled(Vector3.ONE * size), bed_at(b) + Vector3(0, 0.03, 0))
+
+
+## Puts what grows in a bed among the others. A plant and what it bears are one thing to draw.
+func _plant(b: String, key: String) -> void:
+	var what := key.split(" ")
+	_crowd.learn("field " + key, _read.bind(what), _is_tall(key), FINE / (SIZE[place] * BROAD.get(what[0], 1.0)) * 0.97)  # The same copy as in _join.
+	_crowd.put(b, "field " + key, _stand(b, what[0]))
+
+
+## The plant without the mound of soil it was set in, since it stands in dug earth.
+static func _read(what: PackedStringArray) -> Array:
+	var body := PlantModels.without_soil(Better.parts_of(PlantModels.body(what[0], int(what[1]))).slice(0, 2))
+	if what[2] == "0":
+		return body
+	var j := Join.new()
+	j.add_parts(body)
+	j.add_parts(Better.parts_of(PlantModels.gift(what[0])).slice(0, 2))
+	return [j.arrays(), j.copies()]
+
+
+## The plants of these beds, joined, for while they come up: the low ones and any tall ones.
 func _plants(beds: Array, keys: Array) -> Node3D:
 	var out := Node3D.new()
 	add_child(out)
@@ -166,7 +185,7 @@ func _join(into: Node3D, beds: Array, keys: Array, tall: bool) -> void:
 	for i in beds.size():
 		var what: PackedStringArray = keys[i].split(" ")
 		var size: float = SIZE[place] * BROAD.get(what[0], 1.0)
-		var there := Transform3D(Basis(Vector3.UP, float(hash(beds[i]) % 628) / 100.0).scaled(Vector3.ONE * size), bed_at(beds[i]) + Vector3(0, 0.03, 0))
+		var there := _stand(beds[i], what[0])
 		n.put_wild(what[0], int(what[1]), there, FINE / size)
 		if what[2] == "1":
 			n.put_wild(what[0], int(what[1]), there, FINE / size, true)
@@ -239,6 +258,7 @@ func _draw_creek(to: float) -> void:
 	if creek:
 		creek.queue_free()
 	creek = _look.put_mesh(FieldModels.creek(WAY, part.floor_at, to), self, Vector3.ZERO, false)
+	creek.set_meta("no_shadow", true)
 	_far(creek)
 
 
@@ -255,8 +275,11 @@ func _run() -> void:
 
 ## Seen from the crab's back it is drawn like the rest of the land.
 func _far(node: MeshInstance3D) -> void:
-	var landing: Shore = part if part.get_parent() is not Shore else part.get_parent()
-	if landing.is_far or part.is_far:
+	if _is_far():
 		for each: Node in [node] + node.find_children("*", "GeometryInstance3D", true, false):
 			if each is GeometryInstance3D and each.layers != 0:
 				_look.set_far(each)
+
+
+func _is_far() -> bool:
+	return part.is_far or (part.get_parent() is Shore and part.get_parent().is_far)

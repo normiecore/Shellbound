@@ -133,6 +133,7 @@ const TOGETHER := [
 	preload("res://look/better.gd"),
 	preload("res://look/budget.gd"),
 	preload("res://look/contact.gd"),
+	preload("res://look/crowd.gd"),
 	preload("res://look/face.gd"),
 	preload("res://look/figure.gd"),
 	preload("res://look/gather.gd"),
