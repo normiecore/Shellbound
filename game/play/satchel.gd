@@ -28,7 +28,7 @@ const CROWDED := 6  ## With more than this in the satchel, and more than one kin
 const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it comes loose. Sooner, it slides the rows.
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "field", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "field", or "home:" and a set of furniture.
 var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind of thing that is laid out (core/shelves.gd), or "" for all of them. Not where things are made, which has pockets.
@@ -199,6 +199,7 @@ func _lay_out() -> void:
 			"shelf": game.shelf.fill(cloth)
 			"pot": game.together.fill(cloth)
 			"bed": game.beds.fill(cloth)
+			"wild": game.wild.fill(cloth)
 			"field": game.field.fill(cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
@@ -806,7 +807,7 @@ func add_dish(id: String) -> void:
 
 func add_seed(id: String) -> void:
 	var count := int(game.sim.state.bag.seeds[id])
-	_add("seed", id, game.hud.thumbs.get("seed:" + id), "seed" if count == 1 else "%d seeds" % count, game.content.name_of(id))
+	_add("seed", id, game.hud.thumbs.get("seed:" + id), Cuttings.seed_word(id) if count == 1 else "%d %s" % [count, Cuttings.seed_word(id, count)], game.content.name_of(id))
 
 
 func add_potted(id: String) -> void:
@@ -1112,6 +1113,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"shelf": game.shelf.act(thing)
 		"pot": game.together.act(thing)
 		"bed": game.beds.act(thing)
+		"wild": game.wild.act(thing)
 		"field": game.field.act(thing)
 		_: game.furniture.act(mode, thing)
 
@@ -1180,6 +1182,8 @@ func tell_bare(thing: Dictionary, more := 1) -> bool:
 func _not_here(thing: Dictionary) -> String:
 	if thing.kind not in ["seed", "potted"]:
 		return game.words.hints.only_home % game.crab_name()
+	if thing.id in Cuttings.IN_WATER:
+		return game.words.cuttings.water
 	return game.words.hints.bed_here if game.beds.has_room(thing.id) or game.field.has_room(thing.id) else game.words.hints.plant_later
 
 

@@ -471,7 +471,7 @@ static func thing_name(content: Content, gift: Dictionary) -> String:
 	match gift.kind:
 		"gift": return content.plants.get(gift.id, {}).get("gift", "something")
 		"dish": return "a bowl of " + Kitchen.about(gift.id).name.to_lower()
-		"seed": return "a %s seed" % content.name_of(gift.id).to_lower()
+		"seed": return "a %s %s" % [content.name_of(gift.id).to_lower(), Cuttings.seed_word(gift.id)]
 		"potted": return "a potted " + content.name_of(gift.id).to_lower()
 		"material": return "some " + {"driftwood": "wood", "fibre": "long grass", "glass": "sea glass"}.get(gift.id, gift.id)
 		"keepsake": return "a keepsake"

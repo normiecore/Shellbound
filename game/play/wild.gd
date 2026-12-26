@@ -5,6 +5,7 @@ extends Node
 ## that a touch offers to let grow again. Nothing says any of this before somebody has touched one.
 ## A plant in a bed out there has its name and its buttons in the same way (`touched_bed`): play/field.gd and play/beds.gd.
 ## Anything else out there that a touch would use something up for asks with `ask`.
+## A tree that is too big to dig up may have a cutting to spare (`touched_tree`, core/cuttings.gd).
 ## The rules are in core/wild.gd.
 
 const STAY := 8.0  ## Seconds the buttons lie there.
@@ -17,9 +18,11 @@ var tokens: Array[Dictionary] = []  ## {kind, says, at, press}
 var _area: Shore
 var _id := ""
 var _bed: Node  ## Whose bed `_id` is, field or beds, or nobody's for a wild plant.
+var _tree := {}  ## Or the big tree it is: {id, place, foot, high}, where `foot` is in the world.
 var _asks := {}  ## Something else that asks first: {where: its place in the world, offers: [[kind, says, what it does]]}.
 var _left := 0.0
 var _out := 0.0  ## 0 is gone, 1 is there.
+var _for := []  ## The bare ground that the satchel is open for: [Shore, id].
 var _undo := {}  ## The step that Undo takes back, while that is what lies there.
 var _held := {}  ## A finger on one: {finger, i, from}.
 var _look_in := 0.0
@@ -49,7 +52,9 @@ func _may(area: Shore, id: String) -> bool:
 
 ## Bare ground and what is coming up on it, whenever a place is laid out.
 func lay_out(area: Shore) -> void:
-	for id: String in Wild.gone_at(game.sim, area.place):
+	var gone := Wild.gone_at(game.sim, area.place)
+	area.clear_trees((gone + Wild.own_at(game.sim, area.place).keys()).filter(func(id: String) -> bool: return Wild.is_tree(area.place, id)).map(area.spot))
+	for id: String in gone:
 		var tile := area.spot(id)
 		var node := Node3D.new()
 		area._stands_there.add_child(node)
@@ -61,8 +66,11 @@ func lay_out(area: Shore) -> void:
 		if kind == Wild.GRASS:
 			game.look.put_mesh(PatchModels.stem(kind), node, Vector3.ZERO, false).scale = Vector3.ONE * 0.6
 		else:
-			game.look.put_mesh(PatchModels.unplanted(PlantModels.body(kind, Wild.stage(game.sim, area.place, id, game.clock.now()))), node)
-			game.look.put_mesh(PatchModels.rough(), node, Vector3.ZERO, false)
+			var body := PlantModels.body(kind, Wild.stage(game.sim, area.place, id, game.clock.now()))
+			var own := Wild.is_own(game.sim, area.place, id)
+			game.look.put_mesh(body if own else PatchModels.unplanted(body), node)  # Dug earth at its foot says whose it is.
+			if not own:
+				game.look.put_mesh(PatchModels.rough(), node, Vector3.ZERO, false)
 		area.patch_tiles[tile] = true  # Nobody walks through it.
 
 
@@ -100,6 +108,9 @@ func _look_at(area: Shore, id: String) -> void:
 		return
 	var kind := Wild.kind_of(game.sim, area.place, id)
 	var said := "coming" if Wild.is_young(game.sim, area.place, id) else "bare"
+	if Wild.is_own(game.sim, area.place, id):
+		touched(area, id)
+		return
 	game.hud.say(game.words.wild[said + ("_grass" if kind == Wild.GRASS else "")].format({"thing": game.content.name_of(kind).to_lower()}), 5.0)
 	touched(area, id)
 
@@ -113,6 +124,7 @@ func ask_patch(area: Shore, id: String) -> bool:
 	game.walker.go([area.spot(id)] as Array[Vector2i], true)
 	_undo = {}
 	_bed = null
+	_tree = {}
 	_asks = {}
 	_show(area, id, STAY)
 	return true
@@ -123,6 +135,7 @@ func ask_patch(area: Shore, id: String) -> bool:
 func ask(area: Shore, where: Callable, offers: Array) -> void:
 	_undo = {}
 	_bed = null
+	_tree = {}
 	_asks = {"where": where, "offers": offers}
 	_show(area, "", STAY)
 
@@ -147,6 +160,7 @@ func touched(area: Shore, id: String) -> void:
 		return
 	_undo = {}
 	_bed = null
+	_tree = {}
 	_asks = {}
 	_show(area, id, STAY)
 
@@ -156,7 +170,28 @@ func touched_bed(whose: Node, area: Shore, id: String) -> void:
 	_undo = {}
 	_asks = {}
 	_bed = whose
+	_tree = {}
 	_show(area, id, STAY)
+
+
+## The player has just gone up to a big tree or bush, `what` in Cuttings.AT, whose foot is there in the world. Says what is
+## to be had from it, and returns "" or, while the place doesn't let go of any yet, a word about that.
+func touched_tree(area: Shore, what: String, foot: Vector3, high: float) -> String:
+	var place: String = Shore.BESIDE.get(area.place, area.place)
+	var id := Cuttings.at(place, what)
+	if id == "" or game.sim.is_first_visit():
+		return ""
+	if not Cuttings.is_open(game.sim, place):
+		return game.words.cuttings.before
+	_undo = {}
+	_bed = null
+	_asks = {}
+	var in_land: Vector3 = area.landing().to_local(foot)
+	_tree = {"id": id, "place": place, "foot": foot, "high": high, "spot": Cuttings.tree_on(area.place, Shore.tile_under(in_land.x, in_land.z) - area._origin)}
+	_show(area, id, STAY)
+	if not game.sim.seen("cutting") and game.hud.toast_text() == "":
+		game.hud.say(game.words.cuttings.first, 5.0)
+	return ""
 
 
 func _show(area: Shore, id: String, seconds: float) -> void:
@@ -168,22 +203,39 @@ func _show(area: Shore, id: String, seconds: float) -> void:
 	var kinds := []
 	if not _undo.is_empty():
 		kinds = ["undo"]
+	elif not _tree.is_empty():
+		if Cuttings.is_ready(game.sim, _tree.place, _tree.id, game.clock.now()):
+			kinds.append("cut")
+		if _tree.spot != "":
+			kinds.append("clear")
 	elif not _asks.is_empty():
 		for offer: Array in _asks.offers:
 			tokens.append({"kind": offer[0], "says": offer[1], "do": offer[2], "at": Vector2.INF, "press": 0.0})
 	elif _bed:
 		kinds = ["all", "dig"] if _bed.is_ripe(area.place, id) else ["sow", "dig"] if _bed.can_sow_on(area.place, id) else ["dig"]
 	elif Wild.is_young(game.sim, area.place, id):
-		kinds = ["clear"]
+		kinds = ["dig" if Wild.is_own(game.sim, area.place, id) else "clear"]
 	elif Wild.is_gone(game.sim, area.place, id):
 		kinds = ["back"] if Wild.can_put_back(game.sim, area.place, id) else ["grow"]
+		if not Wild.could_plant(game.sim, area.place, id).is_empty():
+			kinds.append("plant")
 	else:
 		if _is_ripe(area, id):
 			kinds.append("pick")
+		if Wild.is_own(game.sim, area.place, id):
+			kinds.append("dig")
+			for kind: String in kinds:
+				tokens.append({"kind": kind, "says": game.words.wild[kind], "at": Vector2.INF, "press": 0.0})
+			return
 		if _may(area, id):
 			kinds.append_array(["clear"] if Wild.kind_of(game.sim, area.place, id) == Wild.GRASS else ["dig", "clear"])
 	for kind: String in kinds:
-		tokens.append({"kind": "back" if kind == "undo" else kind, "says": game.words.wild[_bed.PICKS if kind == "all" else _bed.SOWS if kind == "sow" else kind], "at": Vector2.INF, "press": 0.0})
+		tokens.append({"kind": "back" if kind == "undo" else kind, "says": game.words.cuttings.cut if kind == "cut" else game.words.wild[_bed.PICKS if kind == "all" else _bed.SOWS if kind == "sow" else kind], "at": Vector2.INF, "press": 0.0})
+
+
+## Whether it is a big tree that has just been gone up to.
+func has_tree() -> bool:
+	return not _tree.is_empty() and _left > STAY - 0.5
 
 
 ## Of the plant that has buttons beside it, if it stands in a bed.
@@ -193,7 +245,7 @@ func plant_name() -> String:
 
 
 func _is_here(area: Shore) -> bool:
-	return game.shore != null and is_instance_valid(area) and game.ashore.part() == area
+	return game.shore != null and is_instance_valid(area) and (game.ashore.part() == area or not _tree.is_empty() and area in game.shore.grounds())
 
 
 func _is_calm() -> bool:
@@ -214,7 +266,7 @@ func step(dt: float) -> void:
 		return
 	if _held.is_empty() and not (game.walker.is_walking() and _left > 0.0):  # Not on the way there.
 		_left -= dt
-	var middle: Vector3 = _asks.where.call() if not _asks.is_empty() else _bed.middle(_area.place, _id) if _bed else _middle(_area, _id)
+	var middle: Vector3 = _asks.where.call() if not _asks.is_empty() else _tree.foot + Vector3(0, 0.8, 0) if not _tree.is_empty() else _bed.middle(_area.place, _id) if _bed else _middle(_area, _id)
 	var here: bool = _left > 0.0 and _is_calm() and middle.distance_to(game.person.global_position) < FAR and not game.view.is_position_behind(middle) and _place(dt)
 	_out = move_toward(_out, float(here), dt * (5.0 if here else 4.0))
 	_layer.visible = _out > 0.0
@@ -226,6 +278,7 @@ func step(dt: float) -> void:
 func _forget() -> void:
 	_id = ""
 	_bed = null
+	_tree = {}
 	_area = null
 	_undo = {}
 	_asks = {}
@@ -247,6 +300,9 @@ func _look_after() -> void:
 
 
 func _what_stands() -> Rect2:
+	if not _tree.is_empty():  # As much of it as is beside the player. The rest may be off the top of the screen.
+		var low: Vector2 = game.view.unproject_position(_tree.foot)
+		return Rect2(low, Vector2.ZERO).expand(game.view.unproject_position(_tree.foot + Vector3(0, minf(_tree.high, 1.5), 0))).grow_individual(26, 0, 26, 8)
 	if not _asks.is_empty():
 		return Rect2(game.view.unproject_position(_asks.where.call()), Vector2.ZERO).grow_individual(26, 20, 26, 20)
 	if _bed:
@@ -296,6 +352,13 @@ func _place(dt: float) -> bool:
 
 func _draw() -> void:
 	var words := []
+	if not _tree.is_empty() and _undo.is_empty():
+		var rect := _what_stands()
+		var top := Vector2(rect.get_center().x, maxf(rect.position.y - Paper.pt(40), game.arrange._room().position.y - 20.0))
+		var left: float = Cuttings.back_at(game.sim, _tree.place, _tree.id) - game.clock.now()
+		words = [[top, game.content.name_of(_tree.id), 18], [top + Vector2(0, Paper.pt(19)), game.words.cuttings.next.format({"when": Guide.in_words(left / 3600.0, game.clock.local_hour())}) if left > 0.0 else game.words.wild.wild, 15]]
+		game.arrange.draw_for(_layer, tokens.filter(func(t: Dictionary) -> bool: return t.at != Vector2.INF), words, _out)
+		return
 	var grows: Array = _bed.plant_at(_area.place, _id) if _bed and _undo.is_empty() else []
 	if not grows.is_empty():
 		var rect := _what_stands()
@@ -307,13 +370,22 @@ func _draw() -> void:
 		for word: Array in words:  # Whole on the screen, also at the edge and with large words.
 			var half: float = game.arrange._bold.get_string_size(word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(word[2])).x * 0.5 + 8.0
 			word[0].x = clampf(word[0].x, half, maxf(half, _layer.get_viewport_rect().size.x - half))
-	elif not _bed and _asks.is_empty() and _undo.is_empty() and (_area.patches.has(_id) or Wild.is_young(game.sim, _area.place, _id)):  # Whose it is: nobody's.
+	elif not _bed and _tree.is_empty() and _asks.is_empty() and _undo.is_empty() and (_area.patches.has(_id) or Wild.is_young(game.sim, _area.place, _id)):  # Whose it is: nobody's.
 		var kind := Wild.kind_of(game.sim, _area.place, _id)
 		var rect := _what_stands()
 		var top := Vector2(rect.get_center().x, maxf(rect.position.y - Paper.pt(40), game.arrange._room().position.y - 20.0))
 		words = [[top, game.words.wild.grass if kind == Wild.GRASS else game.content.name_of(kind), 18],
-			[top + Vector2(0, Paper.pt(19)), game.words.wild.wild if _area.patches.has(_id) else game.words.wild.young, 15]]
+			[top + Vector2(0, Paper.pt(19)), _how_it_is(), 15]]
 	game.arrange.draw_for(_layer, tokens.filter(func(t: Dictionary) -> bool: return t.at != Vector2.INF), words, _out)
+
+
+## Under the name of a plant that isn't in a bed.
+func _how_it_is() -> String:
+	var now: float = game.clock.now()
+	if not Wild.is_own(game.sim, _area.place, _id):
+		return game.words.wild.wild if _area.patches.has(_id) else game.words.wild.young
+	var left: float = Wild.up_at(game.sim, _area.place, _id) - now
+	return game.words.wild.yours if left <= 0.0 else game.words.wild.growing.format({"when": Guide.in_words(left / 3600.0, game.clock.local_hour())})
 
 
 # --- Touch --------------------------------------------------------------------------------------------------------
@@ -376,6 +448,15 @@ func _act(kind: String) -> void:
 	if not _undo.is_empty():
 		var step_ := _undo
 		_undo = {}
+		if not _tree.is_empty():
+			if Cuttings.undo(sim, step_):
+				game.beds.busy_with("sow", "pick")
+				game.save()
+				_show(area, id, STAY * 0.5)
+			else:
+				game.hud.say(game.words.cuttings.undo_not, 4.0)
+				_forget()
+			return
 		if _bed:
 			if _bed.undo(area.place, id, step_):
 				game.beds.busy_with("sow", "pick")
@@ -394,7 +475,14 @@ func _act(kind: String) -> void:
 			game.hud.say(game.words.wild.undo_not, 4.0)
 			_forget()
 		return
+	if kind == "clear" and not _tree.is_empty():  # From here on it is a spot like any other.
+		id = _tree.spot
+		_tree = {}
+		_take(area, id, kind)
+		return
 	match kind:
+		"cut":
+			_cut(area, id)
 		"pick":
 			_forget()
 			game.walker.go([area.spot(id)] as Array[Vector2i], true, game.ashore._take_patch.bind(area, id))
@@ -411,12 +499,51 @@ func _act(kind: String) -> void:
 			game.walker.go([area.spot(id)] as Array[Vector2i], true, func() -> void:  # They may still be on the way.
 				if _is_here(area) and not Wild.is_gone(sim, area.place, id):
 					_take(area, id, kind))
+		"plant":
+			_choose(area, id)
 		"grow", "back":
 			_step_off(area, id)
 			var done := Wild.put_back(sim, area.place, id, now) if kind == "back" else Wild.let_grow(sim, area.place, id, now)
 			if done:
 				game.beds.busy_with("sow", "scoop")
 				_again(area, id)
+
+
+# --- One of the player's own --------------------------------------------------------------------------------------
+
+
+## The satchel, laid out with what could go into the bare ground.
+func _choose(area: Shore, id: String) -> void:
+	_forget()
+	_for = [area, id]
+	game.satchel.open("wild")
+	game.hud.say(game.words.wild.choose, 4.0)
+
+
+func fill(_cloth: Cloth) -> void:
+	for each: Array in Wild.could_plant(game.sim, _for[0].place, _for[1]) if not _for.is_empty() and is_instance_valid(_for[0]) else []:
+		if each[0] == "seed":
+			game.satchel.add_seed(each[1])
+		else:
+			game.satchel.add_potted(each[1])
+
+
+func act(thing: Dictionary) -> void:
+	game.hud.cloth.open = false
+	game.hud.hush()
+	if _for.is_empty() or not is_instance_valid(_for[0]) or not _is_here(_for[0]):
+		return
+	var area: Shore = _for[0]
+	var id: String = _for[1]
+	_for = []
+	_step_off(area, id)
+	var step_ := Wild.plant(game.sim, area.place, id, thing.kind, thing.id, game.clock.now())
+	if step_.is_empty():
+		return
+	game.beds.busy_with("sow", "scoop")
+	_again(area, id)
+	_undo = step_
+	_show(area, id, UNDO)
 
 
 ## It is standing there again, or beginning to.
@@ -427,12 +554,33 @@ func _again(area: Shore, id: String) -> void:
 	_show(area, id, STAY * 0.5)
 
 
+## A piece of a big tree goes into the satchel, and the tree stays as it is.
+func _cut(area: Shore, id: String) -> void:
+	var step_ := Cuttings.take(game.sim, _tree.place, id, game.clock.now())
+	if step_.is_empty():
+		_forget()
+		return
+	var flying := Node3D.new()
+	game.add_child(flying)
+	game.look.put_mesh(PatchModels.unplanted(PlantModels.body(id, 0)), flying)
+	flying.global_position = _tree.foot + Vector3(0, 1.0, 0)
+	game.into_satchel(flying, flying.queue_free)
+	game.beds.busy_with("pick", "pick")
+	game.buzz(0.4)
+	game.sim.mark_seen("cutting")
+	game.hud.got(game.words.cuttings.got % game.content.name_of(id))
+	game.save()
+	_undo = step_
+	_show(area, id, UNDO)
+
+
 ## It goes into the satchel, whole or as what is left of it.
 func _take(area: Shore, id: String, how: String) -> void:
 	var sim: Sim = game.sim
 	var now: float = game.clock.now()
 	var grows: Array = _bed.plant_at(area.place, id) if _bed else []
 	var kind: String = grows[0] if not grows.is_empty() else Wild.kind_of(sim, area.place, id)
+	var stage: int = grows[1] if not grows.is_empty() else Wild.stage(sim, area.place, id, now) if Wild.is_young(sim, area.place, id) else 2
 	var from: Vector3 = _bed.middle(area.place, id) if _bed else _middle(area, id)
 	var step_: Dictionary = _bed.dig(area.place, id) if _bed else Wild.dig_up(sim, area.place, id, now) if how == "dig" else Wild.clear(sim, area.place, id, now)
 	if step_.is_empty():
@@ -443,7 +591,7 @@ func _take(area: Shore, id: String, how: String) -> void:
 	if how == "dig" or not got.is_empty():
 		var flying := Node3D.new()
 		game.add_child(flying)
-		game.look.put_mesh(PlantModels.body(kind, 2 if grows.is_empty() else grows[1]) if how == "dig" else (PatchModels.gift(kind) if got.has("materials") or got.has("gifts") else Scenery.pickup("seed").mesh()), flying)
+		game.look.put_mesh(PlantModels.body(kind, stage) if how == "dig" else (PatchModels.gift(kind) if got.has("materials") or got.has("gifts") else Scenery.pickup("seed").mesh()), flying)
 		flying.global_position = from
 		game.into_satchel(flying, flying.queue_free)
 	game.hands.puff(from, 0.7)
@@ -461,7 +609,7 @@ func _take(area: Shore, id: String, how: String) -> void:
 		var gift: String = game.content.plants[kind].gift
 		game.hud.got("%s, and a seed" % (Sayings.capital(gift)))
 	elif got.has("seeds"):
-		game.hud.got("%s seed" % called)
+		game.hud.got(game.words.cuttings.got % called if Cuttings.is_one(kind) else "%s seed" % called)
 	if not _bed:
 		game.ashore._lay_out(area)
 	game.save()

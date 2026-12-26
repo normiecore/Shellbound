@@ -73,6 +73,8 @@ func can_be_grown(id: String) -> bool:
 		return Crosses.ALL[id].of.all(can_be_grown)
 	if Fruits.is_one(id):  # One of them turns up in every home, and the others come from friends.
 		return true
+	if Cuttings.is_one(id):
+		return Cuttings.AT.keys().any(func(p: String) -> bool: return id in Cuttings.AT[p].values() and content.places.has(p) and Cuttings.AFTER.has(p))
 	var first: String = content.plants[id].get("first_at", "")
 	return content.places.keys().any(func(p: String) -> bool:
 		return content.places[p].spots.get("seed", 0) > 0 and content.plants[id].area in content.places[p].get("seed_areas", [content.places[p].area])) and (first == "" or content.places.has(first))
@@ -155,7 +157,7 @@ func test_plants() -> void:
 			check(holds_something(PlantModels.body(id, stage)), "%s is drawn at stage %d" % [id, stage])
 		check(holds_something(PlantModels.gift(id)), "what %s gives can be seen on it" % id)
 		check("nectar" not in plant.tags or ShorePlants.PERCH.has(id), "a honeyeater knows where to sit on %s" % id)
-		check(Kitchen.is_edible(content, id) or Wardrobe.dyes().has(id) or "fibre" in plant.gift, "what %s gives is good for something" % id)
+		check(Kitchen.is_edible(content, id) or Wardrobe.dyes().has(id) or "fibre" in plant.gift or Cuttings.is_one(id), "what %s gives is good for something" % id)
 
 
 func test_objects() -> void:
