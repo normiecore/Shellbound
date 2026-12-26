@@ -212,8 +212,15 @@ func open_page(back: Callable) -> void:
 			DisplayServer.clipboard_set(report())
 			game.hud.close()
 			game.hud.say("Copied. Paste it into a message.", 4.0)])
+	answers.append(["Stress test", open_stress])
 	answers.append(["Close" if back == game.hud.close else "Back", back])
 	game.hud.open_note(report(), answers)
+
+
+## A scene of its own, so the home is saved and closed first. It comes back to the game by itself.
+func open_stress() -> void:
+	game.save()
+	game.get_tree().change_scene_to_file("res://stress/stress_page.tscn")
 
 
 func send() -> void:
@@ -257,6 +264,10 @@ func report() -> String:
 	for one: Dictionary in data.get("closed", []):
 		lines.append("Closed by itself%s%s, %s in%s" % [_where(one.place), " after " + one.after if one.after else "", _minutes(one.played), ", with %d MB in use" % roundi(one.used) if one.used > 0.0 else ""])
 	lines.append("Drawn at %s of full sharpness%s" % [_share(game.look.sharpness() / Look.SHARPNESS[0]), ", less for %s" % _minutes(data.less_sharp) if data.less_sharp >= 1.0 else ""])
+	var stress := Findings.new()
+	stress.read()
+	if stress.in_short():
+		lines.append(stress.in_short())
 	return "\n".join(lines)
 
 
