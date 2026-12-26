@@ -15,11 +15,40 @@ static func of(sim: Sim, id: String) -> Array:
 			out.append("cook")
 		if stands.call("feeder"):
 			out.append("feed")
+	if id in Twist.FROM and sim.seen("made"):
+		out.append("grass")
 	if Wardrobe.dyes().has(id):
 		if sim.seen("tokens"):
 			out.append("colour")
 		if stands.call("potters_wheel"):
 			out.append("glaze")
+	return out
+
+
+## Whether it has been picked here, or has at least grown up, so that what it gives has been seen.
+static func has_had(sim: Sim, id: String) -> bool:
+	return Colours.known(sim).has(id) or sim.state.bag.gifts.has(id) or Deeds.holds(sim, {"grown": id})
+
+
+## What a plant has turned out to be good for here, for its card (play/name_card.gd): [[use, whose picture], ...]. A use is there
+## once they have come across it, so a card fills up as they go. The words are "signs" in data/words.json.
+static func signs(sim: Sim, id: String) -> Array:
+	var out := []
+	if has_had(sim, id):
+		for use: String in of(sim, id):
+			out.append([use, {"cook": "sign:cook", "feed": "feeder", "colour": "gift:" + id, "glaze": Kin.WHEEL, "grass": "fibre"}[use]])
+		if Cuttings.GIVES.get(id, {}).has("fibre"):
+			out.append(["grass", "fibre"])
+	var tags: Array = sim.content.plants[id].tags
+	if Links.has(sim, "shade") and Shade.gives(sim, id):
+		out.append(["shade", "seed:taro"])
+	if Links.has(sim, "bees") and tags.any(func(t: String) -> bool: return t in Links.FOR_BEES):
+		out.append(["bees", "bee"])
+	if Links.has(sim, "moths") and "night" in tags:
+		out.append(["moths", "hawk_moths"])
+	for c: Dictionary in Kin.mine(sim):
+		if c.knows and c.favourite == id and c.lives == "home":
+			out.append([Kin.called(c), c.creature if c.from in ["settled", "born"] else "animals"])
 	return out
 
 
