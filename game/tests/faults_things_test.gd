@@ -127,7 +127,7 @@ func case_a_parcel_is_seen_in_a_full_satchel() -> void:
 	for id: String in ["taro", "ginger", "pigface", "sea_spinach", "lime"]:
 		sim.state.bag.seeds[id] = 1
 	main.satchel.fill()
-	check(main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "pouch"), "the satchel is full")
+	check(main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "material") and not main.hud.cloth.chips.all.is_empty(), "the satchel is full")
 	check(main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "carry" and t.id == "f_bun"), "the parcel lies in it")
 
 

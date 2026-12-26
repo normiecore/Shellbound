@@ -1,0 +1,37 @@
+class_name Shelves
+extends RefCounted
+## The kinds of things in a satchel, for finding one quickly: in the satchel itself, and wherever else what somebody owns is
+## laid out. It works on any list of dictionaries with a `kind`, and touches nothing else about them.
+
+const ALL := "all"
+const RECENT := "recent"  ## What came in or was used last. Only the player's own satchel knows that. See core/recent.gd.
+const ORDER := [["dish", "Food", ["dish"]], ["plants", "Plants", ["seed", "potted"]], ["gift", "Picked", ["gift", "food"]], ["stored", "To place", ["stored", "thing"]],
+	["keepsake", "Keepsakes", ["keepsake"]], ["material", "Materials", ["material"]],
+	["recipe", "Recipes", ["recipe", "new"]], ["clothes", "Clothes", ["garment", "lend"]], ["sew", "To sew", ["sew"]], ["dye", "Dyes", ["dye"]]]  ## These four only lie on a tray laid out for a job.
+
+
+## Which of them a thing belongs to, or "" for what is only found among everything, such as somebody's parcel.
+static func of(kind: String) -> String:
+	for each: Array in ORDER:
+		if kind in each[2]:
+			return each[0]
+	return ""
+
+
+## Those with something in them, in order, as [{id, name}]. All comes first, and is there if there is anything at all.
+static func there(lines: Array) -> Array:
+	var out := []
+	var has := {}
+	for line: Dictionary in lines:
+		has[of(line.kind)] = true
+	if not lines.is_empty():
+		out.append({"id": ALL, "name": "All"})
+	for each: Array in ORDER:
+		if has.has(each[0]):
+			out.append({"id": each[0], "name": each[1]})
+	return out
+
+
+## The lines that belong to one of them.
+static func on(shelf: String, lines: Array) -> Array:
+	return lines.duplicate() if shelf in ["", ALL] else lines.filter(func(line: Dictionary) -> bool: return of(line.kind) == shelf)

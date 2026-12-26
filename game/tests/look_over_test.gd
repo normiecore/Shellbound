@@ -25,7 +25,7 @@ func _initialize() -> void:
 			for i in 40:
 				await process_frame
 			if not _is_out():
-				failures.append("%s never opened" % page)
+				failures.append("%s never opened (%s)" % [page, "crabs are busy" if main.crabs.busy() else "nothing in the way"])
 			for wrong: String in look_at(root):
 				failures.append("%s, words %s: %s" % [page, words, wrong])
 			for wrong: String in ways_out(page):

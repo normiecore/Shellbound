@@ -140,7 +140,7 @@ func from_the_satchel() -> void:
 	bag.stored_items = [{"id": "rug", "from_place": "long_sand", "skin": "pigface"}, {"id": "rug", "from_place": "long_sand", "skin": "banksia"}]
 	bag.potted = [{"id": "taro", "stage": 2, "cared_this_stage": false, "stage_ready_utc": 100.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": 0.0}]
 	bag.gifts = {}
-	bag.seeds = {"pigface": 1, "ginger": 1, "taro": 1}
+	bag.seeds = {"pigface": 1, "ginger": 1, "taro": 1, "banana": 1, "lime": 1, "moonflower": 1}
 	await open_satchel("ben")
 	var middle := func() -> Vector2: return Vector2(195, 400)
 	await carry("ben", "potted", "taro", middle)
@@ -148,13 +148,13 @@ func from_the_satchel() -> void:
 	var plant: Dictionary = phones.ann.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Friends.PARCEL).back().gift
 	check(MakeSpace.potted(ben.sim, "taro") == 0 and plant.kind == "potted" and int(plant.plant.stage) == 2, "as far along as it was: %s" % [plant])
 	await open_satchel("ben")
-	ben.satchel._tell({"kind": "pouch", "id": "seed"})
-	await wait(0.4)
-	var pages: Array = ben.hud.cloth.pages
-	var back := pages.find_custom(func(p: Dictionary) -> bool: return p.id == "back")
-	check(back == 0 and ben.hud.cloth.things.all(func(t: Dictionary) -> bool: return t.kind == "seed"), "an open pouch has a way back: %s" % [pages.map(func(p: Dictionary) -> String: return p.id)])
-	if back >= 0:
-		await tap_at("ben", ben.hud.cloth.middle_of_page(back))
+	var kinds: Array = ben.hud.cloth.chips.all.map(func(c: Dictionary) -> String: return c.id)
+	check(kinds.has("plants") and kinds[0] == Shelves.ALL, "the kinds of things lie along the top: %s" % [kinds])
+	if kinds.has("plants"):
+		await tap_at("ben", ben.hud.cloth.middle_of_chip("plants"))
+		await wait(0.4)
+		check(ben.hud.cloth.things.all(func(t: Dictionary) -> bool: return t.kind in ["seed", "potted"]), "one kind lies there by itself")
+		await tap_at("ben", ben.hud.cloth.middle_of_chip(Shelves.ALL))
 		await wait(0.4)
 	check(ben.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "stored"), "to all of it")
 	var pink: int = ben.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return t.get("key", "") == "rug:pigface")

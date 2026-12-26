@@ -79,6 +79,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			_keep(state[pair[0]][pair[1]], ".".join(pair), said, is_number)
 	if state.has("handy"):
 		_keep(state.handy, "handy", said, is_number)
+	if state.has("recent"):
+		state.recent = state.recent.filter(func(key: Variant) -> bool: return key is String).slice(0, Recent.MOST)
 	if state.has("options"):
 		_keep(state.options, "options", said, func(v: Variant) -> bool: return v is bool or is_number(v))
 	if state.has("berg") and state.berg.place != null \

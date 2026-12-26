@@ -14,6 +14,16 @@ var PAGES := {
 	"satchel_end": func() -> void:
 		main.satchel.open()
 		main.hud.cloth.slide = main.hud.cloth.widest(),
+	"satchel_up": func() -> void:
+		main.satchel.open()
+		main.hud.cloth.pull_up(true),
+	"satchel_kind": func() -> void:
+		main.satchel.open()
+		main.satchel.show_shelf("stored")
+		main.hud.cloth.pull_up(true),
+	"make_up": func() -> void:
+		main.satchel.open("making")
+		main.hud.cloth.pull_up(true),
 	"make_first": func() -> void: main.satchel.open("making"),
 	"make_last": func() -> void:
 		main.satchel.pocket = main.satchel._pockets()[-1].id
@@ -223,6 +233,10 @@ func _turn_to(page: String) -> void:
 	main.hud.close()
 	_as_on_a_phone()
 	for i in 20:
+		await process_frame
+	for i in 3000:  # Two crabs may be swapping shells just now, and nothing opens until they are done.
+		if not main.crabs.busy():
+			break
 		await process_frame
 	main.hud.hush()
 	(PAGES[page] as Callable).call()
