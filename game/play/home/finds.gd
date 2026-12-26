@@ -282,7 +282,7 @@ func _step_kettle(dt: float) -> void:
 		var k := fposmod(_time * 0.55 + i * 0.618, 1.0)
 		var puff: Node3D = _boil.puffs[i]
 		puff.visible = t > 1.0
-		puff.position = rest.origin + rest.basis.orthonormalized() * Vector3(0.20 + 0.10 * k, 0.28 + 0.55 * k, 0) + Vector3(0.05 * sin(k * 6.0 + i), 0, 0)
+		puff.position = rest.origin + rest.basis.orthonormalized() * (Kept.Finds.STEAM_AT.copper_kettle + Vector3(0.10 * k, 0.02 + 0.55 * k, 0)) + Vector3(0.05 * sin(k * 6.0 + i), 0, 0)
 		puff.scale = Vector3.ONE * maxf(0.01, sin(k * PI) * (0.35 + 0.5 * k) * smoothstep(1.0, 2.0, t))
 	if t >= BOILS and _boil.cup == null:
 		_boil.cup = game.look.put_mesh(FoodModels._painted(FoodModels.form("tea"), TEA, TEA.lightened(0.3)), game.home, rest.origin + rest.basis.orthonormalized() * Vector3(0.36, 0, 0), false)

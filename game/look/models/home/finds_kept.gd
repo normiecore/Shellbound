@@ -4,14 +4,11 @@ extends RefCounted
 
 const Finds := preload("res://look/models/home/finds.gd")
 const Kitchenware := preload("res://look/models/home/kitchen.gd")
-const LAMPS := {"washed_jar": [Vector3(0, 0.16, 0.0), 0.50], "ship_lamp": [Vector3(0, 0.26, 0.10), 0.85]}
-const STARTS_OFF := {"washed_jar": true, "ship_lamp": true}
-const SLOTS := {"washed_bottle": [Vector3(0, 0.32, 0)], "washed_tin": [Vector3(0, 0.24, 0)], "diver_boots": [Vector3(-0.10, 0.32, 0), Vector3(0.10, 0.32, 0)]}  ## Where whatever is kept in one stands. See Holds.
+const LAMPS := {"washed_jar": [Vector3(0, 0.26, 0.0), 0.50]}
+const STARTS_OFF := {"washed_jar": true}
+const SLOTS := {"washed_bottle": [Finds.FLOWER_AT.washed_bottle], "washed_tin": [Finds.THINGS_AT.washed_tin], "diver_boots": [Vector3(-0.10, 0.32, 0), Vector3(0.10, 0.32, 0)]}  ## Where whatever is kept in one stands. See Holds.
 const GLOBE := [Vector3(0, 0.19, 0), 0.085]  ## The middle of what is under the dome, and how far flakes fall from it.
 const FLAKES := 16
-const FROG_AT := Vector3(0, 0.205, 0.155)
-const WATER := Color("4aa7b4")
-const LIGHT := {"glass": Color("ffe7a8"), "wax": Color("ffc262"), "shells": Color("ffd9cf")}  ## What a light looks like through a pane of it.
 
 static var _small := {}
 
@@ -44,10 +41,11 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 				var it: Mesh = FoodModels.keepsake(each.id) if each.kind == "keepsake" else PlantModels.gift(each.id)
 				var box := it.get_aabb()
 				var part := look.put_mesh(it, node, Vector3.ZERO, false)
-				part.scale = Vector3.ONE * minf(0.8, minf(0.17 / maxf(maxf(box.size.x, box.size.z), 0.01), 0.24 / maxf(box.size.y, 0.01)))
-				part.position = SLOTS.washed_tin[0] - Vector3(box.get_center().x, box.position.y, box.get_center().z) * part.scale.x
+				part.scale = Vector3.ONE * minf(0.8, minf(0.20 / maxf(box.size.x, 0.01), minf(0.095 / maxf(box.size.z, 0.01), 0.17 / maxf(box.size.y, 0.01))))  # In front of the handle.
+				part.position = SLOTS.washed_tin[0] + Vector3(0, 0.008, 0.055) - Vector3(box.get_center().x, box.position.y, box.get_center().z) * part.scale.x
 		"washed_jar":
-			look.put_mesh(candle(sim.is_on(thing)), node, LAMPS.washed_jar[0] - Vector3(0, 0.10, 0), false)
+			if sim.is_on(thing):
+				look.put_mesh(candle(), node, Finds.CANDLE_AT.washed_jar, false)
 		"sea_globe":
 			var sky := Node3D.new()
 			sky.name = "snow"
@@ -67,30 +65,27 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			flakes.visible = false
 			sky.add_child(flakes)
 		"diver_helmet":
-			if own.get("water", false):
-				look.put_mesh(_once("water", func(m: MeshKit) -> void: m.ball(Vector3(0, 0.215, 0.10), Vector3(0.105, 0.004, 0.105), WATER, 18, 4)), node, Vector3.ZERO, false)
-				if own.get("frog", false):
-					var home := Node3D.new()
-					home.name = "frog"
-					home.position = FROG_AT
-					home.set_meta("stays", true)
-					node.add_child(home)
-					var frog := Animal.make(look, "tree_frog", 0)
-					frog.name = "itself"
-					home.add_child(frog)
-					for part: GeometryInstance3D in frog.find_children("*", "GeometryInstance3D", true, false):
-						part.set_meta("no_shadow", true)
-						part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if own.get("water", false) and own.get("frog", false):
+				var home := Node3D.new()
+				home.name = "frog"
+				home.position = Finds.FROG_AT.diver_helmet
+				home.set_meta("stays", true)
+				node.add_child(home)
+				var frog := Animal.make(look, "tree_frog", 0)
+				frog.name = "itself"
+				home.add_child(frog)
+				for part: GeometryInstance3D in frog.find_children("*", "GeometryInstance3D", true, false):
+					part.set_meta("no_shadow", true)
+					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## A stub of candle, 0.09 high, and its flame when it is lit.
-static func candle(lit: bool) -> ArrayMesh:
-	return _once("candle %s" % lit, func(m: MeshKit) -> void:
+## A stub of candle, 0.08 high, and its flame.
+static func candle() -> ArrayMesh:
+	return _once("candle", func(m: MeshKit) -> void:
 		m.tube([Vector3.ZERO, Vector3(0, 0.03, 0), Vector3(0, 0.065, 0)], [0.036, 0.034, 0.033], Color("f0d58a"), 12)
 		m.tube([Vector3(0, 0.06, 0), Vector3(0.002, 0.08, 0)], [0.003, 0.003], Color("4a3a30"), 5)
-		if lit:
-			m.glow = 1.0
-			m.ball(Vector3(0, 0.103, 0), Vector3(0.013, 0.028, 0.013), Color("ffe9a0"), 9, 7))
+		m.glow = 1.0
+		m.ball(Vector3(0, 0.103, 0), Vector3(0.013, 0.028, 0.013), Color("ffe9a0"), 9, 7))
 
 
 ## One puff of steam.
