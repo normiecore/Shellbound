@@ -72,6 +72,9 @@ func inviting() -> void:
 	check(code.length() == Visits.INVITE_LONG and shelf.records.has(Visits.invite_record(code)), "and what it leads to is there: " + shared())
 	check(phones.ann.sim.state.friends.away.key in shelf.records[Visits.invite_record(code)].text, "with the way in")
 	await press("ann", "Close")
+	await friends_page("ann")
+	check(read_page("ann").contains("Your invitation is out"), "her page says so: " + read_page("ann"))
+	await press("ann", "Close")
 
 
 ## Ann's phone is in her pocket from before Ben has read his message.

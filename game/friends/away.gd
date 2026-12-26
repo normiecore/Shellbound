@@ -170,6 +170,15 @@ func _show_change(had: Array, animals: bool) -> void:
 		home.show_animals()
 
 
+## What is put down here on this phone alone needs a number that nothing here has. A home that is sent or kept doesn't say
+## how far its own numbers go, and two things with one number would be drawn as one.
+func count_on() -> void:
+	var most := 0
+	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+		most = maxi(most, int(thing.uid))
+	sim.state.home.next_uid = most + 1
+
+
 func show_pals() -> void:
 	if pals == null:
 		return
@@ -415,11 +424,15 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif tile != null:
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)
-	elif has_beach() and (game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray)):
+	elif has_beach() and _is_way_down(at, origin, ray):
 		game.sound.play("tap")
 		go_down()
-	elif self.pal.is_empty() and (game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray)):
+	elif self.pal.is_empty() and _is_way_down(at, origin, ray):
 		game.together.say("beach_together", {"name": game.together.host_name()}, 5.0)
+
+
+func _is_way_down(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
+	return game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray) or game.screen_gap(home.global_transform * (Home.LADDER + Vector3(0, 0.3, 0.4)), at) < game.REACH
 
 
 func _use(thing: Dictionary) -> void:
@@ -435,6 +448,8 @@ func _use(thing: Dictionary) -> void:
 				game.together.tell_builders(thing)
 		"fire_ring": game.together.open_pot(thing)
 		Friends.PARCEL: game.hud.say(Friends.say("parcel_host", {"host": host}), 3.5)
+		_ when thing.has("stage") and not sim.is_grown(thing):  # A guest may water, so they hear why not now.
+			game.hud.say(Friends.say("not_thirsty", {"plant": sim.content.name_of(thing.id)}), 4.0)
 		_:
 			if thing.has("by"):
 				game.together.tell_builders(thing)

@@ -802,6 +802,7 @@ func leave_gift(gift: Dictionary, index: int) -> void:
 		return
 	game.hud.cloth.open = false
 	game.sound.effect("page", 1.2, 0.7)
+	away.count_on()
 	var parcel := Friends.leave_parcel(away.sim, gift, tile, Friends.shown(game.sim), game.clock.now(), {tile: true})
 	away.home.refresh()
 	if not parcel.is_empty():
@@ -890,7 +891,7 @@ func open_page() -> void:
 			continue
 		var more := "knocked_row" if pal.has("wait") else ("light_on" if Visits.is_home(pal, now) else "")
 		rows.append(hud._answer(together._start_name(called(pal)) + (Friends.say(more) if more != "" else ""), _open_pal.bind(pal), 20))
-	_page = hud._line(Friends.say("my_friends" if not rows.is_empty() else "no_friends"), 19)
+	_page = hud._line(Friends.say("my_friends" if not rows.is_empty() else "invited_some" if Visits.is_inviting(game.sim) else "no_friends"), 19)
 	var parts := [_page]
 	if _page_trouble != 0:
 		parts.append(hud._line(_why_not(), 16))
