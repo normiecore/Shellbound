@@ -109,7 +109,7 @@ func lowness() -> float:
 
 ## What can go on the clay from the kind that is laid out: colours for a plain one, and otherwise wares.
 func choices() -> Array:
-	return colours if shown == "" else Wares.kind(shown).wares.map(func(w: Dictionary) -> String: return w.id)
+	return colours if shown == "" else kinds[_kind_at(shown)].get("wares", []).map(func(w: Dictionary) -> String: return w.id)
 
 
 func is_chosen(what: String) -> bool:

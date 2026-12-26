@@ -5,7 +5,7 @@ extends "res://tests/undo_play_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":  # The file this goes on from has asked for its own.
-		OS.set_environment("ONLY", ",".join(["the_wheel_takes_clay", "a_vase_is_called_one", "a_machine_put_away_when_done", "a_rug_without_grass", "the_bench_tells_the_truth", "what_a_material_leads_to"]))
+		OS.set_environment("ONLY", ",".join(["the_wheel_takes_clay", "a_vase_is_called_one", "what_waits_for_the_kiln", "a_machine_put_away_when_done", "a_rug_without_grass", "the_bench_tells_the_truth", "what_a_material_leads_to"]))
 
 
 func craft() -> Node:
@@ -47,6 +47,21 @@ func case_a_vase_is_called_one() -> void:
 	check(page.name_of("pot") == "A vase" and Pottery.becomes(page.clay()) == "clay_vase", "with a narrow neck it is a vase, and called one before it is kept")
 	page.done.emit()
 	await wait(1.0)
+
+
+func case_what_waits_for_the_kiln() -> void:
+	await open_home(garden([["potters_wheel", 2, 2]], []))
+	sim.state.steps_seen.erase("made:bricks")
+	stuff({"stone": 3})
+	for baked: bool in [false, true]:
+		if baked:
+			sim.mark_seen("made:bricks")
+		craft()._begin(int(thing("potters_wheel").uid))
+		await until(func() -> bool: return craft().potting != null, "the wheel is sat at", 15.0)
+		craft().potting.choose("japan")
+		check(("gold_mended" in craft().potting.choices()) == baked and "nagashi" in craft().potting.choices(), "gold mending is offered once there are bricks, and not before")
+		craft().potting.done.emit()
+		await wait(1.5)
 
 
 func case_a_machine_put_away_when_done() -> void:
