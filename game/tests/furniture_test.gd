@@ -145,13 +145,14 @@ func test_planters() -> void:
 			var kinds := ["taro", "pigface", "moonflower", "sea_spinach", "ginger", "banana"]
 			var cells := sim.own_cells(id, Vector2i(1, 1), 0)
 			check(cells == cells.duplicate() and cells.size() == size.x * size.y, "%s has a cell for each tile" % id)
-			for i in cells.size():
+			var beds := range(cells.size()).filter(func(i: int) -> bool: return UnderGlass.is_bed(sim, thing, cells[i]))  # All but a walk down the middle.
+			for i: int in beds:
 				sim.state.bag.seeds[kinds[i % 6]] = 1
 				check(not sim.plant_seed(kinds[i % 6], cells[i], START).is_empty(), "%s takes a seed in cell %d" % [id, i])
 			check(sim.move_thing(thing, Vector2i(2, 2), turn), "%s can be moved and turned with plants in it" % id)
 			var now_at := sim.own_cells(id, Vector2i(2, 2), turn)
 			var there := sim.cells(id, Vector2i(2, 2), turn)
-			for i in cells.size():
+			for i: int in beds:
 				check(sim.plant_at(now_at[i]).get("id", "") == kinds[i % 6] and now_at[i] in there, "plant %d of %s went along, turned %d" % [i, id, turn])
 
 

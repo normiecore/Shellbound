@@ -843,6 +843,9 @@ func yard() -> void:
 			Jobs.watched(sim, "carry")
 		if int(sim.state.bag.materials.get(about.to, 0)) < 16 and Refine.fill(sim, machine, r.randi_range(1, 6), t) > 0:
 			sim.mark_seen("used:" + machine.id)
+	for thing: Dictionary in Rooms.items(sim):  # What is built in stages gets what there is for it.
+		if Stages.has(content, thing.id) and r.randf() < 0.7:
+			Stages.put_in(sim, thing, t)
 
 
 ## Something from the workbench now and then, and the feeders seen to.

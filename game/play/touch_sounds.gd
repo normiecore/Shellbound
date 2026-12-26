@@ -12,7 +12,7 @@ const TOUCHED := {
 	"clay_bowl": ["bowl", 0.9, 0.5], "clay_plate": ["bowl", 1.2, 0.5], "mending_tray": ["clink", 1.0, 0.6], "bottle_tree": ["clink", 0.85, 0.6],
 	# Clay and glass.
 	"pot": ["place_clay", 1.0, 0.45], "clay_pot": ["place_clay", 1.06, 0.45], "clay_vase": ["place_clay", 1.18, 0.45], "clay_nest": ["place_clay", 0.94, 0.45],
-	"flower_stand": ["place_clay", 1.25, 0.4], "potters_wheel": ["clay", 1.0, 0.5], "glasshouse": ["clink", 0.7, 0.5], "glasshouse_frame": ["clink", 0.78, 0.5],
+	"flower_stand": ["place_clay", 1.25, 0.4], "potters_wheel": ["clay", 1.0, 0.5], "glasshouse": ["clink", 0.7, 0.5], "large_glasshouse": ["clink", 0.62, 0.5], "glasshouse_frame": ["clink", 0.78, 0.5],
 	# Baskets and what is woven.
 	"sewing_basket": ["basket", 1.0, 0.6], "knitting_basket": ["basket", 0.94, 0.6], "peg_basket": ["basket", 1.1, 0.6], "reed_nest": ["basket", 0.85, 0.6],
 	"loom": ["weave", 1.0, 0.8],
