@@ -134,6 +134,8 @@ static func _clear(sim: Sim, room: Dictionary, tile: Vector2i) -> void:
 static func can_stand(sim: Sim, room: Dictionary, tile: Vector2i, rules: Sim = null) -> bool:
 	if not Content.rect_of(room.terraces[0]).has_point(tile) or tile == Room.door_of(room.terraces[0]):
 		return false
+	if is_same(sim.side_door.get("room"), room) and tile == sim.side_door.tile:
+		return false
 	if rules == null:
 		rules = _asking(sim, room)
 	if not rules.item_at(tile).is_empty() or not rules.item_at(tile, true).is_empty() or not rules.plant_at(tile).is_empty():
