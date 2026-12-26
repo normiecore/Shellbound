@@ -47,6 +47,11 @@ static func name_of(who: String, sim: Sim = null) -> String:
 	return about(who).name
 
 
+## The same in the middle of a sentence: "Mr Dace", and not "Mr Dace, on holiday".
+static func called(who: String, sim: Sim = null) -> String:
+	return name_of(who, sim).get_slice(",", 0)
+
+
 static func ensure(sim: Sim) -> void:
 	of(sim)
 
