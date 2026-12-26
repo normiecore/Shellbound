@@ -116,7 +116,6 @@ func old_vase() -> void:
 	Arranging.ensure(sim)
 	check(Arranging.count(sim) == 1, "a flower that stood in a vase before has counted")
 	check(ArrangementModels.mesh("clay_vase", vase.look) != null, "it is drawn")
-	check(ArrangementModels.mesh("clay_vase", vase.look).get_meta("simpler", {}).size() > 1, "with simpler copies for further off")
 	Arranging.open_up(vase)
 	check(not vase.look.has("flower") and Arranging.stems(vase).size() == 1 and Arranging.stems(vase)[0].id == "sea_daisy", "it is a stem among others now")
 	Arranging.empty(sim, vase)
@@ -174,6 +173,7 @@ func drawn() -> void:
 	var all := ArrangementModels.mesh("clay_pot", look)
 	print("nine stems and their pot: %d triangles" % [all.get_faces().size() / 3])
 	check(all.get_surface_count() == 1 and all.get_faces().size() / 3 < 6500, "nine stems are one light draw")
+	check(all.get_meta("simpler", {}).size() > 1, "with simpler copies for further off")
 
 
 # --- By touch -----------------------------------------------------------------------------------------------------
