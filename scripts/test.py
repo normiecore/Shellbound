@@ -11,7 +11,8 @@
     SEED=12 AT=22:00 scripts/test.py play      one of those again, exactly as it went
 
 A test is any game/tests/*_test.gd, and fit.gd and friends_page.gd. A new one is found by its name. A line such as
-"## Also run with: VISITS=1" near its top plays it once more that way.
+"## Also run with: VISITS=1" near its top plays it once more that way. "## In shares: 2" plays a long one built on
+tests/faults.gd as two, each with every second of its cases, so that it stays well inside LIMIT on a slow machine.
 
 In a test every frame lasts equally long however busy the computer is, the clock starts at a set time, and chance comes
 from SEED. So the same code always goes the same way: a failure is there again when you look for it, and it comes from
@@ -59,8 +60,13 @@ def find() -> list:
     for path in sorted(TESTS.glob("*.gd")):
         if not path.stem.endswith("_test") and path.stem not in ("fit", "friends_page"):
             continue
-        out.append((path.stem, path, {}))
-        for also in re.findall(r"^## Also run with: (.+)$", path.read_text(), re.M):
+        text = path.read_text()
+        of = re.search(r"^## In shares: (\d+)$", text, re.M)
+        if of and not os.environ.get("ONLY"):
+            out += [(f"{path.stem} {i + 1}/{of[1]}", path, {"PART": f"{i + 1}/{of[1]}"}) for i in range(int(of[1]))]
+        else:
+            out.append((path.stem, path, {}))
+        for also in re.findall(r"^## Also run with: (.+)$", text, re.M):
             with_ = dict(pair.split("=", 1) for pair in also.split())
             out.append((path.stem + " " + also.strip(), path, with_))
     took = times()

@@ -1,6 +1,7 @@
 extends "res://tests/faults.gd"
 ## Homes are never lost, and only change for another when the player asks.
 ##   scripts/test.py faults_save
+## In shares: 2
 
 
 ## The home being left used to save itself on its way out, over the one about to be opened, if anything had just changed.

@@ -44,11 +44,16 @@ func _initialize() -> void:
 	sim = main.sim
 	await until(func() -> bool: return main.mode == main.Mode.WAKING, "the game opens")
 	var only := OS.get_environment("ONLY").split(",", false)
+	var part := OS.get_environment("PART").split("/") if OS.has_environment("PART") else PackedStringArray(["1", "1"])
 	var bad := 0
 	var ran := 0
+	var nth := 0
 	for method: Dictionary in get_method_list():
 		var name: String = method.name
 		if not name.begins_with("case_") or not only.is_empty() and name.trim_prefix("case_") not in only:
+			continue
+		nth += 1
+		if (nth - 1) % int(part[1]) != int(part[0]) - 1:  # Another machine or run has this one: "## In shares" in scripts/test.py.
 			continue
 		var before := failures.size()
 		var from := Time.get_ticks_msec()
