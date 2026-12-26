@@ -198,7 +198,7 @@ func _places_among(targets: Array[Vector2i], beside: bool) -> Dictionary:
 
 func _is_stair(t: Vector2i) -> bool:
 	var ground: Object = _middle.get_object()
-	return ground is Home and House.is_stair((ground as Home).sim, t)
+	return ground is Home and House.is_stair((ground as Home).sim, t) and _other_end(t) != t  # Those in a cottage lead to a room of its own (play/indoors.gd).
 
 
 func _other_end(t: Vector2i) -> Vector2i:

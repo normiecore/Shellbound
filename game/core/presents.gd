@@ -66,6 +66,11 @@ static func is_too_new(content: Content, gift: Variant) -> bool:
 	return lines(gift).any(func(l: Dictionary) -> bool: return not knows(content, l) and (l.kind not in KINDS or l.id != Friends.PARCEL))
 
 
+## Whether there is something in it that has been built on in stages. Older games would make it a plain one again.
+static func is_built_on(gift: Variant) -> bool:
+	return lines(gift).any(func(l: Dictionary) -> bool: return l.has("built") or l.has("given"))
+
+
 ## The same present with only what belongs to each thing, as it is kept and sent.
 static func tidy(content: Content, gift: Dictionary) -> Dictionary:
 	return as_one(lines(gift).slice(0, MOST_LINES).map(func(l: Dictionary) -> Dictionary: return _tidy_line(content, l)))
@@ -76,7 +81,7 @@ static func _tidy_line(content: Content, line: Dictionary) -> Dictionary:
 	if many(line) > 1:
 		out.many = many(line)
 	match line.kind:
-		"stored": out.merge(Friends.story_of(line))
+		"stored": out.merge(Friends.story_of(line).merged(Stages.tidy(content, line.id, line)))
 		"potted": out.plant = _tidy_plant(content, line)
 	return out
 
@@ -317,7 +322,7 @@ static func _receive_line(sim: Sim, line: Dictionary, n: int) -> void:
 				return
 			for i in n:
 				var item := {"id": line.id, "from_place": sim.state.crab.place, "skin": null}
-				item.merge(Friends.story_of(line).duplicate(true), true)
+				item.merge(Friends.story_of(line).merged(Stages.tidy(sim.content, line.id, line)).duplicate(true), true)
 				bag.stored_items.append(item)
 
 

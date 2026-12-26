@@ -12,6 +12,8 @@ const UNDER := {"tarp_shelter": [1.15, 1.05, 0.70], "bench": [1.0, 0.36, 0.75], 
 	"small_sandcastle": [0.52, 0.34, 0.75], "small_driftwood_arch": [0.52, 0.34, 0.75], "small_lantern_string": [0.52, 0.34, 0.75], "small_feast_table": [0.52, 0.34, 0.75], "patchwork": [1.12, 1.12, 0.50], "patchwork_cushion": [0.44, 0.44, 0.80]}
 const POSTS := ["washing_line", "hammock", "driftwood_arch", "lantern_string"]  ## These touch the ground at two ends.
 
+const LEAVES := 0.5  ## How dark it is under a tree.
+
 static var _paint: ShaderMaterial
 var _points := PackedVector3Array()
 var _uvs := PackedVector2Array()
@@ -42,6 +44,17 @@ func add(at: Transform3D, half: Vector2, dark: float) -> void:
 		_uvs.append(c * 0.5 + Vector2(0.5, 0.5))
 		_colors.append(Color(1, 1, 1, dark))
 	_indices.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+
+
+## The light and dark under a tree, over these places: [[middle of a square, how many squares it lies from the trunk], ...].
+func add_leaves(places: Array) -> void:
+	for place: Array in places:
+		var k := _points.size()
+		for c: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+			_points.append(place[0] + Vector3(c.x, 0.028, c.y))
+			_uvs.append((c + Vector2(place[1])) / 3.0 + Vector2(0.5, 0.5))
+			_colors.append(Color(0, 1, 1, LEAVES))
+		_indices.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
 
 
 func add_thing(at: Transform3D, id: String, stage: int) -> void:
