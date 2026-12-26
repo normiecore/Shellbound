@@ -713,11 +713,26 @@ func _open(parts: Array, outside := Callable(), sheet: VBoxContainer = null, spo
 			if b.text != "" and b.modulate.a > 0.0:
 				Tray.dress(b)
 	_root.add_child(_sheet)
+	if not _sheet is SettingsFold and not _sheet is Bubble:
+		_keep_in(_root.get_viewport_rect().size.x)
 	if not again:
 		_fresh = 0.25
 		_root.move_child(_catch, -1)
 	_place_sheet()
 	_place_sheet.call_deferred()
+
+
+## One long name in large words made the whole sheet smaller. It takes two lines instead, and what a field asks for shrinks.
+func _keep_in(wide: float) -> void:
+	var width := minf(wide - 52.0, 440.0)
+	for b: Button in _sheet.find_children("*", "Button", true, false):
+		if b.get_combined_minimum_size().x > width:
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for field: LineEdit in _sheet.find_children("*", "LineEdit", true, false):
+		var points := field.get_theme_font_size("font_size")
+		while points > 11 and field.get_theme_font("font").get_string_size(field.placeholder_text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > width - 28.0:
+			points -= 1
+		field.add_theme_font_size_override("font_size", points)
 
 
 func _place_sheet() -> void:
