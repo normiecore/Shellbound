@@ -11,6 +11,7 @@ const WEAVING := 0.75
 var potting: Potting
 var making: Making
 var _bench := {}  ## The workbench stood at.
+var _just := {}  ## What was made there last, for Put back: {items, job, of, flying}.
 var _piece: Node3D  ## What is being made, on the bench.
 var _turned := 0.0
 var _pot := {}  ## The wheel sat at.
@@ -381,6 +382,8 @@ func _to_bench(uid: int) -> void:
 	making.changed.connect(_on_bench.bind(true))
 	making.done.connect(_leave_bench)
 	making.made.connect(_make)
+	making.unmade.connect(_unmake)
+	making.buttons = func(on: Control, buttons: Array) -> void: game.arrange.draw_for(on, buttons, [], 1.0)
 	making.turned.connect(func(by: float) -> void: _turned += by * 0.012)
 	_piece = Node3D.new()
 	node.add_child(_piece)
@@ -444,10 +447,13 @@ func _make() -> void:
 		game.sound.effect("tap", 0.8, 0.5)
 		return
 	used(_bench)
+	_just = {"items": got, "job": making.job, "of": of, "flying": []}
+	making.can_undo = true
 	var from := _piece.global_position + Vector3(0, 0.15, 0)
 	for i in got.size():
 		var flying := Node3D.new()
 		game.add_child(flying)
+		_just.flying.append(flying)
 		flying.global_position = from
 		var part: Node3D = game.look.put_mesh(ObjectModels.get_mesh(got[i].id, FurnitureModels.dye_of(got[i])), flying)
 		part.scale = _piece.scale
@@ -463,11 +469,29 @@ func _make() -> void:
 	game.save()
 
 
+## Until the player steps away or makes the next thing, what was made last can be what it was made of again.
+func _unmake() -> void:
+	var just := _just
+	_just = {}
+	making.can_undo = false
+	if just.is_empty() or not Workshop.unmake(game.sim, just.job, just.of, just.items):
+		return
+	for flying: Variant in just.flying:
+		if is_instance_valid(flying):
+			flying.queue_free()
+	making.help = game.content.said.workshop.unmade.format({"n": Workshop.COST[just.job], "what": game.words.home.stuff_where.what[just.of]})
+	game.hud.bump()
+	game.sound.effect("pick", 0.9, 0.7)
+	game.buzz(0.2)
+	game.save()
+
+
 ## Steps back. What was chosen last is there next time.
 func _leave_bench() -> void:
 	var bench := _bench
 	var page := making
 	_bench = {}
+	_just = {}
 	making = null
 	if is_instance_valid(_piece):
 		_piece.queue_free()
