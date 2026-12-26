@@ -60,7 +60,8 @@ static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	if not sim.has_gift(plant, now):
 		return {}
 	var bag: Dictionary = sim.state.bag
-	var n := int(sim.content.rules.harvest_gives.gift) + int(Links.has_bees(sim, plant)) + int(plant in Links.by_a_lamp(sim)) + UnderGlass.more(sim, plant)
+	var rich := Heap.richness(plant)
+	var n := int(sim.content.rules.harvest_gives.gift) + int(Links.has_bees(sim, plant)) + int(plant in Links.by_a_lamp(sim)) + UnderGlass.more(sim, plant) + Heap.more(plant)
 	bag.gifts[plant.id] = int(bag.gifts.get(plant.id, 0)) + n
 	var more: Dictionary = Cuttings.GIVES.get(plant.id, {})
 	for m: String in more:
@@ -76,7 +77,7 @@ static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	plant.gift_ready_utc = now + sim.content.plants[plant.id].bear_hours * Sim.HOUR * Workshop.haste(sim, Sim.tile_of(plant), plant)
 	sim.mark_seen("picked")
 	sim.dirty = true
-	return {"gift": plant.id, "seed": seed_given, "n": n, "more": more, "crossed": crossed, "was": was, "until": plant.gift_ready_utc, "bloom": blooms.get(crossed, 0.0)}
+	return {"gift": plant.id, "seed": seed_given, "n": n, "more": more, "crossed": crossed, "was": was, "until": plant.gift_ready_utc, "bloom": blooms.get(crossed, 0.0), "rich": rich}
 
 
 ## What was just picked goes back on the plant, all of it or nothing. `got` is what `pick` returned. False if some of it has
@@ -101,6 +102,8 @@ static func unpick(sim: Sim, plant: Dictionary, got: Dictionary) -> bool:
 	if got.crossed != "":
 		sim.state.crosses[got.crossed] = got.bloom
 	plant.gift_ready_utc = got.was
+	if int(got.get("rich", 0)) > 0:
+		plant.rich = int(got.rich)
 	sim.dirty = true
 	return true
 
