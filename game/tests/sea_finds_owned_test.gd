@@ -192,6 +192,10 @@ func one(id: String) -> void:
 	if id == "washed_board":
 		check(SeaFinds.has_company(sim) and main.whereabouts.spots.sounding_caves.has_node("next_in_line"), "somebody waits behind")
 	main.hud.hush()
+	if id == "washed_bell":
+		check(not main.stories.points(s).any(func(p: Array) -> bool: return p[0] == id), "nobody rings what is out of sight, with the hut out of the way")
+		main.view.turn = PI
+		await wait(2.5)
 	check(main.stories.points(s).any(func(p: Array) -> bool: return p[0] == id), "it answers a touch")
 	main.stories.go_to(id)
 	await until(func() -> bool: return not main.walker.is_walking(), "walking over to it")

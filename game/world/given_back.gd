@@ -122,7 +122,19 @@ static func _forked(m: MeshKit, high: float) -> void:
 
 ## Those that can be touched here by somebody on this tile. What is up at the pool is out of reach from the river's mouth.
 static func about(s: Shore, _sim: Sim, tile: Vector2i) -> Array:
-	return AT.keys().filter(func(id: String) -> bool: return AT[id].place == s.place and is_instance_valid(s.extras.get(id)) and (id != "washed_lamp" or tile.y < 0))
+	return AT.keys().filter(func(id: String) -> bool: return AT[id].place == s.place and is_instance_valid(s.extras.get(id)) and (id != "washed_lamp" or tile.y < 0) and not (id == "washed_bell" and _is_sunk(s)))
+
+
+## Whether the hut is out of the way just now, and the bell with it: the sum in look/shaders/paint.gdshader, with what it was told.
+static func _is_sunk(s: Shore) -> bool:
+	var person: Variant = s._look.tall.get_shader_parameter("person")
+	if not person is Vector4 or person.w < 0.5:
+		return false
+	var eye: Vector3 = s._look.tall.get_shader_parameter("eye")
+	var foot := s.global_transform * s.at(DOOR_OF) - eye
+	var ray := Vector2(person.x - eye.x, person.z - eye.z)
+	var along := Vector2(foot.x, foot.z).dot(ray) / maxf(ray.length_squared(), 0.01)
+	return along > -0.3 and along < 0.94 and Vector2(foot.x, foot.z).distance_to(ray * along) < 3.0
 
 
 ## Where one of them is, and the tile to walk to: [point, tile].

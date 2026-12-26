@@ -317,7 +317,7 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 		"line", "choice", "again", "ride":
 			f.said[what.id] = maxi(int(f.said.get(what.id, 0)), int(what.get("level", 0)))
 			_say(sim, what.id)
-			if what.kind == "line":
+			if what.kind == "line" and what.has("say"):
 				SeaFinds.heard(sim, who, what.say[0])
 	return {}
 
