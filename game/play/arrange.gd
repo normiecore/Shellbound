@@ -754,6 +754,8 @@ func put_back() -> void:
 	if not new.is_empty():
 		_take_up(new)
 		return
+	if _undo_of != _uid:  # The second of two quick touches. What was moved some time ago stays where it is.
+		return
 	var sim: Sim = game.sim
 	var things := _undo.map(func(u: Dictionary) -> Dictionary: return sim.by_uid(u.uid))
 	var moves := []
