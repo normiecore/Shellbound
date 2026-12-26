@@ -288,6 +288,7 @@ var sights: Array = []  ## What looks as if it had a use and has none: [a key of
 var bits: Array = []  ## Small things that lie about and stay there, for a word about them when touched: [what, where].
 static var bare := false  ## Without grass and shells, for tests/fit.gd: those may brush against people.
 static var _star_mesh: ArrayMesh
+var full := false  ## Nothing more to build with goes into the satchel, so none of it shines.
 static var raised := {}  ## Stones that stand out of the pool while its water is low: the tile, counted from River Mouth, and its height.
 static var pool_down := 0.0  ## How far the water stands below POOL_AT now.
 var floats: Node3D  ## What lies on the pool and goes down with it.

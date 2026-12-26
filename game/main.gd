@@ -1819,6 +1819,11 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 		then.call())
 
 
+## The satchel looks as full as it is, and has the basket beside it once there is one.
+func fill_satchel() -> void:
+	hud.satchel.texture = hud.thumbs.get(Thumbs.satchel_key(Carry.looks(sim), Carry.has_basket(sim)))
+
+
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.
 func _touch_thing(thing: Dictionary) -> void:
 	_call(thing)

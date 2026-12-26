@@ -186,6 +186,7 @@ func step(dt: float) -> void:
 		# While one certain thing is asked for, only that shines. See asks_for in play/nipper.gd.
 		var busy: bool = game.nipper.asks_for("shell") or game.nipper.asks_for("tide") or game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
+			shore.full = Carry.is_full(game.sim)
 			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
@@ -518,6 +519,7 @@ func go_up() -> void:
 	game.walker.enter(tile, game.home.tile_middle, game.open_at_home)
 	_home_again()
 	game.set_mode(game.Mode.HOME)
+	game.furniture.sets.yard.unload(tile)
 	_ease("offer", 0.0, 0.8, Tween.TRANS_SINE)
 	crab.sit = 0.0
 	_ease("near", 0.0, 3.4, Tween.TRANS_SINE)
@@ -545,6 +547,7 @@ func leave_now() -> void:
 	game.shore = null
 	game.walker.enter(game.free_tile_near(Vector2i(2, 4)), game.home.tile_middle, game.open_at_home)
 	_home_again(true)
+	game.furniture.sets.yard.unload(game.walker.tile, true)
 
 
 # --- Moving about -------------------------------------------------------------------------------------------------
@@ -733,10 +736,10 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 		var spots: Array = game.sim.state.places[area.place].spots
 		for i in spots.size():
 			if not spots[i].taken:
-				add.call(_gap_to(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at), reach, _go_and.bind(area.pickup_tile(i), _take.bind(area, i)))
+				add.call(_gap_to(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at), reach, _no_room if Carry.is_refused(game.sim, spots[i].kind) else _go_and.bind(area.pickup_tile(i), _take.bind(area, i)))
 		for id: String in area.patches:
 			if area.patches[id].gift.visible:
-				add.call(_gap_to(area.patch_middle(id), at), reach, game.wild.ask_patch.bind(area, id) if game.content.plants.has(area.patches[id].kind) else _go_and.bind(area.spot(id), _take_patch.bind(area, id)))
+				add.call(_gap_to(area.patch_middle(id), at), reach, game.wild.ask_patch.bind(area, id) if game.content.plants.has(area.patches[id].kind) else _no_room if Carry.is_refused(game.sim, area.patches[id].kind) else _go_and.bind(area.spot(id), _take_patch.bind(area, id)))
 	var loose := not out.is_empty()
 	if shore in here:  # Everybody belongs to the landing, also who stands further in.
 		for who: String in shore.people:
@@ -905,7 +908,7 @@ func look_at_animal(area: Shore, id: String, node: Node3D) -> bool:
 ## The giant crab fills half the picture, so one stray touch must not end the visit. The first is a pat, and says what a
 ## second does. When going up is what Nipper has just suggested, one is enough.
 func _touch_crab(at: Vector2) -> void:
-	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up"] and game.ideas_on
+	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up", "full", "full_up"] and game.ideas_on
 	if sure or game.time() - _patted < PAT:
 		_patted = -99.0
 		go_up()
@@ -1247,7 +1250,35 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	return [found, near_to]
 
 
+## Something to build with, and no room for it. It stays where it is, and nobody walks there for nothing.
+func _no_room() -> bool:
+	game.sound.effect("tap", 0.8, 0.5)
+	game.hud.bump()
+	game.hud.got(game.words.steps.satchel_full)
+	_tell_full()
+	return true
+
+
+## What that means is explained once. After that the line at the top is enough.
+func _tell_full() -> void:
+	if not game.nipper.voice._was_told("full"):
+		game.nipper.voice.knows("full")
+		game.nipper.voice.knows("full_up")
+		game.nipper.later(game.words.guide.full.say)
+
+
+## Something went in. When it was the last that fits, that is said at once.
+func _went_in() -> void:
+	game.fill_satchel()
+	if Carry.is_full(game.sim):
+		game.hud.got(game.words.steps.satchel_full)
+		_tell_full()
+
+
 func _take(area: Shore, index: int) -> void:
+	if Carry.is_refused(game.sim, game.sim.state.places[area.place].spots[index].kind):  # It has filled up on the way here.
+		_no_room()
+		return
 	game.person.action = "pick"
 	await _wait(0.35)
 	if game.person.action == "pick":
@@ -1265,10 +1296,15 @@ func _take(area: Shore, index: int) -> void:
 	if game.sim.state.places[area.place].spots[index].get("stew") == true:
 		named = (game.words.meal.find as String).format({"what": named})
 	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) if many > 1 else named))
+	if kind in Materials.ALL:
+		_went_in()
 
 
 ## From something that grows back. What is taken flies into the satchel, and the rest stays.
 func _take_patch(area: Shore, id: String) -> void:
+	if area.patches.has(id) and Carry.is_refused(game.sim, area.patches[id].kind):
+		_no_room()
+		return
 	game.person.action = "pick"
 	await _wait(0.35)
 	if game.person.action == "pick":
@@ -1293,6 +1329,7 @@ func _take_patch(area: Shore, id: String) -> void:
 		game.hud.got("%s%s" % [Sayings.capital(gift_name), ", and a seed" if got.seed else ""])
 	else:
 		game.hud.got(Satchel.list({got.kind: got.n}))
+		_went_in()
 	game.wild.touched(area, id)
 
 

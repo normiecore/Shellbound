@@ -88,7 +88,7 @@ func patch_middle(id: String) -> Vector3:
 
 ## Things left lying catch the light one after another, so the last few are easy to spot. `idle` is how long it is
 ## since anything was picked up. Seen through whatever is in front of them, because those are the ones people miss.
-## Those of the kinds in `wanted` do from the start. With `still` the light stays on instead of coming and going.
+## Those of the kinds in `wanted` do from the start, and what can't be carried any more never does. With `still` the light stays on instead of coming and going.
 func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
 	var nodes: Array[Node3D] = shore.pickup_nodes.duplicate()
 	for id: String in shore.patches:
@@ -99,7 +99,7 @@ func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
 		if star == null:
 			continue
 		var t := fposmod(time - i * 0.8, 3.6) / 0.85
-		star.visible = (still or t < 1.0) and (idle > GLIMMER_AFTER or idle > 0.0 and node.get_meta("kind", "") in wanted)
+		star.visible = (still or t < 1.0) and (idle > GLIMMER_AFTER or idle > 0.0 and node.get_meta("kind", "") in wanted) and not (shore.full and node.get_meta("kind", "") in Materials.ALL)
 		if star.visible:
 			star.scale = Vector3.ONE * (0.7 if still else maxf(0.01, sin(t * PI)))
 

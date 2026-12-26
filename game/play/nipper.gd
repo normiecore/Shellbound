@@ -478,7 +478,7 @@ func _goal_line(what: Dictionary, have: int) -> String:
 func points_at_crab() -> bool:
 	if not game.ideas_on or game.mode not in [game.Mode.HOME, game.Mode.SHORE] or game.hands.busy():
 		return false
-	return idea.get("id", "") in ["give", "travel"] or idea.get("id", "") in ["back", "bare_up"] or (idea.get("id", "") in ["climb", "bare"] and int(game.sim.state.visit.number) < 3)
+	return idea.get("id", "") in ["give", "travel"] or idea.get("id", "") in ["back", "bare_up", "full_up"] or (idea.get("id", "") in ["climb", "bare", "full"] and int(game.sim.state.visit.number) < 3)
 
 
 func _fill(text: String, about: Dictionary) -> String:

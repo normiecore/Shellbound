@@ -88,10 +88,10 @@ static func plant_places(sim: Sim, id: String) -> Array:
 				and plant.get("first_at", place) == place)
 
 
-## With `now`, the wait for more begins afresh, so that a beach picked bare is never full again on the way back up.
+## Returns what it was, or "" if it has gone or has to stay for now (core/carry.gd). With `now`, the wait for more begins afresh, so that a beach picked bare is never full again on the way back up.
 static func take(sim: Sim, place: String, index: int, now: float) -> String:
 	var spot: Dictionary = sim.state.places[place].spots[index]
-	if spot.taken:
+	if spot.taken or Carry.is_refused(sim, spot.kind):
 		return ""
 	spot.taken = true
 	if now >= 0.0:
@@ -105,6 +105,7 @@ static func take(sim: Sim, place: String, index: int, now: float) -> String:
 	else:
 		bag.materials[spot.kind] = int(bag.materials.get(spot.kind, 0)) + Sim.heap(spot)
 		bag.material_sources[spot.kind] = place
+		Carry.add(sim, spot.kind, Sim.heap(spot))
 	return spot.kind
 
 

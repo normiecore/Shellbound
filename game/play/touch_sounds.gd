@@ -21,7 +21,7 @@ const TOUCHED := {
 	"flag": ["flap", 1.0, 0.8], "pinwheel": ["flap", 1.35, 0.6], "rope_swing": ["rope", 1.0, 0.6], "drying_rack": ["rope", 1.15, 0.5], "hammock": ["rope", 0.92, 0.6],
 	"hanging_chair": ["rope", 1.05, 0.6], "bookcase": ["page", 0.95, 0.9], "map_table": ["page", 0.9, 0.9],
 	# Workshop and garden.
-	"workbench": ["sand_wood", 1.0, 0.9], "storehouse": ["knock", 0.9, 0.5], "saw_bench": ["creak", 1.1, 0.6], "kiln": ["place_clay", 0.8, 0.5], "pergola": ["rustle", 1.0, 0.9], "easel": ["brush", 1.0, 0.9], "beehive": ["hum", 1.0, 1.0], "barrow": ["creak", 0.9, 0.8], "bark_hollow": ["knock", 0.8, 0.6],
+	"workbench": ["sand_wood", 1.0, 0.9], "storehouse": ["knock", 0.9, 0.5], "loose_pile": ["knock", 1.05, 0.5], "saw_bench": ["creak", 1.1, 0.6], "kiln": ["place_clay", 0.8, 0.5], "pergola": ["rustle", 1.0, 0.9], "easel": ["brush", 1.0, 0.9], "beehive": ["hum", 1.0, 1.0], "barrow": ["creak", 0.9, 0.8], "bark_hollow": ["knock", 0.8, 0.6],
 	"feeder": ["scoop", 1.25, 0.5], "trellis": ["rustle", 1.08, 0.9], "arbour": ["rustle", 0.92, 0.9], "hedge": ["rustle", 1.0, 1.0],
 	# Sand.
 	"sandcastle": ["pat", 0.95, 0.5], "small_sandcastle": ["pat", 1.05, 0.5], "sandpit": ["pat", 0.9, 0.5],

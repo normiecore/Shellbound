@@ -20,6 +20,7 @@ const TOGETHER := [
 	preload("res://core/berg.gd"),
 	preload("res://core/bond.gd"),
 	preload("res://core/calm.gd"),
+	preload("res://core/carry.gd"),
 	preload("res://core/clock.gd"),
 	preload("res://core/colours.gd"),
 	preload("res://core/content.gd"),

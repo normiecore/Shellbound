@@ -132,7 +132,7 @@ func _lying(kinds: Array) -> Array:
 	var here: Vector3 = game.person.global_position
 	var all: Array = game.ashore.part().pickup_nodes + game.ashore.part().patches.values().map(func(p: Dictionary) -> Node3D: return p.gift)
 	var nodes: Array = all.filter(func(n: Node3D) -> bool:
-		return (kinds.is_empty() or n.get_meta("kind", "") in kinds) and _is_near(n, here, NEAR_THINGS))
+		return not Carry.is_refused(game.sim, n.get_meta("kind", "")) and (kinds.is_empty() or n.get_meta("kind", "") in kinds) and _is_near(n, here, NEAR_THINGS))
 	nodes.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(here) < b.global_position.distance_squared_to(here))
 	return nodes.slice(0, 2).map(func(n: Node3D) -> Array: return [n, 0.1])
 

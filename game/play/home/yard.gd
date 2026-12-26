@@ -28,7 +28,7 @@ func finish() -> void:
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
-		"storehouse": go_to(thing, _shelves.bind(thing))
+		"storehouse", Carry.PILE: go_to(thing, _shelves.bind(thing))
 		"saw_bench", "kiln": go_to(thing, _at_machine.bind(thing), false)
 		"brick_arch":
 			game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
@@ -141,7 +141,7 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 	var wooden := material in ["planks", "driftwood"]
 	game.sound.effect("place" if wooden else "place_clay", 1.1, 0.7)
 	var from := node_of(machine).global_position + Vector3(0, 0.75, 0)
-	var mesh: Mesh = Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
+	var mesh := _piece(material)
 	for i in clampi(n, 1, 5):
 		var flying := Node3D.new()
 		game.add_child(flying)
@@ -150,6 +150,109 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 		var t := flying.create_tween()
 		t.tween_property(flying, "global_position", from + Vector3(0.16 * (i - 2), 0.25, 0), 0.25 + 0.08 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+
+
+# --- What was carried home ----------------------------------------------------------------------------------------
+
+
+const PIECES := 6  ## No more than this many are seen flying, however much it is.
+
+
+## They are home, at `tile`: everything they carried goes into the storehouse, or onto the pile, by itself. With `quietly`
+## nobody was looking.
+func unload(tile: Vector2i, quietly := false) -> void:
+	var sim: Sim = game.sim
+	var carried := Carry.unload(sim)
+	var new := Carry.begin_pile(sim, game.clock.now(), tile, _ways(tile))
+	if not new.is_empty():
+		game.home.refresh()
+	var to := Carry.where(sim, Carry.STORE)
+	if to.is_empty():
+		to = Carry.where(sim, Carry.PILE)
+	if quietly or to.is_empty() or carried.is_empty():
+		game.fill_satchel()
+		return
+	await get_tree().create_timer(0.9).timeout
+	game.fill_satchel()
+	if node_of(to) == null or game.mode != game.Mode.HOME:
+		return
+	var corner: Vector2 = game.hud.satchel.position + game.hud.satchel.size * 0.5
+	var from: Vector3 = game.view.project_ray_origin(corner) + game.view.project_ray_normal(corner) * game.view.focus_distance * 0.6
+	game.hud.bump()
+	_move_over(_some_of(carried), from, to)
+	if not sim.seen("first_unload"):
+		sim.mark_seen("first_unload")
+		game.nipper.later(line("into_store" if to.id == Carry.STORE else "into_pile"))
+
+
+## Where a pile would be in the way: where the player stands, beside a house, and wherever people could no longer get past.
+func _ways(tile: Vector2i) -> Dictionary:
+	var out := {tile: true}
+	for house: Dictionary in game.sim.state.home.items:
+		if Rooms.LEVELS.has(house.id):
+			for cell: Vector2i in game.sim.cells(house.id, Sim.tile_of(house), int(house.turn)):
+				for side: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+					out[cell + side] = true
+	const ROUND: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0)]
+	for level: String in game.sim.state.home.terraces:
+		for t: Vector2i in game.sim.tiles_of(level):
+			var gaps := 0  # How often open ground begins, going once round it. More than once, and it joins two parts.
+			for i in 8:
+				gaps += int(game.open_at_home(t + ROUND[i]) and not game.open_at_home(t + ROUND[i - 1]))
+			if gaps > 1:
+				out[t] = true
+	return out
+
+
+## A few pieces that stand for all of it, some of every kind.
+func _some_of(amounts: Dictionary) -> Array:
+	var out := []
+	for i in PIECES:
+		for of: String in amounts:
+			if int(amounts[of]) > i and out.size() < PIECES:
+				out.append(of)
+	return out
+
+
+func _move_over(pieces: Array, from: Vector3, to: Dictionary) -> void:
+	var top := maxf(0.3, ObjectModels.height(to.id) * 0.45)
+	var end: Vector3 = node_of(to).to_global(Vector3(0, top, 0.1))
+	for i in pieces.size():
+		var flying := Node3D.new()
+		game.add_child(flying)
+		game.look.put_mesh(_piece(pieces[i]), flying)
+		flying.scale = Vector3.ONE * 0.3
+		flying.global_position = from
+		var t := flying.create_tween()
+		t.tween_interval(0.13 * i)
+		t.tween_method(func(k: float) -> void:
+			flying.global_position = from.lerp(end, k) + Vector3(0, 1.1 * sin(k * PI), 0)
+			flying.rotation.y = k * 3.0, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		t.parallel().tween_property(flying, "scale", Vector3.ONE * 0.8, 0.65)
+		t.tween_callback(func() -> void:
+			flying.queue_free()
+			game.sound.effect("place_clay" if pieces[i] in ["stone", "clay", "bricks", "copper", "sandstone"] else "place", 1.0 + 0.05 * i, 0.5)
+			game.buzz(0.1)
+			if not still(to).is_empty():
+				game.home.pop(int(to.uid), 0.04, false))
+
+
+func _piece(material: String) -> Mesh:
+	return Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
+
+
+## The storehouse is up, and what lay on the pile goes in.
+func _clear_pile() -> void:
+	var node := node_of(Carry.where(game.sim, Carry.PILE))
+	var from := node.global_position + Vector3(0, 0.3, 0) if node else Vector3.ZERO
+	if Carry.end_pile(game.sim).is_empty():
+		return
+	_close()
+	game.home.refresh()
+	var store := Carry.where(game.sim, Carry.STORE)
+	if node and node_of(store):
+		_move_over(_some_of(game.sim.state.bag.materials), from, store)
+	game.save()
 
 
 # --- The storehouse -----------------------------------------------------------------------------------------------
@@ -247,8 +350,11 @@ func step(dt: float) -> void:
 
 ## Which of them are at work, and whether anything has changed on them, or on the shelves, that has to be drawn anew.
 func _look_round() -> void:
+	game.fill_satchel()
+	if game.mode == game.Mode.HOME and not game.rooms.on() and not Carry.where(game.sim, Carry.PILE).is_empty() and Carry.stands(game.sim, Carry.STORE):
+		_clear_pile()
 	var now: float = game.clock.now()
-	var here: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "storehouse" or Refine.is_machine(i.id)) if game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING] else []
+	var here: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in [Carry.STORE, Carry.PILE] or Refine.is_machine(i.id)) if game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING] else []
 	_busy = here.filter(func(i: Dictionary) -> bool: return Refine.is_working(game.sim, i, now)).map(func(i: Dictionary) -> int: return int(i.uid))
 	if _busy.is_empty():
 		for puff: Variant in _smoke:

@@ -2,23 +2,24 @@ extends RefCounted
 ## The storehouse, the machines and what is made of planks and bricks. The rules are in core/refine.gd. See FurnitureModels
 ## for what these constants mean.
 
-const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055}
+const HEIGHT := {"storehouse": 2.12, "loose_pile": 0.14, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055}
 const SEATS := {
 	"pergola": [[Vector3(-0.85, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.85, 0.18, 0.0), -PI * 0.5, "sit"]],
 	"tiled_pool": [[Vector3(0, 0.17, 0.74), PI, "sit"], [Vector3(0, 0.17, -0.74), 0.0, "sit"]],
 }
-const UNDER := {"storehouse": [1.10, 0.94, 0.80], "saw_bench": [0.96, 0.44, 0.62], "kiln": [0.62, 0.60, 0.85],
+const UNDER := {"storehouse": [1.10, 0.94, 0.80], "loose_pile": [0.50, 0.46, 0.70], "saw_bench": [0.96, 0.44, 0.62], "kiln": [0.62, 0.60, 0.85],
 	"pergola": [[0.0, 0.0, 1.45, 0.95, 0.34], [-1.10, 0.0, 0.34, 0.72, 0.66], [1.10, 0.0, 0.34, 0.72, 0.66]],
 	"brick_arch": [[-1.05, 0.0, 0.46, 0.42, 0.82], [1.05, 0.0, 0.46, 0.42, 0.82]], "tiled_pool": [1.06, 1.06, 0.80], "brick_path": [0.62, 0.62, 0.35]}
 const TOUCH := {
 	"storehouse": [Vector3(-0.6, 0.5, 0.2), Vector3(0.6, 0.5, 0.2), Vector3(-0.6, 1.3, 0), Vector3(0.6, 1.3, 0), Vector3(0, 1.8, 0), Vector3(0, 0.9, 0)],
+	"loose_pile": [Vector3(0, 0.25, 0), Vector3(-0.25, 0.2, 0.2), Vector3(0.25, 0.2, 0.2)],
 	"saw_bench": [Vector3(-0.6, 0.5, 0), Vector3(0.6, 0.5, 0), Vector3(0, 0.9, 0), Vector3(0, 1.5, 0)],
 	"kiln": [Vector3(0, 0.45, 0.2), Vector3(0, 0.9, 0), Vector3(0, 1.45, 0)],
 	"pergola": [Vector3(-1.0, 0.5, 0), Vector3(1.0, 0.5, 0), Vector3(-1.1, 1.2, 0), Vector3(1.1, 1.2, 0)],
 	"brick_arch": [Vector3(-1.05, 0.5, 0), Vector3(1.05, 0.5, 0), Vector3(-0.95, 1.3, 0), Vector3(0.95, 1.3, 0), Vector3(0, 1.75, 0)],
 	"tiled_pool": [Vector3(0, 0.3, 0), Vector3(0, 0.3, 0.85), Vector3(0, 0.3, -0.85), Vector3(0.85, 0.3, 0), Vector3(-0.85, 0.3, 0)]}
-const PAINT := {"storehouse": ROOF, "saw_bench": HomeKit.CORAL, "kiln": Color("e6c49a"), "pergola": Color("6fa58f"), "brick_arch": Color("3f8f98"), "tiled_pool": Color("3f8f98")}
-const MATTER := {"storehouse": "wood", "saw_bench": "wood", "kiln": "stone", "pergola": "wood", "brick_arch": "stone", "tiled_pool": "stone", "brick_path": "stone"}
+const PAINT := {"storehouse": ROOF, "loose_pile": WOOD, "saw_bench": HomeKit.CORAL, "kiln": Color("e6c49a"), "pergola": Color("6fa58f"), "brick_arch": Color("3f8f98"), "tiled_pool": Color("3f8f98")}
+const MATTER := {"storehouse": "wood", "loose_pile": "wood", "saw_bench": "wood", "kiln": "stone", "pergola": "wood", "brick_arch": "stone", "tiled_pool": "stone", "brick_path": "stone"}
 const MOVES := {"saw_bench": {"saw": Vector3(0, 1.70, 0)}}
 const LAMPS := {"brick_arch": [Vector3(0, 1.50, 0.0), 0.85]}
 const WATER := {"tiled_pool": 0.33}
@@ -42,7 +43,7 @@ static var _shelves := {}
 
 
 static func state(thing: Dictionary, sim: Sim) -> String:
-	if thing.id == "storehouse":
+	if thing.id in ["storehouse", "loose_pile"]:
 		return "".join(PILES.map(func(m: String) -> String: return str(height_of(int(sim.state.get("bag", {}).get("materials", {}).get(m, 0))))))
 	if Refine.is_machine(thing.id):
 		var n := Refine.load_of(thing)
@@ -65,6 +66,9 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			"storehouse":
 				for i in PILES.size():
 					_pile(m, PILES[i], now[i].to_int())
+			"loose_pile":
+				for i in PILES.size():
+					_heap(m, PILES[i], now[i].to_int())
 			"saw_bench": _on_the_saw(m, now[0].to_int(), now.ends_with("done"))
 			"kiln": _at_the_kiln(m, now[0].to_int(), now.ends_with("done"))
 		_shelves[key] = m.mesh()
@@ -204,6 +208,48 @@ static func _storehouse(m: MeshKit) -> void:
 	m.stuff = "rope"
 	for j in 3:
 		m.tube(range(17).map(func(k: int) -> Vector3: return Vector3(0.94 + 0.02 * j - 0.02, 1.44 - 0.012 * j + cos(k * TAU / 16.0) * 0.12, 0.875 + 0.018 * j + sin(k * TAU / 16.0) * 0.03)), range(17).map(func(_k: int) -> float: return 0.014), HomeKit.ROPE, 5, 16)
+	m.stuff = ""
+
+
+# --- The pile, until there is a storehouse ------------------------------------------------------------------------------
+
+
+## Three old boards on the grass, so that nothing lies in the wet, and a bit of sail to throw over it.
+static func _loose_pile(m: MeshKit) -> void:
+	m.stuff = "wood"
+	for z: float in [-0.26, 0.24]:
+		m.stick(Vector3(-0.44, 0.03, z), Vector3(0.44, 0.03, z), 0.034, DARK, 7)
+	var old := [Color("8fb0a8"), Color("d8d2bd"), Color("a7b9a4"), Color("9dbab0")]
+	for i in 4:
+		m.box(Vector3(-0.33 + i * 0.22, 0.078, 0.01 * (i % 2)), Vector3(0.20, 0.032, 0.84), m.vary(old[i], 0.03), Vector3(0, 0.02 * (i % 3 - 1), 0), 0.005)
+	m.stuff = ""
+
+
+static func _heap(m: MeshKit, of: String, high: int) -> void:
+	if high == 0:
+		return
+	match of:
+		"driftwood":  # Stacked along the back.
+			m.stuff = "wood"
+			for i: int in [2, 5, 8, 10][high - 1]:
+				var row := 0 if i < 4 else 1 if i < 7 else 2 if i < 9 else 3
+				var along: int = i - [0, 4, 7, 9][row]
+				var z := -0.36 + along * 0.128 + row * 0.064
+				m.stick(Vector3(-0.42 + 0.03 * (i % 3), 0.155 + row * 0.108, z), Vector3(0.40 + 0.03 * (i * 2 % 3), 0.155 + row * 0.108, z), 0.060, m.vary(WOOD, 0.09), 8)
+		"stone":
+			m.stuff = "stone"
+			for i: int in [2, 4, 6, 7][high - 1]:
+				var row := 0 if i < 4 else 1 if i < 6 else 2
+				m.ball(Vector3([0.10, 0.31, 0.21, 0.38, 0.17, 0.30, 0.23][i], 0.150 + row * 0.10, [0.24, 0.23, 0.38, 0.38, 0.29, 0.31, 0.29][i]), Vector3(0.108, 0.078, 0.095), m.vary(HomeKit.STONE, 0.06), 8, 6, 0.05)
+		"fibre":  # Sheaves on their side.
+			m.stuff = "straw"
+			for i: int in [1, 2, 3, 3][high - 1]:
+				var at := Vector3(-0.32 + 0.15 * (i % 2) + 0.075 * (i / 2), 0.165 + 0.12 * (i / 2), 0.30)
+				m.tube([at + Vector3(0, 0, -0.14), at + Vector3(0, 0.01, 0.0), at + Vector3(0, 0, 0.17)], [0.078, 0.052, 0.088], m.vary(Color("dfb95e"), 0.05), 9, 6)
+				m.tube(range(9).map(func(k: int) -> Vector3: return at + Vector3(cos(k * TAU / 8.0) * 0.058, 0.01 + sin(k * TAU / 8.0) * 0.058, 0.0)), range(9).map(func(_k: int) -> float: return 0.013), HomeKit.CORAL, 5, 8)
+		"clay":
+			m.stuff = "clay"
+			m.ball(Vector3(-0.02, 0.14, 0.40), Vector3(0.085, 0.062, 0.07), Color("c98a68"), 9, 6, 0.04)
 	m.stuff = ""
 
 

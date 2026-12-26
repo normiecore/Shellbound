@@ -21,6 +21,7 @@ var crabs: Crabs  ## The small ones. Their rules are in core/crabs.gd.
 var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
+var carried := {}  ## What was picked up on this outing, by material. It isn't saved. See core/carry.gd.
 var walked_in := ""  ## The place further in from the landing, while the player is there.
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
@@ -157,6 +158,7 @@ func sleep_on(saved: Dictionary, now: float) -> void:
 func resume(saved: Dictionary, now: float) -> void:
 	state = saved
 	ashore = false
+	carried = {}
 	walked_in = ""
 	_furnish(now)
 	var last: float = state.last_seen_utc
@@ -561,6 +563,7 @@ func go_ashore(now: float) -> bool:
 	if is_walking():
 		return false
 	ashore = true
+	carried = {}
 	pickups(state.crab.place, now)
 	_leave_extras(state.crab.place, now)
 	state.places[state.crab.place].visits = int(state.places[state.crab.place].visits) + 1

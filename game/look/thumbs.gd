@@ -28,7 +28,9 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
 	for kind: String in Materials.MADE:
 		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
-	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
+	for basket: bool in [false, true]:
+		for full in 3:
+			jobs[satchel_key(full, basket)] = [[_satchel_mesh(full, basket)], 1.0, 0.8]
 	jobs.settings = [[_cog_mesh()], 0.92, 0.72]
 	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:
 		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
@@ -212,7 +214,12 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 	view.queue_free()
 
 
-static func _satchel_mesh() -> ArrayMesh:
+## `full` is what Carry.looks() says.
+static func satchel_key(full: int, basket: bool) -> String:
+	return "satchel" + ["", "_half", "_full"][full] + ("_basket" if basket else "")
+
+
+static func _satchel_mesh(full := 0, basket := false) -> ArrayMesh:
 	var m := MeshKit.new(8)
 	var hide := Color("b8763f")
 	m.ball(Vector3(0, 0.30, 0), Vector3(0.42, 0.31, 0.20), func(_u: float, _v: float, p: Vector3) -> Color:
@@ -229,6 +236,27 @@ static func _satchel_mesh() -> ArrayMesh:
 	m.tube([Vector3(-0.38, 0.42, 0), Vector3(-0.34, 0.78, -0.02), Vector3(0, 0.93, -0.04), Vector3(0.34, 0.78, -0.02), Vector3(0.38, 0.42, 0)], [0.035, 0.035, 0.035, 0.035, 0.035], Color("7a4a30"), 6, 18)
 	m.blade(Vector3(0.24, 0.52, -0.05), Vector3(0.16, 0.42, 0.0), 0.13, Color("5f9d4c"), Color("c3d873"), 0.3, 0.0)
 	m.blade(Vector3(0.2, 0.52, -0.05), Vector3(0.02, 0.46, 0.0), 0.12, Color("4f8a45"), Color("b3ca74"), 0.3, 0.0)
+	var wood := Color("b99a74")
+	for i: int in [0, 2, 5][full]:  # Driftwood out of the top, a sheaf of grass and stones under the flap.
+		var x := -0.27 + i * 0.125
+		var end := Vector3(x * 1.35, 0.90 + 0.09 * (i * 3 % 4), -0.13 + 0.04 * (i % 2))
+		m.stick(Vector3(x, 0.40, -0.08), end, 0.047, m.vary(wood, 0.10), 8)
+		m.ball(end, 0.047, Color("ecd6ae"), 8, 5)
+	if full == 2:
+		for k in 5:
+			m.tube([Vector3(0.30, 0.45, -0.02), Vector3(0.36 + k * 0.012, 0.66, 0.02), Vector3(0.36 + k * 0.045, 0.86 - 0.02 * k, 0.05)], [0.022, 0.020, 0.008], m.vary(Color("dfb95e"), 0.08), 6, 6)
+		for k in 3:
+			m.ball([Vector3(-0.30, 0.60, 0.07), Vector3(-0.13, 0.645, 0.08), Vector3(0.06, 0.635, 0.09)][k], [Vector3(0.10, 0.075, 0.09), Vector3(0.115, 0.085, 0.09), Vector3(0.10, 0.07, 0.09)][k], m.vary(HomeKit.STONE, 0.06), 10, 7, 0.04)
+	if basket:
+		var straw := Color("d9b56b")
+		for ring in 5:
+			var y := 0.045 + ring * 0.07
+			var wide := 0.165 + ring * 0.012
+			m.tube(range(17).map(func(k: int) -> Vector3: return Vector3(-0.30 + cos(k * TAU / 16.0) * wide, y, 0.27 + sin(k * TAU / 16.0) * wide * 0.75)), range(17).map(func(_k: int) -> float: return 0.040), straw.darkened(0.14 * (ring % 2)), 7, 16)
+		m.ball(Vector3(-0.30, 0.27, 0.27), Vector3(0.18, 0.05, 0.135), Color("7a5a38"), 12, 5)
+		if full > 0:
+			for k: int in [0, 2, 4][full]:
+				m.ball(Vector3(-0.40 + 0.075 * k, 0.345 + 0.03 * (k % 2), 0.29), Vector3(0.085, 0.07, 0.08), m.vary(HomeKit.STONE, 0.07), 9, 6, 0.04)
 	return m.mesh()
 
 
