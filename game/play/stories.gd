@@ -266,9 +266,10 @@ func _touch(id: String, shore: Shore) -> void:
 		"marks":
 			if "s_marks" not in game.sim.state.secrets:
 				say("slab", 5.0)
-			elif game.together.party:
+			elif game.together.in_company():
 				say("company", 4.0)
 			else:
+				game.together.alone_again()
 				game.pastimes.named("chamber").enter(shore)
 		"boulder":
 			if game.sim.state.choices.has("c_stone"):
@@ -575,7 +576,8 @@ func _beside(house: Dictionary, step: Vector2i) -> Vector2i:
 	return best
 
 
-## Through the door, into the room behind it (play/indoors.gd). Without one, a light comes on.
+## Through the door, into the room behind it (play/indoors.gd). Without one, a light comes on. Friends only know the garden, so
+## while they are here the house waits, and says so.
 func go_in(house: Dictionary) -> void:
 	var turned := Basis(Vector3.UP, -int(house.turn) * PI * 0.5)
 	var tile := doorstep(house)
@@ -586,6 +588,9 @@ func go_in(house: Dictionary) -> void:
 			return
 		game.sound.play("knock")
 		game.home.pop(int(house.uid), 0.03, false)
+		if game.together.in_company():
+			say("house_waits", 5.0)
+			return
 		if game.rooms.enter(house):
 			return
 		game.person.rotation.y = turned.get_euler().y + PI
@@ -594,7 +599,7 @@ func go_in(house: Dictionary) -> void:
 		_puff = 1.0
 		_pane = game.look.put_mesh(BuildModels.light(house.id), game.home)
 		_pane.transform = game.home.rest_of(house)
-		say("inside" if game.together.party == null else "inside_friends", 4.5)
+		say("inside", 4.5)
 		await _wait(1.8)
 		if inside == int(house.uid) and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy():
 			var options := [["Come out", _out]]

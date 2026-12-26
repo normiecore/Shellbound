@@ -42,6 +42,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.make = [[_mallet_mesh()], 0.92, 0.70]
 	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
 	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
+	jobs.swap = [[_swap_mesh()], 0.92, 0.72]
 	jobs.hopes = SignModels.job("mind")
 	jobs.build = SignModels.job("build")
 	for kind: String in SignModels.KINDS:
@@ -298,6 +299,17 @@ static func _friends_mesh() -> ArrayMesh:
 		m.ball(Vector3(x, 0.45, 0), Vector3(0.135, 0.125, 0.125), Color("d9a07a"), 12, 8)
 		m.ball(Vector3(x, 0.545, 0), Vector3(0.20, 0.03, 0.20), hat, 14, 4)
 		m.ball(Vector3(x, 0.575, 0), Vector3(0.12, 0.085, 0.12), hat, 12, 6)
+	return m.mesh()
+
+
+## Two arrows that pass each other, one going and one coming.
+static func _swap_mesh() -> ArrayMesh:
+	var m := MeshKit.new(3)
+	for s: float in [-1.0, 1.0]:
+		var color := Color("d9694a") if s > 0.0 else Color("f0d9a6")
+		var y := 0.32 + s * 0.15
+		m.tube([Vector3(-s * 0.32, y, 0), Vector3(s * 0.10, y, 0)], [0.062, 0.062], color, 10, 2)
+		m.tube([Vector3(s * 0.08, y, 0), Vector3(s * 0.10, y, 0), Vector3(s * 0.36, y, 0)], [0.05, 0.155, 0.012], color, 12, 2)
 	return m.mesh()
 
 

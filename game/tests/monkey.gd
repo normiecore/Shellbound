@@ -163,7 +163,7 @@ func act() -> void:
 		await type(fields[-1])
 	elif not answers.is_empty() and rng.randf() < 0.75:
 		var b: Button = pick(answers)
-		if b.text in ["Start again", "Skip a day"] and rng.randf() < 0.8:
+		if (b.text == "Start a new home" or b.text.begins_with("Jump ahead a day")) and rng.randf() < 0.8:
 			b = pick(answers)
 		var at := b.get_global_rect().get_center()
 		note("press \"%s\" at %s" % [b.text if b.text != "" else "picture %d" % answers.find(b), at.round()])

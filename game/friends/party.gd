@@ -10,6 +10,7 @@ extends RefCounted
 ##                               nothing of you yet"
 ##   me {me}                     everyone, when that changes
 ##   home {n, of, id, data}      host to one guest: the whole home, packed and cut into pieces. Each sending has its own id
+##   away {}                     everyone, as my phone is put away. Whatever I say next means I am back
 ##   again {}                    something you sent never came, so tell me everything afresh
 ##   full                        host to a guest who is one too many
 ##   here {tile, t}              everyone, once a second, may be lost
@@ -34,8 +35,12 @@ const PIECE := 12000  ## Letters in each piece of a home. Apple takes about 87,0
 const QUIET := 4.0  ## Seconds without a word before someone looks far away.
 const GONE := 25.0  ## And before they count as having left.
 const HOLD := 35.0  ## Seconds a place is kept for somebody whose line has gone, while both phones look for each other again.
+const AWAY := 300.0  ## And for a guest who said that they were putting the phone away. The host's own place isn't kept: without them nobody looks after the home.
 const LATE := 12.0  ## Seconds after which a sure message that hasn't come never will.
 const NAP := 22.0  ## Seconds a phone may sleep and still count on the others having waited.
+const SOONER := 15.0  ## A guest who has told them can sleep for AWAY less this, so that nobody has let go of somebody who still counts on it.
+
+static var away_for := AWAY  ## A test has less.
 
 signal home_came(state: Dictionary)
 signal home_goes  ## A copy is about to be sent. What the others have yet to hear of has to go first.
@@ -43,6 +48,7 @@ signal person_came(id: String)
 signal person_went(id: String, why: String)
 signal person_slipped(id: String)  ## Their line has gone. They may be back in a moment.
 signal person_found(id: String)  ## And they are.
+signal person_back(id: String, after: float)  ## They had put their phone away.
 signal person_moved(id: String, tile: Vector2i, jump: bool)
 signal person_did(id: String, what: String)
 signal person_said(id: String, line: int)
@@ -85,6 +91,7 @@ var _next_here := 0.0
 var _next_gifts := 0.0
 var _clock := 0.0
 var _finished := false
+var _said_away := false
 var _paces := {}  ## How much more each person may say just now: "who what" to [how many, since when]. See may().
 var _had := {}  ## How many presents each person has given.
 
@@ -128,7 +135,7 @@ func met(id: String, name: String) -> void:
 
 
 func _get_to_know(id: String, name: String, early: bool) -> void:
-	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "trip": -1.0, "greeted": false, "s": 0, "me": {}, "early": early,
+	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "away": -1.0, "away_c": 0, "trip": -1.0, "greeted": false, "s": 0, "me": {}, "early": early,
 		"sure": 0, "awaited": 0, "since": 0.0, "owed": false, "asked": -LATE}
 	_lost_sight.erase(id)
 	_say_hello(id, true)
@@ -160,6 +167,17 @@ func slip(id: String) -> void:
 		people[id].slipped = _clock
 		people[id].quiet = true
 		person_slipped.emit(id)
+
+
+## My phone is being put away, perhaps to answer a message. This is the last thing it can say.
+func go_away() -> void:
+	if not _finished and not people.is_empty():
+		_said_away = true
+		_tell("", {"k": "away"})
+
+
+func is_away(id: String) -> bool:
+	return people.has(id) and people[id].away >= 0.0
 
 
 func has_slipped(id: String) -> bool:
@@ -367,6 +385,11 @@ func hear(from: String, text: String) -> void:
 	who.quiet = who.slipped >= 0.0  # A last word that was on its way doesn't bring the line back.
 	if m.has("c") and m.get("k") is String and m.k not in ["here", "back"]:
 		_count(from, Friends.whole(m.c), m.k == "hello")
+	if who.away >= 0.0 and m.k not in ["away", "back"] and (m.k != "here" or Friends.whole(m.get("c")) >= who.away_c):  # An older word may come late.
+		var after: float = _clock - who.away
+		who.away = -1.0
+		if who.greeted:
+			person_back.emit(from, after)
 	match m.get("k"):
 		"me":
 			if m.get("me") is Dictionary and may(from, "me", 10.0, 1.0):
@@ -433,6 +456,10 @@ func hear(from: String, text: String) -> void:
 		"thing":
 			if from == host and not hosting:
 				_thing(m)
+		"away":
+			who.away = _clock
+			who.away_c = Friends.whole(m.get("c"))
+			who.quiet = true
 		"again":
 			if may(from, "again", 3.0, 0.1):
 				_tell_afresh(from)
@@ -494,7 +521,7 @@ func _greet(from: String, m: Dictionary) -> void:
 		return
 	if who.greeted and who.s != trip:  # They left and came back before anyone noticed.
 		var name: String = who.name
-		lost(from, "dropped")
+		lost(from, "again" if who.away >= 0.0 else "dropped")
 		if _finished:
 			return
 		_get_to_know(from, name, false)
@@ -597,6 +624,8 @@ func step(dt: float) -> void:
 		_next_here = _clock + 1.0
 		_heres += 1
 		for id: String in people:
+			if is_away(id):  # It would only pile up.
+				continue
 			var here := {"k": "here", "tile": [my_tile.x, my_tile.y]}
 			if _heres % 5 == 0 or people[id].trip < 0.0:
 				here.t = Time.get_ticks_msec()
@@ -606,14 +635,19 @@ func step(dt: float) -> void:
 		for gift: Dictionary in _gifts.values():
 			_tell(host, gift)
 		for p: Dictionary in _presents.values():
-			_tell(p.to, p.message)
+			if not is_away(p.to):
+				_tell(p.to, p.message)
 	for id: String in people.keys():
 		if not people.has(id):
 			continue
 		var slipped: float = people[id].slipped
 		var silent: float = _clock - people[id].heard
-		people[id].quiet = slipped >= 0.0 or silent > QUIET
-		if (_clock - slipped > HOLD if slipped >= 0.0 else silent > GONE) and (id == host or hosting or not people.has(host) or not people[host].quiet):  # If the host goes too, that is all there is to say.
+		var away: float = people[id].away
+		people[id].quiet = slipped >= 0.0 or away >= 0.0 or silent > QUIET
+		var is_up := _clock - slipped > HOLD if slipped >= 0.0 else silent > GONE
+		if away >= 0.0 and id != host:
+			is_up = _clock - away > away_for
+		if is_up and (id == host or hosting or not people.has(host) or not people[host].quiet):  # If the host goes too, that is all there is to say.
 			lost(id)
 
 
@@ -623,7 +657,9 @@ func woke(slept := 0.0) -> void:
 	_paces.clear()  # Everything said meanwhile comes at once.
 	for who: Dictionary in people.values():
 		who.heard = _clock
-	if slept > NAP:
+	var told := _said_away and not hosting
+	_said_away = false
+	if slept > (away_for - SOONER if told else NAP):
 		lost(host)
 		for id: String in people.keys():
 			lost(id)
