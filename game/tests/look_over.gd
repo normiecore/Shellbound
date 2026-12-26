@@ -100,6 +100,17 @@ var PAGES := {
 	"recipes_one": func() -> void:
 		main.satchel.open_shelf("recipes")
 		main.crabs.book.show_one(Kitchen.known(main.sim)[0]),
+	"glazes": func() -> void: _glazes(8),
+	"glazes_all": func() -> void: _glazes(1),
+	"glazes_kiln": func() -> void:
+		_glazes(3)
+		main.crabs.book._turn_to("kiln"),
+	"glazes_one": func() -> void:
+		_glazes(1)
+		main.crabs.book.show_one("mix_driftwood_sandstone_ring"),
+	"glazes_unmet": func() -> void:  # As much as such a page can say: no kiln, and none of the things.
+		_glazes(2)
+		main.crabs.book.show_one("mix_driftwood_sandstone_kiln"),
 	"postcard": func() -> void: main.postcards.open(),
 	"settings": func() -> void: main.open_settings(),
 	"volume": func() -> void: main.open_volume(),
@@ -277,6 +288,16 @@ func _fill(most: int) -> void:
 
 ## This many friends: one is at home, one has a long name, and one hasn't answered yet. Then one of their pages. A number
 ## stands for one of the friends. -1 for somebody who hasn't said yes to visits.
+## The glaze book with every so many'th in it.
+func _glazes(every: int) -> void:
+	Firing.ensure(main.sim)
+	main.sim.state.pottery.book = {}
+	var ids := Glazes.all().keys()
+	for i in range(0, ids.size(), every):
+		main.sim.state.pottery.book[ids[i]] = {"t": 1.0e9}
+	main.satchel.open_shelf("glazes")
+
+
 func _pals(many: int, page: String, with := []) -> void:
 	var sim: Sim = main.sim
 	Visits.switched_on = true
