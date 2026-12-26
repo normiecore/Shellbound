@@ -129,7 +129,8 @@ func picture_line() -> void:
 	await wait(1.0)
 	await picture("line")
 	await tap_thing("photo_line", Vector3(-0.61, 1.90, 0))
-	await until(func() -> bool: return look_of("photo_line", "pegs")[1] == "" and int(sim.state.bag.gifts.taro) == had, "a touch takes the flower down again")
+	await touch_button("take")
+	await until(func() -> bool: return look_of("photo_line", "pegs")[1] == "" and int(sim.state.bag.gifts.taro) == had, "the flower can be taken down again")
 	check(main.furniture.given(thing("photo_line"), "gift", "taro") and look_of("photo_line", "pegs")[1] == "flower:taro", "a flower let go over it is pegged up")
 	# Saved and opened again, all of it is there.
 	var again := Sim.new(sim.content, 3)

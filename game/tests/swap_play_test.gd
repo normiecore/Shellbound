@@ -6,13 +6,25 @@ extends "res://tests/together_test.gd"
 ## Takes the same extras as together_test.gd.
 
 
+var house := 0  ## The uid of Ann's cottage.
+
+
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
-	await play([come, asking, not_now, putting_down, a_change_of_mind, small_phone, changes_hands, two_guests, answer_lost, phone_put_away, same_moment, never_arrived])
+	await play([come, asking, not_now, putting_down, a_change_of_mind, small_phone, changes_hands, two_guests, indoors, answer_lost, phone_put_away, same_moment, never_arrived])
 	finish("Swap play test")
 
 
 func come() -> void:
+	var ann: Sim = phones.ann.sim
+	for item: Dictionary in ann.state.home.items.duplicate():
+		if not Groundwork.is_drawn(item):
+			ann.put_away(item)
+	ann.state.home.plants = []
+	ann.state.bag.stored_items.append({"id": "cottage", "from_place": "long_sand", "skin": null})
+	house = int(ann.place_stored("cottage", Vector2i(1, 1), 0, phones.ann.main.clock.now()).get("uid", -1))
+	check(house > 0 and Rooms.number_of(ann, ann.by_uid(house)) > 0, "Ann has a cottage")
+	phones.ann.main.home.refresh()
 	await gather(["ben", "cat"])
 	for p: Phone in phones.values():
 		Kitchen.ensure(p.sim)
@@ -270,6 +282,37 @@ func two_guests() -> void:
 	await press("cat", "I'm happy with this")
 	await until(func() -> bool: return not part("cat").is_on() and not part("ben").is_on(), "and it is done")
 	check(everything() == before and Presents.held(phones.cat.sim, {"kind": "gift", "id": "ginger"}) == 1, "fairly")
+
+
+## The host is in her cottage: a swap with somebody who is out in the garden, and then with him in the room as well.
+func indoors() -> void:
+	var ann: Node = phones.ann.main
+	var ben: Node = phones.ben.main
+	await wait(4.0)
+	ann.rooms.enter(ann.sim.by_uid(house))
+	await until(func() -> bool: return ann.rooms.on() and ann.mode == ann.Mode.HOME and ann._page <= 0.05, "Ann is indoors")
+	for with_ben: bool in [false, true]:
+		if with_ben:
+			ben.together.away.indoors.enter(ben.together.away.sim.by_uid(house))
+			await until(func() -> bool: return ben.together.my_place() > 0 and ben.mode == ben.Mode.VISITING and ben._page <= 0.05, "Ben comes in")
+		await wait(4.0)
+		var before := everything()
+		var stones := Presents.held(phones.ben.sim, {"kind": "material", "id": "stone"})
+		await start("ben", "ann")
+		await accept("ann", "ben")
+		await until(func() -> bool: return both("ann", "ben"), "they look through each other's things")
+		await touch_card("ann", 0, "stone")
+		await touch_card("ben", 0, "clay")
+		await wait(1.6)
+		await press("ann", "I'm happy with this")
+		await until(func() -> bool: return part("ben").swap.are_they_happy(), "Ann is happy")
+		await press("ben", "I'm happy with this")
+		await until(func() -> bool: return not part("ann").is_on() and not part("ben").is_on(), "it is done")
+		check(everything() == before and Presents.held(phones.ben.sim, {"kind": "material", "id": "stone"}) == stones + 1, "fairly, with Ben %s" % ("in the room" if with_ben else "in the garden"))
+		check(ann.rooms.on() and (ben.together.my_place() > 0) == with_ben and "terrace_1" in Rooms.whole(phones.ann.sim).home.terraces, "and everybody is where they were")
+	ben.together.away.indoors.leave()
+	ann.rooms.leave()
+	await until(func() -> bool: return ann.together.my_place() == 0 and ben.together.my_place() == 0 and ann.mode == ann.Mode.HOME and ben.mode == ben.Mode.VISITING, "both come out")
 
 
 ## Ann's phone has done it, but her answer never comes, and Ben's line goes for good. Nobody is left with nothing, and it is put

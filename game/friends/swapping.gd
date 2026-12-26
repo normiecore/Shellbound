@@ -262,7 +262,7 @@ func _asked(id: String, n: int) -> void:
 		visit.party.tell("swap", {"do": "bye", "n": n}, id)
 		return
 	if game.shore == null:
-		visit.answers.offer(id, _say("answer", {"name": visit.called(id)}), _accept.bind(id, n), OFFER_FOR, true, func() -> bool: return with == "" and visit.others().has(id))
+		visit.answers.offer(id, _say("answer", {"name": visit.called(id)}), _accept.bind(id, n), OFFER_FOR, true, func() -> bool: return with == "" and visit.others().has(id), true)
 		game.buzz(0.2)
 
 

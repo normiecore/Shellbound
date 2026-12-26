@@ -76,6 +76,22 @@ static func make(sim: Sim, job: String, look: Dictionary) -> Array:
 	return out
 
 
+## Takes back what has just been made and is still in the satchel: `made` is what make() returned. It gives back exactly
+## what that took. Returns whether it did.
+static func unmake(sim: Sim, job: String, of: String, made: Array) -> bool:
+	var stored: Array = sim.state.bag.stored_items
+	var at := made.map(func(item: Dictionary) -> int: return stored.find_custom(func(i: Dictionary) -> bool: return is_same(i, item)))
+	if made.is_empty() or -1 in at:
+		return false
+	at.sort()
+	at.reverse()
+	for i: int in at:
+		stored.remove_at(i)
+	sim.state.bag.materials[of] = int(sim.state.bag.materials.get(of, 0)) + int(COST[job])
+	sim.dirty = true
+	return true
+
+
 # --- Glass ------------------------------------------------------------------------------------------------------------
 
 

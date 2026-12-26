@@ -214,7 +214,7 @@ func _an_evening(home: Sim, now: float, luck: RandomNumberGenerator) -> void:
 		home.pick(plant, now)
 	for id: String in home.state.bag.seeds.keys():
 		home.plant_seed(id, Vector2i(luck.randi_range(0, 5), luck.randi_range(0, 5)), now)
-	Kitchen.eaten(home, now)
+	Kitchen.eaten(home, now, "ginger_tea")
 	home.go_to(home.content.neighbours(place)[0], now)
 	if luck.randf() < 0.3:
 		home.ask_to_stay(now)
@@ -226,7 +226,7 @@ func _too_long(home: Sim, now: float) -> PackedStringArray:
 	var rules: Dictionary = home.content.rules
 	var out := PackedStringArray()
 	var waits := [["the crab's stay", s.crab.leaves_utc, (rules.crab_own_stay_hours[1] + rules.crab_stay_adds_hours) * hour], ["the crab's rest", s.crab.rest_until_utc, rules.crab_rest_minutes * 60.0],
-			["the home's beginning", s.created_utc, 0.0], ["the visit", s.visit.started_utc, 0.0], ["the last tide", s.tides.drawn_utc, 0.0], ["the meal", s.kitchen.fed_until_utc, Kitchen.FED],
+			["the home's beginning", s.created_utc, 0.0], ["the visit", s.visit.started_utc, 0.0], ["the last tide", s.tides.drawn_utc, 0.0], ["the meal", s.kitchen.fed_until_utc, Kitchen.FED], ["what the meal adds", s.kitchen.good_utc.drink, Kitchen.FED],
 			["the iceberg's stay", s.berg.until_utc, Berg.STAYS], ["the next iceberg", s.berg.next_utc, Berg.EVERY]]
 	for plant: Dictionary in s.home.plants:
 		waits.append(["growing", plant.stage_ready_utc, home._stage_seconds(plant.id)])

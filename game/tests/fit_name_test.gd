@@ -29,6 +29,7 @@ func _init() -> void:
 	content.give_words(JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json")))
 	names()
 	from_afar()
+	lines()
 	what_is_sent()
 	reported()
 	print("Fit name test %s" % ("passed" if fails == 0 else "failed"))
@@ -125,3 +126,18 @@ func reported() -> void:
 	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), 1782000060.0)
 	check(Friends.name_of("=Unkind") != "Unkind", "nor after the game was closed")
 	Friends._hidden = []
+
+
+## What friends write to each other. More of it is harmless than in a name.
+func lines() -> void:
+	for text: String in ["Hi!", "?", "Is that lamp new?", "I made it yesterday. Take one home!", "wait... what", "It's 1000 shells and 20 crabs", "Back at 10:30, ok?", "2.5 m long", "I need a hoe to kill the weeds", "damn, that's lovely",
+			"Did you see the great tit on the fence?", "See you on 26 December 2026", "Mr. Tom says hi", "yes/no", "Pass it on, as I said", "Can I sit up here with Ann?", "Was ist das für eine Lampe?", "きれいですね", "Привет, как дела?", "🦀🦀🌊", "a b c", "I am so happy for u", "Grape or peacock?",
+			"one two three go", "I has it", "This is his hat", "Two to one, I won"]:
+		check(FitName.can_be_said(text), "may be said: " + text)
+	for text: String in ["", " ", "\u200b", "come to example.com", "www example", "https://a.b/c", "me@home", "sam at gmail", "0412 345 678", "0412-345-678", "call oh four one two three four", "zero 4 one 2 three 4 five", "٠٤١٢٣٤٥٦",
+			"see it.xyz", "go and kys", "kill yourself", "a\nb", "x" + "\u0310".repeat(6), "a".repeat(121)]:
+		check(not FitName.can_be_said(text), "may not be said: " + text.c_escape())
+	for word: String in FitName._rude.inside + FitName._rude.whole.filter(func(w: String) -> bool: return w not in FitName._rude.said_fine):
+		for text: String in ["you " + word, word.to_upper() + "!", "oh " + " ".join(word.split("")) + " you", "so " + word.insert(1, "\u200b")]:
+			check(not FitName.can_be_said(text), "a rude word in a sentence: %d" % FitName._rude.whole.find(word))
+	check(FitName.tidy_line(" a\n b\u202e ") == "a  b" and FitName.tidy_line(7) == "" and FitName.tidy_line("é".repeat(500)).length() == FitName.LINE, "one line, and not a long one")

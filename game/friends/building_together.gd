@@ -27,7 +27,7 @@ func _site_cells() -> Array[Vector2i]:
 ## The host has picked something. It is set out on the nearest clear ground.
 func start_building(id: String) -> void:
 	game.hud.close()
-	if not together.hosting():
+	if not together.hosting() or together.my_place() != 0:
 		return
 	var tile: Variant = Friends.room_for(game.sim, id, game.walker.tile, together.company.tiles().merged({together.company.tile_of("me"): "me"}))
 	if tile == null:  # Only where somebody stands. They step aside.
@@ -75,12 +75,14 @@ func _set_site(to: Dictionary) -> void:
 
 func _show_progress() -> void:
 	together._site_node.show_done(int(together.site.done))
+	if together.my_place() != 0:
+		return
 	game.hands.thud(together.site.id if together.site.id != "sandcastle" else "earth", 0.6)
 	game.crabs.tune([Chores.TUNE[mini(int(together.site.done), Chores.TUNE.size() - 1)]], 0.1, 0.3)
 
 
 func _site_has(at: Vector2) -> bool:
-	if together.site.is_empty() or not is_instance_valid(together._site_node):
+	if together.site.is_empty() or not is_instance_valid(together._site_node) or together.my_place() != 0:
 		return false
 	var tile: Variant = game.here_home().tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
 	return tile != null and tile in _site_cells() or game.screen_gap(together._site_node.global_position + Vector3(0, 0.4, 0), at) < 40.0
@@ -89,6 +91,8 @@ func _site_has(at: Vector2) -> bool:
 ## Goes over and keeps at it until it is done or the player walks off. Whoever sets out to help is one of the builders, so
 ## that somebody with far to walk isn't left out of it.
 func _lend_a_hand() -> void:
+	if together.my_place() != 0:
+		return
 	if together.hosting():
 		_count_in("me")
 	else:
@@ -130,8 +134,12 @@ func _count_in(id: String) -> void:
 		together.party.tell("site", _site_for_others())
 
 
-## Host only: somebody has done a step's worth.
+## Host only: somebody has done a step's worth. It is built in the garden, wherever they or the host have gone since.
 func _help(id: String) -> void:
+	together.in_garden(_count_step.bind(id))
+
+
+func _count_step(id: String) -> void:
 	if together.site.is_empty():
 		return
 	var many: int = together.site.by.size()
@@ -162,9 +170,9 @@ func _help(id: String) -> void:
 			together._give(who, copy, {"why": "copy"}, false)
 		else:
 			together._owe(who, copy, "copy")
-	for some: Dictionary in together._mirror.changes(game.sim.state):  # So that it stands there as the site goes.
-		together.party.tell("now", some)
-	game.hands.look_again()
+	together._tell_changes()  # So that it stands there as the site goes.
+	if together.my_place() == 0:  # What a hand holds in a room has its places there.
+		game.hands.look_again()
 	game.home.refresh()
 	if item.has("uid"):
 		game.home.pop(int(item.uid), 0.2)
@@ -180,7 +188,7 @@ func _celebrate(id: String, names: Array) -> void:
 	game.person.play("cheer")
 	for g: Company.Guest in together.company.people.values():
 		g.person.play("cheer")
-	for item: Dictionary in game.here_sim().state.home.items:
+	for item: Dictionary in game.here_sim().state.home.items if together.my_place() == 0 else []:
 		if item.id == id and item.has("by") and game.here_home() and game.here_home().things.has(int(item.uid)):
 			game.crabs.sparkle(game.here_home().things[int(item.uid)].global_position + Vector3(0, 0.6, 0))
 	game.hud.say(Friends.say("build_done", {"thing": game.content.name_of(id), "names": Friends.listed(names.map(Friends.name_of))}) + (" " + Friends.say("build_copy") if together.hosting() else ""), 6.0)

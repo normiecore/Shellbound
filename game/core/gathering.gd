@@ -40,7 +40,15 @@ static func _leave_extras(sim: Sim, place: String, now: float) -> void:
 	var had: Array = here.get("extras", [])
 	if Kitchen.is_fed(sim, now) and "fed" not in had:
 		had.append("fed")
-		here.spots.append({"kind": ["driftwood", "stone", "fibre"][sim.rng.randi() % 3], "taken": false})
+		var kinds := ["driftwood", "stone", "fibre"]
+		var kind: String = kinds[sim.rng.randi() % 3]
+		if Kitchen.does(sim, "stew", now):  # Still one, but of what they have least of.
+			for other: String in kinds:
+				if int(sim.state.bag.materials.get(other, 0)) < int(sim.state.bag.materials.get(kind, 0)):
+					kind = other
+			here.spots.append({"kind": kind, "taken": false, "stew": true})
+		else:
+			here.spots.append({"kind": kind, "taken": false})
 	if Berg.is_cold(sim, place, sim.by_night) and not Berg.is_at(sim, place) and sim.is_warm(now) and "warm" not in had:
 		had.append("warm")
 		here.spots.append({"kind": "fibre", "taken": false})

@@ -1,7 +1,7 @@
 class_name HomeShelves
 extends HomeSet
 ## For a set with furniture that has places to put things: dishes and picked things (core/holds.gd) or keepsakes
-## (core/shelf.gd). A touch on something there takes it, and a touch anywhere else on it lays out what could go there.
+## (core/shelf.gd). A touch on something there asks what to do with it, and a touch anywhere else on it lays out what could go there.
 
 var _for := -1  ## The thing something is being chosen for.
 
@@ -57,11 +57,26 @@ func touch_places(thing: Dictionary, at: Vector2) -> void:
 	var place := place_at(thing, at)
 	if room(thing) == 1 or how_many(thing) == room(thing) and place < 0:
 		place = 0
-	go_to(thing, func() -> void:
-		if not at_place(thing, place).is_empty():
-			take(thing, place)
-		else:
-			choose(thing), false)
+	if at_place(thing, place).is_empty():
+		go_to(thing, func() -> void: choose(thing), false)
+		return
+	ask_about(thing, place)
+
+
+## What can be done with what stands in a place: eaten, if it is a dish, or taken off, or something put beside it.
+func ask_about(thing: Dictionary, place: int) -> void:
+	var was := at_place(thing, place)
+	var then := func(what: Callable) -> Callable:
+		return go_to.bind(thing, func() -> void:
+			if at_place(still(thing), place) == was:
+				what.call(), false)
+	var offers := []
+	if was.kind == "dish":
+		offers.append(["eat", then.call(take.bind(thing, place))])
+	offers.append(["take", then.call(take_off.bind(thing, place))])
+	if how_many(thing) < room(thing) and not _choices(thing).is_empty():
+		offers.append(["add", then.call(choose.bind(thing))])
+	game.arrange.ask(thing, offers)
 
 
 ## Lays out what could go on it, or says why there is nothing to lay out.
@@ -144,9 +159,25 @@ func take(thing: Dictionary, i: int) -> void:
 	if was.kind == "dish":
 		game.cooking.eat(was.id)
 		return
+	_fly_off(was, from)
+
+
+## Off its place and into the satchel, a dish too.
+func take_off(thing: Dictionary, i: int) -> void:
+	var was := at_place(thing, i)
+	if was.get("kind") != "dish":
+		take(thing, i)
+		return
+	Holds.take(game.sim, thing, i)
+	game.home.refresh()
+	game.sound.play("pick")
+	_fly_off(was, node_of(thing).global_transform * (slots_of(thing.id)[i] as Vector3))
+
+
+func _fly_off(was: Dictionary, from: Vector3) -> void:
 	var flying := Node3D.new()
 	game.add_child(flying)
-	game.look.put_mesh(FoodModels.keepsake(was.id) if was.kind == "keepsake" else preload("res://look/models/home/kitchen.gd").upright(was.id) if was.id in Holds.STEMS else PlantModels.gift(was.id), flying)
+	game.look.put_mesh(FoodModels.bowl(was.id) if was.kind == "dish" else FoodModels.keepsake(was.id) if was.kind == "keepsake" else preload("res://look/models/home/kitchen.gd").upright(was.id) if was.id in Holds.STEMS else PlantModels.gift(was.id), flying)
 	flying.global_position = from
 	game.into_satchel(flying, flying.queue_free)
 

@@ -47,6 +47,13 @@ var PAGES := {
 		main.hopes.open_page()
 		main.hopes.page._unrolled = Tasks.open(main.sim, main.words)[0].id
 		main.hopes.page._lay(false),
+	"mind_ready": func() -> void:  # Something to take to somebody: two answers, side by side.
+		Favours.of(main.sim).done.erase("f_bun")
+		Favours.of(main.sim).asked.f_bun = 1.0
+		main.hopes.open_page()
+		main.hopes.page._unrolled = "f_bun"
+		main.hopes.page._lay(false)
+		main.hopes.page._bring_up(),
 	"known": func() -> void: main.known.open_page(),
 	"known_one": func() -> void:
 		main.known.open_page()
@@ -65,6 +72,9 @@ var PAGES := {
 	"crabs_one": func() -> void:
 		main.crabs.open_book("mine")
 		main.crabs.book.show_crab(int(main.sim.crabs.mine()[0].uid)),
+	"crabs_resting_one": func() -> void:
+		main.crabs.open_book("mine")
+		main.crabs.book.show_crab(int(main.sim.crabs.mine().filter(func(c: Dictionary) -> bool: return not c.out)[0].uid)),
 	"animals": func() -> void: main.wildlife.open_page(),
 	"animals_one": func() -> void:
 		main.wildlife.open_page()
@@ -214,6 +224,30 @@ var PAGES := {
 		_fill(99)
 		main.satchel.open("cooking")
 		main.hud.cloth.pull_up(true),
+	"sew_own": func() -> void:  # Something has been dyed, so its own colour is among the dyes.
+		main.dressing._dye(Wardrobe.worn(main.sim).body, "pigface", func() -> Vector3: return Vector3.INF)
+		main.satchel.open("sewing", "own")
+		main.satchel.show_shelf("dye"),
+	"make_bare": func() -> void:  # A fifth house could only be looked into.
+		_fill(99)
+		while not Rooms.too_many(main.sim, "cottage"):
+			main.sim.state.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null})
+		main.satchel.open("making", "cottage")
+		main.satchel._tell(main.hud.cloth.things[main.hud.cloth.chosen]),
+	"bench_made": func() -> void:
+		var sim: Sim = main.sim
+		var at: int = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "workbench")
+		if at < 0:  # In place of the driftwood bench, which is as large.
+			at = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "bench")
+			sim.state.home.items[at].id = "workbench"
+			main.home.refresh()
+		sim.state.bag.materials.glass = 24
+		var craft: Node = main.furniture.sets.craft
+		main.walker.stop()
+		craft._to_bench(int(sim.state.home.items[at].uid))
+		craft.making.choose("glasshouse")
+		craft.making.changed.emit()
+		craft.making.made.emit(),
 	"sew_up": func() -> void:
 		main.satchel.open("sewing")
 		main.hud.cloth.pull_up(true),
@@ -360,6 +394,8 @@ func _turn_to(page: String) -> void:
 		main.hud._reading.queue_free()
 	main.hands.cancel()
 	main.build.close()
+	if main.furniture.sets.craft.making != null:
+		main.furniture.sets.craft._leave_bench()
 	main.crabs.close_book()
 	main.hud.cloth.open = false
 	main.hud.close()

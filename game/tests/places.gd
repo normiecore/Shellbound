@@ -25,7 +25,8 @@ func _initialize() -> void:
 				await process_frame
 		await _set_up(main, shot)
 		if shot.get_slice("_", 0) not in ["talk", "first"]:
-			main.hud.hush()
+			if "touched" not in shot and "panels_eat" not in shot:
+				main.hud.hush()
 		for i in 130 if shot.begins_with("full_") else 66:  # Nearly five seconds. Things standing still get joined into one, and the view comes to rest.
 			await process_frame
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS

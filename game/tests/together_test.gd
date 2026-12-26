@@ -30,6 +30,7 @@ class Wire extends Node:
 	var jitter := 0.1  ## Seconds an unsure message may be later than a sure one, so that they overtake each other.
 	var stall := 0.0  ## Sure messages wait up to this long, and then come all at once, in order.
 	var cut := {}  ## Names nobody hears and who hear nobody, though no phone has been told so.
+	var children := []  ## Names whom Apple doesn't let write to others.
 	var asleep := {}  ## Names whose game is in the background. What is sent to them waits.
 	var _last := {}  ## When the last sure message between two phones arrives.
 
@@ -125,7 +126,7 @@ class Pretend extends Node:
 	func ask(what: String, with := {}) -> bool:
 		asked.append(what)
 		match what:
-			"start": wire.post(who, {"e": "signed_in", "id": who, "name": "Real Name Of " + who, "most": 4, "allowed": true})
+			"start": wire.post(who, {"e": "signed_in", "id": who, "name": "Real Name Of " + who, "most": 4, "allowed": true, "personal": who not in wire.children})
 			"code": wire.enter(who, str(int(with.group)))
 			"stop_looking": wire.looking.erase(who)
 			"leave": wire.leave(who)
@@ -882,8 +883,15 @@ func tap_person(who: String, other: String) -> void:
 
 
 ## Whatever is being built gets the touch before an animal beside it, so only people have to be out of the way.
+## The middle of it, or another corner while somebody stands in front of that.
 func tap_site(who: String) -> void:
-	await tap_clear(who, func() -> Vector2: return on_screen(who, phones[who].main.together._site_node.global_position + Vector3(0, 0.2, 0)), "", 0, true)
+	await tap_clear(who, func() -> Vector2:
+		var t: Together = phones[who].main.together
+		var middle := on_screen(who, t._site_node.global_position + Vector3(0, 0.2, 0))
+		for at: Vector2 in [middle] + t.building._site_cells().map(func(c: Vector2i) -> Vector2: return ground(who, c)):
+			if company(who).at(at) == "" and t._site_has(at):
+				return at
+		return middle, "", 0, true)
 
 
 func buttons(who: String) -> Array:
@@ -938,6 +946,8 @@ func press_words(who: String) -> void:
 	await until(func() -> bool: return t._button.modulate.a > 0.9, "the speech button shows")
 	await tap_at(who, t._button.position + t._button.size * 0.5)
 	await wait(0.4)
+	if button(who, "More"):
+		await press(who, "More")
 
 
 func show_on_cloth(who: String, kind: String, id: String) -> Vector2:

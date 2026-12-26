@@ -35,6 +35,11 @@ func went(_id: String) -> void:
 	pass
 
 
+## The player has gone into a room, or out of one.
+func moved_place() -> void:
+	pass
+
+
 ## Every frame of a visit.
 func step(_dt: float) -> void:
 	pass

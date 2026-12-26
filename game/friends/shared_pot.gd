@@ -5,6 +5,8 @@ extends RefCounted
 const POT_WAITS := 8.0  ## Seconds after the last thing before a shared pot is cooked.
 
 var together: Together
+var _put_in := {}  ## Whoever has something in the pot. They have a bowl of it, also if they are gone when it is ready.
+var _put_at := {}  ## The home it is in.
 var game: Node:
 	get: return together.game
 
@@ -18,10 +20,16 @@ func sharing_pot() -> bool:
 	return together._pot_shared and not game.cooking.pot.is_empty()
 
 
+## Nobody is owed a bowl of a pot that was emptied, or of one in another home.
+func step() -> void:
+	if not _put_in.is_empty() and (game.cooking.pot.is_empty() and not game.cooking.busy() or not is_same(_put_at, game.sim.state)):
+		_put_in.clear()
+
+
 func _into_pot(from: String, gift: Dictionary) -> bool:
 	var fires: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "fire_ring" and game.sim.is_on(i))
 	var cooking: Cooking = game.cooking
-	if fires.is_empty() or gift.kind != "gift" or not Kitchen.is_edible(game.content, gift.id) or game.shore or cooking.busy() or cooking.pot.size() >= Kitchen.MOST:
+	if fires.is_empty() or gift.kind != "gift" or not Kitchen.is_edible(game.content, gift.id) or game.shore or together.my_place() != 0 or cooking.busy() or cooking.pot.size() >= Kitchen.MOST:
 		return false
 	if cooking.pot.is_empty() or not together._pot_shared and not game.hud.cloth.open:
 		cooking.pot.clear()
@@ -29,6 +37,8 @@ func _into_pot(from: String, gift: Dictionary) -> bool:
 	if not game.home.things.has(cooking._fire):  # The one it began on has been put away.
 		cooking._fire = int(fires[0].uid)
 	together._pot_shared = true
+	_put_in[from] = true
+	_put_at = game.sim.state
 	together.guests.did(from, "pot")
 	Friends.receive(game.sim, gift)
 	cooking.pot.append(gift.id)
@@ -64,13 +74,26 @@ func _serve_now() -> void:
 		served(game.cooking._dish)
 
 
+## The host is about to go into a house. What friends have put in is cooked now, and everybody has their bowl when it is done,
+## wherever they are by then.
+func going_in() -> void:
+	if sharing_pot() and not game.cooking.busy():
+		game.cooking.start(false)
+	together._pot_shared = together._pot_shared and game.cooking.busy()  # Nobody misses their bowl if the visit ends before it is done.
+	together._pot_wait = 0.0
+
+
 ## A pot is ready. Whoever is here gets a bowl.
 func served(dish: String) -> void:
 	together._pot_shared = false
 	together._pot_wait = 0.0
-	if together.hosting():
-		for id: String in together.others():
-			together._give(id, {"kind": "dish", "id": dish}, {"why": "bowl"}, false)
+	var here := together.others() if together.hosting() else []
+	for id: String in here:
+		together._give(id, {"kind": "dish", "id": dish}, {"why": "bowl"}, false)
+	for id: String in _put_in:
+		if id not in here:
+			together._owe(id, {"kind": "dish", "id": dish}, "bowl")
+	_put_in.clear()
 
 
 ## A guest at the fire.
@@ -84,7 +107,7 @@ func open_pot(fire: Dictionary) -> void:
 		var now := together.away.sim.by_uid(int(fire.uid))
 		if now.is_empty() or not together.away.sim.is_on(now):
 			together.say("fire_out")
-		elif not together.company.people.has(together.party.host) or together.company.people[together.party.host].down:
+		elif not together.company.people.has(together.party.host) or together.company.people[together.party.host].down or together.my_place() != 0:
 			together.say("pot_out", {"host": together.called(together.party.host)})
 		elif Kitchen.larder(game.sim).is_empty():
 			together.say("pot_empty")

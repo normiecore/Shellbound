@@ -85,7 +85,7 @@ func case_a_dish_away_from_home() -> void:
 	sim.state.kitchen.dishes = {"roast_taro": 2}
 	await down()
 	main.satchel._tell({"kind": "dish", "id": "roast_taro"})
-	check("table" not in said() and "Eat" in said(), "on a beach it is only to be eaten: " + said())
+	check("pull" not in said() and "a few hours" in said(), "on a beach it says what it does, and not to pull it up: " + said())
 
 
 func case_a_recipe_that_is_short() -> void:

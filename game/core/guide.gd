@@ -915,6 +915,14 @@ static func in_words(hours: float, hour: float) -> String:
 	return "the day after tomorrow" if at < 72.0 else "in about %d days" % roundi(hours / 24.0)
 
 
+## How long a meal still does good, loosely.
+static func meal_lasts(hours: float, hour: float) -> String:
+	if hours < 0.75:
+		return "for a little while yet"
+	var at := fposmod(hour + hours, 24.0)
+	return "until " + ("the morning" if at < 9.0 else "midday" if at < 13.0 else "this afternoon" if at < 17.0 else "this evening" if at < 21.0 else "late tonight")
+
+
 # --- Remembering and chatting ----------------------------------------------------------------------------------------
 
 
