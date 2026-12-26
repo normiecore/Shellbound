@@ -10,6 +10,20 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+New
+- Visit friends whenever you like, whether they're in or out. When you're both playing, you see each other.
+- All your friends are on one page, and an invitation is a link they tap.
+- Give a friend anything from your satchel.
+- Things in your satchel are quicker to find, and you can pull it up to see them all.
+- The island hangs together better, with softer ground and hills in a light haze.
+- You can put a flower back after picking it.
+
+Fixed
+- Friends look the same on your phone as they do on their own.
+- Many smaller faults.
+
 ## 20261225.1436
 
 New
