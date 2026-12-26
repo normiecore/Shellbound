@@ -439,7 +439,8 @@ func _make() -> void:
 	if got.is_empty():
 		var n: int = Workshop.COST[making.job] - making.counts.call(of)
 		var from := Materials.home_of(of)
-		making.help = said.where.format({"n": n, "what": of, "place": game.content.place_in(from)}) if from != "" and game.sim.been_to(from) else said.short.format({"n": n, "what": of})
+		var what: String = game.words.home.stuff_where.what[of]
+		making.help = said.where.format({"n": n, "what": what, "where": game.where_from(of)}) if from == "" or game.sim.been_to(from) else said.short.format({"n": n, "what": what})
 		game.sound.effect("tap", 0.8, 0.5)
 		return
 	used(_bench)
