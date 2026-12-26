@@ -41,6 +41,7 @@ var houses := HouseView.new()  ## The rooms drawn with the Build button.
 var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
 var company := HomeCompany.new(self)  ## The animals who live here.
 var ground := HomeGround.new(self)  ## The terraces and their edges.
+var lines := WheelLines.new(self)  ## What the water wheel sends about.
 
 
 func _init() -> void:
@@ -54,6 +55,8 @@ func build(look: Look, rules: Sim) -> void:
 	add_child(_batch)
 	look.beside.watch(_batch)
 	add_child(_contact)
+	add_child(lines)
+	lines.build(look)
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
@@ -329,7 +332,7 @@ func refresh(drying := false) -> void:
 		if things.has(uid) and House.is_house(thing):  # HouseView has drawn it, and nothing here moves.
 			continue
 		var plant := thing.has("stage")
-		var fits: float = soils.get(Sim.tile_of(thing), Vector2.ONE).y if plant else House.scale_under(sim, thing)  # Smaller in a small pot, or under a low roof.
+		var fits: float = _room_for(thing, soils) if plant else House.scale_under(sim, thing)  # Smaller in a small pot, or under a low roof.
 		var state: String = thing.id + " " + (_how_it_grows(thing, now, fits) if plant else _what_is_on(thing) + (" %.2f" % fits if fits < 1.0 else ""))
 		var still: bool = not stirred and not moved and _shown.get(uid) == state and _rests.get(uid) == things[uid].transform  # Nothing has moved, and nor has this.
 		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
@@ -378,6 +381,7 @@ func refresh(drying := false) -> void:
 			_batch.held.erase(uid)
 			_shown.erase(uid)
 			_rests.erase(uid)
+	lines.read(sim, _batch.held)
 
 
 ## Joins everything that stands still at once, for a home that is about to be shown whole.
@@ -434,23 +438,38 @@ func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	if not plant and wall_gap > 0.0 and sim.content.layer_of(thing.id) == Content.WALL:
 		middle += Vector3(Rims.SIDES[int(thing.turn) % 4].x, 0, Rims.SIDES[int(thing.turn) % 4].y) * gap_at(tile, int(thing.turn))
 	if plant:
-		middle.y += soils.get(tile, Vector2.ZERO).x
+		middle.y += soils.get(tile, Vector3.ZERO).x
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
 
 
-## The earth in every pot and trough, by tile: how high it is, and how large a plant is in it.
+## The earth in every pot and trough, by tile: how high it is, how large a plant is in it, and how high there is room for
+## one to grow, or 0 under the sky.
 func _soils() -> Dictionary:
 	var out := {}
 	for item: Dictionary in sim.state.home.items:
 		if sim.content.is_planter(item.id):
+			var soil := FurnitureModels.room(item)
+			var over: float = FurnitureModels.fact("CEILING", item.id) if FurnitureModels.fact("CEILING", item.id) != null else 0.0
 			for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
-				out[cell] = FurnitureModels.room(item)
+				out[cell] = Vector3(soil.x, soil.y, over)
 	return out
+
+
+## How large a plant is drawn: smaller in a small pot, and no taller than the roof over it.
+func _room_for(plant: Dictionary, soils: Dictionary) -> float:
+	var room: Vector3 = soils.get(Sim.tile_of(plant), Vector3(0, 1, 0))
+	if room.z <= 0.0 or not sim.content.plants.has(plant.id):
+		return room.y
+	return minf(room.y, room.z / maxf(0.1, PlantModels.height(plant.id, int(plant.stage))))
 
 
 func _ground_things() -> void:
 	_contact.clear()
 	var soils := _soils()
+	for tree: Dictionary in Shade.trees(sim):
+		if things[int(tree.uid)].visible and not _batch.held.has(int(tree.uid)):
+			_contact.add_leaves(Shade.under(sim, tree).filter(func(t: Vector2i) -> bool: return not Groundwork.is_wet(sim, t) and House.at(sim, t).is_empty()).map(
+				func(t: Vector2i) -> Array: return [tile_middle(t), t - Sim.tile_of(tree)]))
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
@@ -663,6 +682,7 @@ static func _moved_house(node: Node3D, goal: Vector3) -> bool:
 
 func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_moving: bool) -> void:
 	_batch.step(dt, things)
+	lines.step(dt, crab_is_moving)
 	_drink_for -= dt
 	for id: String in animals:
 		var node: Node3D = animals[id]

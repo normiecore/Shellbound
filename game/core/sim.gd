@@ -465,7 +465,7 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 		Content.WALL: return Hanging.fits(self, tile, turn, ignore_uid, id)
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
-	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:
+	if Content.ROOM_RECTS.has(level) and House.is_too_big(id):
 		return false
 	for cell in cells(id, tile, turn):
 		if level == "" or terrace_of(cell) != level or not takes(id, cell):
@@ -496,7 +496,7 @@ func can_plant(tile: Vector2i, ignore_uid := -1, id := "") -> bool:
 		return Groundwork.is_wet(self, tile) and item.is_empty() and (plant_at(tile).is_empty() or int(plant_at(tile).uid) == ignore_uid)
 	if terrace_of(tile) == "" or item.is_empty() and not (item_at(tile, true).is_empty() and Groundwork.takes_roots(self, tile)):  # A pot may stand on a rug.
 		return false
-	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
+	if not item.is_empty() and not UnderGlass.is_bed(self, item, tile) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
 		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid

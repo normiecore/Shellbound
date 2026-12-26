@@ -44,7 +44,7 @@ const LISTENS := {"listen": "shell", "wind": "string", "plug": "plug"}
 const DONE_AT := {"button:splint": "green_pool", "button:sat": "green_pool", "walter:warm": "green_pool", "monty:plank": "green_pool", "pearl:song": "sounding_caves", "doris:dug": "burrows", "monty:rope": "green_pool"}
 const SHELTERS := {"nest_door": "reed_nest", "hollow_door": "bark_hollow", "bank_door": "sandstone_bank"}  ## The door is there when the shelter is.
 const MOST_OF_ONE := 3  ## Of one thing, before somebody makes something else instead.
-const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest", "storehouse", "saw_bench", "kiln", "rope_walk"]  ## Used too often for anybody to pack them away.
+const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest", "storehouse", "saw_bench", "kiln", "rope_walk", "water_wheel"]  ## Used too often for anybody to pack them away.
 const BEDS := 30  ## Plants in a garden.
 const FULLEST := 400  ## Things standing in the fullest garden, which is more than there is room for.
 const LONG_OPEN := 60  ## Visits a task may stand on the page without a step forward before it is worth a word.
@@ -843,6 +843,9 @@ func yard() -> void:
 			Jobs.watched(sim, "carry")
 		if int(sim.state.bag.materials.get(about.to, 0)) < 16 and Refine.fill(sim, machine, r.randi_range(1, 6), t) > 0:
 			sim.mark_seen("used:" + machine.id)
+	for thing: Dictionary in Rooms.items(sim):  # What is built in stages gets what there is for it.
+		if Stages.has(content, thing.id) and r.randf() < 0.7:
+			Stages.put_in(sim, thing, t)
 
 
 ## Something from the workbench now and then, and the feeders seen to.
