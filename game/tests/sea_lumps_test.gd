@@ -62,8 +62,13 @@ func _every_edge() -> void:
 	for place: String in main.content.landings():
 		await up_home()
 		await stand_on(place)
-		await wait(1.0)
 		var beach: Shore = main.shore
+		var trodden := {}
+		for i in 25:  # The crab shifts its feet and draws its claw in as somebody steps off it.
+			for edge: Array in SeaLumps.EDGES[place]:
+				if main.ashore.crab_along(beach.global_transform * (SeaLumps._lies(beach, edge) + Vector3(0, 0.1, 0)), Vector3.UP) < 6.0:
+					trodden[edge] = true
+			await wait(0.2)
 		check(SeaLumps.EDGES.has(place) and lumps().tile().x >= 0, "it lies somewhere at %s" % place)
 		var stands := []
 		for s: Dictionary in pastime("fishing").SPOTS.get(place, []):
@@ -76,7 +81,7 @@ func _every_edge() -> void:
 			check(at.y < 0.0 and at.y > -0.24, "%s is shallow: %.2f" % [name, at.y])
 			check(beach.can_walk(t) and Vector2(at.x - beach.at(t).x, at.z - beach.at(t).z).length() > 0.44, "%s is clear of feet" % name)
 			check(not Shore.SPOTS[place].pickups.any(func(p: Array) -> bool: return Vector2i(p[0], p[1]) == t) and t not in stands, "%s is nobody else's" % name)
-			check(main.ashore.crab_along(beach.global_transform * (at + Vector3(0, 0.1, 0)), Vector3.UP) > 6.0, "%s is not under a claw" % name)
+			check(not trodden.has(edge), "%s is not under a claw" % name)
 	clears()
 	await up_home()
 
@@ -178,10 +183,12 @@ func _not_before_somebodys_eyes() -> void:
 	await wait(3.0)
 	check(lumps()._is_seen(there.call()) and lumps().tile().x < 0, "nothing pops up while they look that way")
 	check(not has_idea("lump"), "nor does anybody point at it")
-	main.view.swing(main.view.turn + PI, 0.5)
+	main.walker.enter(Vector2i(12, 7), main.shore.at, main.shore.can_walk)  # From close by, a corner of it is always in the picture.
+	main.turn_towards(main.shore.global_transform * main.shore.at(Vector2i(12, 2)))
 	await until(func() -> bool: return lumps().tile().x >= 0, "it has come once they look round", 10.0)
 	check(not has_idea("lump") and not has_idea("lump_home"), "by now they know, and nobody asks")
 	check(not task().is_empty() and task().place == "sounding_caves", "it is only in mind")
+	main.walker.enter(main.shore.spot("entry"), main.shore.at, main.shore.can_walk)
 	await pick_up()
 	check(SeaFinds.of(sim).told.has("where") or main.words.sea_lumps.where in main.hud.toast_text(), "where to clean it is said once")
 	clears()
