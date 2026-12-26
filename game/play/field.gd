@@ -30,6 +30,12 @@ func here() -> String:
 	return at if part and part.has_node("field") else ""
 
 
+## Whether the player is by an empty bed that this would grow in.
+func has_room(id: String) -> bool:
+	var place := here()
+	return place != "" and Fields.suits(game.sim, place, id) and not Fields.empty_beds(game.sim, place).is_empty()
+
+
 ## The field of a place as it is drawn.
 func view(place: String) -> Field:
 	return Field.part_of(game.shore, place).get_node("field")

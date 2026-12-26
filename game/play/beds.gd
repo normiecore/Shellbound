@@ -21,6 +21,11 @@ func _is_here() -> bool:
 	return game.shore != null and game.ashore.part().place == PLACE
 
 
+## Whether the player is by an empty hollow that this would grow in.
+func has_room(id: String) -> bool:
+	return _is_here() and Revive.suits(game.sim, PLACE, id) and Dunes.PLOTS.any(func(spot: String) -> bool: return not Revive.planted(game.sim, PLACE).has(spot))
+
+
 ## The one a touch is on and how far it is from it, or ["", INF].
 func _under(at: Vector2) -> Array:
 	var best := ["", game.REACH * 1.1]

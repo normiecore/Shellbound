@@ -133,7 +133,9 @@
    "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move what stands there, choose Things.", "remove_house": "Draw over a room to take it down, or touch a hut or a cottage to put it away.", "no_room": "Draw some walls first. Then choose their roof here."},
   "house_side": "Touch the wall you want to change.",
   "ground_far": "Start at the edge of the garden and draw outwards.",
-  "only_home": "Those are for the garden. They only stand on %s's back."
+  "only_home": "Those are for the garden. They only stand on %s's back.",
+  "bed_here": "That would grow down here. Touch an empty bed and it can go in.",
+  "plant_later": "That keeps as long as you like. It can go in the garden, once we're back up."
  },
  "nipper": {
   "home_kept": "Everything up here keeps itself, by the way. Close the game whenever you like, and it'll be just as you left it.",

@@ -1096,7 +1096,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		return
 	if game.mode == game.Mode.SHORE:
 		game.hud.cloth.refuse(index)
-		game.hud.say(game.words.hints.only_home % game.crab_name(), 3.0)
+		game.hud.say(_not_here(thing), 4.0)
 		return
 	if game.travel.seated and thing.kind not in ["gift", "dish"]:
 		game.travel.leave()
@@ -1113,6 +1113,13 @@ func _tell_stuff(kind: String) -> void:
 	game.hud.say("%s %s" % [game.words.home.stuff[kind], "" if game.together.away.on() else game.where_from(kind)], 7.0)
 
 
+## Why something can't be put down ashore. A seed or a dug-up plant can go into an empty bed, if there is one here that suits it.
+func _not_here(thing: Dictionary) -> String:
+	if thing.kind not in ["seed", "potted"]:
+		return game.words.hints.only_home % game.crab_name()
+	return game.words.hints.bed_here if game.beds.has_room(thing.id) or game.field.has_room(thing.id) else game.words.hints.plant_later
+
+
 func _tell(thing: Dictionary) -> void:
 	if thing.kind == "material":
 		_tell_stuff(thing.id)
@@ -1121,7 +1128,7 @@ func _tell(thing: Dictionary) -> void:
 		game.hud.say(Friends.say("satchel"), 4.0)
 		return
 	if game.mode == game.Mode.SHORE and thing.kind in ["gift", "seed", "potted", "stored", "made", "keepsake"]:
-		game.hud.say(game.words.keepsakes.get(thing.id, "") if thing.kind == "keepsake" else game.words.hints.only_home % game.crab_name(), 4.0)
+		game.hud.say(game.words.keepsakes.get(thing.id, "") if thing.kind == "keepsake" else _not_here(thing), 4.0)
 		return
 	match thing.kind:
 		"back":
