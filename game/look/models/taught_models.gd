@@ -59,15 +59,16 @@ static func _tip(i: int) -> float:
 static func collar(m: MeshKit) -> void:
 	m.stuff = "knit"
 	var lie := func(u: float, v: float, up: float) -> Vector3:
-		var edge := lerpf(0.250, 0.372, _point(u))
+		var back := pow(maxf(0.0, -sin(u * TAU)), 0.45)  # Close and low behind, for chairs and long hair.
+		var edge := lerpf(0.250 - 0.015 * back, 0.366 - 0.036 * absf(cos(u * TAU)) - 0.105 * back, _point(u))
 		var r := lerpf(0.180, edge, v)
-		return Vector3(cos(u * TAU) * r, lerpf(0.995, 0.955, v) - 0.62 * pow(maxf(0.0, r - 0.215), 1.0) - 0.8 * pow(maxf(0.0, r - 0.30), 1.4) + up, 0.012 + sin(u * TAU) * r * 0.90)
+		return Vector3(cos(u * TAU) * r, lerpf(0.995, 0.955, v) - 0.62 * pow(maxf(0.0, r - 0.215), 1.0) - 0.8 * pow(maxf(0.0, r - 0.30), 1.4) - 0.090 * back * v * (1.0 - cos(u * TAU) * cos(u * TAU)) + (0.044 - 0.040 * back) * pow(cos(u * TAU), 2.0) * sin(minf(1.0, v * 1.6) * PI * 0.5) + up, 0.012 + sin(u * TAU) * r * (0.90 - 0.06 * back))
 	m.surf(POINTS * 6, 6, func(u: float, v: float) -> Vector3: return lie.call(u, v, 0.014), func(_u: float, v: float, _p: Vector3) -> Color: return KnittedModels.wool(0.80 * (1.0 - v)), true)
 	m.surf(20, 7, func(u: float, v: float) -> Vector3:
 		var a := v * TAU
 		return Vector3(cos(u * TAU) * (0.182 + 0.040 * cos(a)), 0.995 + 0.044 * sin(a), 0.012 + sin(u * TAU) * (0.164 + 0.040 * cos(a))), KnittedModels.wool(0.86), true)
 	for i in POINTS:
-		m.ball(lie.call(_tip(i), 1.0, 0.004), 0.042, KnittedModels.wool(LAST), 9, 7, 0.08)
+		m.ball(lie.call(_tip(i), 1.0, -0.016), 0.040, KnittedModels.wool(LAST), 9, 7, 0.08)
 	m.stuff = ""
 
 

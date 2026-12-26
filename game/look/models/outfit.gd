@@ -72,7 +72,7 @@ static func parts(seats: Dictionary, worn: Dictionary) -> Array:
 		var s: Array = seats.neck
 		var item: Dictionary = worn.neck
 		var lean: float = s[3]
-		if item.id in ["knit_lace", "knit_collar"] and s.size() > 4:  # The widest lie flatter, or the front of them would be in the ground.
+		if item.id in ["knit_collar", "knit_lace"] and s.size() > 4:  # The widest lie flatter, or the front of them would be in the ground.
 			lean = minf(lean, 0.25)
 		elif item.id == "knit_collar" and lean < 2.0:
 			lean = minf(lean, 0.80)
