@@ -123,7 +123,7 @@ func case_everything_says_what_a_touch_does() -> void:
 	for id: String in main.words.touches:
 		check(main.content.objects.has(id), "%s, which says what a touch does, is a thing" % id)
 	var idle := ["steps", "path", "fence", "picket_fence", "hedge", "sandcastle", "driftwood_arch", "small_sandcastle", "small_driftwood_arch", "small_feast_table",
-		"half_shell", "patchwork_cushion", "burrow_box", "parcel", "doorstep_shell", "deck", "checker_tile", "brick_path"]  # They have a word to say, and no more.
+		"half_shell", "patchwork_cushion", "burrow_box", "parcel", "doorstep_shell", "deck", "checker_tile", "clay_tile", "brick_path"]  # They have a word to say, and no more.
 	for id: String in main.content.objects:
 		if main.content.layer_of(id) in [Content.SOLID, Content.GROUND] and not Sites.is_site(id) and not Workshop.is_channel(id):
 			check(main.words.touches.has(id) != (id in idle), "%s says what a touch does, or is known to do nothing" % id)

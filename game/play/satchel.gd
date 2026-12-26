@@ -840,6 +840,8 @@ func shelf() -> Array:
 		out.append(["tides", "The tide"])
 	if not Kitchen.known(game.sim).is_empty():
 		out.append(["recipes", "Recipes"])
+	if Firing.knows(game.sim, Firing.MIX) or not Glazes.known(game.sim).is_empty():
+		out.append(["glazes", "Glazes"])
 	if GuestBook.has_any(game.sim):
 		out.append(["guests", Friends.say_in("guest_book", "tab")])
 	return out
@@ -856,8 +858,18 @@ func open_shelf(id := "") -> void:
 		"animals": game.wildlife.open_page()
 		"tides": game.tides.open_page()
 		"recipes": game.cooking.open_page()
+		"glazes": _open_glazes()
 		"guests": game.together.guests.open_page()
 		_: game.crabs.open_book()
+
+
+func _open_glazes() -> void:
+	game.hud.close()
+	game.sound.effect("page", 1.0, 0.8)
+	var page := GlazePage.new(game.crabs, game.hud._safe)
+	game.crabs.book = page
+	game.hud.show_page(page)
+	page.stand_among(shelf(), "glazes")
 
 
 func _back_page() -> void:

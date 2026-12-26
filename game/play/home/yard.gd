@@ -70,6 +70,8 @@ func _what(material: String, n: int, about := {}) -> Dictionary:
 
 func _at_machine(machine: Dictionary) -> void:
 	machine = still(machine)
+	if game.furniture.sets.craft.fires.touch(machine):  # Pots that are done come out before anybody thinks of bricks.
+		return
 	var now: float = game.clock.now()
 	if Refine.is_done(game.sim, machine, now):
 		_collect(machine)
