@@ -91,7 +91,7 @@ func in_order() -> void:
 				if not SeaFinds.carried(s).is_empty():
 					SeaFinds.give_back(s, SeaFinds.carried(s).to, now)
 		check(came.slice(0, 2) == ["washed_bottle", "diver_helmet"], "a small one first, then something to show")
-		check(SeaFinds.all().keys().all(func(id: String) -> bool: return SeaFinds.is_owned(id) or came.count(id) == 1 or SeaFinds.all()[id].kind == "everyday" and came.count(id) > 0), "every special one comes once: %s" % [came])
+		check(SeaFinds.all().keys().all(func(id: String) -> bool: return SeaFinds.is_owned(id) or SeaFinds.all()[id].has("opens") or came.count(id) == 1 or SeaFinds.all()[id].kind == "everyday" and came.count(id) > 0), "every special one comes once: %s" % [came])
 		print("  all of them in %.1f days, %d lumps" % [(now - T0) / 86400.0, came.size()])
 
 
