@@ -85,7 +85,9 @@ func _on_settings(what: String) -> void:
 			game.ask_you(game.words.nipper.you if now_called == "" else (game.words.nipper.you_again as String).format({"you": now_called}))
 		"looks":
 			game.pastimes.leave()  # They get up to be looked at.
-			game.dressing.open_looks()
+			game.dressing.open_looks(func() -> void:
+				game.crabs.close_book()
+				open_settings(true))
 		"friends":
 			game.save()
 			game.get_tree().change_scene_to_file("res://friends/friends_test.tscn")
