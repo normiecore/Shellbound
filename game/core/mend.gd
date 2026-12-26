@@ -7,7 +7,7 @@ extends RefCounted
 ## What every home has had from the first build on. Anything newer makes itself when it is missing, so an older home may lack it.
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
-const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
+const SINCE := {"wardrobe": {}, "kitchen": {}, "tea": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
 	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "ledge": {}, "fruits": {}, "fishing": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "pack": {}, "packs": {}, "along": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
@@ -49,6 +49,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	Kin.mend(state, said)
 	GuestBook.mend(state, said)
 	Carry.mend(state, said)
+	Tea.mend(state, said)
 	HomeTune.mend(state, said)
 	if state.has("wardrobe"):
 		_only(state.wardrobe.items, "wardrobe.items", said, func(g: Variant) -> bool: return g is Dictionary and g.get("id") is String)
@@ -524,6 +525,15 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 						each.item = {"id": each.id, "from_place": "long_sand", "skin": null}
 					elif each.kind == "thing":
 						_thing(each.item, said)
+	if item.id in Meals.TABLES and look.has("tea"):  # The pot in the middle. One of a newer build is left as it is.
+		if look.tea is Dictionary and look.tea.get("id") is String:
+			if look.tea.get("skin") != null and not look.tea.skin is String:
+				said.append("%s.look.tea.skin" % item.id)
+				look.tea.skin = null
+			_thing(look.tea, said)
+		else:
+			said.append("%s.look.tea" % item.id)
+			look.erase("tea")
 	if item.id == "picnic_blanket" and look.has("dishes"):
 		if look.dishes is Array:
 			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)
