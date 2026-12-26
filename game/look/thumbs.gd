@@ -26,6 +26,9 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	for kind: String in Materials.FOUND:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
+	for kind: String in Materials.SPECIAL:  # Whatever shape it has, all of it is in the picture.
+		var high := PatchModels.gift(kind).get_aabb().end.y
+		jobs[kind] = [[PatchModels.gift(kind)], maxf(1.0, high * 1.25), high]
 	for kind: String in Materials.MADE:
 		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
@@ -46,6 +49,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs["sign:" + kind] = [[_mallet_mesh()], 0.86, 0.72] if kind == "make" else SignModels.job(kind)
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.neighbours = SignModels.job("meet")
+	jobs.rod = [[FishingModels.together()], 1.62, 1.2]
 	jobs.tides = [[TideModels.find("bottle")], 0.62, 0.40]
 	jobs.recipes = [[FoodModels.bowl("green_soup")], 0.50, 0.24]
 	jobs.guests = [[SharedModels.book_alone()], 0.56, 0.40]

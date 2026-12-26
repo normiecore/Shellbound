@@ -160,8 +160,25 @@ func _show(task: Dictionary) -> void:
 	var key := _idea_for(task)
 	if key != "":
 		game.nipper.choose(key)
+		_close_to(game.nipper.idea)
 	else:
 		game.nipper.say(game.words.mind.look)
+
+
+## The view goes in to what is meant as well, if that stands in the garden. Nipper only turns to it, and the player only sets
+## off for it, so something in plain sight seemed not to be shown at all. What hangs outside the garden is turned to.
+func _close_to(idea: Dictionary) -> void:
+	if game.mode != game.Mode.HOME or game.hud.is_open() or game.close.is_on():
+		return
+	match idea.get("at", ""):
+		"thing":
+			game.showing.thing(int(idea.uid))
+		"doorstep":
+			game.showing.place(func() -> Vector3: return game.home.to_global(game.stories.step_at()))
+		"kin":  # It may walk on. When it is about something else by then, the view stays where it was.
+			var key: String = game.nipper._key(idea)
+			game.showing.place(func() -> Vector3:
+				return game.home.to_global(game.nipper._middle(game.nipper._goal_tile()) + Vector3(0, 0.3, 0)) if game.nipper._key(game.nipper.idea) == key else game.showing.last())
 
 
 ## What they came down here for, as the key of the idea that shows the way to it, or "". It is only asked once.

@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "fishing": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -143,10 +143,14 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Unfold.mend(state, said)
 	if state.has("fruits"):
 		Fruits.mend(state, said)
+	if state.has("fishing"):
+		Fishing.mend(state, said)
 	if state.has("swaps"):
 		Swap.mend(state, said)
 	if state.has("wild"):
 		Wild.mend(state, said)
+	if state.has("cuttings"):
+		Cuttings.mend(state, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
@@ -372,9 +376,9 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	for plant: Dictionary in g.plants:
 		_plant(plant, stages, now, said)
 		var tile: Variant = Sim.tile_of(plant) if stands.call(plant) else null
-		if tile == null or not sim.can_plant(tile):
+		if tile == null or not sim.can_plant(tile, -1, plant.id):
 			said.append("%s.tile" % plant.id)
-			tile = _free_bed(sim)
+			tile = _free_bed(sim, plant.id)
 		if tile == null:
 			state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
 			continue
@@ -472,6 +476,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if item.has(part) and not item[part] is Dictionary:
 			said.append("%s.%s" % [item.id, part])
 			item.erase(part)
+	Stages.mend(item, said)
 
 
 ## What is kept on a thing: each in a place of its own, so a place whose dish or flower can't be read is a free one.
@@ -675,14 +680,14 @@ static func _plant(plant: Dictionary, stages: int, now: float, said: PackedStrin
 		plant["gift_ready_utc" if grown else "stage_ready_utc"] = now
 
 
-static func _free_bed(sim: Sim) -> Variant:
+static func _free_bed(sim: Sim, plant_id := "") -> Variant:
 	for id: String in sim.state.home.terraces:
 		var r: Rect2i = Content.TERRACE_RECTS.get(id, Rect2i())
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
-				if sim.can_plant(Vector2i(x, y)):
+				if sim.can_plant(Vector2i(x, y), -1, plant_id):
 					return Vector2i(x, y)
 		for tile in Content.land_tiles(id):
-			if sim.can_plant(tile):
+			if sim.can_plant(tile, -1, plant_id):
 				return tile
 	return null

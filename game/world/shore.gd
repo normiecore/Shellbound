@@ -275,6 +275,8 @@ const SPOTS := {
 ## in front. Nothing is left there for them to find.
 const OUT_OF_SIGHT := {"long_sand": [[7, 7], [8, 7]], "river_mouth": [[1, 5]], "grass_shoulder": [[3, 9]], "sounding_caves": [[10, 8]], "washing_cove": [[6, 11], [7, 11]]}
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
+## What has a front, and which way that looks. From behind or beside it nobody could tell what they had been brought to.
+const FACES := {"grass_shoulder": {"front_door": Vector3(-0.55, 0, 0.835), "secret": Vector3(0, 0, 1)}}
 ## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
 const HOOK := Vector3(5.2, 11.75, 20.6)
 const PLANKS := Vector3(5.45, 9.72, 17.7)  ## The middle of what hangs from the same branch, further in.
@@ -304,10 +306,13 @@ var _look: Look
 ## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
 const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)], "sounding_caves": [Vector2i(2, 13)]}
 var _blocked := {}
+var _cleared := []  ## Tiles of trees that are gone. See clear_trees().
+var _stood := {}  ## What each of them was: [whether nobody could walk there, its name in `kinds`, its `sights`].
 var nudged := {}  ## Tiles where people walk a little to one side of the middle, past something that reaches in: the tile, and how far.
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
+var _big := []  ## What the camera looks over: see looks_over.
 var _more_trees: MeshInstance3D  ## Those from world/dress.
 var leaves: MeshInstance3D  ## What a place has on its trees that throws no shadow of its own.
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
@@ -402,7 +407,10 @@ func set_far(far: bool) -> void:
 		if node.has_meta("shade"):
 			node.visible = not far
 			continue
-		if node.layers == 0:  # Something else draws it, such as a Gather.
+		if node.has_meta("pieces"):
+			Nature.show_pieces(node, far)
+			continue
+		if node.layers == 0 or node.has_meta("piece"):  # Something else draws it, such as a Gather.
 			continue
 		node.layers = 2 if far else 1
 		if node is MeshInstance3D and _is_wide(node.mesh):
@@ -410,6 +418,10 @@ func set_far(far: bool) -> void:
 		if node.has_meta("only_shadow"):
 			node.visible = not far
 		elif not node is Contact and not node.has_meta("no_shadow"):
+			if node is Animal and not far:
+				node.lighten_shadow()  # It says so itself from now on.
+				if node.has_meta("no_shadow"):
+					continue
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
@@ -477,6 +489,8 @@ func spot(what: String) -> Vector2i:
 		return moved[what] + _origin
 	if stands.has(what):
 		return stands[what] + _origin
+	if what.begins_with("tree_"):
+		return Cuttings.tile_of(what) + _origin
 	var t: Array = SPOTS[place][what]
 	return Vector2i(t[0], t[1]) + _origin
 
@@ -543,7 +557,9 @@ func build(look: Look, id: String, open := 99) -> void:
 	await Cover.breath()
 	_contact.finish()
 	add_child(_contact)
-	Look.lighten_shadow(_look.put(m, self))
+	var own := _look.put(m, self)
+	Look.lighten_shadow(own)
+	Nature.cut_up(own)
 	_trees = _look.put(_tall, self)
 	_trees.material_override = _look.tall
 	Look.lighten_shadow(_trees, true)
@@ -569,6 +585,7 @@ func _dress_more(id: String) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	var nature := Nature.new(self, hash(id) % 1000 + 7)
+	nature.apart = true
 	var place_kit: GDScript = load(path)
 	await Cover.breath()
 	await place_kit.dress(self, nature)
@@ -582,6 +599,8 @@ func _dress_more(id: String) -> void:
 				Look.lighten_shadow(node, node == nodes[Nature.SINKS])
 	_more_trees = nodes[Nature.SINKS]
 	_small = nodes[Nature.SMALL]
+	if nodes[Nature.STANDS]:
+		looks_over(nodes[Nature.STANDS])
 
 
 ## Whether a point is over the tiles, and not on the land around them.
@@ -597,7 +616,7 @@ func hides(what: Vector3, eye: Vector3) -> bool:
 	for i in range(1, 40):  # As far as anything reaches up into the line.
 		var p := from + way * i * 0.25
 		var t := tile_under(p.x, p.z)
-		if t != own and kinds.has(t) and p.y < at(t).y + REACH.get(kinds[t], 1.2):
+		if t != own and kinds.has(t) and p.y < at(t).y + REACH.get(kinds[t], 1.2) or p.y < Headland.high(self, p.x, p.z):
 			return true
 	return false
 
@@ -616,7 +635,40 @@ func floor_at(x: float, z: float) -> float:
 
 ## How high the camera must look over at a point: the ground, or what stands on it.
 func sight_floor(x: float, z: float) -> float:
-	return maxf(floor_at(x, z), Headland.high(self, x, z))
+	var top := maxf(floor_at(x, z), Headland.high(self, x, z))
+	for part in drawn():
+		for big: Array in part._big:
+			if big[2].has_point(Vector2(x, z)) and big[0].is_visible_in_tree():
+				var high := _top_of(big[1], x, z)
+				if high > top:  # Posts and ropes are too thin to look over. It has to be as wide both ways.
+					high = minf(high, maxf(_top_of(big[1], x - 0.3, z), _top_of(big[1], x + 0.3, z)))
+					top = maxf(top, minf(high, maxf(_top_of(big[1], x, z - 0.3), _top_of(big[1], x, z + 0.3))))
+	return top
+
+
+static func _top_of(shape: TriangleMesh, x: float, z: float) -> float:
+	var hit := shape.intersect_segment(Vector3(x, 40, z), Vector3(x, 0, z))
+	return hit.position.y if hit else 0.0
+
+
+## Which way a spot looks, if it has a front. `what` is its name in SPOTS, as an idea has it.
+func front_of(what: String) -> Vector3:
+	return FACES.get(place, {}).get(what.trim_prefix("spot:"), Vector3.ZERO)
+
+
+## Whether the front of it can be seen from there. True for whatever has none.
+func shows_front(at: String, eye: Vector3) -> bool:
+	var face := front_of(at)
+	if face == Vector3.ZERO:
+		return true
+	var way := to_local(eye) - self.at(spot(at.trim_prefix("spot:")))
+	return Vector2(way.x, way.z).normalized().dot(Vector2(face.x, face.z)) > 0.35
+
+
+## Something drawn here that is neither the ground nor sinks when it is in front of somebody: the camera looks over it.
+func looks_over(node: MeshInstance3D) -> void:
+	var box := node.get_aabb()
+	_big.append([node, node.mesh.generate_triangle_mesh(), Rect2(box.position.x, box.position.z, box.size.x, box.size.z)])
 
 
 func is_blocked(at_: Vector3) -> bool:
@@ -626,6 +678,77 @@ func is_blocked(at_: Vector3) -> bool:
 ## Nobody walks on this tile any more.
 func block(tile: Vector2i) -> void:
 	_blocked[tile] = true
+
+
+## Leaves these trees out (tiles on the shared grid) and stands the rest where they were. All that is drawn for a tree knows where
+## its foot is, to sink there, so what belongs to it is drawn in one point, where nobody sees it.
+func clear_trees(gone: Array) -> void:
+	if gone == _cleared:
+		return
+	for tile: Vector2i in _stood:
+		if _stood[tile][0]:
+			_blocked[tile] = true
+		if _stood[tile][1] != "":
+			kinds[tile] = _stood[tile][1]
+		sights.append_array(_stood[tile][2])
+	_stood.clear()
+	for tile: Vector2i in gone:
+		var seen := sights.filter(func(s: Array) -> bool: return tile_under(s[1].x, s[1].z) == tile)
+		_stood[tile] = [_blocked.has(tile), kinds.get(tile, ""), seen]
+		_blocked.erase(tile)
+		kinds.erase(tile)
+		for s: Array in seen:
+			sights.erase(s)
+	_cleared = gone.duplicate()
+	for node: Node in get_children():
+		if node is MeshInstance3D and node.material_override == _look.tall and node.mesh and node.mesh.get_surface_count() > 0:
+			if not node.has_meta("whole"):
+				node.set_meta("whole", node.mesh)
+			node.mesh = _without(node.get_meta("whole"), gone)
+	if landing().is_inside_tree():
+		landing()._find_cut_off()
+
+
+static func _without(whole: Mesh, gone: Array) -> Mesh:
+	if gone.is_empty():
+		return whole
+	var parts := Better.parts_of(whole)
+	var feet: Variant = parts[0][Mesh.ARRAY_CUSTOM1]
+	if feet == null:
+		return whole
+	var points: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
+	var last := Vector2.INF
+	var out := false
+	var any := false
+	for i in points.size():
+		var foot := Vector2(feet[i * 2], feet[i * 2 + 1])
+		if foot != last:
+			last = foot
+			out = tile_under(foot.x, foot.y) in gone
+		if out:
+			points[i] = Vector3(foot.x, 0, foot.y)
+			any = true
+	if not any:
+		return whole
+	parts[0][Mesh.ARRAY_VERTEX] = points
+	return Better.build(parts[0], parts[1] if not parts[1].is_empty() else _copies_in(whole))
+
+
+## The simpler copies of a finished mesh that nobody kept, read back from it.
+static func _copies_in(whole: Mesh) -> Dictionary:
+	var out := {}
+	var it := RenderingServer.mesh_get_surface(whole.get_rid(), 0)
+	for copy: Dictionary in it.get("lods", []):
+		var bytes: PackedByteArray = copy.index_data
+		var corners := PackedInt32Array()
+		if int(it.vertex_count) > 65536:
+			corners = bytes.to_int32_array()
+		else:
+			corners.resize(bytes.size() / 2)
+			for i in corners.size():
+				corners[i] = bytes.decode_u16(i * 2)
+		out[float(copy.edge_length)] = corners
+	return out
 
 
 ## A soft dark patch where something meets the ground.

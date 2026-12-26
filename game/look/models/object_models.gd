@@ -11,13 +11,17 @@ const STONE := Color("b8b2a6")
 ## Things to sit or lie on: where the person goes, measured from the middle of the thing, which way they face, and how.
 ## tests/fit.gd checks that nobody ends up inside the furniture.
 ## The colour in each of these that a flower can change.
-const PAINT := {"tarp_shelter": Color("d9694a"), "rug": Color("d9694a"), "hammock": Color("6fa0a8")}
+const PAINT := {"tarp_shelter": Color("d9694a"), "rug": Color("d9694a"), "small_rug": Color("d9694a"), "large_rug": Color("d9694a"), "hammock": Color("6fa0a8")}
 
 const SEATS := {
 	"bench": [Vector3(0, 0.18, 0.15), 0.0, "sit"],
+	"short_bench": [Vector3(0, 0.18, 0.15), 0.0, "sit"],
+	"long_bench": [Vector3(0, 0.18, 0.15), 0.0, "sit"],
 	"tarp_shelter": [Vector3(0, -0.16, 0.29), 0.0, "floor"],
 	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
 	"rug": [Vector3(0, 0.275, 0.7), 0.0, "lie"],  # The first morning.
+	"small_rug": [Vector3(0, -0.23, 0), 0.0, "floor"],
+	"large_rug": [Vector3(0, -0.23, 0), 0.0, "floor"],
 	"patchwork": [Vector3(0.78, -0.20, 0.78), PI * 1.25, "floor"],  # The first corner, facing the middle. See Sewing.
 	"rug:sit": [Vector3(0, -0.23, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.
 	"flat_stone": [Vector3(0, -0.09, 0), 0.0, "floor"],
@@ -58,6 +62,8 @@ static func seats(id: String) -> Array:
 		return range(4).map(func(i: int) -> Array: return [(one[0] as Vector3).rotated(Vector3.UP, i * PI * 0.5), one[1] + i * PI * 0.5, one[2]])
 	if id in ["bench", "tarp_shelter"]:  # The log is thicker at its ends.
 		return [-0.45, 0.45].map(func(x: float) -> Array: return [one[0] + Vector3(x, 0.035 if id == "bench" else 0.0, 0), one[1], one[2]])
+	if id == "long_bench":
+		return [0.0, -0.92, 0.92].map(func(x: float) -> Array: return [one[0] + Vector3(x, 0.035 if x != 0.0 else 0.0, 0), one[1], one[2]])
 	return [one]
 
 
@@ -65,6 +71,8 @@ static var _sizes := {}  ## Of things that are only staked out, which are as lar
 
 
 static func drawing(id: String) -> Callable:
+	if PartBuilt.draws(id):
+		return PartBuilt.drawing(id)
 	if "~" in id:  # A piece that joins its neighbours, or one of several ways a thing can look.
 		return Joins.drawing(id)
 	if Sites.is_site(id):
@@ -114,7 +122,7 @@ static func paint(id: String) -> Variant:
 
 ## The whole of a thing in one mesh, with whatever moves on it.
 static func whole(id: String, dye := "") -> ArrayMesh:
-	return get_mesh(id, dye) if FurnitureModels.moves(id).is_empty() else FurnitureModels.whole(id, dye)
+	return get_mesh(id, dye) if FurnitureModels.moves(id.get_slice("~", 0) if PartBuilt.draws(id) else id).is_empty() else FurnitureModels.whole(id, dye)
 
 
 ## The same thing cut into the pieces it is put together from, in order: {how, mesh, box}. How each piece goes in:
@@ -123,8 +131,9 @@ static func whole(id: String, dye := "") -> ArrayMesh:
 static func pieces(id: String) -> Array:
 	if not _pieces.has(id):
 		_pieces[id] = _cut(id)
-		for name: String in FurnitureModels.moves(id):  # What moves goes on last.
-			_pieces[id].append_array(_cut(id + "__" + name))
+		var of := id.get_slice("~", 0) if PartBuilt.draws(id) and "~+" not in id else id
+		for name: String in FurnitureModels.moves(of):  # What moves goes on last.
+			_pieces[id].append_array(_cut(PartBuilt.part_of(id, name)))
 	return _pieces[id]
 
 
@@ -167,15 +176,20 @@ static func peg(i: int) -> Vector3:
 
 ## Where finds stand on a thing that has places for some (core/shelf.gd).
 static func shelf(id: String) -> Array:
-	if id == "table":
-		return BESIDE
+	if BESIDE.has(id):
+		return BESIDE[id]
 	var later: Variant = FurnitureModels.fact("SHELF", id)
 	return later if later != null else BuildModels.SHELF.get(id, [])
 
 
 ## Where the thing on a table stands.
 const PLATE := Vector3(-0.16, 0.56, -0.06)
-const BESIDE := [Vector3(0.27, 0.53, -0.22), Vector3(-0.26, 0.53, 0.25), Vector3(0.16, 0.53, 0.26)]  ## And a find or two round it.
+const BESIDE := {"table": [Vector3(0.27, 0.53, -0.22), Vector3(-0.26, 0.53, 0.25), Vector3(0.16, 0.53, 0.26)],  ## And finds round it.
+	"long_table": [Vector3(0.44, 0.53, -0.20), Vector3(-0.44, 0.53, 0.20), Vector3(0.44, 0.53, 0.20), Vector3(-0.44, 0.53, -0.20), Vector3(0.80, 0.53, 0.0), Vector3(-0.80, 0.53, 0.0)]}
+
+
+static func plate(id: String) -> Vector3:
+	return Vector3(0, PLATE.y, 0) if id == "long_table" else PLATE
 
 
 ## The points by which a thing is known to be touched: its middle, or several for something wide.
@@ -206,7 +220,7 @@ static func shown_as(id: String, on: bool) -> String:
 
 
 static func height(id: String) -> float:
-	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
+	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "short_bench": 0.6, "long_bench": 0.6, "table": 0.6, "long_table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45, "knitting_basket": 0.6,
 		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else CupModels.HEIGHT.get(id, 0.15))))
 
@@ -240,11 +254,24 @@ static func _tarp_shelter(m: MeshKit) -> void:
 
 
 static func _bench(m: MeshKit) -> void:
+	_log(m, 0.85, [-0.6, 0.6])
+
+
+static func _short_bench(m: MeshKit) -> void:
+	_log(m, 0.43, [-0.27, 0.27])
+
+
+static func _long_bench(m: MeshKit) -> void:
+	_log(m, 1.36, [-1.08, 0.0, 1.08])
+
+
+## A log to sit on and a thinner one to lean on, each as far as `half` to both sides.
+static func _log(m: MeshKit, half: float, legs: Array) -> void:
 	m.part(3, "lay")
-	m.tube([Vector3(-0.85, 0.40, 0.05), Vector3(0, 0.36, 0.02), Vector3(0.85, 0.42, 0.04)], [0.13, 0.16, 0.12], Color("c4b193"), 8, 8)
+	m.tube([Vector3(-half, 0.40, 0.05), Vector3(0, 0.36, 0.02), Vector3(half, 0.42, 0.04)], [0.13, 0.16, 0.12], Color("c4b193"), 8, 8)
 	m.part(4, "lay")
-	m.tube([Vector3(-0.80, 0.72, -0.24), Vector3(0, 0.68, -0.22), Vector3(0.80, 0.76, -0.26)], [0.06, 0.08, 0.05], Color("c4b193"), 7, 8)
-	for x: float in [-0.6, 0.6]:
+	m.tube([Vector3(0.05 - half, 0.72, -0.24), Vector3(0, 0.68, -0.22), Vector3(half - 0.05, 0.76, -0.26)], [0.06, 0.08, 0.05], Color("c4b193"), 7, 8)
+	for x: float in legs:
 		m.part(1 if x < 0.0 else 2, "post")
 		m.stick(Vector3(x, 0, 0.1), Vector3(x, 0.36, 0.03), 0.075, DARK_WOOD)
 		m.stick(Vector3(x * 1.05, 0, -0.18), Vector3(x, 0.78, -0.25), 0.05, DARK_WOOD)
@@ -401,19 +428,33 @@ static func _pot(m: MeshKit) -> void:
 
 ## Flat pieces one over another, so that every line of the pattern stays sharp. They all follow the same soft folds.
 static func _rug(m: MeshKit) -> void:
+	_rug_of(m, Vector2(0.9, 0.8))
+
+
+static func _small_rug(m: MeshKit) -> void:
+	_rug_of(m, Vector2(0.42, 0.42))
+
+
+static func _large_rug(m: MeshKit) -> void:
+	_rug_of(m, Vector2(1.38, 1.30))
+
+
+static func _rug_of(m: MeshKit, half: Vector2) -> void:
 	m.part(1, "rope")
 	m.stuff = "cloth"
 	var lie := func(x: float, z: float, up: float) -> Vector3:
-		return Vector3(x * 0.9, 0.030 + 0.005 * sin((x + 1.0) * 4.0 + z * 2.5) + up, z * 0.8)
+		return Vector3(x * half.x, 0.030 + 0.005 * sin((x * half.x / 0.9 + 1.0) * 4.0 + z * half.y / 0.8 * 2.5) + up, z * half.y)
 	for each: Array in [[1.0, Color("4f7f86"), 0.0], [0.86, Color("d9694a"), 0.008]]:
 		m.surf(12, 8, func(u: float, v: float) -> Vector3: return lie.call((u * 2.0 - 1.0) * each[0], (v * 2.0 - 1.0) * each[0], each[2]), each[1], false, false)
 	for each: Array in [[0.80, Color("f2e4c6"), 0.015], [0.58, Color("d9694a"), 0.021], [0.34, Color("e9b44c"), 0.026]]:  # Diamonds, on their points.
 		m.surf(8, 8, func(u: float, v: float) -> Vector3: return lie.call((u + v - 1.0) * each[0], (v - u) * each[0], each[2]), each[1], false, false)
 	m.stuff = ""
 	m.part(2, "hang")
-	for i in 14:
+	var threads := roundi((half.y - 0.06) * 2.0 / 0.114) + 1
+	for i in threads:
+		var z := lerpf(0.06 - half.y, half.y - 0.06, i / float(threads - 1))
 		for s: float in [-1.0, 1.0]:
-			m.stick(Vector3(s * 0.9, 0.03, -0.74 + i * 0.114), Vector3(s * 1.0, 0.015, -0.74 + i * 0.114), 0.012, Color("f2e4c6"), 4)
+			m.stick(Vector3(s * half.x, 0.03, z), Vector3(s * (half.x + minf(0.1, half.x * 0.14)), 0.015, z), 0.012, Color("f2e4c6"), 4)
 
 
 static func _table(m: MeshKit) -> void:
@@ -424,6 +465,19 @@ static func _table(m: MeshKit) -> void:
 		m.box(Vector3(0, y, 0), Vector3(0.75, 0.05, 0.65), DARK_WOOD)
 	m.part(4, "lay")
 	m.box(Vector3(0, 0.50, 0), Vector3(0.84, 0.06, 0.74), Color("c4a77f"))
+
+
+## Two crates pushed together under one top.
+static func _long_table(m: MeshKit) -> void:
+	for s: float in [-1.0, 1.0]:
+		m.part(1 if s < 0.0 else 3, "lay")
+		m.box(Vector3(s * 0.48, 0.25, 0), Vector3(0.72, 0.44, 0.62), WOOD)
+		m.part(2 if s < 0.0 else 4, "lay")
+		for y: float in [0.13, 0.30]:
+			m.box(Vector3(s * 0.48, y, 0), Vector3(0.75, 0.05, 0.65), DARK_WOOD)
+	for i in 2:
+		m.part(5 + i, "lay")
+		m.box(Vector3(0, 0.50, (i - 0.5) * 0.375), Vector3(1.88, 0.06, 0.365), Color("c4a77f") if i else Color("bd9f76"))
 
 
 static func _hammock(m: MeshKit) -> void:

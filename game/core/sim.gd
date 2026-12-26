@@ -113,8 +113,10 @@ func _furnish(now: float) -> void:
 	Swamp.ensure(self)
 	Unfold.ensure(self)
 	Fruits.ensure(self)
+	Fishing.ensure(self)
 	Swap.ensure(self)
 	Wild.ensure(self)
+	Cuttings.ensure(self)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
 	Named.ensure(self)
@@ -487,8 +489,11 @@ func is_bare(tile: Vector2i) -> bool:
 	return item_at(tile).is_empty() and plant_at(tile).is_empty() and not Groundwork.is_wet(self, tile)
 
 
-func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
+## Whether a plant can stand here. `id` matters for what grows in water, which goes into a pond and nowhere else.
+func can_plant(tile: Vector2i, ignore_uid := -1, id := "") -> bool:
 	var item := item_at(tile)
+	if id in Cuttings.IN_WATER:
+		return Groundwork.is_wet(self, tile) and item.is_empty() and (plant_at(tile).is_empty() or int(plant_at(tile).uid) == ignore_uid)
 	if terrace_of(tile) == "" or item.is_empty() and not (item_at(tile, true).is_empty() and Groundwork.takes_roots(self, tile)):  # A pot may stand on a rug.
 		return false
 	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
@@ -524,7 +529,8 @@ func can_care(plant: Dictionary) -> bool:
 ## Things of one kind that look the same are one pile in the satchel. This tells the piles apart.
 static func look_key(item: Dictionary) -> String:
 	var own: Dictionary = item.get("look", {}) if item.get("look") != null else {}
-	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "")
+	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "") \
+			+ (":built %d %s" % [Stages.built(item), item.get("given", {})] if item.has("built") or item.has("given") else "")
 
 
 # --- Ashore ---------------------------------------------------------------------------------------------------

@@ -5,6 +5,7 @@ const Models := preload("res://look/models/home/kitchen.gd")
 const POURS := 0.75  ## Seconds the pot is tipped.
 const SIPS := 2.4
 const BACK := ["pantry", "kitchen_counter"]
+const ONLY_TEA := {"tea_tree": Color("c9b45e")}  ## Good in a pot of tea and in nothing else, with the colour it makes.
 const LEAVES := ["coast_rosemary", "sea_spinach", "ginger", "lilly_pilly", "finger_lime"]  ## What goes in a pot of tea first.
 
 var _tea := {}  ## The tea being made or drunk: {left, color, line, uid}.
@@ -140,7 +141,7 @@ func _wash(thing: Dictionary) -> void:
 ## Everything picked that could go in a teapot, leaves and berries first.
 func leaves() -> Array:
 	var have := Kitchen.larder(game.sim)
-	return LEAVES.filter(func(id: String) -> bool: return id in have) + have.filter(func(id: String) -> bool: return id not in LEAVES)
+	return ONLY_TEA.keys().filter(func(id: String) -> bool: return int(game.sim.state.bag.gifts.get(id, 0)) > 0) + LEAVES.filter(func(id: String) -> bool: return id in have) + have.filter(func(id: String) -> bool: return id not in LEAVES)
 
 
 func _touch_tray(thing: Dictionary) -> void:
@@ -172,10 +173,12 @@ func _fill_tea(cloth: Cloth) -> void:
 func pour(thing: Dictionary, plant_id: String) -> void:
 	if not _tea.is_empty() or game.cooking._bites > 0.0 or node_of(thing) == null:
 		return
-	if plant_id != "" and (not Kitchen.is_edible(game.content, plant_id) or not game.sim.give_away(plant_id)):
+	if plant_id != "" and (not (ONLY_TEA.has(plant_id) or Kitchen.is_edible(game.content, plant_id)) or not game.sim.give_away(plant_id)):
 		plant_id = ""
 	var color := Color("dfeeee")
-	if plant_id != "":
+	if ONLY_TEA.has(plant_id):
+		color = ONLY_TEA[plant_id]
+	elif plant_id != "":
 		color = Color("b9793a").lerp(Color(Kitchen.about(Kitchen.dish_from([plant_id])).color), 0.55)
 	_tea = {"left": POURS, "color": color, "line": "tea_" + (plant_id if plant_id != "" else "none"), "uid": int(thing.uid)}
 	used(thing)

@@ -15,9 +15,11 @@ extends RefCounted
 const MACHINES := {
 	"saw_bench": {"from": "driftwood", "takes": 2, "to": "planks", "gives": 1, "most": 8},
 	"kiln": {"from": "clay", "takes": 1, "to": "bricks", "gives": 2, "most": 8},
+	"rope_walk": {"from": "fibre", "takes": 3, "to": "rope", "gives": 1, "most": 8, "each": 2},  # Built in stages: so many more for `each` of them.
 }
-const NEXT := ["storehouse", "saw_bench", "kiln"]
+const NEXT := ["storehouse", "saw_bench", "kiln", "rope_walk"]
 const FIRST := "storehouse"
+const USED := "planks_used"  ## Seen once something stands on planks or is made of them, or a second load has been sawn. The kiln waits for it, so that the saw is enjoyed first.
 
 
 static func is_machine(id: String) -> bool:
@@ -58,17 +60,17 @@ static func is_working(sim: Sim, machine: Dictionary, now: float) -> bool:
 	return load_of(machine) > 0 and not is_done(sim, machine, now)
 
 
-## The most times over it could be filled with what there is.
-static func could_take(sim: Sim, id: String) -> int:
+## The most times over it could be filled with what there is. `stages` is how many of its stages are done, if it has any.
+static func could_take(sim: Sim, id: String, stages := 99) -> int:
 	var about: Dictionary = MACHINES[id]
-	return mini(int(about.most), int(sim.state.bag.materials.get(about.from, 0)) / int(about.takes))
+	return mini(mini(int(about.most), int(about.get("each", about.most)) * stages), int(sim.state.bag.materials.get(about.from, 0)) / int(about.takes))
 
 
 ## Fills it so many times over. Returns how many times it was, which is none while something is in it or without enough.
 static func fill(sim: Sim, machine: Dictionary, times: int, now: float) -> int:
 	if not is_machine(machine.id) or load_of(machine) > 0:
 		return 0
-	var n := clampi(times, 0, could_take(sim, machine.id))
+	var n := clampi(times, 0, could_take(sim, machine.id, Stages.built(machine)))
 	if n == 0:
 		return 0
 	var about: Dictionary = MACHINES[machine.id]
@@ -92,6 +94,8 @@ static func collect(sim: Sim, machine: Dictionary, now: float) -> int:
 		return 0
 	var made: String = MACHINES[machine.id].to
 	sim.state.bag.material_sources.get_or_add(made, sim.state.crab.place)
+	if made == "planks" and sim.seen("made:planks"):
+		sim.mark_seen(USED)
 	return _out_of(sim, machine, made, comes_of(machine))
 
 
@@ -161,7 +165,8 @@ static func next(sim: Sim) -> String:
 ## What that one still waits for: [[the line about it in data/home/yard.json, whether it has come]].
 static func waits_for(sim: Sim, id: String) -> Array:
 	return sim.content.objects[id].get("after", []).map(func(want: Dictionary) -> Array:
-		return ["wait_%s_%s" % [Deeds.kind_of(want), str(want[Deeds.kind_of(want)]).replace(":", "_")], Deeds.holds(sim, want)])
+		var named: Dictionary = want.any[0] if want.get("any") is Array else want  # Of several ways, the first is the one to tell.
+		return ["wait_%s_%s" % [Deeds.kind_of(named), str(named[Deeds.kind_of(named)]).replace(":", "_")], Deeds.holds(sim, want)])
 
 
 ## Where to get something that is made: {how, place, when} as Sim.where_is() has it. `how` is "ready" with some waiting at the

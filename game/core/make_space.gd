@@ -44,7 +44,7 @@ static func potted(sim: Sim, id: String) -> int:
 
 static func set_down(sim: Sim, id: String, tile: Vector2i, now: float) -> Dictionary:
 	var plant := next_potted(sim, id)
-	if plant.is_empty() or not sim.can_plant(tile):
+	if plant.is_empty() or not sim.can_plant(tile, -1, id):
 		return {}
 	return _set_down(sim, plant, tile, now)
 
@@ -177,7 +177,7 @@ static func _goes_back(sim: Sim, was: Dictionary, now: float) -> bool:
 		return is_same(sim.by_uid(int(thing.uid)), thing) and sim.move_thing(thing, was.tile, was.turn)
 	var bag: Array = sim.state.bag.potted if was.plant else sim.state.bag.stored_items
 	var at := bag.find_custom(func(t: Dictionary) -> bool: return is_same(t, thing))
-	if at < 0 or not (sim.can_plant(was.tile) if was.plant else sim.can_place(thing.id, was.tile, was.turn)):
+	if at < 0 or not (sim.can_plant(was.tile, -1, thing.id) if was.plant else sim.can_place(thing.id, was.tile, was.turn)):
 		return false
 	bag.append(bag.pop_at(at))  # The last of a kind comes out first.
 	if was.plant:
@@ -245,7 +245,7 @@ static func _nearest(sim: Sim, thing: Dictionary, but_not: Array[Vector2i]) -> V
 				on = sim.cells(thing.id, to, turn)
 			if on.any(func(c: Vector2i) -> bool: return c in but_not):
 				continue
-			if sim.can_plant(to, int(thing.uid)) if plant else sim.can_place(thing.id, to, turn, int(thing.uid)):
+			if sim.can_plant(to, int(thing.uid), thing.id) if plant else sim.can_place(thing.id, to, turn, int(thing.uid)):
 				gap = far
 				best = to
 	return best

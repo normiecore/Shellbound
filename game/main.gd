@@ -72,10 +72,12 @@ var turn_button := CrabButton.new(self, true)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
+var stages := StagePlay.new(self)
 var hopes := HopePlay.new(self)
 var arrivals := Arrivals.new(self)
 var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
+var showing := LookIn.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
 var field := FieldPlay.new(self)
@@ -164,7 +166,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -497,6 +499,8 @@ func crab_name() -> String:
 
 ## Where the nearest wood, stone or grass is, in words, and how to get to it.
 func where_from(kind: String) -> String:
+	if Materials.SPECIAL.has(kind) and not Stages.is_wanted(sim, kind):  # It has been found.
+		return ""
 	var where := sim.where_is(kind, clock.now())
 	var said: Dictionary = words.home.stuff_where
 	return (said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
@@ -585,6 +589,7 @@ func _process(dt: float) -> void:
 	_aim_view(dt)
 	_leave_out_hidden()
 	crab.leave_out_unseen(view)
+	look.leave_out_sky(view)
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)
@@ -617,6 +622,7 @@ func _process(dt: float) -> void:
 	postcards.step(dt)
 	crab_button.step(dt)
 	turn_button.step(dt)
+	showing.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
@@ -925,7 +931,7 @@ func _aim_view(dt: float) -> void:
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
-		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
+		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
 	var close_to: bool = close.has_view() and is_instance_valid(close.node)
 	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close_to else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
@@ -1147,6 +1153,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if build.takes(event) or trying.takes(event) or arrange.takes(event) or wild.takes(event):
 			return
+		if showing.is_on():
+			showing.touched()
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
 			if event is InputEventScreenDrag and _slid > TAP_SLIP or event is InputEventScreenTouch and event.pressed and not _touches.is_empty():
@@ -1289,6 +1297,7 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 
 
 func _tap(at: Vector2) -> void:
+	showing.tapped(at)
 	if postcards.framing:
 		if hud.dial_has(at):
 			turn_light()
@@ -1655,7 +1664,7 @@ func _land_behind(at: Vector2) -> bool:
 
 ## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
 ## no log or rock on the beach hides that either, and no ice stands in the way.
-func _clear_of_crab(to: float, world: Vector3) -> float:
+func _clear_of_crab(to: float, world: Vector3, at := "") -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
 	var half := 1.0 / view.get_camera_projection().x.x  # Of the picture's width, one step away.
@@ -1675,6 +1684,7 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					hidden += 2 * int(Iceberg.hides(shore.to_local(p), shore.to_local(from)))
 			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
+			hidden += 3 * int(not shore.shows_front(at, from))
 			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
 			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.
 				hidden += 3
@@ -1695,7 +1705,8 @@ func is_behind_us(world: Vector3, from: Vector3) -> bool:
 
 ## Brings something into the picture by turning round the player.
 ## `aside` keeps the player from standing right in front of something near, on the side further from the crab's legs.
-func turn_towards(world: Vector3, aside := 0.0) -> void:
+## `at` is the spot it is, for what has a front (Shore.FACES).
+func turn_towards(world: Vector3, aside := 0.0, at := "") -> void:
 	if not view.can_move():
 		return
 	var away: Vector3 = person.global_position - world
@@ -1705,11 +1716,13 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 		aside = 0.0
 	if wrapf(atan2(from_crab.x, from_crab.z) - atan2(away.x, away.z), -PI, PI) < 0.0:
 		aside = -aside
+	if shore and shore.front_of(at) != Vector3.ZERO:
+		away = away.normalized() + shore.global_basis * shore.front_of(at)
 	var to: float = atan2(away.x, away.z) - base - view.want().yaw + aside
 	if view.shot == "cave":  # The view stays on the open side, or it would be of the back of a wall.
 		to = clampf(wrapf(to, -PI, PI), -0.3, 0.3)
 	elif shore and world != crab.position:
-		to = _clear_of_crab(to, world)
+		to = _clear_of_crab(to, world, at)
 	view.swing(to, 0.9)
 
 
@@ -1786,8 +1799,13 @@ func take_ripe(plant: Dictionary) -> bool:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.got("%s%s%s" % [Sayings.capital(gift), ["", "", words.links.twice, words.links.thrice][clampi(int(got.n), 0, 3)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
+	hud.got("%s%s%s" % [Sayings.capital(gift), ["", "", words.links.twice, words.links.thrice][clampi(int(got.n), 0, 3)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a " + Cuttings.seed_word(plant.id) if got.seed else "") + _bark(got.more)])
 	return true
+
+
+## A second line for what else came with it.
+func _bark(more: Dictionary) -> String:
+	return words.cuttings.bark % int(more.fibre) if more.has("fibre") else ""
 
 
 ## Something picked up flies to the satchel, which takes it with a bump.
@@ -1809,13 +1827,14 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 func _touch_thing(thing: Dictionary) -> void:
 	_call(thing)
 	if words.touches.has(thing.id):
-		sim.mark_seen("touched:" + thing.id)
+		sim.mark_seen("touched:" + Sizes.kind(thing.id))
 	if crabs.touch_thing(thing):
 		return
 	var uid := int(thing.uid)
 	home.pop(uid, 0.10, false)
 	hands.touched(thing.id)
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
+		stages.touched(thing)
 		return
 	hands.keep_warm(uid)  # It has nothing to do for them, so what can be done with it is laid out: turn it, dig it up.
 	var lines := []
@@ -1825,7 +1844,7 @@ func _touch_thing(thing: Dictionary) -> void:
 		lines = [_when_ready(thing), words.plants.get(thing.id, ""), "%s from %s, planted on %s." % [content.name_of(thing.id), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":
 			lines[2] = "Somebody planted it here before you came."
-		elif Fruits.is_one(thing.id):  # No beach has one, so it isn't from where the crab happened to stand.
+		elif Fruits.is_one(thing.id) or Cuttings.is_one(thing.id) and content.place_in(thing.from_place) == "":  # No beach has one, so it isn't from where the crab happened to stand.
 			lines[2] = "%s, planted on %s." % [content.name_of(thing.id), date]
 	elif content.objects.has(thing.id):
 		var cost: Dictionary = content.objects[thing.id].cost

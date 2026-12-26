@@ -29,13 +29,13 @@ func finish() -> void:
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
 		"storehouse": go_to(thing, _shelves.bind(thing))
-		"saw_bench", "kiln": go_to(thing, _at_machine.bind(thing), false)
+		"saw_bench", "kiln", "rope_walk": go_to(thing, _at_machine.bind(thing), false)
 		"brick_arch":
 			game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
 			game.buzz(0.15)
 			game.home.refresh()
 			used(thing)
-		"pergola": sit(thing)
+		"pergola", "awning", "net_bed", "hanging_bridge": sit(thing)
 		"tiled_pool":
 			if is_on(thing):
 				_splash(thing)
@@ -77,7 +77,7 @@ func _at_machine(machine: Dictionary) -> void:
 	var it := _open(machine)
 	if it == null:
 		return
-	it.could = Refine.could_take(game.sim, machine.id)
+	it.could = Refine.could_take(game.sim, machine.id, Stages.built(machine))
 	it.times = clampi(USUAL, 1, maxi(1, it.could))
 	it.inside = Refine.load_of(machine)
 	it.help = line("in_still_" + about.to).format(_what(about.to, Refine.comes_of(machine))) if it.inside > 0 else line("how_" + about.to)
@@ -98,12 +98,11 @@ func _fill(times: int) -> void:
 	used(machine)
 	_close()
 	gesture("pick", 0.6)
-	game.sound.effect("saw" if machine.id == "saw_bench" else "match", 1.0, 0.9)
-	game.home.pop(int(machine.uid), 0.06, false)
-	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
+	goes_in(machine)
 	game.buzz(0.3)
 	game.home.refresh()
 	say("in_" + about.to, 5.0, _what(about.to, Refine.comes_of(machine)))
+	game.kin.saw("carry")
 	game.save()
 
 
@@ -131,6 +130,8 @@ func _collect(machine: Dictionary) -> void:
 	else:
 		game.sim.mark_seen("made:" + made)
 		say("first_" + made, 6.0)
+	game.stages.touched(machine)  # The first of what it makes may have opened its next stage.
+	game.kin.saw("carry")
 	game.home.refresh()
 	game.save()
 
@@ -141,7 +142,7 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 	var wooden := material in ["planks", "driftwood"]
 	game.sound.effect("place" if wooden else "place_clay", 1.1, 0.7)
 	var from := node_of(machine).global_position + Vector3(0, 0.75, 0)
-	var mesh: Mesh = Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
+	var mesh := mesh_of(material)
 	for i in clampi(n, 1, 5):
 		var flying := Node3D.new()
 		game.add_child(flying)
@@ -150,6 +151,28 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 		var t := flying.create_tween()
 		t.tween_property(flying, "global_position", from + Vector3(0.16 * (i - 2), 0.25, 0), 0.25 + 0.08 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+
+
+## Whether the player has this one open.
+func is_at(uid: int) -> bool:
+	return page != null and not _of.is_empty() and int(_of.uid) == uid
+
+
+## What it sounds and looks like when something goes in, whoever puts it there.
+func goes_in(machine: Dictionary) -> void:
+	var heard: String = {"saw_bench": "saw", "kiln": "match"}.get(machine.id, "rope")
+	game.sound.effect(heard, 1.0, 0.9)
+	game.home.pop(int(machine.uid), 0.06, false)
+	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
+
+
+## As it looks on somebody's head: wood is tied in a bundle, or it might be taken for antlers.
+static func load_of(material: String) -> Mesh:
+	return Models.pile(material) if material == "driftwood" else mesh_of(material)
+
+
+static func mesh_of(material: String) -> Mesh:
+	return Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
 
 
 # --- The storehouse -----------------------------------------------------------------------------------------------
@@ -170,7 +193,7 @@ func _shelves(store: Dictionary) -> void:
 		return
 	var known := Patterns.knows(game.sim, id)
 	var waits := Refine.waits_for(game.sim, id).filter(func(w: Array) -> bool: return not w[1])
-	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known or waits.is_empty() else waits[0][0])}
+	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known else "wait_turn" if waits.is_empty() else waits[0][0])}
 
 
 # --- The page -----------------------------------------------------------------------------------------------------
@@ -208,6 +231,8 @@ func _paint(id: String) -> void:
 func _close() -> void:
 	var was := page
 	page = null
+	if is_instance_valid(was) and not still(_of).is_empty():
+		game.stages.touched(still(_of))
 	_of = {}
 	if not is_instance_valid(was):
 		return
@@ -238,6 +263,9 @@ func step(dt: float) -> void:
 		if node == null or not node.visible:
 			continue
 		var saw: Node3D = game.home.part_of(uid, "saw")
+		var wheel: Node3D = game.home.part_of(uid, "wheel")
+		if wheel:
+			wheel.rotation.x += dt * (2.6 if game.sim.is_walking() else 1.1)
 		if saw:
 			saw.rotation.x = sin(_time * SWINGS) * (0.34 if game.sim.is_walking() else 0.10)
 		elif game.sim.by_uid(uid).get("id", "") == "kiln":
