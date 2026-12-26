@@ -114,7 +114,7 @@ func _let_in(dt: float) -> void:
 
 
 func _is_free() -> bool:
-	return game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.rooms.on() and not game.stories.is_showing() and not game.hud.is_open() \
+	return game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.stories.is_showing() and not game.hud.is_open() \
 			and not game.hud.cloth.open and not game.hands.busy() and not game.postcards.is_open() and not game.travel.busy and not game.build.on
 
 
@@ -187,6 +187,8 @@ func can_stay(why: String) -> bool:
 
 
 func stay() -> void:
+	if together.away.room_number() > 0:  # A kept copy has no rooms.
+		together.away.indoors.out_now()
 	var whose := pal
 	pal = {}
 	together.away.keep(whose, together.neighbours.copies.get(int(whose.uid), {}))

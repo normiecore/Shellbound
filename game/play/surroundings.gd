@@ -38,7 +38,7 @@ func step(dt: float, place: String, light: String, moving: bool) -> void:
 	sound.small.ground = under_foot()
 	sound.set_scene(place, light, moving, game.chill.on_ice())
 	if game.weather.rain > 0.05 and is_covered():
-		sound.keep("rain_roof", game.weather.rain * (UNDER if game.rooms.on() else 1.0))
+		sound.keep("rain_roof", game.weather.rain * (UNDER if game.together.my_place() > 0 else 1.0))
 
 
 func _on_footfall(left: bool) -> void:
@@ -47,7 +47,7 @@ func _on_footfall(left: bool) -> void:
 
 ## Whether there is a roof over the player that rain falls on.
 func is_covered() -> bool:
-	return game.rooms.on() or game.shore == null and not House.at(game.here_sim(), game.walker.tile).is_empty() and not House.at(game.here_sim(), game.walker.tile).get("roof", "") == ""
+	return game.together.my_place() > 0 or game.shore == null and not House.at(game.here_sim(), game.walker.tile).is_empty() and not House.at(game.here_sim(), game.walker.tile).get("roof", "") == ""
 
 
 # --- Home ---------------------------------------------------------------------------------------------------------------
@@ -79,7 +79,7 @@ static func living(sim: Sim) -> Dictionary:
 func under_foot() -> String:
 	var tile: Vector2i = game.walker.tile
 	if game.shore == null:
-		return at_home(game.here_sim(), tile, game.rooms.on())
+		return at_home(game.here_sim(), tile, game.together.my_place() > 0)
 	if game.shore.berg and Iceberg.has(tile):
 		return "step_snow"
 	if Shore.part_under(game.shore.place, tile) == FarSand.PLACE and FarSand.is_under(tile, Wildlife.tide(game.clock.now())):

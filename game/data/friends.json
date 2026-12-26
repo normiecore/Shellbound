@@ -314,6 +314,9 @@
   "far": "far away",
   "down": "{name} is down on the beach.",
   "back_up": "{name} is back.",
+  "went_in": "{name} has gone inside.",
+  "came_in": "{name} has come in.",
+  "came_out": "{name} has come out.",
   "over_left": "{host} has said goodnight. Time to walk home.",
   "slipped": "{host} is out of reach for a moment. Wait here, and they may be back.",
   "over_dropped": "You've lost sight of {host}'s home. Here is your own, just as you left it.",
@@ -349,6 +352,7 @@
   "no_room": "There's no room to leave anything here just now, so it's back in your satchel.",
   "no_room_there": "{host} has no room for another parcel just now, so it's back in your satchel.",
   "parcel_from": "{name} left you a parcel. Touch it to open it.",
+  "parcel_outside": "{name} left you a parcel. It is out in the garden.",
   "parcel_open": "{thing}, from {name}.",
   "parcel_whose": "From {name}",
   "parcel_take_all": "Take all",
@@ -451,7 +455,6 @@
   "pal_out": "{name}'s home, as they last left it.",
   "pal_fruit": "{fruit} grow there.",
   "pal_stop": "Stop being friends with {name}? Nothing they leave reaches you after that, and they can't look at your home any more. They aren't told. You keep the shell and the scarf.",
-  "closed_inside": "In you go. Your home is closed to friends until you open it again.",
   "away_row": ", back in a moment",
   "here_row": ", here with you",
   "light_on": ", with a light on",
@@ -637,5 +640,11 @@
  },
  "touches": {
   "_": ""
+ },
+ "rooms": {
+  "shut": "The door is shut just now.",
+  "out": "The door is shut while {host} is out.",
+  "gone": "{host} has packed up the house, so you're back in the garden.",
+  "way_out": "Go outside"
  }
 }
