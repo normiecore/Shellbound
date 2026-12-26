@@ -258,6 +258,13 @@ func _side(side: int) -> Button:
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name.max_lines_visible = 2
+	name.autowrap_mode = TextServer.AUTOWRAP_WORD  # A long name is never broken: its letters get smaller.
+	var bold := Paper.font("Alegreya", 700)
+	var room := (_wide() - 10.0) * 0.5 - 12.0 - FACE - 24.0 - 12.0
+	var points := Paper.pt(16)
+	while points > 11 and Array(name.text.split(" ")).any(func(word: String) -> bool: return bold.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room):
+		points -= 1
+	name.add_theme_font_size_override("font_size", points)
 	var tick := Control.new()  # Happy with it: the same tick as on a thing that is chosen.
 	tick.custom_minimum_size.x = 24.0
 	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
