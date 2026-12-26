@@ -37,6 +37,22 @@ func case_every_tree_is_a_tree() -> void:
 	await fresh_home()
 
 
+## The last one given away left "Plant the fig tree seed" in mind, with no seed to plant until the next visit.
+func case_a_seed_that_is_not_there_is_not_asked_for() -> void:
+	await fresh_home()
+	sim.state.fruits = {"own": ["fig"], "visit": int(sim.state.visit.number), "gave": true}
+	sim.state.bag.seeds.erase("fig")
+	var asks := func() -> Array: return Tasks.all(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "fruit_fig")
+	check(not Fruits.is_planted(sim, "fig") and asks.call().is_empty(), "nothing to plant, so nothing is said of it: %s" % [asks.call()])
+	sim.state.visit.number = int(sim.state.visit.number) + 1
+	Fruits.step(sim)
+	check(asks.call().size() == 1 and not asks.call()[0].done, "the next seed is in mind")
+	sim.state.bag.seeds.erase("fig")
+	sim._add_plant("fig", sim_free(), "long_sand", main.clock.now())
+	check(asks.call().size() == 1 and asks.call()[0].done, "and done once it is in the ground")
+	await fresh_home()
+
+
 func sim_free() -> Vector2i:
 	for x in 8:
 		for y in 6:
