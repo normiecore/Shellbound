@@ -308,7 +308,7 @@ func takes(event: InputEvent) -> bool:
 	elif _pressed == "sides":
 		_pressed = ""
 		if _line == Vector3i.MAX:
-			game.hud.say(game.words.hints.house_no_wall if House.map(game.sim).is_empty() else game.words.hints.house_side, 4.0)
+			game.hud.say(game.words.hints.house_no_wall if House.plan(game.sim).sides.is_empty() else game.words.hints.house_side, 4.0)
 	elif _pressed == "house":
 		_pressed = ""
 		if _at.distance_to(_from) <= SLIP * 2.0:
@@ -438,7 +438,7 @@ func take_down(tile: Vector2i) -> void:
 	game.sound.effect("scoop", 0.9, 0.9)
 	game.buzz(0.5)
 	game.hands._make_room()
-	game.hud.say(game.words.hints.house_down if above.is_empty() else game.words.hints.house_down_too, 5.0)
+	game.hud.say(game.words.hints["house_down" + ("" if above.is_empty() else "_too") + ("" if hung.is_empty() else "_hung")], 5.0)
 	if not has_floors():
 		what = House.REMOVE
 	_mark_out()
@@ -485,7 +485,9 @@ func _set_side() -> void:
 		return
 	_line = found[0]
 	var before := BuildUndo.look(game.sim)
-	if House.set_side(game.sim, found[1][0], found[1][1], what.trim_prefix("side_")):
+	var kind := what.trim_prefix("side_")
+	var doors := House.ways_in(game.sim)
+	if House.set_side(game.sim, found[1][0], found[1][1], kind):
 		undo.keep(game.sim, before)
 		game.on_walls.sweep()
 		game.sim.mark_seen("house_drawn")
@@ -495,8 +497,13 @@ func _set_side() -> void:
 		game.hands._make_room()
 		game.sound.effect("place", 1.05, 0.8)
 		game.buzz(0.4)
+		if House.ways_in(game.sim).any(func(l: Vector3i) -> bool: return l != _line and l not in doors):
+			game.hud.say(game.words.hints.house_door_moved, 4.0)
 	else:
 		game.sound.effect("tap", 0.8, 0.5)
+		var why := House.why_side(game.sim, found[1][0], found[1][1], kind)
+		if why != "":
+			game.hud.say(game.words.hints["house_" + why], 4.0)
 
 
 ## The stairs of a house come up where it is touched.
@@ -686,7 +693,7 @@ func _why() -> String:
 	if short != "":
 		return "%s %s" % [hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1), game.where_from(short)]
 	var said := {"most": no_more_ground(), "used": hints.land_used, "full": hints.house_full if is_high() else hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
-		"tall": hints.house_tall, "many": hints.house_most, "bare": hints.house_bare,
+		"tall": hints.house_tall, "wet": hints.house_wet, "many": hints.house_most, "bare": hints.house_bare,
 		"stairs": hints.house_stairs, "above": hints.house_above, "under": hints.house_under}
 	for reason: String in said:
 		if reason in stroke.refused.values() and (reason != "far" or stroke.tiles.is_empty()):
@@ -703,8 +710,10 @@ func _how() -> String:
 		return game.words.hints.whole_house
 	if is_removing():
 		return how.remove if tab == 0 else how.remove_house
-	if tab in [2, 3] and House.map(game.sim).is_empty():
-		return game.words.hints.house_no_wall if tab == 3 else how.no_room
+	if tab == 3 and House.plan(game.sim).sides.is_empty():  # A roof on posts has none either.
+		return game.words.hints.house_no_wall
+	if tab == 2 and House.map(game.sim).is_empty():
+		return how.no_room
 	return how.stairs if what == "stairs" else how[TABS[tab]]
 
 
