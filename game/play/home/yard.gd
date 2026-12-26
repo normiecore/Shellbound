@@ -363,12 +363,43 @@ func _shelves(store: Dictionary) -> void:
 	it.make.connect(func(id: String) -> void:
 		_close()
 		game.satchel.open("making", id))
+	it.make_pack.connect(_make_pack)
+	it.pack = _larger()
 	var id := Refine.next(game.sim)
 	if id == "":
 		return
 	var known := Patterns.knows(game.sim, id)
 	var waits := Refine.waits_for(game.sim, id).filter(func(w: Array) -> bool: return not w[1])
 	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known else "wait_turn" if waits.is_empty() else waits[0][0])}
+
+
+## The next larger thing to carry it all in, as the page shows it.
+func _larger() -> Dictionary:
+	var id := Carry.offer(game.sim)
+	if id == "":
+		return {}
+	var short := Carry.needs(game.sim, id)
+	var words := {"about": line("pack_about_" + id), "cost": Satchel.list(game.content.rules.gathering.packs[id].cost).replace(", ", " and "), "what": Satchel.list(short).replace(", ", " and "), "where": game.where_from(short.keys()[0]) if not short.is_empty() else ""}
+	return {"id": Thumbs.satchel_key(0, id), "name": line("pack_" + id), "line": line("pack_takes" if short.is_empty() else "pack_lacks").format(words), "can": short.is_empty()}
+
+
+## It is on their back at once, and they turn round to show it.
+func _make_pack() -> void:
+	var id := Carry.offer(game.sim)
+	if not Carry.make(game.sim, id):
+		return
+	_close()
+	game.sound.effect("make", 1.0, 0.8)
+	game.buzz(0.3)
+	game.dressing.refresh()
+	game.fill_satchel()
+	game.hud.bump()
+	if not game.view.still:
+		game.person.play("twirl")
+	game.person.be_glad(2.0)
+	say("pack_made_" + id, 6.0)
+	game.home.refresh()
+	game.save()
 
 
 # --- The page -----------------------------------------------------------------------------------------------------
@@ -395,6 +426,8 @@ func _picture(id: String) -> Texture2D:
 	if not pictures.has(id) and game.content.objects.has(id):
 		pictures[id] = null
 		_paint(id)
+	elif not pictures.has(id) and ":" in id:
+		Thumbs.add(pictures, game.look, game, id, Thumbs.pack_job(0, id.get_slice(":", 1)), null)
 	return pictures.get(id)
 
 

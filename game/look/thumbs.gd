@@ -217,9 +217,13 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 	view.queue_free()
 
 
-## `full` is what Carry.looks() says.
-static func satchel_key(full: int) -> String:
-	return "satchel" + ["", "_half", "_full"][full]
+## `full` is what Carry.looks() says, and `pack` what Carry.on_back() does. A pack is painted when it is first wanted.
+static func satchel_key(full: int, pack := "") -> String:
+	return "satchel" + ("" if pack == "" else ":" + pack) + ["", "_half", "_full"][full]
+
+
+static func pack_job(full: int, pack: String) -> Array:
+	return [[PackModels.shown(pack, full)], 1.0, 0.8]
 
 
 static func _satchel_mesh(full := 0) -> ArrayMesh:

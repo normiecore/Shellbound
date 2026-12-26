@@ -1829,7 +1829,12 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 
 ## The satchel looks as full as it is.
 func fill_satchel() -> void:
-	hud.satchel.texture = hud.thumbs.get(Thumbs.satchel_key(Carry.looks(sim)))
+	var pack := Carry.on_back(sim)
+	var full := Carry.looks(sim)
+	var key := Thumbs.satchel_key(full, pack)
+	if pack != "" and not hud.thumbs.has(key):
+		Thumbs.add(hud.thumbs, look, self, key, Thumbs.pack_job(full, pack), hud.satchel.texture)  # A moment later it is there.
+	hud.satchel.texture = hud.thumbs.get(key, hud.thumbs.get(Thumbs.satchel_key(full)))
 
 
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.

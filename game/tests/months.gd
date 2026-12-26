@@ -817,6 +817,7 @@ func craft(busy: float) -> void:
 			Wardrobe.wear(sim, int(made.uid), t)
 	workshop(busy)
 	yard()
+	Carry.make(sim, Carry.offer(sim))  # The next larger pack, once they have what it takes.
 	var goes := roundi(busy * r.randf_range(0.0, 3.0))
 	var can: Array = content.objects.keys().filter(func(id: String) -> bool: return sim.can_make(id) and owned(id) < MOST_OF_ONE)
 	shuffle(can)
