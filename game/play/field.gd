@@ -345,7 +345,7 @@ func gathered(got: Dictionary, from: Callable) -> void:
 	var said := PackedStringArray()
 	for id: String in n:
 		var gift: String = game.content.plants[id].gift
-		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + (game.words.fields.and_seed if seeds.has(id) else ""))
+		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + ((game.words.cuttings.and_one if Cuttings.is_one(id) else game.words.fields.and_seed) if seeds.has(id) else ""))
 	if said.size() > Hud.GOT_LINES:  # No more than that can be read beside the satchel.
 		var rest := said.size() - Hud.GOT_LINES + 1
 		said = said.slice(0, -rest)

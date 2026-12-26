@@ -306,6 +306,8 @@ var _look: Look
 ## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
 const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)], "sounding_caves": [Vector2i(2, 13)]}
 var _blocked := {}
+var _cleared := []  ## Tiles of trees that are gone. See clear_trees().
+var _stood := {}  ## What each of them was: [whether nobody could walk there, its name in `kinds`, its `sights`].
 var nudged := {}  ## Tiles where people walk a little to one side of the middle, past something that reaches in: the tile, and how far.
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
@@ -480,6 +482,8 @@ func spot(what: String) -> Vector2i:
 		return moved[what] + _origin
 	if stands.has(what):
 		return stands[what] + _origin
+	if what.begins_with("tree_"):
+		return Cuttings.tile_of(what) + _origin
 	var t: Array = SPOTS[place][what]
 	return Vector2i(t[0], t[1]) + _origin
 
@@ -664,6 +668,77 @@ func is_blocked(at_: Vector3) -> bool:
 ## Nobody walks on this tile any more.
 func block(tile: Vector2i) -> void:
 	_blocked[tile] = true
+
+
+## Leaves these trees out (tiles on the shared grid) and stands the rest where they were. All that is drawn for a tree knows where
+## its foot is, to sink there, so what belongs to it is drawn in one point, where nobody sees it.
+func clear_trees(gone: Array) -> void:
+	if gone == _cleared:
+		return
+	for tile: Vector2i in _stood:
+		if _stood[tile][0]:
+			_blocked[tile] = true
+		if _stood[tile][1] != "":
+			kinds[tile] = _stood[tile][1]
+		sights.append_array(_stood[tile][2])
+	_stood.clear()
+	for tile: Vector2i in gone:
+		var seen := sights.filter(func(s: Array) -> bool: return tile_under(s[1].x, s[1].z) == tile)
+		_stood[tile] = [_blocked.has(tile), kinds.get(tile, ""), seen]
+		_blocked.erase(tile)
+		kinds.erase(tile)
+		for s: Array in seen:
+			sights.erase(s)
+	_cleared = gone.duplicate()
+	for node: Node in get_children():
+		if node is MeshInstance3D and node.material_override == _look.tall and node.mesh and node.mesh.get_surface_count() > 0:
+			if not node.has_meta("whole"):
+				node.set_meta("whole", node.mesh)
+			node.mesh = _without(node.get_meta("whole"), gone)
+	if landing().is_inside_tree():
+		landing()._find_cut_off()
+
+
+static func _without(whole: Mesh, gone: Array) -> Mesh:
+	if gone.is_empty():
+		return whole
+	var parts := Better.parts_of(whole)
+	var feet: Variant = parts[0][Mesh.ARRAY_CUSTOM1]
+	if feet == null:
+		return whole
+	var points: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
+	var last := Vector2.INF
+	var out := false
+	var any := false
+	for i in points.size():
+		var foot := Vector2(feet[i * 2], feet[i * 2 + 1])
+		if foot != last:
+			last = foot
+			out = tile_under(foot.x, foot.y) in gone
+		if out:
+			points[i] = Vector3(foot.x, 0, foot.y)
+			any = true
+	if not any:
+		return whole
+	parts[0][Mesh.ARRAY_VERTEX] = points
+	return Better.build(parts[0], parts[1] if not parts[1].is_empty() else _copies_in(whole))
+
+
+## The simpler copies of a finished mesh that nobody kept, read back from it.
+static func _copies_in(whole: Mesh) -> Dictionary:
+	var out := {}
+	var it := RenderingServer.mesh_get_surface(whole.get_rid(), 0)
+	for copy: Dictionary in it.get("lods", []):
+		var bytes: PackedByteArray = copy.index_data
+		var corners := PackedInt32Array()
+		if int(it.vertex_count) > 65536:
+			corners = bytes.to_int32_array()
+		else:
+			corners.resize(bytes.size() / 2)
+			for i in corners.size():
+				corners[i] = bytes.decode_u16(i * 2)
+		out[float(copy.edge_length)] = corners
+	return out
 
 
 ## A soft dark patch where something meets the ground.

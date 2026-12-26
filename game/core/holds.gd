@@ -7,7 +7,7 @@ const ROOM := {"pantry": 6, "kitchen_counter": 2, "drying_rack": 4, "flower_boot
 const KINDS := {"pantry": ["dish"], "kitchen_counter": ["dish", "gift"], "drying_rack": ["gift"], "flower_boots": ["gift"], "dining_table": ["dish"], "dish_cupboard": ["keepsake", "thing"]}
 ## What has a stem to hang it by or stand it up on.
 const STEMS := ["pigface", "sea_spinach", "beach_glory", "sea_daisy", "moonflower", "nest_fern", "ginger", "silver_grass", "paper_daisy", "coast_rosemary", "banksia", "grass_tree",
-	"coral_daisy", "blue_glory", "blush_moonflower", "plum_ginger", "sky_daisy", "lagoon_daisy", "midnight_glory"]
+	"coral_daisy", "blue_glory", "blush_moonflower", "plum_ginger", "sky_daisy", "lagoon_daisy", "midnight_glory", "beach_hibiscus", "tree_fern", "tea_tree", "boronia", "white_boronia"]
 const DRIES_IN := 86400.0
 
 
