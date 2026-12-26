@@ -69,6 +69,7 @@ var turn_button := CrabButton.new(self, true)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
+var stages := StagePlay.new(self)
 var hopes := HopePlay.new(self)
 var arrivals := Arrivals.new(self)
 var known := KnownPlay.new(self)
@@ -161,7 +162,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -1766,6 +1767,7 @@ func _touch_thing(thing: Dictionary) -> void:
 	home.pop(uid, 0.10, false)
 	hands.touched(thing.id)
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
+		stages.touched(thing)
 		return
 	hands.keep_warm(uid)  # It has nothing to do for them, so what can be done with it is laid out: turn it, dig it up.
 	var lines := []

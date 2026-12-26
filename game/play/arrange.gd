@@ -10,8 +10,8 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "door": "Doorway", "fill": "Fill in"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "door": Color("c9793f"), "fill": Color("c9793f"), "clear": Color("b0763c"), "grow": Color("4f9070")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "door": "Doorway", "fill": "Fill in", "build": "Build on"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "clear": Color("b0763c"), "grow": Color("4f9070")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -157,6 +157,8 @@ func _fill() -> void:
 			want.append({"kind": "dab", "id": id})
 	else:
 		if not thing.has("stage"):
+			if game.stages.can_build(thing):
+				want.append({"kind": "build"})
 			if game.uses.holds_any(thing):
 				want.append({"kind": "take"})
 			if Inner.is_wall(thing.id):  # It is turned by carrying it to another line.
@@ -469,6 +471,8 @@ func _act(token: Dictionary) -> void:
 			game.hands.turn(thing)
 			if not lay.is_empty() and lay.after == _uid:  # The row goes on from how it stands now.
 				_look_ahead(thing, 0, Vector2i.ZERO)
+		"build":
+			game.stages.open(thing)
 		"door", "fill":
 			game.furniture.sets.inner.change(thing)
 			_fill()
@@ -1028,6 +1032,7 @@ func _draw() -> void:
 			"take": _up(clear)
 			"stow": _into(clear)
 			"door", "fill": _doorway(clear, token.kind == "door")
+			"build": _hammer(clear)
 			"rest": _drops(clear)
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
@@ -1183,6 +1188,14 @@ func _sprout(clear: float) -> void:
 				var k := i / 8.0
 				leaf.append(Vector2(way * 11.0 * k, -1.0 - 8.0 * k + 3.4 * sin(k * PI)) + pass_[0])
 			_layer.draw_colored_polygon(leaf, pass_[1])
+
+
+## A mallet, its handle down to one side.
+func _hammer(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var by: Vector2 = pass_[0]
+		_layer.draw_line(Vector2(-9, 11) + by, Vector2(4, -4) + by, pass_[1], 4.0, true)
+		_layer.draw_line(Vector2(-3, -9) + by, Vector2(10, 2) + by, pass_[1], 9.0, true)
 
 
 ## Three drops of water.
