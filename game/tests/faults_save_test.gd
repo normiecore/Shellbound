@@ -421,7 +421,7 @@ func _lived_in() -> Dictionary:
 	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],
 		"best": {"mulloway": {"cm": 84.0, "place": "long_sand", "light": "dusk", "t": now - 90.0}}, "first": {"mulloway": {"place": "long_sand", "light": "dusk", "t": now - 90.0}}, "dry": 2, "n": 9, "told": {}}
 	h.sea_finds = {"lump": {"id": "washed_tin", "n": 1, "in": "bag", "rubbed": "01".repeat(SeaFinds.ACROSS * SeaFinds.DOWN / 2), "look": {"handle": "reeds"}},
-		"made": {"diver_helmet": {"n": 1, "t": now - 900.0}}, "last_utc": now - 900.0, "special_utc": now - 900.0, "told": {}, "carry": "washed_bell", "given": {"washed_trumpet": now - 1000.0}}
+		"made": {"diver_helmet": {"n": 1, "t": now - 900.0}}, "last_utc": now - 900.0, "special_utc": now - 900.0, "told": {"washed_trumpet": 3}, "looks": {"washed_trumpet": {"split": "copper"}, "washed_bell": {"bracket": "copper", "pull": "rope"}}}
 	h.bag.stored_items.append({"id": "diver_helmet", "from_place": "long_sand", "skin": null, "look": {"window": "glass", "handle": "reeds"}})
 	h.layouts = {"garden": [{"t": now - 90.0, "line": Layouts.line(rules)}], "1": [{"t": now - 80.0, "line": "bed_roll,%d,%d,0,8000,;" % [corner.x, corner.y]}]}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0},

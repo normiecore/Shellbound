@@ -65,7 +65,7 @@ func rubbing_and_mending() -> void:
 	check(thing.id == "washed_bottle" and thing.look == {"stopper": "fibre"} and int(s.state.bag.materials.fibre) == 0, "mending takes the material and gives the find")
 	check(thing in s.state.bag.stored_items and SeaFinds.whole(s) == 1 and SeaFinds.lump(s).is_empty(), "into the satchel, and it is counted")
 	for id: String in SeaFinds.all():
-		check(main.content.objects.has(id) != SeaFinds.is_owned(id), "%s can stand at home, or belongs to somebody" % id)
+		check(main.content.objects.has(id) != (SeaFinds.is_owned(id) or SeaFinds.all()[id].has("opens")), "%s can stand at home, belongs to somebody, or is opened" % id)
 		for p: Dictionary in SeaFinds.parts(id):
 			check(p.of.keys()[-1] in Materials.PLAIN + ["shells"] and p.of.keys().all(func(m: String) -> bool: return m in Materials.ALL), "%s: anybody can make the %s" % [id, p.name])
 

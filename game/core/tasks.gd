@@ -313,7 +313,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		var from := Folk.called(about.who, sim)
 		var steps := []
 		if about.has("to"):
-			steps.append(_step(words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
+			steps.append(_step(words.mind.washed if Favours.is_washed(id) else words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
 			steps.append(_step(words.mind.give.format({"who": Folk.called(about.to, sim)}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
