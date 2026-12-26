@@ -170,3 +170,31 @@ func case_news_at_home_is_gone_to() -> void:
 	await until(func() -> bool: return main.close.is_on(), "it ends in a talk", 40.0)
 	main.close.finish()
 	main.hud.close()
+
+
+## What is kept at the top was not at the top on the one beach where it could be done.
+func case_kept_at_the_top_on_their_own_beach() -> void:
+	await _at_river()
+	Favours.ask(sim, "f_bun", main.clock.now())
+	main.nipper._rethink()
+	check(main.nipper.idea.id != "hope_favour", "not unless it is chosen")
+	main.hopes.keep("favour:f_bun")
+	main.nipper._since = 1000.0  # What was there before has had its time.
+	main.nipper._rethink()
+	check(main.nipper._all[0].id == "hope_favour", "it comes first where Bartle is: %s" % [main.nipper._all.map(func(i: Dictionary) -> String: return i.id)])
+	main.nipper.choose(main.nipper.key_of(["hope_favour"]))
+	await until(func() -> bool: return main.close.is_on() and main.close.talks_to == "Bartle", "and a touch goes over to him", 60.0)
+	main.close.finish()
+	main.hud.close()
+
+
+## With ideas switched off there is no line at the top, and "Keep this at the top" did nothing that could be seen.
+func case_without_a_line_nothing_is_kept_there() -> void:
+	await _at_river()
+	Favours.ask(sim, "f_bun", main.clock.now())
+	main.ideas_on = false
+	var way: Dictionary = main.hopes.way_to(_task("f_bun"))
+	check(way.answer == main.words.known.to.format({"who": "Bartle"}), "it leads to Bartle instead: %s" % way)
+	check(main.hopes.way_to(_task("animal_tree_frog")).answer == "" or _task("animal_tree_frog").pin == "", "and an animal is only read about")
+	main.ideas_on = true
+	check(main.hopes.way_to(_task("f_bun")).answer == main.words.mind.keep, "with ideas on it can be kept")

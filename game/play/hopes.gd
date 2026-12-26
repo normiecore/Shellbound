@@ -55,6 +55,8 @@ func open_page(offers := false) -> void:
 ## {answer, go, says}: what the answer under its steps is called and does, or a line to read where there is none.
 func way_to(task: Dictionary) -> Dictionary:
 	var sim: Sim = game.sim
+	if task.pin != "" and not game.ideas_on:  # There is no line at the top to keep it in.
+		return _way() if not task.pin.begins_with("favour:") else _way_to_whoever(Hopes.id_of(task.pin))
 	if task.pin != "":
 		return _way(game.words.hopes.let_go, let_go) if sim.state.hope == task.pin else _way(game.words.mind.keep, keep.bind(task.pin))
 	if task.get("id", "").begins_with("news_") and task.note == "" and game.neighbours.manner(task.id.trim_prefix("news_")) == "talks":
@@ -83,6 +85,16 @@ func way_to(task: Dictionary) -> Dictionary:
 	if game.crab_is_moving():
 		return _way("", Callable(), game.words.mind.going.format({"crab": game.crab_name()}))
 	return _way(game.words.mind.go.format({"place": named}), _go.bind(stop, task))
+
+
+## To whoever is waiting for this, once it is done or in the satchel.
+func _way_to_whoever(favour: String) -> Dictionary:
+	var f := Hopes.favour(game.sim, favour)
+	var one: Dictionary = game.known.seek.one_of(f.who) if not f.is_empty() and (Favours.all()[favour].has("to") or Favours.is_met(game.sim, favour)) else {}
+	if one.is_empty():
+		return _way()
+	var way: Dictionary = game.known.seek.way_to(one)
+	return _way(way.answer, game.known.seek.go_to.bind(one), way.says if way.answer == "" else "")
 
 
 func _way(answer := "", go := Callable(), says := "") -> Dictionary:
