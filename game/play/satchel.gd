@@ -210,6 +210,8 @@ func _lay_out() -> void:
 		return
 	for id: String in Favours.parcels(game.sim):
 		_add("carry", id, pictures.get("carry:" + id, pictures.get("carry")), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
+	if Fishing.is_along(game.sim):
+		_add("rod", "rod", pictures.get("rod"), "%d of %d" % [Fishing.filled(game.sim), Fishing.ROOM], "Rod")
 	for id: String in game.sim.state.kitchen.dishes:
 		add_dish(id)
 	for id: String in bag.seeds:
@@ -610,6 +612,8 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 		return {"says": says.eat}
 	if thing.kind == "material":
 		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") and _known().any(func(id: String) -> bool: return game.content.objects[id].cost.has(thing.id)) else {}  # Not for what only the workbench or a wall takes.
+	if thing.kind == "rod":
+		return {"says": game.words.fishing.here if game.shore else game.words.fishing.back} if not game.together.away.on() and not game.together.in_company() else {}
 	if game.together.away.on():
 		return {"says": says.leave} if Friends.can_be_given(game.content, {"kind": thing.kind, "id": thing.id}) else {}
 	if game.mode == game.Mode.SHORE and thing.kind != "sew":  # Everything else is for the garden. Somebody met ashore can be dressed there.
@@ -640,6 +644,9 @@ func _do() -> void:
 	var thing: Dictionary = cloth.things[index]
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
+		return
+	if thing.kind == "rod":
+		_do_with_rod()
 		return
 	if thing.kind == "sew":
 		_chosen = ""
@@ -684,6 +691,16 @@ func _do() -> void:
 			game.arrange.put_near(into)
 		if others > 0:
 			game.hud.say(game.words.satchel.others % others, 5.0)
+
+
+## At home it goes back on its foot. Ashore it is cast at the nearest ring.
+func _do_with_rod() -> void:
+	_touching = false
+	game.hud.cloth.open = false
+	if game.shore == null:
+		game.pastimes.named("cup").bring_back()
+	elif not game.pastimes.named("fishing").go_to_nearest():
+		game.hud.say(game.words.fishing.no_water, 4.0)
 
 
 func _used(thing: Dictionary) -> void:
@@ -858,6 +875,9 @@ func face_of(kind: String, id: String, dye := "") -> Array:
 		"carry":
 			picture = pictures.get("carry:" + id, pictures.get("carry"))
 			called = Favours.all()[id].carry
+		"rod":
+			picture = pictures.get("rod")
+			called = "Rod"
 	return [picture, SHORT_NAMES.get(called, called)]
 
 
@@ -1139,7 +1159,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode not in ["", "making"] and thing.kind != "dye" and not (thing.kind == "garment" and mode == "sewing"):
 		_choose(thing, index)
 		return
-	if thing.kind in ["carry", "material"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
+	if thing.kind in ["carry", "material", "rod"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
 		_tell(thing)
 		return
 	if game.together.away.on():
@@ -1231,6 +1251,10 @@ func _tell(thing: Dictionary) -> void:
 			game.postcards.open()
 		"keepsake":
 			game.hud.say(game.furniture.sets.dining.line("plate") if Plates.is_one(thing.id) else game.words.keepsakes.get(thing.id, "Something you don't recognise."), 7.0)
+		"rod":
+			var words: Dictionary = game.words.fishing
+			var who := Fishing.known_in_bucket(game.sim).map(func(f: Dictionary) -> String: return words.swap.format({"name": Wildlife.all()[f.id].name, "cm": int(f.cm)}))
+			game.hud.say(words.bag.format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":

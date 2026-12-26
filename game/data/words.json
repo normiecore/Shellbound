@@ -309,7 +309,7 @@
    "middle": "It's too steep to climb out here. There are three ways on: the dunes, the red door and the rope.",
    "any": "This is as far as you can walk that way."
   },
-  "river": ["Clear and cool, and nothing in it to catch. The cup at home goes down to the sea for that.", "Only the frogs use this river, and they don't bite."],
+  "river": ["Clear and cool. Something moved down there, and it was longer than a frog.", "Somebody lives in there. You'd want a rod, and there's one at home with a cup on it."],
   "unseen": "You haven't been down to {place} yet. Set off all the same?",
   "where_to": "Where shall {crab} take us?",
   "where_button": "Where to?",
@@ -485,6 +485,7 @@
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like. Touch it."}
  },
  "what_next": {
+  "fishing": {"cast": "Cast again", "reel": "Reel in", "pull": "Pull!", "in": "Pull it in", "keep": "Into the bucket", "free": "Let it go", "out": "Stop fishing"},
   "out": "Done",
   "cup": {"down": "Let it down", "up": "Pull it up", "pull": "Pull!", "tip": "Tip it out"},
   "sea_room": {"out": "Go out"},
@@ -556,6 +557,33 @@
   "hawk_moths": {"passing": "A hawk moth is looking over your lamp.", "visiting": "There are two hawk moths now.", "settled": "The hawk moths have settled in. By day they pretend to be bark."}
  },
  "teapot": ["Under the sand is a chipped teapot. Somebody has scratched a small crab inside the lid.", "There is a home on its back."],
+ "fishing": {
+  "open": "That rod comes off its foot, you know. You could take it ashore. There's a small bucket goes with it.",
+  "along": "Take it along",
+  "taken": "The rod and a small bucket are in the satchel. Ashore, look for rings going out on the water.",
+  "taken_again": "The rod and the bucket are in the satchel.",
+  "first": "Wait for a real pull. The small ones are only somebody having a look.",
+  "long": "{name}, {cm} cm.",
+  "cm": "{cm} cm.",
+  "largest": "The largest one yet.",
+  "full": "That's the bucket full. They'll be all right in there until you're home.",
+  "who_goes": "The bucket is full. Who goes back in the water?",
+  "swap": "{name}, {cm} cm",
+  "empty": "The small bucket, with only water in it. The rod is in the satchel.",
+  "tip": "Tip them in",
+  "tipped": "{who}: down the barnacle, and into the sea in {crab}'s shell. Touch the barnacle to see them.",
+  "tipped_again": "{who}: in they go.",
+  "from": "It came home in the bucket, from {place}, {hour}.",
+  "bag": "The rod and the bucket. {who}",
+  "nobody": "Nobody in it yet.",
+  "in_it": "In it: {who}.",
+  "here": "Fish here",
+  "back": "Put it back",
+  "no_water": "No rings on the water near here.",
+  "caught": "First caught {hour}, {place}. The largest so far was {cm} cm.",
+  "never_large": "Usually {least} to {most} cm.",
+  "hours": {"dawn": "at dawn", "day": "by day", "dusk": "at dusk", "night": "at night"}
+ },
  "sea_room": {
   "nipper": "That old barnacle under the cup goes right down into %s. Somebody's in there. Touch it and we'll have a look.",
   "went": "Down the barnacle. There's a whole sea in %s's shell. Touch the barnacle if you'd like to see.",

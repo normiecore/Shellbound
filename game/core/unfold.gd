@@ -11,6 +11,7 @@ extends RefCounted
 
 const PARTS := {
 	"field": {"after": [{"been": "long_sand"}, {"grown": "any", "n": 2}], "turn": 10},
+	"fishing": {"after": [{"seen": "cup_twice"}], "turn": 22},
 	"own_fruit": {"after": [{"grown": "any", "n": 3}, {"cooked": "any"}], "turn": 35},
 	"creek": {"after": [{"revived": "dunes:2"}], "turn": 45},
 }
