@@ -90,6 +90,7 @@ func _show_earth(sim: Sim) -> void:
 	for b: String in Fields.ploughed(sim, place):
 		DuneModels.bed(m, bed_at(b), place == "grass_shoulder")
 	_earth = _look.put(m, self, Vector3.ZERO, false)
+	_earth.set_meta("no_shadow", true)  # Or Shore.set_far gives it one, and the whole of it is drawn twice.
 	_far(_earth)
 
 
@@ -257,6 +258,7 @@ func _draw_creek(to: float) -> void:
 	if creek:
 		creek.queue_free()
 	creek = _look.put_mesh(FieldModels.creek(WAY, part.floor_at, to), self, Vector3.ZERO, false)
+	creek.set_meta("no_shadow", true)
 	_far(creek)
 
 

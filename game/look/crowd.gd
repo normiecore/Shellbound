@@ -123,7 +123,7 @@ func settle() -> void:
 
 ## How many of a kind are drawn with each copy just now, from the finest. For tests and counting.
 func counts(of_kind: String) -> PackedInt32Array:
-	return _batches[of_kind].count if _batches.has(of_kind) else PackedInt32Array()
+	return _batches[of_kind].count.duplicate() if _batches.has(of_kind) else PackedInt32Array()
 
 
 ## Which copy a plant has: 0 is the finest, -1 is out of the picture, -2 is joined with others.
