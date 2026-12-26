@@ -40,11 +40,11 @@ jobs:
   play:
     name: Tests, share ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20  # A share takes about 8. Some of GitHub's machines are half as fast as others.
     strategy:
       fail-fast: false  # So one push shows everything that is wrong.
       matrix:
-        part: [1, 2, 3, 4, 5, 6]  # Any number will do. Change the 6 in the last step with it.
+        part: [1, 2, 3, 4, 5, 6, 7, 8]  # Any number will do. Change the 8 in the last step with it.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -59,8 +59,8 @@ jobs:
           path: game/.godot/imported
           key: imported-${{ hashFiles('scripts/godot.sha512', 'game/**/*.import', 'game/**/*.png', 'game/**/*.jpg', 'game/**/*.svg', 'game/**/*.wav', 'game/**/*.ogg', 'game/**/*.mp3', 'game/**/*.ttf') }}
           restore-keys: imported-
-      - name: A sixth of the tests, side by side
-        run: scripts/test.py --part ${{ matrix.part }}/6
+      - name: An eighth of the tests, side by side
+        run: scripts/test.py --part ${{ matrix.part }}/8
 
   # Main is locked until three checks with these names are green. They stand for everything above, so the number of
   # machines can change without touching the lock. always() matters: a check that is skipped would count as passed.

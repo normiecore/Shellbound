@@ -57,9 +57,9 @@ func _initialize() -> void:
 		at_home[who] = own_home(who)
 	things = count_things()
 	await sound("to begin with")
-	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, upstairs, soak]
+	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, beside, upstairs, soak]
 	if not OS.has_environment("ONLY"):
-		all = {"2": [arrive_while_in, old_guest, upstairs], "3": [bring_down], "4": [soak]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
+		all = {"2": [arrive_while_in, old_guest, beside, upstairs], "3": [bring_down], "4": [soak]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
 	await play(all)
 	print("the home was looked over %d times" % _checked)
 	finish("Rooms on a visit test")
@@ -630,6 +630,63 @@ func two_inside() -> void:
 	await go_in("ann")
 	await go_in("ben")
 	await until(func() -> bool: return sees("ann", "ben"), "Ann and Ben are in")
+
+
+## Through the door from a room that is drawn against the cottage during the visit, and back.
+func beside() -> void:
+	await all_out()
+	var ann: Node = phones.ann.main
+	for what: String in ["driftwood", "stone"]:
+		phones.ann.sim.state.bag.materials[what] = 50
+	for y in [1, 2, 3]:
+		var said := Groundwork.change(phones.ann.sim, "wall_timber+tile", Vector2i(5, y), ann.clock.now())
+		check(said == "", "Ann draws a room at %d: %s" % [y, said])
+	things = count_things()
+	ann.home.refresh()
+	await alike("a room is drawn")
+	var ben: Node = phones.ben.main
+	var there := away("ben").sim
+	var line: Array = House.plan(there).joins.get(house, [])
+	check(not line.is_empty() and line[2] == "house", "Ben's phone knows of the door: %s" % [line])
+	if line.is_empty():
+		return
+	await calm("ben")
+	ben.walker.enter(line[0], away("ben").garden.tile_middle, ben.open_at_home)
+	await wait(1.0)
+	var side: Vector2i = Rims.SIDES[line[1]]
+	var foot: Vector3 = away("ben").garden.tile_middle(line[0]) + Vector3(side.x, 0, side.y) * 0.5
+	for i in 14:
+		var at := on_screen("ben", away("ben").garden.to_global(foot + Vector3(0, 0.9, 0)))
+		if Rect2(20, 120, 350, 590).has_point(at) and ben.stories.house_through(at, there, away("ben").garden).get("uid") == house and company("ben").at(at) == "":
+			await tap_at("ben", at)
+			await wait(1.0)
+			if ben.mode == ben.Mode.MOVING or is_in("ben"):
+				break
+		ben.view.turn += 0.45
+		await wait(0.5)
+	await until(func() -> bool: return is_in("ben") and settled("ben"), "Ben goes in by it", 30.0)
+	var tile: Variant = away("ben").home.side_tile()
+	check(tile != null and (ben.walker.tile - tile).length_squared() <= 8, "and stands inside the second door")
+	check(tile == House.side_door(phones.ann.sim, phones.ann.sim.by_uid(house)), "which is where Ann has it")
+	await sound("Ben goes in by the second door")
+	await picture("ben", "second_door")
+	for i in 14:
+		var gone := false
+		for point: Vector3 in away("ben").home.side_points() if is_in("ben") else []:
+			var at := on_screen("ben", away("ben").home.to_global(point))
+			if Rect2(20, 120, 350, 590).has_point(at) and company("ben").at(at) == "":
+				await tap_at("ben", at)
+				await wait(3.0)
+				gone = not is_in("ben")
+				break
+		if gone:
+			break
+		ben.view.turn += 0.45
+		await wait(0.5)
+	await until(func() -> bool: return not is_in("ben") and settled("ben"), "Ben goes back out by it", 30.0)
+	check(ben.walker.tile in House.plan(there).rooms[0], "and is in the drawn room")
+	check(there.side_door.is_empty(), "and it is forgotten")
+	await sound("Ben is out again by the second door")
 
 
 ## Up the stairs of a cottage that is finished during the visit, and down again.

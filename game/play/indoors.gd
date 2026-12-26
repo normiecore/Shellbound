@@ -11,6 +11,7 @@ var moving_stairs := false  ## The next touch on the floor says where they go.
 var _hidden := []
 var _number := 0
 var _going := false
+var _by_side := false  ## They go through the door to the drawn room beside, and not through the front door.
 var _turns := 0  ## Goes up each time it is said that they are outside, so that nobody goes in after all.
 var _missed := []  ## What happened outside meanwhile, to be told at the door.
 
@@ -69,14 +70,15 @@ func is_turning() -> bool:
 
 
 ## From the doorstep. Returns whether this house has a room to go into. Friends who are here stay where they are, and may
-## come in too.
-func enter(house: Dictionary) -> bool:
+## come in too. `by_side` is for the door from a drawn room that stands against it.
+func enter(house: Dictionary, by_side := false) -> bool:
 	if on():
 		return false
 	var first := not Rooms.has_room(house)
 	var n := Rooms.number_of(game.sim, house)
 	if n == 0:
 		return false
+	_by_side = by_side
 	_go_in(house, n, first)
 	return true
 
@@ -102,6 +104,11 @@ func _go_in(house: Dictionary, n: int, first: bool) -> void:
 	elif on() and not game.sim.seen("told:walls"):
 		game.sim.mark_seen("told:walls")
 		game.hud.say(game.content.said.indoors.walls, 5.0)
+	elif on() and _by_side and room.side_tile() == null:
+		game.hud.say(game.content.said.indoors.no_side, 5.0)
+	elif on() and room.side_tile() != null and not game.sim.seen("told:side_door"):
+		game.sim.mark_seen("told:side_door")
+		game.hud.say(game.content.said.indoors.side, 5.0)
 
 
 func is_upstairs() -> bool:
@@ -161,13 +168,16 @@ func _put_up(uid: int, n: int) -> void:
 			node.visible = false
 	game.look.show_outside(false)
 	game.sound.indoors = true
+	var side: Variant = House.side_door(game.sim, game.sim.by_uid(uid))
+	game.sim.side_door = {"room": Rooms.all(game.sim)[str(n)], "tile": side} if side != null else {}
 	_stand_in(uid, n, Loft.is_above(n))
 
 
-## Takes the room with this number for the home, and puts the player in it: inside the door, or at the head of the stairs.
+## Takes the room with this number for the home, and puts the player in it: inside one of its doors, or at the head of the stairs.
 func _stand_in(uid: int, n: int, by_stairs: bool) -> void:
 	_number = n
 	Rooms.enter(game.sim, n)
+	House.forget()
 	room = Room.new()
 	game.add_child(room)
 	room.build(game.look, game.sim)
@@ -180,8 +190,9 @@ func _stand_in(uid: int, n: int, by_stairs: bool) -> void:
 	game.person.reparent(room, false)
 	var stair: Variant = Loft.stair(game.sim.state.home)
 	var climbed: bool = stair != null and by_stairs
-	game.walker.enter(beside_stairs(stair, game.sim) if climbed else game.free_tile_near(room.door_tile() - Vector2i(2 if game.together.hosting() else 0, 0)), room.tile_middle, game.open_at_home)
-	game.person.rotation.y = 0.0 if climbed else -PI * 0.5
+	var side: Variant = room.side_tile() if _by_side and not climbed else null
+	game.walker.enter(beside_stairs(stair, game.sim) if climbed else game.free_tile_near(side if side != null else room.door_tile() - Vector2i(2 if game.together.hosting() else 0, 0)), room.tile_middle, game.open_at_home)
+	game.person.rotation.y = 0.0 if climbed else PI * 0.5 if side != null else -PI * 0.5
 	game.hud.set_goal("")
 	game.hud.cog_wants = 0.0
 	game._called = {}
@@ -220,29 +231,31 @@ func beside_stairs(stair: Vector2i, sim: Sim) -> Vector2i:
 	return game.free_tile_near(stair)
 
 
-## Through the door again.
-func leave() -> void:
+## Through the door again, or through the one to the drawn room beside.
+func leave(by_side := false) -> void:
 	if not on() or game.mode == game.Mode.MOVING:
 		return
+	_by_side = by_side
 	game.hands.cancel()
 	game.hud.close()
 	game.hud.hush()
 	game.sound.play("door")
 	game.set_mode(game.Mode.MOVING)
 	_going = true
-	await game._turn_page(out_now)
+	await game._turn_page(out_now.bind(by_side))
 	_going = false
 	if game.mode == game.Mode.MOVING:
 		game.set_mode(game.Mode.HOME)
 
 
 ## At once, for when something else begins, such as a friend arriving or the game opening after some hours.
-func out_now() -> void:
+func out_now(by_side := false) -> void:
 	_turns += 1
 	if not on():
 		return
 	_let_go()
 	Rooms.leave(game.sim)
+	game.sim.side_door = {}
 	game.home = _garden
 	_garden.visible = true
 	game.person.reparent(_garden, false)
@@ -264,9 +277,10 @@ func out_now() -> void:
 	game._light_yaw = pose[1]
 	var house: Dictionary = game.sim.by_uid(_house)
 	var step: Vector2i = game.stories.doorstep(house) if not house.is_empty() else Vector2i(5, 5)
-	game.walker.enter(game.free_tile_near(step), game.home.tile_middle, game.open_at_home)
+	var joined: Array = House.plan(game.sim).joins.get(_house, []) if by_side else []
+	game.walker.enter(game.free_tile_near(step if joined.is_empty() else joined[0]), game.home.tile_middle, game.open_at_home)
 	if not house.is_empty():
-		game.person.rotation.y = -int(house.turn) * PI * 0.5
+		game.person.rotation.y = -int(house.turn) * PI * 0.5 if joined.is_empty() else atan2(-Rims.SIDES[joined[1]].x, -Rims.SIDES[joined[1]].y)
 		game.hands.keep_warm(int(house.uid))  # A touch on it goes in, so this is where it can be turned or put away.
 	_tell_friends()  # Before the room goes, so that nobody goes with it.
 	was.queue_free()
@@ -369,7 +383,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var door := INF
 	for point in room.door_points():
 		door = minf(door, game.screen_gap(room.to_global(point), at))
-	if game.housemates.tap(at, minf(minf(34.0, near - 6.0), door)):  # Whoever sits in front of the door doesn't shut it.
+	var side := INF
+	for point in room.side_points():
+		side = minf(side, game.screen_gap(room.to_global(point), at))
+	if game.housemates.tap(at, minf(minf(34.0, near - 6.0), minf(door, side))):  # Whoever sits in front of the door doesn't shut it.
 		return
 	var tile: Variant = room.tile_under(origin, ray)
 	if moving_stairs:
@@ -382,6 +399,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if not ready.is_empty() and game.content.plants.has(ready.id) and (sim.has_gift(ready, game.clock.now()) or sim.can_care(ready)):
 			game._tend(ready)
 			return
+	if side < minf(30.0, minf(near, door)):
+		game.walker.go([room.side_tile()] as Array[Vector2i], not game.open_at_home(room.side_tile()), leave.bind(true))
+		return
 	if door < minf(30.0, near):
 		_to_door()
 		return

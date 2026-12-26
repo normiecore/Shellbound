@@ -12,7 +12,7 @@ first two change, and players see none of them.
 - Tests: `scripts/test.py` plays them all side by side (about 20 minutes on four cores), `scripts/test.py play tide` only those with
   these words in their names, `scripts/test.py --failed` what failed last time. Frames, clock and chance are the same each
   time, so a failure comes from the change and can be seen again. Any new `game/tests/*_test.gd` is found by itself, here
-  and on GitHub, where six machines share them by the times in `game/tests/times.json`. Before believing that something works for everyone, `scripts/test.py --soak 4` plays the touch tests with
+  and on GitHub, where eight machines share them by the times in `game/tests/times.json`. Before believing that something works for everyone, `scripts/test.py --soak 4` plays the touch tests with
   other luck at other times of day.
 - `play_test.gd` plays seven evenings by touch. `stories_test.gd` goes through every find, choice and person at the
   headland, the caves and the cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays

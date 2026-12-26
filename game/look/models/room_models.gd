@@ -172,7 +172,7 @@ static func wall(side: String, long: float, door: float, style: String) -> Array
 			_frame(m, at, hole, style)
 			Curtains.rail(m, at, hole, style)
 		m.glow = 0.0
-		if side == "right" and is_finite(door):
+		if side in ["right", "left"] and is_finite(door):
 			_door(m, Vector3(door, 0, 0), style))
 
 

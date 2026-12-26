@@ -7,7 +7,7 @@ extends RefCounted
 ## `loved` has the kinds whose favourite the player has found. A garment may also have "own", the key of somebody who came
 ## with it, and later "material" and "finish", which look_of passes on to whoever draws it.
 
-const PEGS := 4
+const PEGS := {"short_washing_line": 2, "washing_line": 4, "long_washing_line": 6, "towel_rail": 1}
 const OWN := "own"  ## Among the dyes, in place of a flower: the colour a garment came with.
 const SLOTS := ["head", "body", "neck", "feet"]
 const FITS_ANYONE := ["head", "neck"]  ## What a small crab or an animal can wear. The rest is cut for a person, or knitted.
@@ -48,7 +48,7 @@ static func ensure(sim: Sim, now: float) -> void:
 	for i in _data.on_the_line_at_first.size():
 		_add(sim, _data.on_the_line_at_first[i], now).merge({"peg": 1 + i, "given": true}, true)
 	for item: Dictionary in sim.state.home.items:
-		if item.id == "washing_line":
+		if Sizes.kind(item.id) == "washing_line":
 			line_placed(sim, int(item.uid), now - SUN_DRIED * 2.0)
 			break
 	if sim.stored_count("sewing_basket") == 0 and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == "sewing_basket"):
@@ -328,8 +328,9 @@ static func line_put_away(sim: Sim, line_uid: int) -> void:
 
 
 static func line_placed(sim: Sim, line_uid: int, now: float) -> void:
+	var pegs: int = PEGS.get(sim.by_uid(line_uid).get("id"), 0)
 	for item: Dictionary in in_basket(sim):
-		if item.peg != null and not on_line(sim, line_uid).has(int(item.peg)):
+		if item.peg != null and int(item.peg) < pegs and not on_line(sim, line_uid).has(int(item.peg)):
 			item.merge({"at": "line", "line_uid": line_uid, "hung_utc": now}, true)
 
 

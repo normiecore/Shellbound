@@ -731,7 +731,7 @@ static func _tidy_clothes(list: Variant) -> Array:
 		if Knitted.is_knitted(w.id):
 			one.runs = Knitted.read(Knitted.code(w)) if _are_runs(w.get("runs")) else []
 		match w.at:
-			"line": one.merge({"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS - 1)}, true)
+			"line": one.merge({"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS.values().max() - 1)}, true)
 			"scarecrow": one.line_uid = whole(w.get("line_uid"))
 			"friend":
 				if not _is_wearer(w.get("who")) or not (Wardrobe.about(w.id).slot in Wardrobe.FITS_ANYONE or Knitted.is_knitted(w.id)):

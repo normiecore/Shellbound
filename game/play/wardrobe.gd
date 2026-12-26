@@ -80,10 +80,10 @@ func touch_line(line: Dictionary, at: Vector2) -> void:
 	var hung := Wardrobe.on_line(game.sim, int(line.uid))
 	var peg := -1
 	var near := INF
-	for i in Wardrobe.PEGS:
+	for i: int in Wardrobe.PEGS[line.id]:
 		# What hangs there is nearly always what they are after. Seen from its end the whole line is one place to touch, and
 		# somebody trying on a shirt must not lose their coat to the peg beside it.
-		var gap: float = game.screen_gap(node.global_transform * (ObjectModels.peg(i) - Vector3(0, 0.32, 0)), at) - (BARE if hung.has(i) else 0.0)
+		var gap: float = game.screen_gap(node.global_transform * (ObjectModels.peg(i, line.id) - Vector3(0, 0.32, 0)), at) - (BARE if hung.has(i) else 0.0)
 		if gap < near:
 			near = gap
 			peg = i
@@ -149,7 +149,7 @@ func go_to_peg(line: Dictionary, peg: int, then := Callable()) -> void:
 		return
 	var cells: Array = game.sim.cells(line.id, Sim.tile_of(line), int(line.turn))
 	# The cell under that peg, whichever way round the line stands.
-	var under: Vector3 = node.position + node.basis.orthonormalized() * ObjectModels.peg(peg)
+	var under: Vector3 = node.position + node.basis.orthonormalized() * ObjectModels.peg(peg, line.id)
 	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		return game.home.tile_middle(a).distance_squared_to(under) < game.home.tile_middle(b).distance_squared_to(under))
 	var to: Array[Vector2i] = [cells[0]]
@@ -223,8 +223,9 @@ func _hang_up(item: Dictionary, line_uid: int, peg: int) -> void:
 ## The next empty peg after this one, round to the first again, or -1.
 func _bare_peg(line_uid: int, after: int) -> int:
 	var hung := Wardrobe.on_line(game.sim, line_uid)
-	for i in Wardrobe.PEGS:
-		var peg := (after + i) % Wardrobe.PEGS
+	var pegs: int = Wardrobe.PEGS.get(game.sim.by_uid(line_uid).get("id"), 0)
+	for i in pegs:
+		var peg := (after + i) % pegs
 		if not hung.has(peg):
 			return peg
 	return -1
@@ -235,11 +236,11 @@ func _peg_under(at: Vector2, finger: Vector2) -> Array:
 	var best := []
 	var near := PEG_REACH
 	for line: Dictionary in game.sim.state.home.items:
-		if line.id != "washing_line" or not game.home.things.has(int(line.uid)) or not game.home.things[int(line.uid)].visible:
+		if Sizes.kind(line.id) != "washing_line" or not game.home.things.has(int(line.uid)) or not game.home.things[int(line.uid)].visible:
 			continue
 		var hung := Wardrobe.on_line(game.sim, int(line.uid))
-		for peg in Wardrobe.PEGS:
-			var there: Vector3 = game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0))
+		for peg: int in Wardrobe.PEGS[line.id]:
+			var there: Vector3 = game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg, line.id) - Vector3(0, 0.32, 0))
 			var gap: float = minf(game.screen_gap(there, at), game.screen_gap(there, finger))
 			if not hung.has(peg) and gap < near:
 				near = gap
@@ -469,8 +470,8 @@ func _undye(uid: int, was: Variant, now_dyed: Variant, flower: String) -> void:
 func _place_of(item: Dictionary) -> Callable:
 	if item.at == "line":
 		var line := int(item.line_uid)
-		var peg := int(item.peg)
-		return func() -> Vector3: return game.home.things[line].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0)) if game.home.things.has(line) else Vector3.INF
+		var peg := ObjectModels.peg(int(item.peg), game.sim.by_uid(line).get("id", ""))
+		return func() -> Vector3: return game.home.things[line].global_transform * (peg - Vector3(0, 0.32, 0)) if game.home.things.has(line) else Vector3.INF
 	return func() -> Vector3: return game.person.global_transform * Vector3(0, 0.62, 0)
 
 
@@ -501,10 +502,10 @@ func _clothes_at(at: Vector2, reach := DYE_REACH) -> Dictionary:
 			near = gap
 			best = Wardrobe.worn(sim)[slot]
 	for line: Dictionary in sim.state.home.items:
-		if line.id == "washing_line" and game.home.things[int(line.uid)].visible:
+		if Sizes.kind(line.id) == "washing_line" and game.home.things[int(line.uid)].visible:
 			var hung := Wardrobe.on_line(sim, int(line.uid))
 			for peg: int in hung:
-				var gap: float = game.screen_gap(game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0)), at)
+				var gap: float = game.screen_gap(game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg, line.id) - Vector3(0, 0.32, 0)), at)
 				if gap < near:
 					near = gap
 					best = hung[peg]
