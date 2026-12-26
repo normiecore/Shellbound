@@ -2,6 +2,7 @@ extends "res://tests/field_shot.gd"
 ## What a view is made of, thing by thing: draws, triangles, and how many dots of the picture would change if it weren't
 ## there. Something with many triangles and no dots is hidden and needn't be drawn. Also a picture of each view.
 ##   -s res://tests/made_of.gd -- OUT middle_z60_t288 long_sand_full home_day [only_count]
+## WHOLE=1 draws all that was left out again, and says how many dots of the picture that changes. It should be none.
 ## LEAST=1500 lists only what has as many triangles, which is quicker.
 ## Views of the fullest garden are named as in garden_cost.gd, fields as in field_shot.gd, the rest as in places.gd.
 ## Each line: draws, triangles, dots changed, metres to its box, metres to its nearest point, how much of it is within the frame, triangles in full, what it is.
@@ -102,8 +103,19 @@ func _list(name: String, out: String, count_only: bool) -> void:
 		return "%d %d" % [RenderingServer.viewport_get_render_info(main.look.stage.get_viewport_rid(), k, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(main.look.stage.get_viewport_rid(), k, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
 	print("BESIDE %d of the strips" % main.home._batch.get_children().filter(func(n: MeshInstance3D) -> bool: return n.visible and n.mesh and not n.has_meta("shade") and OutOfFrame.is_beside(n.get_aabb(), n.global_transform, main.view.get_frustum())).size())
 	print("VIEW %-20s %4d %7d   seen: %s   shadow: %s" % [name, whole.y, whole.x, kinds[0], kinds[1]])
-	if OS.has_environment("FRAME"):
-		_frame_test()
+	if OS.has_environment("WHOLE"):
+		main.look.leave_nothing_out(true)
+		main.crab.leave_nothing_out()
+		for node: Node in main.find_children("*", "MeshInstance3D", true, false):
+			if node.has_meta("pieces") and node.mesh and node.layers == 0:
+				Nature.show_pieces(node, true)
+				node.layers = 1
+		var all := await _now()
+		print("WHOLE %d triangles more, %d dots differ" % [all.x - whole.x, _dots(main.look.stage.get_texture().get_image())])
+		if OS.get_environment("WHOLE") != "1":
+			main.look.stage.get_texture().get_image().save_png("%s/%s_whole.png" % [out, name])
+			_still.save_png("%s/%s_less.png" % [out, name])
+		main.look.leave_nothing_out(false)
 	elif not count_only:
 		var again: Image = main.look.stage.get_texture().get_image()
 		print("NOISE %d dots" % _dots(again))
@@ -216,38 +228,3 @@ func _called(node: Node) -> String:
 			say += " %.3f:%d" % [each.edge_length, each.index_data.size() / (6 if about.vertex_count <= 65536 else 12)]
 	return say
 
-
-func _frame_test() -> void:
-	var cam: Camera3D = _main.view
-	var sides := cam.get_frustum()
-	var corners := PackedVector3Array()
-	var size := cam.get_viewport().get_visible_rect().size
-	for z: float in [0.1, 220.0]:
-		for c: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE]:
-			corners.append(cam.project_position(c * size, z))
-	for node: GeometryInstance3D in _main.find_children("*", "GeometryInstance3D", true, false):
-		if not node.is_visible_in_tree() or node.layers == 0 or not node is MeshInstance3D or node.mesh == null or node.mesh.get_surface_count() == 0:
-			continue
-		if _full(node) < 600:
-			continue
-		var share := _in_frame(node)
-		if share > 0:
-			continue
-		var world: AABB = node.global_transform * node.get_aabb()
-		var engine := _out(sides, world, Transform3D.IDENTITY)
-		var own := _out(sides, node.get_aabb(), node.global_transform)
-		var inv := node.global_transform.affine_inverse()
-		var them := AABB(inv * corners[0], Vector3.ZERO)
-		for c in corners:
-			them = them.expand(inv * c)
-		print("FRAME engine %s own %s corners %s  %6d %s" % [engine, own, not them.intersects(node.get_aabb()), _full(node), _called(node).left(90)])
-
-
-static func _out(sides: Array[Plane], box: AABB, to: Transform3D) -> bool:
-	for side in sides:
-		var near := INF
-		for i in 8:
-			near = minf(near, side.distance_to(to * box.get_endpoint(i)))
-		if near > 0.0:
-			return true
-	return false

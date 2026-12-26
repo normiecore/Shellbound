@@ -550,7 +550,9 @@ func build(look: Look, id: String, open := 99) -> void:
 	await Cover.breath()
 	_contact.finish()
 	add_child(_contact)
-	Look.lighten_shadow(_look.put(m, self))
+	var own := _look.put(m, self)
+	Look.lighten_shadow(own)
+	Nature.cut_up(own)
 	_trees = _look.put(_tall, self)
 	_trees.material_override = _look.tall
 	Look.lighten_shadow(_trees, true)

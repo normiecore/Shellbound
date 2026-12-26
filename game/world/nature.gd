@@ -126,6 +126,12 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 	return out
 
 
+## The same for one large drawing that throws its shadow by a twin.
+static func cut_up(node: MeshInstance3D) -> void:
+	if node.mesh and node.mesh.get_surface_count() > 0 and (node.mesh as ArrayMesh).surface_get_array_index_len(0) / 3 > CutUp.WORTH and node.mesh.has_meta("from"):
+		_cut(node, [[Better.parts_of(node.mesh).slice(0, 2), Transform3D.IDENTITY, Color.WHITE]], false)
+
+
 ## Beside the game. The pieces are there a moment later, and until then the whole is drawn.
 static func _cut(node: MeshInstance3D, things: Array, sinks: bool) -> void:
 	var id := node.get_instance_id()
@@ -150,6 +156,8 @@ static func _hang(id: int, joins: Array, task: Array) -> void:
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		piece.set_meta("no_shadow", true)
 		piece.set_meta("piece", true)
+		if Shore._is_wide(node.mesh):
+			piece.lod_bias = Shore.UP_CLOSE  # As the whole has it for somebody who stands on it.
 		node.add_child(piece)
 	node.set_meta("pieces", true)
 	show_pieces(node, node.layers == 2)
