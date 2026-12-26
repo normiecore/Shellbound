@@ -588,9 +588,9 @@ static func _walk_screen(m: MeshKit) -> void:
 		m.part(5 + i, "hang")
 		var x := -0.66 + i * 0.52
 		m.stuff = "wood"
-		m.stick(Vector3(x, 1.335, -0.42), Vector3(x, 1.365, -0.29), 0.016, DARK, 4)
+		m.stick(Vector3(x, 1.085, -0.43), Vector3(x, 1.115, -0.29), 0.016, DARK, 4)
 		m.stuff = "rope"
-		m.tube(range(11).map(func(k: int) -> Vector3: return Vector3(x + sin(k * TAU / 10.0) * 0.125, 1.21 + cos(k * TAU / 10.0) * 0.150, -0.345)), range(11).map(func(_k: int) -> float: return 0.040), [HomeKit.ROPE, HomeKit.CORAL, HomeKit.ROPE, HomeKit.SEA][i], 6, 12)
+		m.tube(range(11).map(func(k: int) -> Vector3: return Vector3(x + sin(k * TAU / 10.0) * 0.125, 0.96 + cos(k * TAU / 10.0) * 0.150, -0.345)), range(11).map(func(_k: int) -> float: return 0.040), [HomeKit.ROPE, HomeKit.CORAL, HomeKit.ROPE, HomeKit.SEA][i], 6, 12)
 	m.stuff = ""
 
 
@@ -707,7 +707,7 @@ static func _net_bed(m: MeshKit) -> void:
 		m.tube(range(7).map(func(k: int) -> Vector3: return at.call(u, k / 6.0)), range(7).map(func(_k: int) -> float: return 0.030), HomeKit.ROPE, 6, 6)
 	m.part(3, "rope")
 	for i in range(1, 7):
-		m.tube(range(9).map(func(k: int) -> Vector3: return at.call(k / 8.0, i / 7.0)), range(9).map(func(_k: int) -> float: return 0.0135), HomeKit.ROPE.darkened(0.05), 4, 9)
+		m.tube(range(8).map(func(k: int) -> Vector3: return at.call(k / 7.0, i / 7.0)), range(8).map(func(_k: int) -> float: return 0.0135), HomeKit.ROPE.darkened(0.05), 4, 7)
 	m.part(4, "rope")
 	for i in range(1, 12):
 		m.tube(range(7).map(func(k: int) -> Vector3: return at.call(i / 12.0, k / 6.0)), range(7).map(func(_k: int) -> float: return 0.0135), HomeKit.ROPE, 4, 7)
@@ -742,10 +742,14 @@ static func _hanging_bridge(m: MeshKit) -> void:
 	m.part(5, "rope")
 	for z: float in [-0.34, 0.34]:
 		var rail := func(k: float) -> Vector3: return Vector3(k * 1.19, 0.86 + 0.32 * k * k, z)
-		m.tube(range(13).map(func(i: int) -> Vector3: return rail.call(i / 6.0 - 1.0)), range(13).map(func(_i: int) -> float: return 0.026), HomeKit.ROPE, 6, 14)
+		if z < 0.0:
+			m.tube(range(13).map(func(i: int) -> Vector3: return rail.call(i / 6.0 - 1.0)), range(13).map(func(_i: int) -> float: return 0.026), HomeKit.ROPE, 6, 14)
+		else:  # In front it comes down to the boards on either side of whoever sits in the middle with their feet over the edge.
+			for s: float in [-1.0, 1.0]:
+				m.tube([rail.call(s), rail.call(s * 0.74), rail.call(s * 0.50) + Vector3(0, -0.05, 0), _hangs(s * 0.34) + Vector3(0, 0.02, z * 0.90)], [0.026, 0.026, 0.026, 0.024], HomeKit.ROPE, 6, 9)
 		for i in 7:
 			var k := (i - 3) / 3.6
-			if z > 0.0 and i == 3:  # Where somebody sits, with their feet over the side.
+			if z > 0.0 and i in [2, 3, 4]:
 				continue
 			m.stick(_hangs(k) + Vector3(0, -0.02, z * 0.88), rail.call(k), 0.013, HomeKit.ROPE, 5)
 		for x: float in [-1.18, 1.18]:

@@ -53,7 +53,12 @@ var _nudged := -1
 
 ## Room for one thing along the cloth. It grows with the words.
 static func each() -> float:
-	return 88.0 * Paper.text
+	return maxf(75.0, 88.0 * Paper.text)  # Letters stop at 11 points, so with small words their room doesn't shrink any further.
+
+
+## What something is called where there is only room for a word or two.
+static func short(name_: String) -> String:
+	return Satchel.SHORT_NAMES.get(name_, name_)
 
 
 ## Height of a cloth without its row of pages.
@@ -424,7 +429,7 @@ func _draw_things() -> void:
 	_draw_under(seen, high)
 	var sizes := {}
 	for one: Array in seen:
-		sizes[one] = _fit(_bold, one[0].name, 16)
+		sizes[one] = _fit(_bold, short(one[0].name), 16)
 	var by_size := seen.duplicate()
 	by_size.sort_custom(func(a: Array, b: Array) -> bool: return sizes[a] < sizes[b])
 	for layer: Callable in [_draw_picture, _draw_name, _draw_about]:
@@ -439,7 +444,7 @@ func _draw_things() -> void:
 ## The largest size, up to the one asked for, at which these words fit in one thing's room.
 func _fit(font: Font, words: String, wanted: float, room := minf(each(), cell().x)) -> int:
 	var points := Paper.pt(wanted)
-	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room - 4.0:
+	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room - 2.0:
 		points -= 1
 	return points
 
@@ -493,7 +498,7 @@ func _draw_picture(t: Dictionary, cx: float, top: float, high: float, up: float)
 
 func _draw_name(t: Dictionary, cx: float, top: float, high: float, _up: float) -> void:
 	var line := top + high + 13.0 * Paper.text
-	_lap.draw_string(_bold, Vector2(cx - each() * 0.5, line), t.name, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, t.name, 16), Color(CREAM, lerpf(0.6, 1.0, _faint(t))))
+	_lap.draw_string(_bold, Vector2(cx - each() * 0.5, line), short(t.name), HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, short(t.name), 16), Color(CREAM, lerpf(0.6, 1.0, _faint(t))))
 
 
 func _draw_about(t: Dictionary, cx: float, top: float, high: float, _up: float) -> void:
@@ -503,10 +508,13 @@ func _draw_about(t: Dictionary, cx: float, top: float, high: float, _up: float) 
 		return
 	var lines := [t.under]
 	var size_ := _fit(_small, t.under, 13)
-	if ", " in t.under and _small.get_string_size(t.under, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > each() - 4.0:  # Three kinds of things take two lines.
-		var cut: int = t.under.rfind(", ") + 1
-		lines = [t.under.left(cut), t.under.substr(cut + 1)]
-		size_ = _fit(_small, lines[0], 13)
+	if _small.get_string_size(t.under, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > each() - 1.0:  # Three kinds of things take two lines.
+		for between: String in [", ", " + "]:
+			var cut: int = t.under.rfind(between)
+			if cut > 0:
+				lines = [t.under.left(cut + between.length()).strip_edges(), t.under.substr(cut + between.length())]
+				size_ = mini(_fit(_small, lines[0], 13), _fit(_small, lines[1], 13))
+				break
 	for i in lines.size():
 		_lap.draw_string(_small, Vector2(cx - each() * 0.5, line + i * (size_ + 1)), lines[i], HORIZONTAL_ALIGNMENT_CENTER, each(), size_, SOFT)
 
