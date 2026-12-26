@@ -196,8 +196,8 @@ static func _tin(m: MeshKit, of: Dictionary) -> void:
 	_block(m, [[0.012, 1.01], [0.016, 1.03], [0.021, 1.01]], half, edge)
 	# The lid, with an edge that comes down over the rest.
 	m.stuff = "eye" if shiny else "smooth"
-	_block(m, [[0.126, 1.015], [0.124, 1.045], [0.146, 1.05], [0.154, 1.02], [0.158, 0.93], [0.158, 0.0]], half, func(_u: float, v: float, p: Vector3) -> Color:
-		return Color("f0dfb8") if v > 0.7 and absf(p.x) < 0.116 and absf(p.z) < 0.062 else (paint.darkened(0.12) if v > 0.3 else edge))
+	_block(m, [[0.126, 1.015], [0.124, 1.045], [0.146, 1.05], [0.154, 1.02], [0.158, 0.93], [0.158, 0.0]], half, func(_u: float, v: float, _p: Vector3) -> Color:
+		return paint.lightened(0.10) if v > 0.7 else (paint.darkened(0.12) if v > 0.3 else edge))
 	# A ship, with most of its sails.
 	var z := half.y + 0.0006
 	m.stuff = "smooth"
@@ -241,6 +241,7 @@ static func _helmet(m: MeshKit, of: Dictionary) -> void:
 		return p, func(_u: float, _v: float, p: Vector3) -> Color:
 			var c := copper.lerp(Color("8a4526"), (0.12 if shiny else 0.35) * smoothstep(0.22, 0.08, p.y)).lerp(Color("ffb878") if shiny else Color("eaa56b"), 0.30 * smoothstep(0.36, 0.47, p.y))
 			return c if shiny else _sea_green(c, p), true)
+	m.stuff = "cloth"
 	m.surf(20, 9, func(u: float, v: float) -> Vector3:  # Its inside.
 		var a := lerpf(0.42, PI, v)
 		var p := middle + Vector3(sin(a) * cos(u * TAU), sin(a) * sin(u * TAU), cos(a)) * Vector3(0.190, 0.190, 0.186)
@@ -356,8 +357,12 @@ static func _kettle(m: MeshKit, of: Dictionary) -> void:
 			"shells":
 				m.stuff = "smooth"
 				_turn(m, Vector3.ZERO, [[0.182, 0.0], [0.182, 0.060], [0.187, 0.060], [0.188, 0.0]], Color("e9b8ac"), 18)
-				_scallop(m, Vector3(0, 0.190, -0.052), Vector3(0, 0.0, 1), Vector3.UP, 0.120, 0.030)
-				m.ball(Vector3(0, 0.226, 0.0), 0.013, Color("fff6ea"), 10, 7)
+				m.surf(48, 6, func(u: float, v: float) -> Vector3:  # A limpet, with a pearl to lift it by.
+					var rib := cos(u * TAU * 12.0)
+					var far := 0.068 * v * (1.0 + 0.045 * rib * v)
+					return Vector3(cos(u * TAU) * far, 0.224 - 0.036 * pow(v, 1.35) + 0.0022 * rib * v, sin(u * TAU) * far), func(u: float, v: float, _p: Vector3) -> Color:
+						return Color("fff0e4").lerp(Color("e58f80"), 0.8 * (0.5 - 0.5 * cos(u * TAU * 12.0)) * smoothstep(0.05, 0.4, v)), true)
+				m.ball(Vector3(0, 0.232, 0.0), 0.013, Color("fff6ea"), 10, 7)
 	if of.handle != "":
 		_carry(m, [Vector3(-0.106, 0.192, 0), Vector3(-0.104, 0.270, 0), Vector3(-0.052, 0.330, 0), Vector3(0.052, 0.330, 0), Vector3(0.104, 0.270, 0), Vector3(0.106, 0.192, 0)], of.handle, 0.0115, shiny)
 
@@ -427,12 +432,12 @@ static func _lamp(m: MeshKit, of: Dictionary) -> void:
 					return Color("f0c04c").lerp(Color("d08a2a"), 0.5 + 0.5 * sin(u * 23.0 + v * 7.0)), false, false)
 			"shells":
 				m.stuff = "smooth"
-				m.surf(20, 2, func(u: float, v: float) -> Vector3: return round_.call(u, lerpf(0.097, 0.294, v), 0.082), Color("e9b8ac"), false, false)
+				m.surf(20, 2, func(u: float, v: float) -> Vector3: return round_.call(u, lerpf(0.097, 0.294, v), 0.0775), Color("e9b8ac"), false, false)
 				for row in 2:
 					for i in 6 - row:
 						var a := from + far * (i + 0.5 + row * 0.5) / 6.0
 						var o := Vector3(cos(a), 0, sin(a))
-						_scallop(m, o * 0.0835 + Vector3(0, 0.196 - row * 0.092, 0), Vector3.UP, o, 0.092, 0.006, 10, 3)
+						_scallop(m, o * 0.0800 + Vector3(0, 0.200 - row * 0.094, 0), Vector3.UP, o, 0.088, 0.003, 15, 3)
 		m.glow = 0.0
 
 
@@ -444,13 +449,13 @@ static func _crab(m: MeshKit, of: Dictionary) -> void:
 	var red := Color("e2503a") if shiny else Color("c4573f")
 	var brass := Color("f7c74a") if shiny else Color("cfa04a")
 	var coat := "eye" if shiny else "smooth"
-	var at := Vector3(0, 0.074, 0)
+	var at := Vector3(0, 0.076, 0)
 	m.stuff = coat
 	var shell := func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var r := sin(v * PI * 0.5)
 		var wide := 0.128 * (1.0 - 0.10 * maxf(0.0, -sin(a)))
-		return at + Vector3(cos(a) * r * wide, cos(v * PI * 0.5) * 0.062, sin(a) * r * 0.092)
+		return at + Vector3(cos(a) * r * wide, cos(v * PI * 0.5) * 0.084, sin(a) * r * 0.096)
 	m.surf(30, 9, shell, func(u: float, v: float, p: Vector3) -> Color:  # Painted, and not by somebody who had seen many crabs.
 		var c := red.lerp(Color("f08a5c"), 0.35 * smoothstep(0.7, 0.0, v))
 		if v > 0.80:
@@ -458,7 +463,7 @@ static func _crab(m: MeshKit, of: Dictionary) -> void:
 		return c if shiny else _sea_green(c, p, 0.5) if v < 0.8 else c.darkened(0.06 * sin(u * 60.0)), true)
 	for spot: Array in [[0.18, 0.55, 0.014], [0.32, 0.55, 0.014], [0.25, 0.74, 0.010], [0.05, 0.60, 0.010], [0.45, 0.60, 0.010], [0.62, 0.62, 0.012], [0.88, 0.62, 0.012]]:
 		var p: Vector3 = shell.call(spot[0], spot[1])
-		var n := ((p - at) / Vector3(0.128 * 0.128, 0.062 * 0.062, 0.092 * 0.092)).normalized()
+		var n := ((p - at) / Vector3(0.128 * 0.128, 0.084 * 0.084, 0.096 * 0.096)).normalized()
 		_disc(m, p - n * 0.001, n, spot[2], Color("f3dfb4"), 0.003, 12, 2)
 	_turn(m, at, [[-0.030, 0.0], [-0.028, 0.070], [-0.012, 0.100], [0.0, 0.104]], red.darkened(0.25), 24, Vector3(1.2, 1, 0.86))
 	m.stuff = "brass"
@@ -469,22 +474,22 @@ static func _crab(m: MeshKit, of: Dictionary) -> void:
 	for s: float in [-1.0, 1.0]:
 		# An eye, and a claw.
 		m.stuff = "brass"
-		m.tube([at + Vector3(s * 0.030, 0.030, 0.068), at + Vector3(s * 0.034, 0.066, 0.088)], [0.0055, 0.0055], brass, 6, 1)
+		m.tube([at + Vector3(s * 0.036, 0.040, 0.070), at + Vector3(s * 0.040, 0.074, 0.092)], [0.0055, 0.0055], brass, 6, 1)
 		m.stuff = "eye"
-		m.ball(at + Vector3(s * 0.034, 0.074, 0.090), 0.0155, Color("fff8ea"), 12, 8)
-		m.ball(at + Vector3(s * 0.034, 0.076, 0.100), 0.0085, DARK, 8, 6)
+		m.ball(at + Vector3(s * 0.041, 0.084, 0.094), 0.0195, Color("fff8ea"), 12, 8)
+		m.ball(at + Vector3(s * 0.040, 0.086, 0.1065), 0.0105, DARK, 8, 6)
 		m.stuff = "brass"
 		m.tube([at + Vector3(s * 0.090, -0.004, 0.062), at + Vector3(s * 0.128, 0.004, 0.094), at + Vector3(s * 0.112, 0.012, 0.128)], [0.010, 0.0095, 0.009], brass, 7, 6)
 		m.stuff = coat
-		var claw := at + Vector3(s * 0.098, 0.014, 0.150)
-		m.ball(claw, Vector3(0.027, 0.018, 0.026), red, 12, 8)
-		m.tube([claw + Vector3(s * 0.016, 0.002, 0.014), claw + Vector3(s * 0.024, 0.004, 0.036), claw + Vector3(s * 0.006, 0.004, 0.058)], [0.012, 0.010, 0.002], red, 7, 6)
-		m.tube([claw + Vector3(-s * 0.014, 0.0, 0.016), claw + Vector3(-s * 0.018, 0.002, 0.034), claw + Vector3(-s * 0.006, 0.002, 0.050)], [0.009, 0.007, 0.002], Color("f3dfb4"), 7, 6)
+		var claw := at + Vector3(s * 0.090, 0.020, 0.150)
+		m.ball(claw, Vector3(0.036, 0.026, 0.032), red, 14, 9)
+		m.tube([claw + Vector3(s * 0.020, 0.002, 0.014), claw + Vector3(s * 0.032, 0.005, 0.044), claw + Vector3(s * 0.006, 0.005, 0.074)], [0.018, 0.015, 0.003], red, 8, 7)
+		m.tube([claw + Vector3(-s * 0.018, 0.0, 0.016), claw + Vector3(-s * 0.024, 0.002, 0.042), claw + Vector3(-s * 0.008, 0.002, 0.062)], [0.013, 0.010, 0.003], Color("f3dfb4"), 8, 7)
 		for i in 4:
 			var z := 0.040 - i * 0.034
 			var root := at + Vector3(s * (0.112 - absf(z) * 0.25), -0.008, z)
-			var knee := root + Vector3(s * 0.052, 0.034, -0.008 * i + 0.012)
-			var foot := Vector3(root.x + s * 0.082, 0.004, z * 1.35 - 0.008 * i + 0.014)
+			var knee := root + Vector3(s * 0.042, 0.026, -0.008 * i + 0.012)
+			var foot := Vector3(root.x + s * 0.060, 0.004, z * 1.35 - 0.008 * i + 0.014)
 			m.stuff = "brass"
 			m.ball(root, 0.012, brass, 8, 5)
 			if s > 0.0 and i == 1:  # This is the one that was lost.
@@ -492,12 +497,12 @@ static func _crab(m: MeshKit, of: Dictionary) -> void:
 				_leg(m, root, knee, foot, of.leg, shiny)
 				continue
 			m.stuff = coat
-			m.tube([root, knee], [0.008, 0.0075], red, 7, 1)
-			m.tube([knee, foot], [0.0085, 0.003], red.darkened(0.10), 7, 1)
+			m.tube([root, knee], [0.0095, 0.009], red, 7, 1)
+			m.tube([knee, foot], [0.0100, 0.0035], red.darkened(0.10), 7, 1)
 			m.stuff = "brass"
-			m.ball(knee, 0.0100, brass, 7, 5)
+			m.ball(knee, 0.0112, brass, 7, 5)
 	# Where the key goes, and the key. It stands up, and turns about its own middle.
-	var top := at + Vector3(0, 0.058, -0.018)
+	var top := at + Vector3(0, 0.081, -0.012)
 	m.stuff = "brass"
 	_ring(m, top, Vector3.UP, 0.0150, 0.0052, brass, 16, 6)
 	_disc(m, top + Vector3(0, 0.0035, 0), Vector3.UP, 0.0125, DARK, 0.0, 10, 1)
@@ -506,21 +511,21 @@ static func _crab(m: MeshKit, of: Dictionary) -> void:
 	match of.key:
 		"copper":
 			var c := Color("ee8a44") if shiny else COPPER
-			m.tube([top, top + Vector3(0, 0.050, 0)], [0.0072, 0.0072], c, 8, 1)
+			m.tube([top, top + Vector3(0, 0.040, 0)], [0.0072, 0.0072], c, 8, 1)
 			for s: float in [-1.0, 1.0]:
-				_ring(m, top + Vector3(s * 0.0245, 0.068, 0), Vector3(0, 0, 1), 0.0200, 0.0066, c, 18, 6)
-			m.ball(top + Vector3(0, 0.060, 0), Vector3(0.013, 0.016, 0.0085), c, 8, 6)
+				_ring(m, top + Vector3(s * 0.0235, 0.054, 0), Vector3(0, 0, 1), 0.0190, 0.0066, c, 18, 6)
+			m.ball(top + Vector3(0, 0.047, 0), Vector3(0.013, 0.016, 0.0085), c, 8, 6)
 		"shells":
 			m.stuff = "smooth"
-			m.tube([top, top + Vector3(0, 0.046, 0)], [0.0078, 0.0062], Color("f6dcd2"), 8, 1)
-			_scallop(m, top + Vector3(0, 0.036, 0.001), Vector3.UP, Vector3.BACK, 0.066, 0.007, 14, 4)
-			_scallop(m, top + Vector3(0, 0.036, -0.001), Vector3.UP, Vector3.FORWARD, 0.066, 0.007, 14, 4)
+			m.tube([top, top + Vector3(0, 0.030, 0)], [0.0078, 0.0062], Color("f6dcd2"), 8, 1)
+			_scallop(m, top + Vector3(0, 0.020, 0.001), Vector3.UP, Vector3.BACK, 0.066, 0.007, 14, 4)
+			_scallop(m, top + Vector3(0, 0.020, -0.001), Vector3.UP, Vector3.FORWARD, 0.066, 0.007, 14, 4)
 		"driftwood":
 			m.stuff = "wood"
-			m.tube([top, top + Vector3(0.002, 0.060, 0)], [0.0085, 0.0078], _of("driftwood"), 8, 2)
-			m.tube([top + Vector3(-0.044, 0.062, 0.002), top + Vector3(-0.012, 0.070, 0), top + Vector3(0.018, 0.066, 0), top + Vector3(0.046, 0.072, -0.002)], [0.0085, 0.0115, 0.0105, 0.0075], _of("driftwood"), 8, 9)
+			m.tube([top, top + Vector3(0.002, 0.050, 0)], [0.0085, 0.0078], _of("driftwood"), 8, 2)
+			m.tube([top + Vector3(-0.044, 0.052, 0.002), top + Vector3(-0.012, 0.060, 0), top + Vector3(0.018, 0.056, 0), top + Vector3(0.046, 0.062, -0.002)], [0.0085, 0.0115, 0.0105, 0.0075], _of("driftwood"), 8, 9)
 			m.stuff = "rope"
-			_ring(m, top + Vector3(0.002, 0.054, 0), Vector3.UP, 0.0085, 0.0035, Color("e2cfa4"), 10, 4)
+			_ring(m, top + Vector3(0.002, 0.044, 0), Vector3.UP, 0.0085, 0.0035, Color("e2cfa4"), 10, 4)
 
 
 static func _leg(m: MeshKit, root: Vector3, knee: Vector3, foot: Vector3, of: String, shiny: bool) -> void:

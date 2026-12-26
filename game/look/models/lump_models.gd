@@ -28,14 +28,14 @@ static var _shader: Shader
 ## A lump half a metre across, with a corner of whatever is in it showing.
 static func ashore() -> ArrayMesh:
 	if not _made.has("ashore"):
-		_made.ashore = _lump(Vector3(0.235, 0.190, 0.200), 46, 30, 17, 5)
+		_made.ashore = _lump(Vector3(0.235, 0.190, 0.200), 40, 26, 16, 6)
 	return _made.ashore
 
 
 ## The same, rounder and with less to draw, for the hand and the satchel.
 static func small() -> ArrayMesh:
 	if not _made.has("small"):
-		_made.small = _lump(Vector3(0.200, 0.185, 0.185), 32, 20, 12, 3)
+		_made.small = _lump(Vector3(0.200, 0.185, 0.185), 30, 18, 12, 4)
 	return _made.small
 
 
@@ -43,7 +43,7 @@ static func _lump(half: Vector3, nu: int, nv: int, families: int, weeds: int) ->
 	var m := MeshKit.new(9)
 	m.keep_shape = true
 	var where := func(d: Vector3) -> Vector3:
-		var p := Vector3(0, half.y * 0.86, 0) + d * half * (1.0 + 0.075 * _n(d) + 0.10 * sin(d.x * 2.3 + 0.7))
+		var p := Vector3(0, half.y * 0.86, 0) + d * half * (1.0 + 0.055 * _n(d) * (1.0 - 0.7 * smoothstep(0.5, 1.0, d.y)) + 0.07 * sin(d.x * 2.3 + 0.7))
 		var low := smoothstep(half.y * 0.8, 0.0, p.y)
 		p.x *= 1.0 + 0.22 * low
 		p.z *= 1.0 + 0.22 * low
@@ -52,24 +52,45 @@ static func _lump(half: Vector3, nu: int, nv: int, families: int, weeds: int) ->
 	m.stuff = "soil"
 	m.surf(nu, nv, func(u: float, v: float) -> Vector3: return where.call(_way(u, v)),
 			func(u: float, v: float, _p: Vector3) -> Color: return _sandy(_way(u, v)), true)
+	_fine(m)
 	var r := RandomNumberGenerator.new()
 	r.seed = 41
 	m.stuff = "stone"
 	for g in families:
-		var y := r.randf_range(-0.35, 0.95)
+		var y := lerpf(-0.35, 0.92, fposmod(g * 0.618 + 0.3, 1.0))
 		var a := g * 2.4 + r.randf() * 0.6
 		var middle := Vector3(cos(a) * sqrt(1 - y * y), y, sin(a) * sqrt(1 - y * y))
 		if middle.dot(CORNER) > 0.80:
 			continue
 		for i in r.randi_range(3, 5):
 			var d := (middle + Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)) * 0.20).normalized()
-			_barnacle(m, where.call(d) - d * 0.004, (d + Vector3(0, 0.1, 0)).normalized(), r.randf_range(0.013, 0.026), r)
+			_barnacle(m, where.call(d) - d * 0.004, (d + Vector3(0, 0.1, 0)).normalized(), r.randf_range(0.015, 0.028), r)
+	_corner(m, where)
 	m.stuff = "water_weed"
 	for i in weeds:
 		var a := 0.5 + i * TAU / weeds + r.randf() * 0.5
 		var d := Vector3(cos(a) * 0.7, r.randf_range(0.2, 0.7), sin(a) * 0.7).normalized()
+		if d.dot(CORNER.normalized()) > 0.7:
+			continue
 		_strands(m, where.call(d), Vector3(d.x, 0, d.z).normalized(), r.randf_range(0.10, 0.17), 3, r)
 	return m.mesh()
+
+
+## A round window with a brass rim, mostly still in the sand.
+static func _corner(m: MeshKit, where: Callable) -> void:
+	var out := CORNER.normalized()
+	var n := (out + Vector3(-0.12, 0.42, 0.10)).normalized()  # Its lower edge is in deeper than the upper.
+	var at: Vector3 = where.call(out) - out * 0.012
+	var side := n.cross(Vector3.UP).normalized()
+	var up := side.cross(n)
+	m.stuff = "brass"
+	m.surf(8, 26, func(u: float, v: float) -> Vector3:
+		return at + (side * cos(v * TAU) + up * sin(v * TAU)) * (0.060 + 0.0135 * cos(u * TAU)) + n * 0.0135 * sin(u * TAU), Color("e8a63c"), true)
+	for i in 6:
+		m.ball(at + (side * cos(i * TAU / 6) + up * sin(i * TAU / 6)) * 0.060 + n * 0.0125, 0.0062, Color("ffd680"), 6, 4)
+	m.stuff = "eye"
+	m.surf(18, 3, func(u: float, v: float) -> Vector3:
+		return at + (side * cos(u * TAU) + up * sin(u * TAU)) * 0.056 * v + n * (0.016 * (1.0 - v * v) - 0.003), Color("3fa9b0"), true)
 
 
 const CORNER := Vector3(0.52, 0.52, 0.68)  ## Which way the bit of it looks that shows.
@@ -359,6 +380,7 @@ static func _sand(body: Dictionary, it: Dictionary) -> ArrayMesh:
 	m.stuff = "soil"
 	m.surf(NU, NV, func(u: float, v: float) -> Vector3: return body.points[roundi(v * NV) * (NU + 1) + roundi(u * NU)],
 			func(u: float, v: float, _p: Vector3) -> Color: return _sandy(_way(u, v)), true)
+	_fine(m)
 	m.anchors.append_array(body.uvs)
 	m.stuff = "stone"
 	var r := RandomNumberGenerator.new()
@@ -425,6 +447,12 @@ const CRUMBLE := "void fragment() {
 # --- What grows on it -------------------------------------------------------------------------------------------------
 
 
+## The grain of the ground is drawn for ground. On something this small it has to be finer.
+static func _fine(m: MeshKit) -> void:
+	for k in m.uvs.size():
+		m.uvs[k] *= 3.0
+
+
 static func _way(u: float, v: float) -> Vector3:
 	return Vector3(sin(v * PI) * cos(u * TAU), cos(v * PI), sin(v * PI) * sin(u * TAU))
 
@@ -434,7 +462,7 @@ static func _n(d: Vector3) -> float:
 
 
 static func _sandy(d: Vector3) -> Color:
-	return SAND.lerp(MUD, clampf(0.5 - _n(d) * 0.5, 0, 1)).lerp(WEED, 0.6 * smoothstep(0.55, 1.0, sin(d.x * 4.0 + 1.3) * sin(d.y * 3.0 + d.z * 4.0)))
+	return SAND.lerp(MUD, clampf(0.5 - _n(d) * 0.5, 0, 1)).lerp(WEED, 0.6 * smoothstep(0.55, 1.0, sin(d.x * 4.0 + 1.3) * sin(d.y * 3.0 + d.z * 4.0))).lerp(Color("d8bd8c"), 0.35 * smoothstep(-0.2, 0.9, d.y))
 
 
 ## One large barnacle and some smaller ones round it, on a lump about `round` in size.
@@ -457,12 +485,13 @@ static func _barnacle(m: MeshKit, at: Vector3, n: Vector3, size: float, r: Rando
 	var other := side.cross(n)
 	var c := Color("efe6d6").lerp(Color("d9b8b0"), r.randf() * 0.7)
 	var from := r.randf()
-	m.surf(12, 5, func(u: float, v: float) -> Vector3:
-		var row := roundi(v * 5)
-		var k: float = [1.0, 0.84, 0.64, 0.50, 0.40, 0.30][row] * (1.0 + 0.13 * cos(u * TAU * 6.0) * (1.0 - v))
-		return at + (side * cos((u + from) * TAU) + other * sin((u + from) * TAU)) * size * k + n * size * [-0.1, 0.45, 0.95, 1.20, 1.15, 0.70][row],
-		func(u: float, v: float, _p: Vector3) -> Color: return c.darkened(0.14 * (0.5 - 0.5 * cos(u * TAU * 6.0)) + (0.25 if v > 0.9 else 0.0)), true)
-	m.surf(8, 1, func(u: float, v: float) -> Vector3: return at + (side * cos(u * TAU) + other * sin(u * TAU)) * size * 0.40 * v + n * size * 0.74, Color("4a3b44"), true)
+	var ribs := 6 if size > 0.019 else 4
+	m.surf(ribs * 2, 4, func(u: float, v: float) -> Vector3:
+		var row := roundi(v * 4)
+		var k: float = [1.0, 0.76, 0.52, 0.41, 0.30][row] * (1.0 + 0.13 * cos(u * TAU * ribs) * (1.0 - v))
+		return at + (side * cos((u + from) * TAU) + other * sin((u + from) * TAU)) * size * k + n * size * [-0.1, 0.60, 1.16, 1.15, 0.70][row],
+		func(u: float, v: float, _p: Vector3) -> Color: return c.darkened(0.14 * (0.5 - 0.5 * cos(u * TAU * ribs)) + (0.25 if v > 0.9 else 0.0)), true)
+	m.surf(6, 1, func(u: float, v: float) -> Vector3: return at + (side * cos(u * TAU) + other * sin(u * TAU)) * size * 0.40 * v + n * size * 0.74, Color("4a3b44"), true)
 
 
 ## Some ribbons of weed from one place, hanging down, and lying on the ground from `floor_y` on.
@@ -470,7 +499,7 @@ static func _strands(m: MeshKit, at: Vector3, out: Vector3, long: float, many: i
 	var side := out.cross(Vector3.UP)
 	for i in many:
 		var c := Color("4f7a3a").lerp(Color("93803a"), r.randf())
-		var wide := r.randf_range(0.009, 0.015)
+		var wide := r.randf_range(0.013, 0.020)
 		var length := long * r.randf_range(0.65, 1.0)
 		var turn := (i - (many - 1) * 0.5) * 0.35
 		var wave := r.randf() * TAU
