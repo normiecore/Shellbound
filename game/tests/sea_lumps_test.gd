@@ -16,8 +16,11 @@ func play() -> void:
 		await _the_first()
 	if wants("later"):
 		await _not_before_somebodys_eyes()
-	if wants("back"):
-		await _somebodys()
+
+
+## None now, and none by itself later.
+func clears() -> void:
+	SeaFinds.of(sim).merge({"lump": null, "last_utc": main.clock.now() + 9e6}, true)
 
 
 func lumps() -> SeaLumps:
@@ -74,7 +77,7 @@ func _every_edge() -> void:
 			check(beach.can_walk(t) and Vector2(at.x - beach.at(t).x, at.z - beach.at(t).z).length() > 0.44, "%s is clear of feet" % name)
 			check(not Shore.SPOTS[place].pickups.any(func(p: Array) -> bool: return Vector2i(p[0], p[1]) == t) and t not in stands, "%s is nobody else's" % name)
 			check(main.ashore.crab_along(beach.global_transform * (at + Vector3(0, 0.1, 0)), Vector3.UP) > 6.0, "%s is not under a claw" % name)
-	SeaFinds.of(sim).lump = null
+	clears()
 	await up_home()
 
 
@@ -140,7 +143,7 @@ func _the_first() -> void:
 	await wait(0.8)
 	check(cloth.act.get("says", "") == main.words.sea_lumps.bench, "the button leads to the workbench")
 	await picture("lump_in_satchel")
-	await tap_at(cloth.act_box().get_center() if cloth.has_method("act_box") else cloth.middle_of(cloth.chosen))
+	await tap_at(cloth.position + cloth.act_box().get_center())
 	await until(func() -> bool: return not cloth.open and (main.walker.is_walking() or main.hud.is_open()), "and goes there", 5.0)
 	await wait(4.0)
 	main.crabs.close_book()
@@ -165,7 +168,7 @@ func _the_first() -> void:
 func _not_before_somebodys_eyes() -> void:
 	await up_home()
 	SeaFinds.of(sim).made = {"washed_bottle": {"n": 3, "t": 1.0}}
-	SeaFinds.of(sim).lump = null
+	clears()
 	await stand_on("sounding_caves")
 	await wait(1.0)
 	brings("washed_jar")
@@ -181,7 +184,7 @@ func _not_before_somebodys_eyes() -> void:
 	check(not task().is_empty() and task().place == "sounding_caves", "it is only in mind")
 	await pick_up()
 	check(SeaFinds.of(sim).told.has("where") or main.words.sea_lumps.where in main.hud.toast_text(), "where to clean it is said once")
-	SeaFinds.of(sim).lump = null
+	clears()
 	brings()
 	await up_home()
 	await until(func() -> bool: return lumps().tile().x >= 0 or lumps()._is_seen(main.ashore.land().global_transform * SeaLumps._lies(main.ashore.land(), SeaLumps.EDGES.sounding_caves[0])), "from home it comes when it can't be seen", 5.0)
@@ -189,29 +192,5 @@ func _not_before_somebodys_eyes() -> void:
 	await wait(0.5)
 	check(lumps().tile().x >= 0, "and at the latest when somebody sets off to the beach")
 	await quickly(func() -> bool: return main.mode == main.Mode.SHORE, "getting down")
-	SeaFinds.of(sim).lump = null
+	clears()
 	await up_home()
-
-
-## A mended find that somebody is missing lies in the satchel, and the line says whose it is.
-func _somebodys() -> void:
-	for id: String in SeaFinds.all().keys().filter(SeaFinds.is_owned):
-		var one: Dictionary = SeaFinds.all()[id]
-		SeaFinds.of(sim).carry = id
-		var t := task(Tasks.LUMP_BACK + id)
-		check(t.get("title", "") == one.line and not t.done, "%s is in mind" % id)
-		check(has_idea("lump_back"), "%s can be asked about" % id)
-		check(main.nipper._goal_line(main.nipper._all.filter(func(i: Dictionary) -> bool: return i.id == "lump_back")[0], 0) == one.line, "%s has its line" % id)
-		main.hopes.way_to(t)
-		main.satchel.open()
-		await wait(0.6)
-		var at: int = main.hud.cloth.things.find_custom(func(x: Dictionary) -> bool: return x.kind == "sea_carry")
-		check(at == 0, "%s lies in the satchel" % id)
-		main.hud.hush()
-		await tap_at(main.hud.cloth.middle_of(at))
-		await wait(0.3)
-		check(Tasks.who_is(sim, one.to) in main.hud.toast_text(), "%s: a touch says whose it is: %s" % [id, main.hud.toast_text()])
-		await picture("back_" + id)
-		main.hud.cloth.open = false
-		await wait(0.5)
-		check(not SeaFinds.give_back(sim, one.to, main.clock.now()).is_empty() and task(Tasks.LUMP_BACK + id).done, "%s is done once they have it" % id)

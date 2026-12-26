@@ -69,12 +69,6 @@ func way_to(task: Dictionary) -> Dictionary:
 		return to
 	if task.get("id", "").begins_with("news_") and task.note == "" and game.neighbours.manner(task.id.trim_prefix("news_")) == "talks":
 		return _way("", Callable(), game.words.mind.named.later)  # They were asked to keep it for another day.
-	if task.get("id", "").begins_with(Tasks.LUMP_BACK):
-		var whose: Dictionary = game.known.seek.one_of(SeaFinds.carried(sim).get("to", ""))
-		if task.done or whose.is_empty():
-			return _way()
-		var there: Dictionary = game.known.seek.way_to(whose)
-		return _way(there.answer, game.known.seek.go_to.bind(whose), there.says if there.answer == "" else "")
 	if task.get("id", "").begins_with("news_") and task.steps.size() == 1:  # As from their page in Who's who, which knows where they are at this hour.
 		var one: Dictionary = game.known.seek.one_of(task.id.trim_prefix("news_"))
 		if not one.is_empty():

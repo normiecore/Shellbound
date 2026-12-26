@@ -354,7 +354,6 @@
   "lump_mend": {"goal": "Mend the {thing}", "say": "The {thing}'s clean, and there's a bit of it missing. It can be mended at the workbench. Touch the bench.", "stuck": "This is the workbench. Touch it, and we'll mend the {thing}."},
   "lump_inside": {"goal": "Go in to the workbench", "say": "The workbench is indoors, through here. That's the place for the lump."},
   "lump_bench": {"goal": "Put a workbench in the garden", "say": "The lump wants a workbench to be cleaned on, and there isn't one out."},
-  "lump_back": {"goal": "{line}", "say": "{line}. It's in your satchel."},
   "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
   "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
   "bench": {"goal": "Make {thing}", "say": "I counted what's in the bag. There's enough for {thing}. The bench is free, too.", "stuck": "It's made here, at the bench. Touch it and look along the row at the top."},
@@ -1248,8 +1247,7 @@
      "fetch": "Fetch the lump at the water's edge",
      "clean": "Rub it clean at the workbench",
      "mend": "Mend the {thing}",
-     "note": "It'll keep for as long as it takes.",
-     "keeps": "It came out of the sea, and it's mended."
+     "note": "It'll keep for as long as it takes."
     },
     "fields": {
      "title": "Plant a whole row at Long Sand",

@@ -121,8 +121,6 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "tide", "tide")
 	if sim.walked_in == "" and SeaFinds.is_ashore(sim) and SeaFinds.whole(sim) < SeaFinds.GUIDED:
 		_add(out, "lump", "lump")
-	if not SeaFinds.carried(sim).is_empty() and Tasks.lives(sim, SeaFinds.carried(sim).to) == place:
-		_lump_back(sim, out)
 	if place == "river_mouth":
 		if not sim.state.people.has("bartle"):
 			_add(out, "bartle", "bartle")
@@ -565,8 +563,6 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			_add(out, "hook", "hook")
 	if SeaFinds.in_bag(sim) and SeaFinds.whole(sim) < SeaFinds.GUIDED:
 		_lump(sim, out)
-	if not SeaFinds.carried(sim).is_empty():
-		_lump_back(sim, out)
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
 		_add(out, "book", "satchel")
 	_kin(sim, out)
@@ -614,11 +610,6 @@ static func _lump(sim: Sim, out: Array) -> void:
 			return
 	if not _behind_a_door(sim, out, SeaFinds.BENCH, "lump_inside", {"thing": sim.content.name_of(SeaFinds.BENCH).to_lower()}):
 		_add(out, "lump_bench", "satchel", {}, {"show": SeaFinds.BENCH})
-
-
-## Something mended that somebody else is missing.
-static func _lump_back(sim: Sim, out: Array) -> void:
-	_add(out, "lump_back", "player", {"line": SeaFinds.carried(sim).line})
 
 
 const KIN := {"meet": "kin_meet", "bowl": "kin_bowl", "nest": "kin_nest", "water": "kin_water", "food": "kin_food", "stroke": "kin_stroke"}  ## By what it wishes for.

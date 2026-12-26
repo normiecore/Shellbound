@@ -377,10 +377,6 @@ func _from(of: Dictionary) -> String:
 		var f := Hopes.favour(game.sim, Hopes.id_of(game.sim.state.hope))
 		if not f.is_empty() and f.place != "":
 			return said["for"].format({"who": Folk.name_of(f.who, game.sim).get_slice(",", 0), "place": game.content.place_in(f.place)})
-	if of.id == "lump_back":
-		var to: String = SeaFinds.carried(game.sim).get("to", "")
-		var place := Tasks.lives(game.sim, to)
-		return said["for"].format({"who": Tasks.who_is(game.sim, to), "place": game.content.place_in(place)}) if game.content.places.has(place) else ""
 	if Guide.MET_AT.has(of.id) and game.sim.been_to(Guide.MET_AT[of.id]):
 		return said.from.format({"place": game.content.place_in(Guide.MET_AT[of.id])})
 	return ""
@@ -912,8 +908,6 @@ func _go_far() -> bool:
 		game.sim.mark_seen("went")
 		game.ashore.go_down()
 		return true
-	if idea.get("id", "") == "lump_back":
-		return _go_to(SeaFinds.carried(game.sim).get("to", ""))
 	return idea.get("id", "") in ["hope_favour", "hope_tell"] and _go_to_somebody()
 
 
@@ -924,11 +918,7 @@ func _go_to_somebody() -> bool:
 	var f := Hopes.favour(game.sim, id)
 	if f.is_empty() or not (Favours.all()[id].has("to") or Favours.is_met(game.sim, id)):
 		return false
-	return _go_to(f.who)
-
-
-func _go_to(who: String) -> bool:
-	var one: Dictionary = game.known.seek.one_of(who)
+	var one: Dictionary = game.known.seek.one_of(f.who)
 	if one.is_empty():
 		return false
 	var way: Dictionary = game.known.seek.way_to(one)
