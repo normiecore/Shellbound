@@ -40,6 +40,10 @@ static func own_look(thing: Dictionary) -> String:
 			out[also] = true
 	if thing.get("on", false) and STARTS_OFF.has(thing.id):
 		out.lit = true
+	if thing.get("on", false) and thing.id == "washed_jar":
+		out.candle = true
+	if Holds.count(thing) > 0:
+		out.flower = true
 	return JSON.stringify(out)
 
 
