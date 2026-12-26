@@ -14,7 +14,7 @@
   "show": "Show me",
   "back": "Back",
   "close": "Close",
-  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark"},
+  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark", "planks": "Planks", "bricks": "Bricks"},
   "wants": {"water": "Some water", "damp": "A plant that likes the damp", "lamp": "A lamp", "fruit": "Something with fruit", "perch": "Somewhere to perch", "stone": "A flat stone", "nectar": "Flowers with nectar", "line": "A line to hang from", "burrow": "A burrow box", "grass": "Silver grass"},
   "animals": {
    "crablets": "Very small, very pale, and very keen on doing whatever the big one does.",
@@ -365,6 +365,7 @@
     "hope_begin": {"goal": "Mark out the {thing}", "say": "Shall we mark out that {thing}? It's in your satchel. There's no rush to fill it.", "stuck": "The {thing} is in your satchel, at the far end. Touch it there, then carry it where you'd like it."},
     "hope_make": {"goal": "Make the {thing}", "say": "You've everything for the {thing}. It's in your satchel."},
     "hope_build": {"goal": "Build the {thing}", "say": "The {thing} still wants {wants}. Touch it when you've some to put in."},
+    "hope_stage": {"goal": "The {thing}: {stage}", "say": "What comes next on the {thing} still wants {wants}. Touch it, then Build on."},
     "hope_garden": {"goal": "Grow ten plants, for somebody shy", "say": "I've heard of a crab that only lives by proper gardens. Ten plants, fully grown, and I think it would come."},
     "hope_moonmilk": {"names": {"moonflowers": "moonflower"}, "goal": "Grow four moonflowers", "say": "There's a pale one that comes out for moonflowers. Four of them, open, once the light goes."},
     "hope_musicbox": {"names": {"chime's": "shell_chime", "shell chime": "shell_chime"}, "goal": "Take a chime's tune to the caves", "say": "Somebody in the caves likes a tune. Hang a shell chime at home, and then we'll pay a visit."},
@@ -950,7 +951,7 @@
     "build_line": "The {thing}. It can be begun with nothing, and filled as you find things.",
     "chosen": "In mind now",
     "let_go": "Let it go for now",
-    "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
+    "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "stage": "There. That's as far as it goes, and you did all of it.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
   },
   "fields": {
    "broken": "An old plough, lying where somebody stopped. It wants %s, and then it would turn a whole row for us.",
@@ -1131,6 +1132,15 @@
     "more": "It's coming along. Still to go in: {wants}.",
     "done": "That's the last of it. The {thing} is up.",
     "given_back": "Everything that went into it is in your satchel again."
+  },
+  "stages": {
+    "title": "{thing}: {stage}",
+    "note": "Touch it, then Build on.",
+    "of": "{n} of {all}",
+    "put": "Put in what you have",
+    "finish": "Build it",
+    "lacks": "Still to find: {wants}",
+    "done": "That's the last of it. {about}"
   },
   "cups": {
     "title": "The tea dresser",

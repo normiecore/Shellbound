@@ -90,7 +90,8 @@ static func part(id: String, name: String, dye := "") -> ArrayMesh:
 static func whole(id: String, dye := "") -> ArrayMesh:
 	var key := id + ":" + dye
 	if not _whole.has(key):
-		_whole[key] = ClothesModels.joined([ObjectModels.get_mesh(id, dye)] + moves(id).keys().map(func(name: String) -> Mesh: return part(id, name, dye)))
+		var of := id.get_slice("~", 0) if PartBuilt.draws(id) else id
+		_whole[key] = ClothesModels.joined([ObjectModels.get_mesh(id, dye)] + moves(of).keys().map(func(name: String) -> Mesh: return part(of, name, dye)))
 	return _whole[key]
 
 
