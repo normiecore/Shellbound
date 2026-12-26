@@ -609,6 +609,7 @@ func show_caught(uid: int, back: Callable) -> void:
 	var said: Dictionary = Album.data.words
 	var body := _body()
 	var large := _picture(null, 380)
+	large.custom_minimum_size.x = 316.0  # As wide as it is with 380 to its height.
 	large.set_meta("side", 380.0)
 	body.add_child(large)
 	body.add_child(_words(card.words, 26))

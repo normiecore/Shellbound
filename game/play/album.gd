@@ -10,6 +10,8 @@ const GOOD := 0.85
 const ENDS := ["nest", "bed", "rug", "chair", "table", "share", "pillow", "carry"]  ## A touch would end these, so it asks first.
 const EDGE := 0.04  ## So much of the card on each side doesn't count as being in it,
 const SMALLEST := 0.045  ## nor does somebody who takes up less of its height than this.
+const CARD_IS_HIGHER := 0.2  ## So many metres below their middle the view circles, because the card is above the middle of the screen.
+const NEAR_IN_A_ROOM := 5.0  ## The same in a room or on a beach, as far as the view may go there.
 const CLOSE := 2.6  ## Metres from which the view looks at somebody small.
 const MOST_IN_IT := 6  ## Others in the picture who are written down in the recipe.
 const NEAR := 28  ## Things round them that are.
@@ -17,6 +19,7 @@ const AGAIN := 7.0  ## Seconds until a habit that goes on is begun again.
 const MOST_FILES := 400
 
 var game: Node
+var _view_was := {}  ## How the player had the view in a room.
 var _remembered := {}  ## What somebody was in the middle of when they were touched.
 var _sure: Node3D  ## A touch has been thought over, and goes to this one.
 var _held: Array = []  ## Who goes on with what they are doing, for the card.
@@ -120,7 +123,7 @@ func _add_ones(out: Array[Dictionary], where: Variant, kin: KinPlay) -> void:
 		if not one.node.visible or not one.own.is_empty() and not one.own.met:
 			continue
 		var key := "wild:" + one.id if one.own.is_empty() else Kin.key(one.own)
-		var called: String = Wildlife.all()[one.id].name if one.own.is_empty() else Kin.called(one.own)
+		var called: String = "the " + (Wildlife.all()[one.id].name as String).to_lower() if one.own.is_empty() else Kin.called(one.own)
 		out.append({"key": key, "id": one.id, "node": one.node, "high": one.size * 0.8, "what": _what(one, kin), "who": [key] + one.scene_with, "one": one, "in": where, "kin": kin, "called": called})
 
 
@@ -208,16 +211,30 @@ func open(node: Node3D) -> void:
 		var last := [node.global_position]
 		game.showing.place(func() -> Variant:
 			if is_instance_valid(node):
-				last[0] = node.global_position + Vector3(0, 0.2, 0)
+				last[0] = node.global_position + Vector3(0, float(_by_node(node).get("high", 0.3)) * 0.5 - CARD_IS_HIGHER, 0)
 			return last[0], CLOSE)
 	game.postcards.open()
 	if not game.postcards.is_open():
 		return
+	if game.rooms.on() or game.shore:
+		_go_near(node)
 	_hold()
 	var sub := _by_node(node)
 	if not sub.is_empty() and sub.what != "":
 		var words: Dictionary = Album.data.words
 		game.postcards.page.tell(words.ready_many if sub.who.size() > 1 else Sayings.capital(words.ready.format({"who": sub.called})))
+
+
+## A room and a beach are seen from further off, so there the view goes up to them, and back when the card is put away.
+func _go_near(node: Node3D) -> void:
+	var view: View = game.view
+	if not view.can_move() or not View.SHOTS.has(view.shot):
+		return
+	_view_was = view.kept()
+	var zoom := maxf(view.limits()[0], NEAR_IN_A_ROOM / float(View.SHOTS[view.shot].distance))
+	var round_it: Vector3 = game.rooms.circled(zoom) if game.rooms.on() else game.shore.transform * (game.person.position + Vector3(0, 0.9, 0))
+	var to := _middle(_by_node(node)) - Vector3(0, CARD_IS_HIGHER + float(View.SHOTS[view.shot].lift) * minf(zoom, 1.0), 0)
+	view.glide({"turn": view.turn, "tilt": view.tilt, "zoom": zoom, "slide": (to - round_it).limit_length(view.limits()[4])}, LookIn.GLIDES)
 
 
 ## The touch itself may have put them off, so they take it up again.
@@ -227,7 +244,7 @@ func _go_on_with(node: Node3D) -> void:
 	if was.is_empty() or was.node != node:
 		return
 	var sub := _by_node(node)
-	if sub.is_empty() or sub.what == was.what:
+	if sub.is_empty() or sub.what == was.what and (not was.has("pal") or was.pal.pose == was.pose):
 		return
 	if was.has("pal"):
 		var p: SmallCrabs.Pal = was.pal
@@ -257,7 +274,7 @@ func _go_on_with(node: Node3D) -> void:
 
 func step(dt: float) -> void:
 	if not game.postcards.is_open():
-		if not _held.is_empty():
+		if not _held.is_empty() or not _view_was.is_empty():
 			_let_go()
 		return
 	if not game.postcards.framing:
@@ -289,6 +306,9 @@ func _hold() -> void:
 
 
 func _let_go() -> void:
+	if not _view_was.is_empty() and (game.rooms.on() or game.shore):
+		game.view.glide(_view_was, LookIn.GLIDES)
+	_view_was = {}
 	for sub: Dictionary in _held:
 		if is_instance_valid(sub.node):
 			_set_posing(sub, false)
@@ -316,10 +336,12 @@ func seen(lens: Dictionary) -> Dictionary:
 	var least := INF
 	var here: Array[Dictionary] = []
 	for sub in everybody():
+		var on := Portrait._across(lens, _middle(sub)) if _middle(sub).is_finite() else Vector2(-1, -1)
+		if on.x > -0.1 and on.x < 1.1 and on.y > -0.1 and on.y < 1.1:  # However small, or half behind something.
+			here.append(sub)
 		var at := _in_card(sub, lens)
 		if at.x < 0.0:
 			continue
-		here.append(sub)
 		if sub.what == "":
 			continue
 		var off := at.distance_to(Vector2(0.5, 0.5)) + (0.0 if not Album.has(game.sim, sub.key, sub.what) else 1.0)

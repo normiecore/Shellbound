@@ -190,6 +190,8 @@ func _let_crab_be(was: Dictionary) -> void:
 ## Back to what one of them was in the middle of just now, for a picture of it. `who` is a key as in Kin.key and CrabPlay.key.
 func again(who: String) -> bool:
 	if not now.is_empty() and who in _keys(now):
+		if now.part == 1:
+			_take_up()
 		return now.part == 1
 	if _before.is_empty() or who not in _keys(_before) or _clock - _before.ended > BACK_TO_IT or not _is_there(_before) or _before.what in ["share", "pillow"]:
 		return false
@@ -199,7 +201,16 @@ func again(who: String) -> bool:
 	now = it
 	now.erase("ended")
 	_arrived()
+	_take_up()
 	return true
+
+
+## A touch gave it something else to do, and it leaves that again.
+func _take_up() -> void:
+	if now.has("pal") and now.pal.pose != now.get("pose", ""):
+		now.pal.then.clear()
+		now.turn = 0
+		_next_pose(now.pal, now.group)
 
 
 ## What somebody was in the middle of until a second ago, or "".
@@ -529,18 +540,28 @@ func _lies(one: Critters.One) -> bool:
 
 
 func _curl_up(kin: KinPlay, a: Critters.One, b: Critters.One) -> void:
-	var on: Vector3 = a.seat.on
-	var turn: float = a.seat.turn
-	var way := Basis(Vector3.UP, turn).x
-	if way.dot(on) > 0.0:  # Towards the middle of the rug.
-		way = -way
-	b.seat = Haunts._on_thing("nest", now.thing, game.home, on + way * (a.size + b.size) * CURLED, turn + 0.30 * signf(way.dot(Basis(Vector3.UP, turn).x)) * -1.0).merged({"cosy": true, "stay": 90.0})
-	KinPlay.hop(kin.out, b, b.seat.at, 0.45)
-	b.flight.seat = b.seat
-	b.flight.tile = game.home.tile_at(b.seat.at)
+	var rug: Node3D = game.home.things[int(now.thing.uid)]
+	var eye: Vector3 = rug.to_local(game.view.global_position)
+	eye = Vector3(eye.x, 0, eye.z).normalized()
+	var beside := eye.cross(Vector3.UP)  # Side by side for whoever looks. A small one behind a large one couldn't be seen, so it is in front.
+	if minf(a.size, b.size) < maxf(a.size, b.size) * 0.75:
+		beside = beside * 0.6 + eye * (0.8 if b.size < a.size else -0.8)
+	var faces := beside.cross(Vector3.UP)
+	if faces.dot(eye) < 0.0:
+		faces = -faces
+	var turn := atan2(faces.x, faces.z)
+	var gap := (a.size + b.size) * CURLED
+	for one: Critters.One in [a, b]:
+		var side := -1.0 if one == a else 1.0
+		var on := beside * gap * 0.5 * side + Vector3(0, one.seat.on.y, 0)
+		var lean := 0.15 * signf(faces.cross(beside * side).y)  # Their noses together.
+		one.seat = Haunts._on_thing("nest", now.thing, game.home, on, turn - lean).merged({"cosy": true, "stay": 90.0})
+		KinPlay.hop(kin.out, one, one.seat.at, 0.45)
+		one.flight.seat = one.seat
+		one.flight.tile = game.home.tile_at(one.seat.at)
 
 
-const CURLED := 0.36  ## How far apart two lie, for each metre of both their sizes.
+const CURLED := 0.42  ## How far apart two lie, for each metre of both their sizes.
 
 
 # --- A hat that is too big ----------------------------------------------------------------------------------------

@@ -10,6 +10,10 @@ const SAND := Color("e6cf9c")
 
 
 ## The picture, or null if there is no recipe that can be used. Takes a few frames.
+const SPIT := 5.5  ## Metres of sand to every side.
+const FAR_OUT := Vector3(300, 0, 0)  ## Nearer to the middle of the world the paint takes everything for the island.
+
+
 static func draw(game: Node, card: Dictionary) -> Image:
 	var it := Album.read(card.again)
 	if it.is_empty() or DisplayServer.get_name() == "headless":
@@ -21,21 +25,29 @@ static func draw(game: Node, card: Dictionary) -> Image:
 		return null
 	var camera: Camera3D = view.get_node("camera")
 	var hour: float = clampf(it.hour, 0.0, 23.99)
-	# Light is the same for all that is drawn, so for this one frame the rest of the screen keeps the picture it had.
-	await RenderingServer.frame_pre_draw
-	var others := []
-	for other: SubViewport in game.get_tree().root.find_children("*", "SubViewport", true, false):
-		if other != view and other.render_target_update_mode != SubViewport.UPDATE_DISABLED:
-			others.append([other, other.render_target_update_mode])
-			other.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	# Light is the same for all that is drawn, so for these frames the rest of the screen keeps the picture it had. The first
+	# time round there are no shadows yet.
 	var look: Look = game.look
-	look.light_scene(hour, camera, 30.0, -1.15 if it.has("room") else -0.95)
-	(view.get_node("sun") as DirectionalLight3D).basis = look.sun_basis()
-	view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	await RenderingServer.frame_post_draw
-	for each: Array in others:
-		if is_instance_valid(each[0]):
-			each[0].render_target_update_mode = each[1]
+	var sun: DirectionalLight3D = view.get_node("sun")
+	for i in 2:
+		await RenderingServer.frame_pre_draw
+		if not is_instance_valid(view):
+			return null
+		var others := []
+		for other: SubViewport in game.get_tree().root.find_children("*", "SubViewport", true, false):
+			if other != view and other.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+				others.append([other, other.render_target_update_mode])
+				other.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		look.light_scene(hour, camera, 30.0, -1.15 if it.has("room") else -0.95)
+		sun.basis = look.sun_basis()
+		sun.force_update_transform()  # Where things are has already been handed on for this frame.
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		for each: Array in others:
+			if is_instance_valid(each[0]):
+				each[0].render_target_update_mode = each[1]
+	if not is_instance_valid(view):
+		return null
 	look._light_sent = []
 	var out: Image = view.get_texture().get_image()
 	view.queue_free()
@@ -79,12 +91,13 @@ static func _world(game: Node, it: Dictionary, ashore: bool) -> SubViewport:
 		stand = Room.new()
 		view.add_child(stand)
 		(stand as Room).build(look, _home_of(game, it))
+		stand.position = FAR_OUT
 	else:
 		var crab := CrabModel.new()
 		view.add_child(crab)
 		crab.build(look)
-		crab.jump_to(Vector3.ZERO, 0.0)
-		crab.step(0.01, Vector3.ZERO, 0.0)
+		crab.jump_to(FAR_OUT, 0.0)
+		crab.step(0.01, FAR_OUT, 0.0)
 		stand = Home.new()
 		crab.back.add_child(stand)
 		(stand as Home).build(look, _home_of(game, it))
@@ -95,8 +108,6 @@ static func _world(game: Node, it: Dictionary, ashore: bool) -> SubViewport:
 	if stand is Room:
 		(stand as Room).look_from(camera.global_position)
 		(stand as Room).animate(0.0, 0.01, Vector3(99, 0, 99), it.hour < 5.5 or it.hour > 19.0, false)
-	if stand is Home:
-		(stand as Home).join_now()
 	for one: Dictionary in it.cast:
 		_put(game, stand, one)
 	if it.has("me"):
@@ -121,11 +132,11 @@ static func _home_of(game: Node, it: Dictionary) -> Sim:
 	return out
 
 
-## A floor of sand as high as they stood.
+## A spit of sand as high as they stood, with the sea behind it.
 static func _sand(look: Look, stand: Node3D, it: Dictionary) -> void:
 	var first: Array = it.cast[0].at if not it.cast.is_empty() else [0, 0, 0, 0]
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0, -6.0, 0), Vector3(60, 6.0, 60), SAND, 40, 14)
+	kit.ball(Vector3(0, -1.2, 0), Vector3(SPIT, 1.2, SPIT), SAND, 48, 20)
 	look.put(kit, stand, Vector3(first[0], first[1], first[2]), false)
 
 
@@ -145,6 +156,7 @@ static func _put(game: Node, stand: Node3D, one: Dictionary) -> void:
 		c.pose = one.act
 		c.snug = one.get("snug", false)
 		c.calm = true
+		c._blink = 99.0
 		for i in 12:  # Into the pose, and settled in it.
 			c.step(0.1, 0.0, at, one.at[3])
 		c.since = float(one["for"])

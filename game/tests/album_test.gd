@@ -6,7 +6,7 @@ extends "res://tests/silly_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["rules", "damage", "caught_by_button", "framed_without_it", "asleep_asks_first", "a_beach", "drawn_again", "size"]))
+		OS.set_environment("ONLY", ",".join(["rules", "damage", "caught_by_button", "framed_without_it", "asleep_asks_first", "two_in_a_room", "a_beach", "drawn_again", "size"]))
 
 
 func cards() -> Array:
@@ -91,13 +91,17 @@ func case_caught_by_button() -> void:
 	check(cards().is_empty() and not main.postcards.is_open(), "a touch alone takes no picture")
 	await touch_token("photo")
 	check(main.postcards.is_open() and main.postcards.framing, "the button opens the card")
-	await wait(14.0)
+	await wait(3.0)
+	var on: Vector2 = main.album._in_card(main.album._by_node(p.node), main.postcards.lens_of(main.postcards.page.window()))
+	check(on.distance_to(Vector2(0.5, 0.5)) < 0.2, "in the middle of the card (%s)" % on)
+	await wait(11.0)
 	check(p.posing and p.scene == "ball" and p.perch.has("uid"), "it stays up there for as long as it takes (%s)" % p.scene)
 	await take_it()
 	check(cards().size() == 1 and cards()[0].what == "ball" and cards()[0].who == [CrabPlay.key(p.c)], "the moment is kept (%s)" % [cards()])
 	if cards().is_empty():
 		main.postcards.close()
 		return
+	check(Album.read(cards()[0].again).cast[0].act in ["sway", "proud"], "and as it stood (%s)" % Album.read(cards()[0].again).cast[0])
 	check(main.postcards.page.card.words == cards()[0].words and "Kept on" in main.postcards.page._hint.text, "with its words on the card, and it is said where (%s)" % main.postcards.page._hint.text)
 	await tap_at(middle_of(main.postcards.page._words))
 	check(main.postcards.page.card.words == cards()[0].words and cards()[0].words != "", "other words on the card are on the page too")
@@ -172,6 +176,24 @@ func case_asleep_asks_first() -> void:
 	main.kin._touch(one)  # Somebody small may have come to stand in front of it.
 	await touch_token("stroke")
 	await until(func() -> bool: return one.spot != "nest", "a stroke wakes it", 10.0)
+
+
+func case_two_in_a_room() -> void:
+	await cottage([["rug", 2, 2]])
+	if not await begin("share", 90.0):
+		return
+	await wait(1.0)
+	var one: Critters.One = main.silly.now.one
+	var other: Critters.One = main.silly.now.other
+	main.album.open(one.node)
+	await wait(12.0)
+	check(one.scene == "share" and other.scene == "share", "both lie there for as long as it takes")
+	await take_it()
+	check(cards().size() == 1 and cards()[0].what == "share" and cards()[0].who.size() == 2, "it is on the page of both")
+	if not cards().is_empty():
+		var cast: Array = Album.read(cards()[0].again).cast
+		check(cast.filter(func(c: Dictionary) -> bool: return c.act == "sleep").size() == 2, "and both are in the recipe (%s)" % [cast])
+	await press("Close")
 
 
 func case_a_beach() -> void:
