@@ -7,6 +7,7 @@ const Kitchenware := preload("res://look/models/home/kitchen.gd")
 const LAMPS := {"washed_jar": [Vector3(0, 0.26, 0.0), 0.50]}
 const STARTS_OFF := {"washed_jar": true}
 const SLOTS := {"washed_bottle": [Finds.FLOWER_AT.washed_bottle], "washed_tin": [Finds.THINGS_AT.washed_tin], "diver_boots": Finds.More.FLOWER_AT.diver_boots}  ## Where whatever is kept in one stands. See Holds.
+const SEEN := 11.0  ## How far off a hand, a needle or a frog in a window can still be made out, in metres.
 const FLAKES := 26
 
 ## What turns by itself, drawn apart from the rest of its find: [its name, where, how it is turned at rest].
@@ -98,6 +99,10 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 				for part: GeometryInstance3D in frog.find_children("*", "GeometryInstance3D", true, false):
 					part.set_meta("no_shadow", true)
 					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for part: Node in node.get_children():  # What moves can't be drawn together with the rest of the garden, so it isn't drawn where nobody could tell.
+		if part.has_meta("stays"):
+			for each: GeometryInstance3D in part.find_children("*", "GeometryInstance3D", true, false):
+				each.visibility_range_end = SEEN
 
 
 ## A stub of candle, 0.08 high, and its flame.
