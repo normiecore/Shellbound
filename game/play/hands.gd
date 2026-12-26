@@ -11,8 +11,8 @@ const STILL := 12.0  ## Points a finger may move in that time.
 const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
 const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second.
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
-	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "low_shelf": "wood", "tall_shelf": "wood", "wide_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
-	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
+	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "low_shelf": "wood", "tall_shelf": "wood", "wide_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "short_bench": "wood", "long_bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
+	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "small_rug": "cloth", "large_rug": "cloth", "table": "wood", "long_table": "wood", "hammock": "cloth",
 	"sewing_basket": "cloth", "knitting_basket": "cloth", "mending_tray": "wood", "fire_ring": "stone",
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "guest_book": "wood", "patchwork": "cloth", "patchwork_cushion": "cloth",
@@ -257,7 +257,7 @@ func take_out(how: String, id: String, like := {}) -> bool:
 		"dish": mesh = FoodModels.bowl(id)
 		"garment": mesh = game.dressing.in_hand(int(id))
 		"keepsake": mesh = FoodModels.keepsake(id)
-		_: mesh = SewingModels.stored(game.sim, id) if SewingModels.has(id) else ObjectModels.whole(id, FurnitureModels.dye_of(game.sim.next_stored(id)))
+		_: mesh = SewingModels.stored(game.sim, id) if SewingModels.has(id) else ObjectModels.whole(PartBuilt.shown(id, Stages.built(game.sim.next_stored(id))), FurnitureModels.dye_of(game.sim.next_stored(id)))
 	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
 	if fresh:  # Pale, like unfired clay, until it has been put together.
 		part.set_instance_shader_parameter("ghost", 1.0)
@@ -1047,9 +1047,9 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		return false
 	for where: Vector2 in [at, finger]:
 		var under := thing_at(where)
-		if job.how == "keepsake" and under.get("id") != "table" and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
+		if job.how == "keepsake" and under.get("id") not in Shelf.TABLES and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
 			return true
-		var table: Dictionary = under if under.get("id") == "table" and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
+		var table: Dictionary = under if under.get("id") in Shelf.TABLES and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
 		if not under.is_empty() and not under.has("stage") and (game.uses.given(under, job.how, job.id) or game.furniture.given(under, job.how, job.id)):

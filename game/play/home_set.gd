@@ -117,7 +117,7 @@ func is_on(thing: Dictionary) -> bool:
 
 ## It has done what it is for, so Nipper need not suggest it any more.
 func used(thing: Dictionary) -> void:
-	game.sim.mark_seen("used:" + Hanging.of(thing.id))
+	game.sim.mark_seen("used:" + Sizes.kind(Hanging.of(thing.id)))
 
 
 ## Lets the hands do something for a moment: water, pick, dig, pat, tie, stir, hammer, point or splash.

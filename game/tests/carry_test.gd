@@ -11,6 +11,7 @@ func play() -> void:
 	learns()
 	leaves_enough()
 	await there_and_back()
+	await along_the_rope_walk()
 	await without_a_storehouse()
 	await cut_short()
 	if pictures:
@@ -147,6 +148,25 @@ func there_and_back() -> void:
 		await close_up("carry_planks")
 	await until(func() -> bool: return not loaded(), "and takes them to the storehouse", 60.0)
 	check(sim.seen("told:carries_out"), "which is said once")
+
+
+## It is three squares long, and holds less while only its first stage is built.
+func along_the_rope_walk() -> void:
+	sim.state.bag.materials.merge({"fibre": 60, "rope": 0, "driftwood": 0}, true)
+	sim.mark_seen("made:rope")
+	var walk := put("rope_walk", Vector2i(1, 4))
+	at_once()
+	await until(func() -> bool: return Refine.load_of(walk) == 2, "long grass goes to the rope walk, as much as it holds", 60.0)
+	check(has(sim, "fibre") == 54, "three for each coil")
+	walk.look.done_utc = main.clock.now() - 1.0
+	at_once()
+	await until(func() -> bool: return loaded() and has(sim, "rope") == 2, "and the rope comes back", 60.0)
+	if pictures:
+		await close_up("carry_rope")
+	await until(func() -> bool: return not loaded(), "to the storehouse", 60.0)
+	sim.state.home.items.erase(walk)
+	sim.state.bag.materials.driftwood = 60
+	main.home.refresh()
 
 
 func without_a_storehouse() -> void:

@@ -8,6 +8,12 @@ const NIGHT := ["dusk", "night"]
 
 ## Where on a thing somebody lies down, measured from its middle, the best place first.
 const ON := {
+	"small_rug": [Vector3(0, 0.055, 0)], "large_rug": [Vector3(0.9, 0.055, 0.8), Vector3(-0.9, 0.055, 0.8), Vector3(0, 0.055, -0.6)],
+	"small_woven_rug": [Vector3(0, 0.04, 0)], "large_woven_rug": [Vector3(0.9, 0.04, 0.8), Vector3(-0.9, 0.04, 0.8), Vector3(0, 0.04, -0.6)],
+	"small_round_rug": [Vector3(0, 0.05, 0)], "large_round_rug": [Vector3(0.7, 0.05, 0.7), Vector3(-0.7, 0.05, 0.7), Vector3(0, 0.05, -0.8)],
+	"short_mat": [Vector3(0.45, 0.04, 0.0)], "longest_mat": [Vector3(0.5, 0.04, 0.0), Vector3(1.5, 0.04, 0.0)],
+	"wide_bed": [Vector3(0.45, 0.53, -0.40), Vector3(0.45, 0.53, 0.40)], "wide_bed_roll": [Vector3(0.40, 0.15, -0.40), Vector3(0.40, 0.15, 0.40)],
+	"long_sofa": [Vector3(0.82, 0.45, 0.08), Vector3(-0.82, 0.45, 0.08), Vector3(0, 0.45, 0.08)],
 	"rug": [Vector3(0.5, 0.055, 0.35), Vector3(-0.5, 0.055, 0.35)], "woven_rug": [Vector3(0.5, 0.04, 0.35), Vector3(-0.5, 0.04, 0.35)],
 	"round_rug": [Vector3(0.45, 0.05, 0.45), Vector3(-0.45, 0.05, 0.45)], "patchwork": [Vector3(0.5, 0.08, 0.5), Vector3(-0.5, 0.08, -0.5)],
 	"picnic_blanket": [Vector3(0.5, 0.05, 0.5), Vector3(-0.5, 0.05, -0.5)], "long_mat": [Vector3(0.0, 0.04, 0.0), Vector3(1.0, 0.04, 0.0)],
@@ -32,7 +38,7 @@ static func is_flat(id: String) -> bool:
 ## How much an animal of this kind likes a thing, 0 for not at all.
 static func liking(animal: String, thing: Dictionary, sim: Sim) -> int:
 	var likes: Array = LIKES.get(animal, USUAL)
-	var what := "rug" if is_flat(thing.id) else ("bed" if thing.id == "bed_roll" else thing.id as String)
+	var what := "rug" if is_flat(thing.id) else ("bed" if Sizes.kind(thing.id) == "bed_roll" else Sizes.kind(thing.id))
 	if thing.id in WARM:
 		what = "warm" if sim.is_on(thing) else ""
 	elif thing.id in WATER:

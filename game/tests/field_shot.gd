@@ -8,6 +8,9 @@ const STAND := {"long_sand": Vector2i(22, 7), "dunes": Vector2i(7, -4), "grass_s
 
 func _set_up(main: Node, shot: String) -> void:
 	var how := shot.get_slice("_", shot.get_slice_count("_") - 1)
+	if how not in ["bare", "half", "full"]:
+		await super._set_up(main, shot)
+		return
 	var place := shot.trim_suffix("_" + how)
 	var landing: String = main.content.landing_of(place)
 	var sim: Sim = main.sim

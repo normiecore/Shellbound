@@ -71,7 +71,7 @@ func case_what_is_said_to_take_something_does() -> void:
 				it = thing(id)
 				var says: bool = main.uses.takes(it, each[0], each[1])
 				var had := has(each[0], each[1])
-				if it.id == "table" and each[0] == "gift":
+				if it.id in Shelf.TABLES and each[0] == "gift":
 					main.uses.lay(it, each[0], each[1])
 				elif not main.uses.given(it, each[0], each[1]):
 					main.furniture.given(it, each[0], each[1])

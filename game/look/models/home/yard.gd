@@ -2,24 +2,34 @@ extends RefCounted
 ## The storehouse, the machines and what is made of planks and bricks. The rules are in core/refine.gd. See FurnitureModels
 ## for what these constants mean.
 
-const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055}
+const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055,
+	"rope_walk": 2.03, "awning": 2.30, "net_bed": 1.0, "hanging_bridge": 1.36}
 const SEATS := {
 	"pergola": [[Vector3(-0.85, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.85, 0.18, 0.0), -PI * 0.5, "sit"]],
 	"tiled_pool": [[Vector3(0, 0.17, 0.74), PI, "sit"], [Vector3(0, 0.17, -0.74), 0.0, "sit"]],
+	"awning": [[Vector3(-0.42, 0.03, 0.25), 0.0, "floor"], [Vector3(0.48, 0.03, 0.25), 0.0, "floor"]],
+	"net_bed": [[Vector3(0.80, 0.62, -0.34), PI * 0.5, "lie"], [Vector3(0.80, 0.62, 0.34), PI * 0.5, "lie"]],
+	"hanging_bridge": [[Vector3(0, 0.155, 0.19), 0.0, "sit"]],
 }
 const UNDER := {"storehouse": [1.10, 0.94, 0.80], "saw_bench": [0.96, 0.44, 0.62], "kiln": [0.62, 0.60, 0.85],
 	"pergola": [[0.0, 0.0, 1.45, 0.95, 0.34], [-1.10, 0.0, 0.34, 0.72, 0.66], [1.10, 0.0, 0.34, 0.72, 0.66]],
-	"brick_arch": [[-1.05, 0.0, 0.46, 0.42, 0.82], [1.05, 0.0, 0.46, 0.42, 0.82]], "tiled_pool": [1.06, 1.06, 0.80], "brick_path": [0.62, 0.62, 0.35]}
+	"brick_arch": [[-1.05, 0.0, 0.46, 0.42, 0.82], [1.05, 0.0, 0.46, 0.42, 0.82]], "tiled_pool": [1.06, 1.06, 0.80], "brick_path": [0.62, 0.62, 0.35],
+	"rope_walk": [1.45, 0.50, 0.62], "awning": [1.35, 0.95, 0.36], "net_bed": [1.25, 0.80, 0.50], "hanging_bridge": [[-1.25, 0.0, 0.30, 0.45, 0.8], [1.25, 0.0, 0.30, 0.45, 0.8], [0.0, 0.0, 1.0, 0.36, 0.45]]}
 const TOUCH := {
 	"storehouse": [Vector3(-0.6, 0.5, 0.2), Vector3(0.6, 0.5, 0.2), Vector3(-0.6, 1.3, 0), Vector3(0.6, 1.3, 0), Vector3(0, 1.8, 0), Vector3(0, 0.9, 0)],
 	"saw_bench": [Vector3(-0.6, 0.5, 0), Vector3(0.6, 0.5, 0), Vector3(0, 0.9, 0), Vector3(0, 1.5, 0)],
 	"kiln": [Vector3(0, 0.45, 0.2), Vector3(0, 0.9, 0), Vector3(0, 1.45, 0)],
 	"pergola": [Vector3(-1.0, 0.5, 0), Vector3(1.0, 0.5, 0), Vector3(-1.1, 1.2, 0), Vector3(1.1, 1.2, 0)],
 	"brick_arch": [Vector3(-1.05, 0.5, 0), Vector3(1.05, 0.5, 0), Vector3(-0.95, 1.3, 0), Vector3(0.95, 1.3, 0), Vector3(0, 1.75, 0)],
-	"tiled_pool": [Vector3(0, 0.3, 0), Vector3(0, 0.3, 0.85), Vector3(0, 0.3, -0.85), Vector3(0.85, 0.3, 0), Vector3(-0.85, 0.3, 0)]}
-const PAINT := {"storehouse": ROOF, "saw_bench": HomeKit.CORAL, "kiln": Color("e6c49a"), "pergola": Color("6fa58f"), "brick_arch": Color("3f8f98"), "tiled_pool": Color("3f8f98")}
-const MATTER := {"storehouse": "wood", "saw_bench": "wood", "kiln": "stone", "pergola": "wood", "brick_arch": "stone", "tiled_pool": "stone", "brick_path": "stone"}
-const MOVES := {"saw_bench": {"saw": Vector3(0, 1.70, 0)}}
+	"tiled_pool": [Vector3(0, 0.3, 0), Vector3(0, 0.3, 0.85), Vector3(0, 0.3, -0.85), Vector3(0.85, 0.3, 0), Vector3(-0.85, 0.3, 0)],
+	"rope_walk": [Vector3(-1.2, 0.8, 0), Vector3(-0.5, 0.8, 0), Vector3(0.3, 0.8, 0), Vector3(1.1, 0.6, 0), Vector3(-0.7, 1.7, 0), Vector3(0.7, 1.7, 0)],
+	"awning": [Vector3(-0.7, 1.8, 0), Vector3(0.7, 1.8, 0), Vector3(0, 1.8, 0.4), Vector3(-0.4, 0.2, 0.3), Vector3(0.5, 0.2, 0.3)],
+	"net_bed": [Vector3(-0.8, 0.5, 0), Vector3(0, 0.4, 0), Vector3(0.8, 0.5, 0)],
+	"hanging_bridge": [Vector3(-1.2, 0.7, 0), Vector3(-0.5, 0.45, 0), Vector3(0.5, 0.45, 0), Vector3(1.2, 0.7, 0)]}
+const PAINT := {"storehouse": ROOF, "saw_bench": HomeKit.CORAL, "kiln": Color("e6c49a"), "pergola": Color("6fa58f"), "brick_arch": Color("3f8f98"), "tiled_pool": Color("3f8f98"), "awning": HomeKit.CORAL, "net_bed": HomeKit.CORAL}
+const MATTER := {"storehouse": "wood", "saw_bench": "wood", "kiln": "stone", "pergola": "wood", "brick_arch": "stone", "tiled_pool": "stone", "brick_path": "stone",
+	"rope_walk": "wood", "awning": "cloth", "net_bed": "cloth", "hanging_bridge": "wood"}
+const MOVES := {"saw_bench": {"saw": Vector3(0, 1.70, 0)}, "rope_walk": {"wheel": WHEEL}}
 const LAMPS := {"brick_arch": [Vector3(0, 1.50, 0.0), 0.85]}
 const WATER := {"tiled_pool": 0.33}
 
@@ -29,8 +39,10 @@ const DARK := Color("7f624c")
 const PLANK := Color("d8b27a")
 const BRICK := Color("c9714f")
 const MORTAR := Color("e2cfb0")
+const STRAW := Color("dcb765")
+const WHEEL := Vector3(-1.40, 0.92, 0)  ## The middle of the rope walk's wheel, and of its hooks.
 const FULL := 4  ## How many heights each pile on the shelves has.
-const PILES := ["driftwood", "stone", "fibre", "planks", "bricks", "clay"]  ## What is seen on them, in the order state() has it.
+const PILES := ["driftwood", "stone", "fibre", "planks", "bricks", "clay", "rope"]  ## What is seen on them, in the order state() has it.
 const STEPS := [1, 12, 40, 100]  ## So much of it makes the first, second, third and fourth height.
 const MOUTH := Vector3(0, 0.42, 0.435)  ## Of the kiln.
 const TOP := Vector3(0, 1.94, 0)  ## Where its smoke comes out.
@@ -56,7 +68,7 @@ static func height_of(count: int) -> int:
 
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
 	var now := state(thing, sim)
-	if now == "" or now == "000000":
+	if now == "" or now == "0".repeat(PILES.size()):
 		return
 	var key: String = thing.id + now
 	if not _shelves.has(key):
@@ -66,6 +78,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 				for i in PILES.size():
 					_pile(m, PILES[i], now[i].to_int())
 			"saw_bench": _on_the_saw(m, now[0].to_int(), now.ends_with("done"))
+			"rope_walk": _on_the_walk(m, now[0].to_int(), now.ends_with("done"))
 			"kiln": _at_the_kiln(m, now[0].to_int(), now.ends_with("done"))
 		_shelves[key] = m.mesh()
 	look.put_mesh(_shelves[key], node, Vector3.ZERO, false)
@@ -79,6 +92,10 @@ static func pile(of: String) -> Mesh:
 			m.stuff = "boards"
 			for i in 5:
 				m.box(Vector3(0.05 * (i % 2) - 0.02, 0.03 + (i / 2) * 0.062, -0.10 + 0.20 * (i % 2)) if i < 4 else Vector3(0.0, 0.158, 0.02), Vector3(0.78, 0.055, 0.185), m.vary(PLANK, 0.07), Vector3(0, 0.05 * (i % 3 - 1) if i < 4 else 0.24, 0), 0.006)
+		elif of == "rope":
+			for i in 5:
+				coil(m, Vector3(0.0, 0.05 + i * 0.062, 0.0), 0.215 - 0.004 * (i % 2), i * 1.3)
+			m.tube([Vector3(0.20, 0.33, 0.05), Vector3(0.31, 0.27, 0.13), Vector3(0.36, 0.10, 0.20), Vector3(0.40, 0.035, 0.32)], [0.034, 0.034, 0.034, 0.030], HomeKit.ROPE, 6, 9)
 		elif of == "driftwood":
 			m.stuff = "wood"
 			for i in 6:
@@ -128,6 +145,9 @@ static func _pile(m: MeshKit, of: String, high: int) -> void:
 				var at := Vector3(-0.82 + i * 0.21, 1.355, -0.36)
 				m.tube([at + Vector3(0, 0, -0.26), at + Vector3(0, 0.01, 0.0), at + Vector3(0, 0, 0.28)], [0.105, 0.070, 0.115], m.vary(Color("dfb95e"), 0.05), 9, 6)
 				m.tube(range(9).map(func(k: int) -> Vector3: return at + Vector3(cos(k * TAU / 8.0) * 0.078, 0.01 + sin(k * TAU / 8.0) * 0.078, 0.0)), range(9).map(func(_k: int) -> float: return 0.016), HomeKit.CORAL, 5, 8)
+		"rope":  # Coils on the floor, beside the wood.
+			for i: int in [2, 4, 6, 8][high - 1]:
+				coil(m, Vector3(0.05, 0.16 + i * 0.055, 0.58), 0.155, i * 1.9)
 		"clay":  # Crocks of it, with a cloth over.
 			for i: int in [1, 2, 3, 3][high - 1]:
 				var at := Vector3(0.25 + i * 0.29, 1.27, -0.38)
@@ -438,4 +458,314 @@ static func _brick_path(m: MeshKit) -> void:
 			var turned := -1.0 if column % 2 else 1.0
 			var at := Vector2(-0.375 + column * 0.25, -0.39 + i * 0.156)
 			m.box(Vector3(at.x, 0.034, at.y), Vector3(0.255, 0.036, 0.105), m.vary(BRICK, 0.09), Vector3(0, turned * 0.62, 0), 0.004)
+	m.stuff = ""
+
+
+# --- The rope walk ----------------------------------------------------------------------------------------------------
+
+
+## One turn of rope lying flat, with its strands to be seen.
+static func coil(m: MeshKit, at: Vector3, radius: float, from: float, thick := 0.034) -> void:
+	var was := m.stuff
+	m.stuff = "rope"
+	m.tube(range(21).map(func(k: int) -> Vector3: return at + Vector3(cos(from + k * TAU / 20.0) * radius, 0.0, sin(from + k * TAU / 20.0) * radius)),
+			range(21).map(func(_k: int) -> float: return thick), m.vary(HomeKit.ROPE, 0.05), 6, 20)
+	m.stuff = was
+
+
+## The wheel of a ship, facing +z where it stands at `where`.
+static func ship_wheel(m: MeshKit, where: Transform3D, radius: float) -> void:
+	var ring := func(r: float, thick: float, color: Color) -> void:
+		m.tube(range(25).map(func(k: int) -> Vector3: return where * Vector3(cos(k * TAU / 24.0) * r, sin(k * TAU / 24.0) * r, 0)), range(25).map(func(_k: int) -> float: return thick), color, 5, 24)
+	m.stuff = "wood"
+	ring.call(radius, radius * 0.095, DARK.lightened(0.05))
+	for i in 8:
+		var way := Vector3(cos(i * TAU / 8.0), sin(i * TAU / 8.0), 0)
+		m.stick(where * (way * radius * 0.12), where * (way * radius * 1.10), radius * 0.048, WOOD, 4)
+		m.tube([where * (way * radius * 1.06), where * (way * radius * 1.18), where * (way * radius * 1.32), where * (way * radius * 1.37)], [radius * 0.05, radius * 0.082, radius * 0.070, radius * 0.02], HomeKit.CORAL, 5, 3)  # The handles.
+	m.stuff = "smooth"
+	m.ball(where.origin, Vector3.ONE * radius * 0.19, HomeKit.BRASS, 8, 5)
+	m.stuff = ""
+
+
+static func _rope_walk_up(m: MeshKit, n: int, _of: int) -> void:
+	match n:
+		1: _walk_hooks(m)
+		2: _walk_roof(m)
+		3: _walk_screen(m)
+		4: _walk_wheel(m)
+
+
+## A frame with three hooks at one end, a sledge with a stone on it at the other, and two rests for the strands between.
+static func _walk_hooks(m: MeshKit) -> void:
+	m.stuff = "wood"
+	m.part(1, "post")
+	for z: float in [-0.30, 0.30]:
+		m.stick(Vector3(-1.22, 0, z), Vector3(-1.22, 1.22, z * 0.86), 0.052, DARK, 6)
+		m.stick(Vector3(-0.86, 0, z), Vector3(-1.20, 0.72, z * 0.92), 0.034, WOOD, 5)
+	m.part(2, "lay")
+	HomeKit.plank(m, Vector3(-1.22, 0.92, -0.38), Vector3(-1.22, 0.92, 0.38), 0.30, 0.06, WOOD.lightened(0.08), Vector3.RIGHT)
+	m.stick(Vector3(-1.22, 1.20, -0.36), Vector3(-1.22, 1.20, 0.36), 0.040, DARK, 5)
+	m.stuff = "iron"
+	m.part(3, "hang")
+	for i in 3:
+		var at := _hook(i)
+		m.tube([at + Vector3(-0.12, 0, 0), at + Vector3(0.02, 0, 0), at + Vector3(0.07, -0.035, 0), at + Vector3(0.045, -0.075, 0), at + Vector3(0.0, -0.06, 0)], [0.016, 0.016, 0.015, 0.014, 0.009], HomeKit.IRON, 4, 6)
+	m.stuff = "wood"
+	m.part(4, "post")
+	for x: float in [-0.42, 0.36]:
+		m.stick(Vector3(x, 0, 0), Vector3(x, 0.78, 0), 0.034, WOOD.darkened(0.06), 6)
+		m.box(Vector3(x, 0.03, 0), Vector3(0.13, 0.06, 0.46), WOOD.darkened(0.08), Vector3.ZERO, 0.006)
+		m.box(Vector3(x, 0.79, 0), Vector3(0.07, 0.055, 0.50), WOOD.lightened(0.06), Vector3.ZERO, 0.005)
+		for i in 4:
+			m.stick(Vector3(x, 0.80, -0.21 + i * 0.14), Vector3(x, 0.93, -0.21 + i * 0.14), 0.014, DARK, 4)
+	m.part(5, "set")
+	for z: float in [-0.22, 0.22]:
+		m.tube([Vector3(0.80, 0.13, z), Vector3(0.88, 0.045, z), Vector3(1.10, 0.035, z), Vector3(1.40, 0.035, z)], [0.030, 0.038, 0.040, 0.036], DARK, 5, 5)
+	for i in 4:
+		m.box(Vector3(0.94 + i * 0.125, 0.095, 0), Vector3(0.115, 0.035, 0.52), m.vary(WOOD, 0.05), Vector3.ZERO, 0.005)
+	m.stick(Vector3(1.10, 0.10, 0), Vector3(1.10, 0.96, 0), 0.044, DARK, 6)
+	m.stick(Vector3(1.34, 0.11, 0), Vector3(1.11, 0.66, 0), 0.028, WOOD, 5)
+	m.stuff = "iron"
+	m.tube([Vector3(1.14, 0.88, 0), Vector3(1.00, 0.88, 0), Vector3(0.955, 0.845, 0), Vector3(0.985, 0.81, 0), Vector3(1.02, 0.825, 0)], [0.016, 0.016, 0.015, 0.014, 0.009], HomeKit.IRON, 4, 6)
+	m.stuff = "stone"
+	m.ball(Vector3(1.26, 0.19, 0.14), Vector3(0.13, 0.095, 0.11), HomeKit.STONE, 8, 5, 0.05)
+	m.ball(Vector3(1.24, 0.18, -0.15), Vector3(0.11, 0.085, 0.10), HomeKit.DARK_STONE, 8, 5, 0.05)
+	m.stuff = ""
+
+
+static func _hook(i: int) -> Vector3:
+	return Vector3(-1.10, 0.92 + (0.10 if i == 1 else -0.04), -0.17 + i * 0.17)
+
+
+## Four posts and a roof of long grass, thick at the eaves and tied along its ridge.
+static func _walk_roof(m: MeshKit) -> void:
+	m.part(1, "post")
+	m.stuff = "wood"
+	for x: float in [-1.02, 1.32]:
+		for z: float in [-0.36, 0.36]:
+			m.stick(Vector3(x, 0, z), Vector3(x, 1.60, z), 0.044, DARK, 6)
+	m.part(2, "lay")
+	for z: float in [-0.36, 0.36]:
+		m.stick(Vector3(-1.34, 1.60, z), Vector3(1.46, 1.60, z), 0.038, DARK, 5)
+	for x: float in [-1.02, 1.32]:
+		m.stick(Vector3(x, 1.60, -0.37), Vector3(x, 1.60, 0.37), 0.030, WOOD, 5)
+		for s: float in [-1.0, 1.0]:
+			m.stick(Vector3(x, 1.57, s * 0.37), Vector3(x, 1.86, 0), 0.028, WOOD, 5)
+	m.stuff = "straw"
+	for row in 3:  # Three courses a side, the lowest first.
+		m.part(3 + row, "lay")
+		for s: float in [-1.0, 1.0]:
+			var low := Vector2(0.585 - row * 0.19, 1.51 + row * 0.131)
+			var high := low + Vector2(-0.29, 0.200)
+			m.surf(26, 3, func(u: float, v: float) -> Vector3:
+				var at := roundi(v * 3.0)  # Down the inside, over the thick edge and up the outside.
+				var ragged := 0.020 * sin(u * 71.0 + row * 2.0) + 0.012 * sin(u * 163.0 + s) if at in [1, 2] else 0.0
+				var across := low + (low - high).normalized() * ragged if at in [1, 2] else high
+				var thick: float = [0.0, 0.0, 0.085, 0.045][at]
+				return Vector3(lerpf(-1.42, 1.50, u), across.y + thick, s * 0.76 * (across.x + thick * 0.4)),
+				func(u: float, v: float, _p: Vector3) -> Color: return STRAW.darkened(0.34) if v < 0.5 else STRAW.lerp(Color("b98d45"), 0.5 * absf(sin(u * 97.0 + row)) + 0.18 * absf(sin(u * 31.0))), false, s < 0.0)
+	m.part(6, "rope")
+	m.tube([Vector3(-1.46, 1.910, 0), Vector3(-0.5, 1.925, 0), Vector3(0.6, 1.915, 0), Vector3(1.49, 1.910, 0)], [0.080, 0.088, 0.084, 0.080], STRAW.darkened(0.10), 7, 6)
+	m.stuff = "rope"
+	for i in 5:
+		m.tube(range(7).map(func(k: int) -> Vector3: return Vector3(-1.22 + i * 0.63, 1.915 + cos(k * TAU / 6.0) * 0.100, sin(k * TAU / 6.0) * 0.100)), range(7).map(func(_k: int) -> float: return 0.020), HomeKit.CORAL, 4, 8)
+	m.stuff = ""
+
+
+## Reeds bound side by side along the back, and pegs over them with finished coils.
+static func _walk_screen(m: MeshKit) -> void:
+	m.stuff = "straw"
+	for half in 2:
+		m.part(1 + half, "lay")
+		for front: bool in [true, false]:
+			m.surf(48, 1, func(u: float, v: float) -> Vector3:
+				var i := roundi(u * 48.0)
+				var reed := i / 4 + half * 12
+				var out := (0.034 if i % 2 else 0.0) * (1.0 if front else -1.0)
+				return Vector3(-0.98 + half * 1.15 + u * 1.15, lerpf(0.04, 1.16 + 0.045 * sin(reed * 2.3), v), -0.455 + out),
+				func(u: float, v: float, _p: Vector3) -> Color:
+					return [Color("b9a35a"), Color("a3984f"), Color("c9b56d")][(roundi(u * 48.0) / 2) * 7 % 3].lerp(Color("8d8344"), 0.35 * (1.0 - v)), false, front)
+	m.part(3, "rope")
+	m.stuff = "rope"
+	for y: float in [0.28, 0.98]:
+		m.stick(Vector3(-1.00, y, -0.418), Vector3(1.33, y, -0.418), 0.020, HomeKit.ROPE, 4)
+	m.part(4, "lay")
+	m.stuff = "wood"
+	m.stick(Vector3(-1.02, 1.34, -0.43), Vector3(1.32, 1.34, -0.43), 0.030, WOOD, 6)
+	for i in 4:
+		m.part(5 + i, "hang")
+		var x := -0.66 + i * 0.52
+		m.stuff = "wood"
+		m.stick(Vector3(x, 1.085, -0.43), Vector3(x, 1.115, -0.29), 0.016, DARK, 4)
+		m.stuff = "rope"
+		m.tube(range(11).map(func(k: int) -> Vector3: return Vector3(x + sin(k * TAU / 10.0) * 0.125, 0.96 + cos(k * TAU / 10.0) * 0.150, -0.345)), range(11).map(func(_k: int) -> float: return 0.040), [HomeKit.ROPE, HomeKit.CORAL, HomeKit.ROPE, HomeKit.SEA][i], 6, 12)
+	m.stuff = ""
+
+
+## What carries the great wheel. The wheel itself moves, and is drawn below.
+static func _walk_wheel(m: MeshKit) -> void:
+	m.stuff = "wood"
+	for z: float in [-1.0, 1.0]:
+		m.part(1 if z < 0.0 else 2, "post")
+		m.stick(Vector3(-1.30, 0, z * 0.40), Vector3(-1.30, 0.92, z * 0.03), 0.046, DARK, 6)
+	m.part(3, "lay")
+	m.box(Vector3(-1.30, 0.92, 0), Vector3(0.10, 0.19, 0.19), DARK.lightened(0.08), Vector3.ZERO, 0.010)
+	m.stuff = ""
+
+
+## The hooks are turned by a small crank wheel, until there is a great one.
+static func _rope_walk_up__wheel(m: MeshKit, n: int) -> void:
+	if n >= 4:
+		ship_wheel(m, Transform3D(Basis(Vector3.UP, PI * 0.5), WHEEL), 0.44)
+		return
+	m.stuff = "wood"
+	m.tube(range(15).map(func(k: int) -> Vector3: return WHEEL + Vector3(0, cos(k * TAU / 14.0) * 0.25, sin(k * TAU / 14.0) * 0.25)), range(15).map(func(_k: int) -> float: return 0.028), DARK.lightened(0.06), 5, 14)
+	for i in 4:
+		var way := Vector3(0, cos(i * PI * 0.5), sin(i * PI * 0.5))
+		m.stick(WHEEL, WHEEL + way * 0.25, 0.018, WOOD, 6)
+	m.stick(WHEEL + Vector3(0.18, 0, 0), WHEEL + Vector3(-0.03, 0, 0), 0.030, DARK, 7)
+	m.stick(WHEEL + Vector3(0.02, 0.21, 0), WHEEL + Vector3(-0.10, 0.21, 0), 0.026, HomeKit.CORAL, 8)
+	m.stuff = ""
+
+
+## Three strands from the hooks, laid into one on the way to the sledge, thicker the more there is. Done, it lies in coils.
+static func _on_the_walk(m: MeshKit, size: int, done: bool) -> void:
+	if done:
+		for i in size * 2:
+			coil(m, Vector3([0.0, -0.44, 0.44][i / 4] if i < 8 else 0.0, 0.04 + (i % 4) * 0.060, 0.33), 0.17, i * 1.7, 0.032)
+		return
+	m.stuff = "rope"
+	var thick := 0.013 + 0.004 * size
+	var meet := Vector3(0.10, 0.865, 0)
+	for i in 3:
+		var from := _hook(i) + Vector3(0.05, -0.04, 0)
+		m.tube([from, from.lerp(meet, 0.5) + Vector3(0, -0.025, 0), meet], [thick, thick, thick], m.vary(STRAW, 0.06), 6, 8)
+	for i in 3:
+		m.tube(range(31).map(func(k: int) -> Vector3:
+			var a := k * TAU * 5.0 / 30.0 + i * TAU / 3.0
+			return meet.lerp(Vector3(0.97, 0.835, 0), k / 30.0) + Vector3(0, cos(a), sin(a)) * thick * 0.95), range(31).map(func(_k: int) -> float: return thick), m.vary(HomeKit.ROPE, 0.04), 5, 30)
+	m.stuff = "wood"
+	m.tube([meet + Vector3(-0.10, 0, 0), meet + Vector3(-0.02, 0, 0), meet + Vector3(0.09, 0, 0)], [0.075, 0.085, 0.030], HomeKit.CORAL, 12, 6)
+	m.stuff = ""
+
+
+# --- Of rope ----------------------------------------------------------------------------------------------------------
+
+
+## A sail between two tall poles and two short ones, a mat under it, and two cushions.
+static func _awning(m: MeshKit) -> void:
+	var corners := [Vector3(-1.24, 2.12, 0.74), Vector3(1.24, 2.12, 0.74), Vector3(1.24, 1.90, -0.76), Vector3(-1.24, 1.90, -0.76)]
+	m.part(1, "post")
+	m.stuff = "wood"
+	for c: Vector3 in corners:
+		m.stick(Vector3(c.x * 1.03, 0, c.z * 1.06), Vector3(c.x, c.y + 0.10, c.z), 0.040, HomeKit.PALE_WOOD, 9)
+		m.ball(Vector3(c.x, c.y + 0.12, c.z), 0.052, HomeKit.BRASS, 9, 6)
+	m.part(2, "drape")
+	m.stuff = "cloth"
+	m.sway = 0.012
+	var paint := func(u: float, _v: float, _p: Vector3) -> Color: return HomeKit.CORAL if int(clampf(u, 0.0, 0.999) * 9.0) % 2 == 0 else HomeKit.CANVAS
+	for top: bool in [true, false]:
+		m.surf(36, 10, func(u: float, v: float) -> Vector3:
+			var at: Vector3 = (corners[0] as Vector3).lerp(corners[1], u).lerp((corners[3] as Vector3).lerp(corners[2], u), v)
+			var in_u := 4.0 * u * (1.0 - u)
+			var in_v := 4.0 * v * (1.0 - v)
+			at.y += -0.05 * in_u * in_v - 0.03 * in_u + (0.0 if top else 0.030)
+			at.z += (0.5 - v) * -0.20 * in_u  # The edges are drawn in between the corners.
+			at.x += (0.5 - u) * 0.16 * in_v
+			return at, paint, false, top)
+	m.sway = 0.0
+	m.part(3, "rope")
+	m.stuff = "rope"
+	for i in 4:
+		var c: Vector3 = corners[i]
+		m.tube(range(9).map(func(k: int) -> Vector3: return Vector3(c.x + cos(k * TAU / 8.0) * 0.050, c.y + 0.01, c.z + sin(k * TAU / 8.0) * 0.050)), range(9).map(func(_k: int) -> float: return 0.018), HomeKit.ROPE, 5, 8)
+		m.stick(Vector3(c.x, c.y + 0.02, c.z), Vector3(signf(c.x) * 1.44, 0.03, signf(c.z) * 0.95), 0.012, HomeKit.ROPE, 5)
+		m.stuff = "wood"
+		m.stick(Vector3(signf(c.x) * 1.46, 0.0, signf(c.z) * 0.965), Vector3(signf(c.x) * 1.42, 0.09, signf(c.z) * 0.935), 0.020, DARK, 6)
+		m.stuff = "rope"
+	m.part(4, "lay")
+	m.stuff = "straw"
+	for i in 9:
+		m.box(Vector3(0, 0.012, -0.52 + i * 0.130), Vector3(1.90, 0.022, 0.126), m.vary([Color("cdb06a"), Color("b99a58")][i % 2], 0.04), Vector3.ZERO, 0.003)
+	m.stuff = ""
+	HomeKit.cushion(m, Vector3(-0.42, 0.024, 0.02), Vector3(0.52, 0.17, 0.44), HomeKit.SEA, HomeKit.CREAM)
+	HomeKit.cushion(m, Vector3(0.48, 0.024, 0.02), Vector3(0.52, 0.17, 0.44), HomeKit.GOLD, HomeKit.CREAM, 0.12)
+
+
+## A net slung between four posts, deep in the middle, with a pillow at one end for each of two.
+static func _net_bed(m: MeshKit) -> void:
+	var corners := [Vector3(-1.26, 0.80, -0.78), Vector3(1.26, 0.80, -0.78), Vector3(1.26, 0.80, 0.78), Vector3(-1.26, 0.80, 0.78)]
+	var at := func(u: float, v: float) -> Vector3:  # From 0 to 1 along and across.
+		var x := u * 2.0 - 1.0
+		var z := v * 2.0 - 1.0
+		return Vector3(x * (1.10 - 0.05 * (1.0 - z * z)), 0.70 - 0.16 * (1.0 - pow(x, 4.0)) - 0.18 * (1.0 - pow(absf(x), 2.4)) * (1.0 - pow(absf(z), 2.4)) - 0.04 * (1.0 - z * z), z * (0.71 - 0.04 * (1.0 - x * x)))
+	m.part(1, "post")
+	m.stuff = "wood"
+	for c: Vector3 in corners:
+		m.stick(Vector3(c.x * 0.97, 0, c.z * 0.95), Vector3(c.x, 0.92, c.z), 0.066, m.vary(DARK, 0.03), 10)
+		m.ball(Vector3(c.x, 0.925, c.z), Vector3(0.068, 0.024, 0.068), HomeKit.PALE_WOOD, 10, 4)
+	m.part(2, "rope")
+	m.stuff = "rope"
+	for i in 4:
+		m.tube([corners[i] + Vector3(0, 0.02, 0), (at.call([0.0, 1.0, 1.0, 0.0][i], [0.0, 0.0, 1.0, 1.0][i]) + corners[i]) * 0.5 + Vector3(0, -0.01, 0), at.call([0.0, 1.0, 1.0, 0.0][i], [0.0, 0.0, 1.0, 1.0][i])], [0.030, 0.026, 0.030], HomeKit.ROPE, 6, 4)
+		m.tube(range(9).map(func(k: int) -> Vector3: return corners[i] + Vector3(cos(k * TAU / 8.0) * 0.076, 0.02, sin(k * TAU / 8.0) * 0.076)), range(9).map(func(_k: int) -> float: return 0.026), HomeKit.ROPE, 5, 8)
+	for v: float in [0.0, 1.0]:
+		m.tube(range(11).map(func(k: int) -> Vector3: return at.call(k / 10.0, v)), range(11).map(func(_k: int) -> float: return 0.030), HomeKit.ROPE, 6, 10)
+	for u: float in [0.0, 1.0]:
+		m.tube(range(7).map(func(k: int) -> Vector3: return at.call(u, k / 6.0)), range(7).map(func(_k: int) -> float: return 0.030), HomeKit.ROPE, 6, 6)
+	m.part(3, "rope")
+	for i in range(1, 7):
+		m.tube(range(8).map(func(k: int) -> Vector3: return at.call(k / 7.0, i / 7.0)), range(8).map(func(_k: int) -> float: return 0.0135), HomeKit.ROPE.darkened(0.05), 4, 7)
+	m.part(4, "rope")
+	for i in range(1, 12):
+		m.tube(range(7).map(func(k: int) -> Vector3: return at.call(i / 12.0, k / 6.0)), range(7).map(func(_k: int) -> float: return 0.0135), HomeKit.ROPE, 4, 7)
+	m.stuff = ""
+	m.part(5, "drape")
+	for z: float in [-0.34, 0.34]:
+		HomeKit.cushion(m, Vector3(-0.87, 0.49, z), Vector3(0.28, 0.12, 0.44), HomeKit.CORAL, HomeKit.CREAM)
+
+
+## How high the boards of the hanging bridge are, and how far along: k from -1 to 1.
+static func _hangs(k: float) -> Vector3:
+	return Vector3(k * 1.12, 0.40 + 0.17 * k * k, 0)
+
+
+## Boards on two ropes between two gates, with a rope on either side to hold on to.
+static func _hanging_bridge(m: MeshKit) -> void:
+	m.stuff = "stone"
+	m.part(1, "set")
+	for x: float in [-1.0, 1.0]:
+		m.box(Vector3(x * 1.37, 0.11, 0), Vector3(0.24, 0.22, 0.66), HomeKit.STONE, Vector3.ZERO, 0.02)
+		m.box(Vector3(x * 1.26, 0.27, 0), Vector3(0.24, 0.54, 0.60), HomeKit.STONE.darkened(0.06), Vector3.ZERO, 0.02)
+	m.stuff = "wood"
+	m.part(2, "post")
+	for x: float in [-1.18, 1.18]:
+		for z: float in [-0.36, 0.36]:
+			m.stick(Vector3(x, 0, z), Vector3(x * 1.02, 1.28, z), 0.052, DARK, 9)
+			m.ball(Vector3(x * 1.02, 1.29, z), 0.060, HomeKit.CORAL, 9, 6)
+	m.stuff = "rope"
+	m.part(3, "rope")
+	for z: float in [-0.27, 0.27]:
+		m.tube(range(11).map(func(i: int) -> Vector3: return _hangs(i / 5.0 - 1.0) + Vector3(0, -0.035, z)), range(11).map(func(_i: int) -> float: return 0.024), HomeKit.ROPE, 6, 12)
+	m.part(5, "rope")
+	for z: float in [-0.34, 0.34]:
+		var rail := func(k: float) -> Vector3: return Vector3(k * 1.19, 0.86 + 0.32 * k * k, z)
+		if z < 0.0:
+			m.tube(range(13).map(func(i: int) -> Vector3: return rail.call(i / 6.0 - 1.0)), range(13).map(func(_i: int) -> float: return 0.026), HomeKit.ROPE, 6, 14)
+		else:  # In front it comes down to the boards on either side of whoever sits in the middle with their feet over the edge.
+			for s: float in [-1.0, 1.0]:
+				m.tube([rail.call(s), rail.call(s * 0.74), rail.call(s * 0.50) + Vector3(0, -0.05, 0), _hangs(s * 0.34) + Vector3(0, 0.02, z * 0.90)], [0.026, 0.026, 0.026, 0.024], HomeKit.ROPE, 6, 9)
+		for i in 7:
+			var k := (i - 3) / 3.6
+			if z > 0.0 and i in [2, 3, 4]:
+				continue
+			m.stick(_hangs(k) + Vector3(0, -0.02, z * 0.88), rail.call(k), 0.013, HomeKit.ROPE, 5)
+		for x: float in [-1.18, 1.18]:
+			m.tube(range(9).map(func(k: int) -> Vector3: return Vector3(x * 1.017 + cos(k * TAU / 8.0) * 0.060, 1.17, z * 1.055 + sin(k * TAU / 8.0) * 0.060)), range(9).map(func(_k: int) -> float: return 0.022), HomeKit.ROPE, 5, 8)
+	m.stuff = "boards"
+	m.part(4, "lay")
+	for i in 13:
+		var k := (i - 6) / 6.35
+		m.box(_hangs(k) + Vector3(0, 0.005, 0), Vector3(0.150, 0.036, 0.66), m.vary(PLANK, 0.07), Vector3(0, 0.02 * (i % 3 - 1), atan(0.34 * k / 1.12)), 0.005)
 	m.stuff = ""

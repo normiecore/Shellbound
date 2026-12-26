@@ -104,7 +104,7 @@ static func spare(sim: Sim, machine: Dictionary) -> int:
 	var there: Dictionary = sim.state.bag.materials
 	if Refine.load_of(machine) > 0 or int(there.get(about.to, 0)) >= PLENTY:
 		return 0
-	return clampi((int(there.get(about.from, 0)) - KEEPS) / int(about.takes), 0, mini(LOAD, Refine.could_take(sim, machine.id)))
+	return clampi((int(there.get(about.from, 0)) - KEEPS) / int(about.takes), 0, mini(LOAD, Refine.could_take(sim, machine.id, Stages.built(machine))))
 
 
 ## One that animals can get to, or {}.
