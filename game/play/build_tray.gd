@@ -438,7 +438,7 @@ func take_down(tile: Vector2i) -> void:
 	game.sound.effect("scoop", 0.9, 0.9)
 	game.buzz(0.5)
 	game.hands._make_room()
-	game.hud.say(game.words.hints.house_down if above.is_empty() else game.words.hints.house_down_too, 5.0)
+	game.hud.say(game.words.hints["house_down" + ("" if above.is_empty() else "_too") + ("" if hung.is_empty() else "_hung")], 5.0)
 	if not has_floors():
 		what = House.REMOVE
 	_mark_out()

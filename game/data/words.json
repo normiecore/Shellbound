@@ -98,6 +98,8 @@
   "put_away": "In your satchel now: the %s, to put out again whenever you like.",
   "house_down": "The house is down. What it was made of is in your satchel.",
   "house_down_too": "The house is down. What it was made of is in your satchel, and so is what stood upstairs.",
+  "house_down_hung": "The house is down. What it was made of is in your satchel, and so is what was on its walls.",
+  "house_down_too_hung": "The house is down. What it was made of is in your satchel, and so is all that stood upstairs or was on its walls.",
   "house_site": "Something upstairs is still being built. Put that away first, then the house.",
   "whole_house": "Touch a house to take all of it down.",
   "give": "Pull it up and carry it to %s's big face, at the front.",

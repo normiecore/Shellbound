@@ -102,3 +102,13 @@ func case_a_fifth_house_says_why_it_is_bare() -> void:
 	check(not main.rooms.on() and main.hud.toast_text() == main.words.tales.inside_full, "and are told why it is bare: " + main.hud.toast_text())
 	await until(func() -> bool: return main.hud.is_open(), "asked how long to stay", 8.0)
 	await press("Come out")
+
+
+## A painting went into the satchel with the house, and only the wood was spoken of.
+func case_what_hung_inside_is_told_of() -> void:
+	await home([["wall_lamp", 2, 3]])
+	await room([Vector2i(2, 3), Vector2i(3, 3), Vector2i(2, 4), Vector2i(3, 4)])
+	check(House.set_side(sim, Vector2i(2, 3), 0, "wall") and Hanging.astray(sim).is_empty(), "a lamp hangs inside")
+	main.build.take_down(Vector2i(2, 3))
+	await wait(0.4)
+	check(sim.stored_count("wall_lamp") == 1 and main.hud.toast_text() == main.words.hints.house_down_hung, "it is said where that went: " + main.hud.toast_text())
