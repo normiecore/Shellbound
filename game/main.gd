@@ -1818,7 +1818,7 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 func _touch_thing(thing: Dictionary) -> void:
 	_call(thing)
 	if words.touches.has(thing.id):
-		sim.mark_seen("touched:" + thing.id)
+		sim.mark_seen("touched:" + Sizes.kind(thing.id))
 	if crabs.touch_thing(thing):
 		return
 	var uid := int(thing.uid)

@@ -2,24 +2,24 @@ extends RefCounted
 ## Things that make a home somebody's own: signs, a flag, a statue, a clock, pictures and curious things to look at.
 ## See FurnitureModels for what these constants mean.
 
-const HEIGHT := {"name_sign": 1.42, "welcome_sign": 1.72, "flag": 2.62, "crab_statue": 1.02, "harbour_clock": 2.22, "cabinet": 1.86,
+const HEIGHT := {"narrow_cabinet": 1.86, "short_photo_line": 2.36, "long_photo_line": 2.36, "name_sign": 1.42, "welcome_sign": 1.72, "flag": 2.62, "crab_statue": 1.02, "harbour_clock": 2.22, "cabinet": 1.86,
 	"picture_frame": 1.22, "fish_bowl": 0.74, "rock_pool": 0.42, "shell_mobile": 1.90, "bottle_tree": 1.86, "photo_line": 2.36}
-const UNDER := {"name_sign": [0.40, 0.30, 0.72], "welcome_sign": [[-0.36, 0.0, 0.26, 0.26, 0.75]], "flag": [[-0.37, 0.0, 0.28, 0.28, 0.78]],
+const UNDER := {"narrow_cabinet": [0.52, 0.42, 0.80], "short_photo_line": [[-0.86, 0.0, 0.26, 0.26, 0.75], [0.86, 0.0, 0.26, 0.26, 0.75]], "long_photo_line": [[-1.84, 0.0, 0.26, 0.26, 0.75], [1.84, 0.0, 0.26, 0.26, 0.75]], "name_sign": [0.40, 0.30, 0.72], "welcome_sign": [[-0.36, 0.0, 0.26, 0.26, 0.75]], "flag": [[-0.37, 0.0, 0.28, 0.28, 0.78]],
 	"crab_statue": [0.52, 0.52, 0.80], "harbour_clock": [0.44, 0.44, 0.80], "cabinet": [1.02, 0.42, 0.80], "picture_frame": [0.56, 0.36, 0.72],
 	"fish_bowl": [0.46, 0.46, 0.80], "rock_pool": [1.0, 0.52, 0.78], "shell_mobile": [[-0.34, 0.0, 0.30, 0.28, 0.78]], "bottle_tree": [0.40, 0.38, 0.76],
 	"photo_line": [[-1.34, 0.0, 0.26, 0.26, 0.75], [1.34, 0.0, 0.26, 0.26, 0.75]]}
-const TOUCH := {"name_sign": [Vector3(0, 1.04, 0), Vector3(-0.30, 1.04, 0), Vector3(0.30, 1.04, 0), Vector3(0, 0.4, 0)],
+const TOUCH := {"narrow_cabinet": [Vector3(0, 1.0, 0), Vector3(0, 0.5, 0)], "short_photo_line": [Vector3(-0.61, 1.9, 0), Vector3(-0.20, 1.9, 0), Vector3(0.20, 1.9, 0), Vector3(0.61, 1.9, 0), Vector3(-0.86, 0.9, 0), Vector3(0.86, 0.9, 0)], "long_photo_line": [Vector3(-1.43, 1.9, 0), Vector3(-1.02, 1.9, 0), Vector3(-0.61, 1.9, 0), Vector3(-0.20, 1.9, 0), Vector3(0.20, 1.9, 0), Vector3(0.61, 1.9, 0), Vector3(1.02, 1.9, 0), Vector3(1.43, 1.9, 0), Vector3(-1.84, 0.9, 0), Vector3(1.84, 0.9, 0)], "name_sign": [Vector3(0, 1.04, 0), Vector3(-0.30, 1.04, 0), Vector3(0.30, 1.04, 0), Vector3(0, 0.4, 0)],
 	"welcome_sign": [Vector3(0.12, 0.98, 0), Vector3(-0.36, 0.6, 0)], "flag": [Vector3(0.10, 2.22, 0), Vector3(-0.37, 1.2, 0), Vector3(-0.37, 0.3, 0)],
 	"harbour_clock": [Vector3(0, 1.66, 0), Vector3(0, 0.6, 0)], "cabinet": [Vector3(-0.42, 0.9, 0), Vector3(0.42, 0.9, 0), Vector3(0, 0.5, 0)],
 	"rock_pool": [Vector3(-0.60, 0.2, 0), Vector3(0, 0.15, 0), Vector3(0.60, 0.2, 0)], "shell_mobile": [Vector3(0.06, 1.1, 0), Vector3(-0.34, 0.5, 0)],
 	"bottle_tree": [Vector3(0, 1.25, 0), Vector3(0, 0.5, 0)],
 	"photo_line": [Vector3(-1.02, 1.94, 0), Vector3(-0.61, 1.90, 0), Vector3(-0.20, 1.88, 0), Vector3(0.20, 1.88, 0), Vector3(0.61, 1.90, 0), Vector3(1.02, 1.94, 0), Vector3(-1.34, 0.9, 0), Vector3(1.34, 0.9, 0)]}
-const PAINT := {"name_sign": Color("2f7f8c"), "welcome_sign": Color("4f8a5c"), "flag": Color("35749a"), "cabinet": Color("3f8088"), "picture_frame": Color("d8933c"),
+const PAINT := {"narrow_cabinet": Color("3f8088"), "name_sign": Color("2f7f8c"), "welcome_sign": Color("4f8a5c"), "flag": Color("35749a"), "cabinet": Color("3f8088"), "picture_frame": Color("d8933c"),
 	"harbour_clock": Color("b8493a")}
-const MATTER := {"name_sign": "wood", "welcome_sign": "wood", "flag": "wood", "crab_statue": "stone", "harbour_clock": "wood", "cabinet": "wood",
+const MATTER := {"narrow_cabinet": "wood", "short_photo_line": "wood", "long_photo_line": "wood", "name_sign": "wood", "welcome_sign": "wood", "flag": "wood", "crab_statue": "stone", "harbour_clock": "wood", "cabinet": "wood",
 	"picture_frame": "wood", "fish_bowl": "stone", "rock_pool": "stone", "shell_mobile": "wood", "bottle_tree": "wood", "photo_line": "wood"}
 ## What moves, and whatever dress() puts something else in place of.
-const MOVES := {"name_sign": {"name": Vector3.ZERO}, "welcome_sign": {"board": Vector3(0.12, 1.42, 0)}, "flag": {"emblem": Vector3.ZERO},
+const MOVES := {"short_photo_line": {"pictures": Vector3.ZERO}, "long_photo_line": {"pictures": Vector3.ZERO}, "name_sign": {"name": Vector3.ZERO}, "welcome_sign": {"board": Vector3(0.12, 1.42, 0)}, "flag": {"emblem": Vector3.ZERO},
 	"crab_statue": {"crab": Vector3(0, 0.44, 0)}, "harbour_clock": {"hour": DIAL, "minute": DIAL}, "picture_frame": {"picture": Vector3.ZERO},
 	"fish_bowl": {"fish": BOWL}, "rock_pool": {"left": ANEMONES[0], "right": ANEMONES[1], "shrimp": Vector3(0.02, 0.17, 0.02)},
 	"shell_mobile": {"ring": Vector3(0.12, 1.70, 0)}, "photo_line": {"pictures": Vector3.ZERO}}
@@ -30,9 +30,9 @@ const ANEMONES := [Vector3(-0.44, 0.15, 0.05), Vector3(0.42, 0.15, -0.09)]
 const FRAME := Vector2(0.80, 0.60)  ## The picture inside the frame.
 const LEAN := 0.13  ## How far the frame leans back.
 ## Where finds stand in things that hold some, see core/shelf.gd.
-const SHELF := {"cabinet": [Vector3(-0.63, 1.03, 0.02), Vector3(-0.21, 1.03, 0.02), Vector3(0.21, 1.03, 0.02), Vector3(0.63, 1.03, 0.02),
+const SHELF := {"narrow_cabinet": [Vector3(-0.19, 1.03, 0.02), Vector3(0.19, 1.03, 0.02), Vector3(-0.19, 0.45, 0.02), Vector3(0.19, 0.45, 0.02)], "cabinet": [Vector3(-0.63, 1.03, 0.02), Vector3(-0.21, 1.03, 0.02), Vector3(0.21, 1.03, 0.02), Vector3(0.63, 1.03, 0.02),
 	Vector3(-0.63, 0.45, 0.02), Vector3(-0.21, 0.45, 0.02), Vector3(0.21, 0.45, 0.02), Vector3(0.63, 0.45, 0.02)]}
-const PEGS := 6
+const PEGS := {"short_photo_line": 4, "photo_line": 6, "long_photo_line": 8}  ## On a line for pictures.
 
 static var hour := 10.15  ## What clocks show when they are drawn. play/home/show.gd keeps it right.
 static var _made := {}
@@ -47,15 +47,17 @@ static func state(thing: Dictionary, sim: Sim) -> String:
 	return ""
 
 
-static func peg(i: int) -> Vector3:
-	var x := -1.02 + i * 0.408
-	return Vector3(x, 2.10 + 0.085 * x * x, 0.0)
+## Where peg `i` is on a line with so many.
+static func peg(i: int, of := 6) -> Vector3:
+	var x := (i - (of - 1) * 0.5) * 0.408
+	var end := of * 0.204 + 0.116  # The string is as high at the posts however far apart they are.
+	return Vector3(x, 2.255 - 0.153 * (1.0 - x * x / (end * end)), 0.0)
 
 
 static func pegged(thing: Dictionary) -> Array:
 	var on: Variant = HomeSet.own(thing, "pegs", [])
 	var out: Array = on.duplicate() if on is Array else []
-	out.resize(PEGS)
+	out.resize(PEGS.get(thing.id, 0))
 	return out.map(func(p: Variant) -> String: return p if p is String else "")
 
 
@@ -85,13 +87,13 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			var tilt := Basis(Vector3.RIGHT, -LEAN)
 			var part := _instead(node, "picture", Paintings.mesh(sim, str(HomeSet.own(thing, "shows", "")), FRAME.x, FRAME.y), look)
 			part.transform = Transform3D(tilt, picture_middle())
-		"photo_line":
+		"photo_line", "short_photo_line", "long_photo_line":
 			_instead(node, "pictures", null, look)
 			var on := pegged(thing)
-			for i in PEGS:
+			for i in on.size():
 				var what: String = on[i].get_slice(":", 0)
 				var id: String = on[i].get_slice(":", 1)
-				var turn := Transform3D(Basis(Vector3.BACK, 0.05 * sin(i * 2.4 + 1.0)), peg(i))
+				var turn := Transform3D(Basis(Vector3.BACK, 0.05 * sin(i * 2.4 + 1.0)), peg(i, on.size()))
 				if what == "painting":
 					look.put_mesh(_card(), node).transform = turn
 					look.put_mesh(PaintingModels.mesh(Paintings.by_id(sim, id), 0.33, 0.2475), node).transform = turn * Transform3D(Basis(), Vector3(0, -0.205, 0.012))
@@ -378,36 +380,46 @@ static func set_hands(node: Node3D) -> void:
 
 
 static func _cabinet(m: MeshKit) -> void:
+	_case(m, 0.92)
+
+
+static func _narrow_cabinet(m: MeshKit) -> void:
+	_case(m, 0.46)
+
+
+static func _case(m: MeshKit, half: float) -> void:
 	var painted: Color = PAINT.cabinet
 	var wood := Color("b98d5e")
 	m.part(1, "set")
-	for x: float in [-0.66, 0.66]:
-		m.ball(Vector3(x, 0.07, 0), Vector3(0.24, 0.10, 0.27), m.vary(HomeKit.STONE), 14, 7, 0.04)
+	for x: float in [0.26 - half, half - 0.26]:
+		m.ball(Vector3(x, 0.07, 0), Vector3(0.24 if half > 0.6 else 0.18, 0.10, 0.27), m.vary(HomeKit.STONE), 14 if half > 0.6 else 10, 7 if half > 0.6 else 5, 0.04)
 	m.part(2, "lay")
 	m.xf = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.22, 0.0))
-	Relief.slab(m, Vector3.ZERO, Vector3(1.84, 0.56, 0.17), wood, 7.0, 32)
+	Relief.slab(m, Vector3.ZERO, Vector3(half * 2.0, 0.56, 0.17), wood, 7.0, 32 if half > 0.6 else 24)
 	m.xf = Transform3D.IDENTITY
 	m.part(3, "post")  # The back, round at the top like a chapel window.
 	m.surf(24, 5, func(u: float, v: float) -> Vector3:
-		var x := (u - 0.5) * 1.66
+		var x := (u - 0.5) * (half * 2.0 - 0.18)
 		var top := 1.56 + 0.17 * pow(maxf(0.0, cos((u - 0.5) * PI)), 0.8)
 		var row: Array = [[0.0, -0.17], [1.0, -0.17], [1.0, -0.20], [1.0, -0.25], [0.5, -0.25], [0.0, -0.25]][roundi(v * 5)]
 		return Vector3(x, lerpf(0.28, top, row[0]), row[1]), func(u: float, v: float, _p: Vector3) -> Color:
 			return painted.darkened(0.10 * float(int(u * 24.0) % 4 == 0)) if v < 0.3 else painted.darkened(0.12), false, true)
 	m.part(4, "post")
-	for x: float in [-0.84, 0.84]:  # Turned posts.
+	for x: float in [0.08 - half, half - 0.08]:  # Turned posts.
 		HomeKit.turned(m, Vector3(x, 0, 0.17), [[0.28, 0.055], [0.36, 0.062], [0.42, 0.040], [0.66, 0.050], [0.88, 0.040], [0.93, 0.060], [1.02, 0.060], [1.07, 0.040], [1.32, 0.048], [1.52, 0.038], [1.58, 0.058]], wood, 10)
 		m.tube([Vector3(x, 0.28, -0.20), Vector3(x, 1.58, -0.20)], [0.055, 0.050], wood, 8, 1)
-	for spot: Array in [[5, 0.98, 1.76, 0.50], [6, 1.62, 1.86, 0.56]]:
+	for spot: Array in [[5, 0.98, half * 2.0 - 0.08, 0.50], [6, 1.62, half * 2.0 + 0.02, 0.56]]:
 		m.part(spot[0], "lay")
 		m.xf = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, spot[1], 0.0))
-		Relief.slab(m, Vector3.ZERO, Vector3(spot[2], spot[3], 0.075), wood.lightened(0.05), 7.0, 32)
+		Relief.slab(m, Vector3.ZERO, Vector3(spot[2], spot[3], 0.075), wood.lightened(0.05), 7.0, 32 if half > 0.6 else 24)
 	m.xf = Transform3D.IDENTITY
 	m.part(7, "hang")
 	_scallop(m, Vector3(0, 1.70, 0.05), 0.19, HomeKit.CORAL)
 	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * (half - 0.08), 1.70, 0.12), 0.062, HomeKit.BRASS, 9, 6)
+		if half < 0.6:
+			continue
 		m.tube([Vector3(s * 0.18, 1.69, 0.10), Vector3(s * 0.40, 1.74, 0.10), Vector3(s * 0.60, 1.67, 0.10), Vector3(s * 0.70, 1.71, 0.10)], [0.030, 0.034, 0.030, 0.018], painted, 7, 9)
-		m.ball(Vector3(s * 0.84, 1.70, 0.12), 0.062, HomeKit.BRASS, 9, 6)
 
 
 static func picture_middle() -> Vector3:
@@ -652,33 +664,60 @@ static func _bottle_tree(m: MeshKit) -> void:
 
 
 static func _photo_line(m: MeshKit) -> void:
-	for x: float in [-1.34, 1.34]:
+	_line(m, 6)
+
+
+static func _short_photo_line(m: MeshKit) -> void:
+	_line(m, 4)
+
+
+static func _long_photo_line(m: MeshKit) -> void:
+	_line(m, 8)
+
+
+static func _line(m: MeshKit, pegs: int) -> void:
+	var end := pegs * 0.25 - 0.16
+	for x: float in [-end, end]:
 		var s := signf(x)
 		m.part(1 if s < 0.0 else 2, "post")
 		_stones(m, Vector3(x, 0, 0), 5, 0.075)
 		m.tube([Vector3(x, 0, 0), Vector3(x + s * 0.03, 1.2, 0), Vector3(x + s * 0.01, 2.30, 0)], [0.060, 0.050, 0.040], HomeKit.PALE_WOOD, 8, 7)
 		m.ball(Vector3(x + s * 0.01, 2.31, 0), Vector3(0.056, 0.045, 0.056), HomeKit.CORAL, 9, 6)
 	m.part(3, "rope")
-	var line := [Vector3(-1.34, 2.255, 0)] + range(PEGS).map(peg) + [Vector3(1.34, 2.255, 0)]
+	var line := [Vector3(-end, 2.255, 0)] + range(pegs).map(peg.bind(pegs)) + [Vector3(end, 2.255, 0)]
 	m.tube(line, line.map(func(_p: Vector3) -> float: return 0.013), HomeKit.ROPE, 4, 14)
-	for x: float in [-1.34, 1.34]:
-		HomeKit.binding(m, Vector3(x * 1.008, 2.25, 0), 0.050, 0.06, 2)
+	for x: float in [-end, end]:
+		HomeKit.binding(m, Vector3(x + signf(x) * 0.011, 2.25, 0), 0.050, 0.06, 2)
 	m.part(4, "hang")
-	for i in PEGS:
+	for i in pegs:
 		for s: float in [-1.0, 1.0]:
-			m.tube([peg(i) + Vector3(s * 0.007, 0.045, 0.012), peg(i) + Vector3(s * 0.013, -0.050, 0.018)], [0.014, 0.012], [HomeKit.CORAL, HomeKit.GOLD, HomeKit.SEA][i % 3], 5, 1)
+			m.tube([peg(i, pegs) + Vector3(s * 0.007, 0.045, 0.012), peg(i, pegs) + Vector3(s * 0.013, -0.050, 0.018)], [0.014, 0.012], [HomeKit.CORAL, HomeKit.GOLD, HomeKit.SEA][i % 3], 5, 1)
 
 
 ## A few things on it, for its picture.
 static func _photo_line__pictures(m: MeshKit) -> void:
+	_some_pictures(m, 6)
+
+
+static func _short_photo_line__pictures(m: MeshKit) -> void:
+	_some_pictures(m, 4)
+
+
+static func _long_photo_line__pictures(m: MeshKit) -> void:
+	_some_pictures(m, 8)
+
+
+static func _some_pictures(m: MeshKit, pegs: int) -> void:
 	var first := {"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": PaintingModels.first_dabs()}
 	for i: int in [0, 3]:
-		m.xf = Transform3D(Basis(), peg(i))
+		m.xf = Transform3D(Basis(), peg(i, pegs))
 		_draw_card(m, Vector2(0.38, 0.30))
-		m.xf = Transform3D(Basis(), peg(i) + Vector3(0, -0.205, 0.012))
+		m.xf = Transform3D(Basis(), peg(i, pegs) + Vector3(0, -0.205, 0.012))
 		PaintingModels.draw(m, first, 0.33, 0.2475)
 	for pair: Array in [[1, "pigface"], [2, "sea_daisy"], [4, "taro"], [5, "ginger"]]:
-		m.xf = Transform3D(Basis(), peg(pair[0]))
+		if pair[0] >= pegs:
+			continue
+		m.xf = Transform3D(Basis(), peg(pair[0], pegs))
 		_pressed(m, pair[1])
 	m.xf = Transform3D.IDENTITY
 

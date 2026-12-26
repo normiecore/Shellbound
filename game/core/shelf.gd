@@ -8,10 +8,11 @@ extends RefCounted
 ## A table has one place for a dish, a flower or a find (`holds`, see Sim.set_on) and these for finds beside it.
 
 const ROOM := 4
-const ROOMS := {"keepsake_shelf": 6, "low_shelf": 8, "tall_shelf": 8, "wide_shelf": 12, "cabinet": 8, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "low_table": 3, "hung_keepsake_shelf": ROOM}
-const CHOSEN := ["keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "table", "low_table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
+const TABLES := ["table", "long_table"]  ## What a dish or a flower can lie on, in a first place of its own.
+const ROOMS := {"keepsake_shelf": 6, "low_shelf": 8, "tall_shelf": 8, "wide_shelf": 12, "cabinet": 8, "narrow_cabinet": 4, "one_wall_shelf": 2, "three_wall_shelf": 6, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "long_table": 6, "low_table": 3, "hung_keepsake_shelf": ROOM}
+const CHOSEN := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "table", "long_table", "low_table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
 
-const POTS_ON := ["keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf"]
+const POTS_ON := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf"]
 const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest"]
 
 
@@ -162,11 +163,11 @@ static func clear(sim: Sim, item: Dictionary) -> void:
 
 ## How large a find is drawn there: never so large that it reaches into the next place or through the board above.
 static func scale_of(item: Dictionary, size: Vector3) -> float:
-	var most := [0.7, 0.34, 0.5] if item.id == "table" else [0.85, 0.40, 0.38]
+	var most := [0.7, 0.34, 0.5] if item.id in TABLES else [0.85, 0.40, 0.38]
 	return minf(most[0], minf(most[1] / maxf(maxf(size.x, size.z), 0.01), most[2] / maxf(size.y, 0.01)))
 
 
-const BACKS := {"keepsake_shelf": -0.10, "low_shelf": -0.10, "tall_shelf": -0.10, "wide_shelf": -0.10, "cabinet": -0.17, "hung_keepsake_shelf": -0.385}  ## Where the back of it is, which nothing reaches into.
+const BACKS := {"keepsake_shelf": -0.10, "low_shelf": -0.10, "tall_shelf": -0.10, "wide_shelf": -0.10, "cabinet": -0.17, "narrow_cabinet": -0.17, "one_wall_shelf": -0.385, "three_wall_shelf": -0.385, "hung_keepsake_shelf": -0.385}  ## Where the back of it is, which nothing reaches into.
 
 
 ## How something with this box stands in a place: as large as it may be, on the board, and as far forward as it needs to be.
@@ -185,12 +186,12 @@ static func stand(item: Dictionary, at: Vector3, box: AABB, on_board := false) -
 static func places(item: Dictionary) -> Array:
 	if item.get("id") not in CHOSEN:
 		return []
-	return ([ObjectModels.PLATE] if item.id == "table" else []) + ObjectModels.shelf(item.id)
+	return ([ObjectModels.plate(item.id)] if item.id in TABLES else []) + ObjectModels.shelf(item.id)
 
 
 ## What is in a place: {kind, id}, or {}. A pot is a "stored" and comes with the `thing` itself.
 static func at(item: Dictionary, place: int) -> Dictionary:
-	if item.get("id") == "table":
+	if item.get("id") in TABLES:
 		if place == 0:
 			return item.holds if item.get("holds") != null else {}
 		place -= 1
@@ -203,7 +204,7 @@ static func at(item: Dictionary, place: int) -> Dictionary:
 
 ## Whether this could go there now.
 static func takes(item: Dictionary, place: int, kind: String) -> bool:
-	return place >= 0 and place < places(item).size() and at(item, place).is_empty() and (kind == "keepsake" or item.id == "table" and place == 0 and kind != "stored" or kind == "stored" and item.id in POTS_ON)
+	return place >= 0 and place < places(item).size() and at(item, place).is_empty() and (kind == "keepsake" or item.id in TABLES and place == 0 and kind != "stored" or kind == "stored" and item.id in POTS_ON)
 
 
 ## The first place this could go, or -1.
@@ -220,7 +221,7 @@ static func set_at(sim: Sim, item: Dictionary, place: int, kind: String, id: Str
 		return false
 	if kind == "stored":
 		return _put_pot(sim, item, id, place)
-	if item.id == "table":
+	if item.id in TABLES:
 		return sim.set_on(item, kind, id) if place == 0 else put(sim, item, id, place - 1)
 	return put(sim, item, id, place)
 
@@ -230,10 +231,10 @@ static func take_at(sim: Sim, item: Dictionary, place: int) -> Dictionary:
 	var was := at(item, place)
 	if was.is_empty():
 		return {}
-	if item.id == "table" and place == 0:
+	if item.id in TABLES and place == 0:
 		return sim.take_held(item)
 	if was.kind == "stored":
 		_pots_back(sim, item, func(each: Dictionary) -> bool: return is_same(each.thing, was.thing))
 		return was
-	take(sim, item, spots(item).find(place - int(item.id == "table")))
+	take(sim, item, spots(item).find(place - int(item.id in TABLES)))
 	return was

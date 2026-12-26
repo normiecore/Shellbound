@@ -27,6 +27,8 @@
  "about": "Round, warm and full of long grass. You'd fit one arm in."},
 {"id": "painting", "name": "Painting", "found": true, "cost": {"driftwood": 1}, "tags": ["picture"],
  "about": "Step back a little and it's the garden. Step back further and you're in the sea."},
+{"id": "small_woven_rug", "name": "Small striped rug", "found": true, "cost": {}, "tags": ["ground"], "pocket": "sizes", "about": "Your own stripes, for one pair of feet."},
+{"id": "large_woven_rug", "name": "Large striped rug", "found": true, "cost": {}, "size": [3, 3], "tags": ["ground"], "pocket": "sizes", "about": "Your own stripes, and a lot of them."},
 {"id": "woven_rug", "name": "Striped rug", "found": true, "cost": {"fibre": 2}, "size": [2, 2], "tags": ["ground"],
  "about": "Nobody else has this one. The loom has already forgotten how it went."}
 ], "say": {

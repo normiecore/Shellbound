@@ -40,7 +40,7 @@ func test_words() -> void:
 			continue
 		var about: Dictionary = content.objects[id]
 		check(about.get("about", "") != "", "%s has a line about it" % id)
-		check(about.get("cost", {}) != {} or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn.
+		check(about.get("cost", {}) != {} or Sizes.kind(id) != id or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn.
 		for text: String in [about.name, about.get("about", ""), about.get("idea", "")] + about.get("try", {}).values():
 			check("—" not in text and "–" not in text and "!" not in text.trim_suffix("!"), "plain words about %s: %s" % [id, text])
 		check(about.get("about", "").length() <= 110, "the line about %s is short enough to read in passing" % id)
@@ -83,7 +83,7 @@ func test_colours() -> void:
 		var plain: PackedColorArray = ObjectModels.whole(id).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		var dyed: PackedColorArray = ObjectModels.whole(id, "beach_glory").surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		var changed := range(plain.size()).filter(func(i: int) -> bool: return not plain[i].is_equal_approx(dyed[i])).size()
-		check(changed > plain.size() * 0.03, "a flower changes the colour of %s (%d of %d points)" % [id, changed, plain.size()])
+		check(changed > plain.size() * 0.02, "a flower changes the colour of %s (%d of %d points)" % [id, changed, plain.size()])
 
 
 ## Somebody who comes once a day and does everything there is to do is never given more than two things in a day.

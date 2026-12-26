@@ -4,7 +4,8 @@ extends Node
 
 const PULL := 26.0  ## Points a thing is pulled up before it is in the hand.
 const CLOSE := 0.5  ## How far the view comes in while somebody works at the basket or the fire.
-const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
+const SHORT_NAMES := {"Driftwood bench for one": "Small bench", "Long driftwood bench": "Long bench", "Small woven rug": "Small rug", "Large woven rug": "Large rug", "Dining table for two": "Table for two", "Dining table for six": "Table for six", "Small striped rug": "Small stripes", "Large striped rug": "Large stripes", "Short picture line": "Short line", "Long picture line": "Long line",
+	"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
 	"Coconut lime pudding": "Lime pudding", "Banana coconut cakes": "Coconut cakes", "Greens with lime": "Lime greens",
 	"Rosemary bananas": "Bananas", "Banana lime fool": "Lime fool", "Ginger banana loaf": "Banana loaf", "Berry banana split": "Banana split",
 	"Banana taro fritters": "Fritters", "Herbed coconut": "Herbed", "Rosemary limeade": "Limeade", "Pandanus skewers": "Skewers",
@@ -566,7 +567,7 @@ func _table_for(kind: String) -> Dictionary:
 	var best := {}
 	var near := INF
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id == "table" and game.home.things.has(int(item.uid)) and Shelf.first_free(item, kind) >= 0:
+		if item.id in Shelf.TABLES and game.home.things.has(int(item.uid)) and Shelf.first_free(item, kind) >= 0:
 			var gap: float = game.home.things[int(item.uid)].position.distance_to(game.person.position)
 			if gap < near:
 				near = gap

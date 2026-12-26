@@ -584,7 +584,7 @@ func _ask_all(s: Sim, now: float) -> void:
 				Holds.is_dry(each, now)
 				Meals.tidy(each)
 				Meals.ware_of(s, each)
-		if item.id in [Meals.TABLE, Meals.CUPBOARD]:
+		if item.id in Meals.TABLES or item.id == Meals.CUPBOARD:
 			FurnitureModels.state(item, s)
 	Meals.sweep(s)
 	Plates.at_tray(s)
