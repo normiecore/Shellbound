@@ -21,13 +21,13 @@ static func _mango(g: MeshKit, f: MeshKit, k: float) -> void:
 	g.sway = 0.02
 	for i in 13:
 		var a := i * 2.4
-		var r := (0.05 + 0.029 * i) * k
+		var r := (0.05 + 0.021 * i) * k  # Slim enough underneath for the hat of whoever waters it.
 		var c := g.vary(Color("3f7a48"), 0.05).lerp(Color("b8683f"), 0.5 * float(i % 5 == 2))
-		g.ball(Vector3(cos(a) * r, (1.72 - 0.0033 * i * i) * k, sin(a) * r), Vector3(0.23, 0.19, 0.23) * k, c, 8, 6, 0.1)
+		g.ball(Vector3(cos(a) * r, (1.72 - 0.0019 * i * i) * k, sin(a) * r), Vector3(0.215, 0.19, 0.215) * k, c, 8, 6, 0.1)
 	f.sway = 0.02
 	for i in 7:
 		var a := i * TAU / 7.0 + 0.3
-		var at := Vector3(cos(a) * 0.40, 0.98 + 0.09 * (i % 3), sin(a) * 0.40)
+		var at := Vector3(cos(a) * 0.33, 1.04 + 0.09 * (i % 3), sin(a) * 0.33)
 		f.stick(at + Vector3(-cos(a) * 0.05, 0.27, -sin(a) * 0.05), at + Vector3(0, 0.07, 0), 0.009, Color("8a9a50"), 4)
 		f.ball(at, Vector3(0.072, 0.095, 0.066), Color("f3a63a").lerp(Color("e2603f"), 0.5 * float(i % 2)), 9, 7)
 
