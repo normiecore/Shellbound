@@ -104,8 +104,8 @@
    "plant": "silver_grass",
    "hint": "I like a grass with a bit of silver in it. Good straight roots. They hold a ceiling up and they don't chat.",
    "planted": [
-    "Oh, that's a proper one. That's my kitchen it's holding up, just there.",
-    "Stamp round it, go on. Not that hard."
+    "Oh, that's a proper one. I'll have that by my door, up top. It'll hold the kitchen up.",
+    "If you hear a thump, that's me, telling it where to go."
    ],
    "later": [
     "There's a root come through over the kettle. I hang the tea towel on it."
@@ -251,7 +251,8 @@
     {
      "chapter": "sid:rude"
     }
-   ]
+   ],
+   "touched": "{thing}. Sid says it isn't his."
   }
  },
  "wrong": {

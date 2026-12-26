@@ -96,6 +96,7 @@ func _small_talk(id: String, node: Node3D) -> bool:
 	var since := Brought.news(game.sim, id, here, game.clock.now())
 	if not since.is_empty():
 		Brought.heard(game.sim, id)
+		Named.share(game.sim, id, game.clock.now())
 		_say(id, node, since)
 		return true
 	var words := Named.small_talk(game.sim, id, here)

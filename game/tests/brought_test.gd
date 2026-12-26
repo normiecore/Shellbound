@@ -9,7 +9,7 @@ func case_every_word_and_spot() -> void:
 		var it: Dictionary = Brought.all()[who]
 		check(content.plants.has(it.plant), "%s would love a plant that there is" % who)
 		check(Deeds.fault(content, it.after) == "", "%s: %s" % [who, Deeds.fault(content, it.after)])
-		for line: String in [it.hint] + it.planted + it.later + [Brought._data.wrong.get(who, Brought._data.wrong.any)]:
+		for line: String in [it.hint] + it.planted + it.later + [it.get("touched", "")] + [Brought._data.wrong.get(who, Brought._data.wrong.any)]:
 			check(line.length() <= 110, "fits a bubble: " + line)
 	var taken := {}
 	for who: String in Brought.SPOTS:

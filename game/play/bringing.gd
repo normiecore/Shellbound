@@ -23,6 +23,8 @@ func place_of(who: String) -> String:
 ## What can be chosen after talking to them (CloseUp.also).
 func offer(whom: Dictionary) -> Array:
 	var who: String = whom.who
+	if place_of(who) == "long_sand" and StrandNight.is_on(game.sim):  # Nobody lays out a satchel in the middle of that.
+		return []
 	if not Brought.all().has(who) and who not in Brought.NEVER or not Brought.can_offer(game.sim, who, place_of(who)):
 		return []
 	return [game.words.wild.bring, _lay_out.bind(who)]
@@ -75,4 +77,4 @@ func _plant(who: String) -> void:
 ## The word on one that stands there, when it is touched.
 func about(what: String) -> Array:
 	var who := what.trim_prefix(BroughtPlants.MARK)
-	return [game.words.wild.theirs.format({"thing": game.content.name_of(Brought.of(game.sim)[who].id), "name": Named.about(who).name})]
+	return [Brought.all()[who].get("touched", game.words.wild.theirs).format({"thing": game.content.name_of(Brought.of(game.sim)[who].id), "name": Named.about(who).name})]
