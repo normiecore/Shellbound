@@ -230,6 +230,7 @@ func fill(cloth: Cloth) -> void:
 			ready.append(thing)
 		else:
 			thing.short = "%d more flower%s" % [int(short.flower), "" if int(short.flower) == 1 else "s"] if short.has("flower") else Satchel.list(short) + " more"
+			thing.from = short.keys()[0]
 			later.append(thing)
 	cloth.things.append_array(ready)
 	for id: String in sim.state.bag.gifts:
