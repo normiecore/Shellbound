@@ -527,6 +527,8 @@ func _do_more(what: String) -> void:
 		var most: int = game.cooking.most() if mode == "cooking" else _most(game.hud.cloth.things[game.hud.cloth.chosen].id)
 		var next := MANY.filter(func(n: int) -> bool: return n > many and n <= most)
 		many = next[0] if not next.is_empty() else 1
+		if mode != "cooking" and not Rooms.too_many(game.sim, game.hud.cloth.things[game.hud.cloth.chosen].id):  # Or it has been said.
+			tell_bare(game.hud.cloth.things[game.hud.cloth.chosen], many)
 		game.sound.effect("tap", 1.0 + 0.06 * many, 0.6)
 		_offer()
 	elif what == "cook" and game.cooking.busy():
@@ -1151,11 +1153,20 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		_used(thing)
 		_touching = false
 		game.hud.cloth.open = false
+		tell_bare(thing, 0)  # It is in the satchel now, and goes back to what it was made of if it isn't put down.
 
 
 ## What wood or stone is for, and where there is more.
 func _tell_stuff(kind: String) -> void:
 	game.hud.say("%s %s" % [game.words.home.stuff[kind], "" if game.together.away.on() else game.where_from(kind)], 7.0)
+
+
+## Before another hut or cottage is begun that could only be looked into, it says so. It can be built all the same.
+func tell_bare(thing: Dictionary, more := 1) -> bool:
+	if thing.kind != "made" or not Rooms.too_many(game.sim, thing.id, more):
+		return false
+	game.hud.say(game.words.sites.bare, 7.0)
+	return true
 
 
 ## Why something can't be put down ashore. A seed or a dug-up plant can go into an empty bed, if there is one here that suits it.
@@ -1233,6 +1244,8 @@ func _tell(thing: Dictionary) -> void:
 			Patterns.shown(game.sim, thing.id)
 			if thing.get("short", "") != "":
 				_say_short(thing)
+			elif tell_bare(thing):
+				pass
 			elif Sites.is_site(thing.id):
 				game.hud.say(game.words.sites.begin.format({"wants": list(game.content.objects[Sites.of(thing.id)].cost)}), 6.0)
 			else:
