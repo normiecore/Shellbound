@@ -154,7 +154,13 @@ func singers() -> Array:
 					add.call(one.node, one.id, "the " + Wildlife.all()[one.id].name.to_lower(), one.id, one.node)
 		for id: String in game.home.animals:
 			var node: Node3D = game.home.animals[id]
-			if id == Residents.CRABLETS or node.get_child_count() == 0 or not node.get_child(0) is Animal or _sleeps(node.get_child(0)):
+			if id == Residents.CRABLETS:
+				for who: String in Crablets.WHO:  # All but Tuck when only two eyes show.
+					var small: Animal = (node as Crablets).one(who)
+					if not _sleeps(small) and small.position.y > -0.05:
+						add.call(small, who, Named.about(who).name, who, small)
+				continue
+			if node.get_child_count() == 0 or not node.get_child(0) is Animal or _sleeps(node.get_child(0)):
 				continue
 			var own := Kin.settled(game.sim, id)
 			add.call(node.get_child(0), id, Kin.called(own) if not own.is_empty() else "the " + game.content.creatures[id].name.to_lower(), (node.get_child(0) as Animal).id, node.get_child(0))

@@ -281,10 +281,10 @@ func _fill(most: int) -> void:
 func _tune(notes: Array) -> void:
 	main.sim.state.tune.notes = notes
 	if main.sim.state.home.items.all(func(i: Dictionary) -> bool: return i.id != "marimba"):
+		main.sim.state.home.items = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return Sim.tile_of(i).x > 3 or Sim.tile_of(i).y > 3)
+		main.sim.state.home.plants = []
 		main.sim.state.bag.stored_items.append({"id": "marimba", "from_place": "long_sand", "skin": null})
-		for i in 200:
-			if not main.sim.place_stored("marimba", Vector2i(i % 14, i / 14), 0, main.clock.now()).is_empty():
-				break
+		main.sim.place_stored("marimba", Vector2i(1, 2), 0, main.clock.now())
 		main.home.refresh()
 	main.tunes.open(main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "marimba")[0])
 

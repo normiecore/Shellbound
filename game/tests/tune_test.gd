@@ -110,7 +110,11 @@ func picked_out() -> void:
 ## Closed by a touch on the world, and somebody has it already.
 func hummed() -> void:
 	hums.clear()
-	sim.state.creatures = {"tree_frog": {"step": "settled", "since_utc": main.clock.now(), "home_uid": null}, "honeyeater": {"step": "settled", "since_utc": main.clock.now(), "home_uid": null}}
+	put("water_bowl", Vector2i(5, 2))
+	put("flat_stone", Vector2i(0, 2))
+	for id: String in ["tree_frog", "water_dragon", "gull"]:
+		sim.state.creatures[id] = {"step": "settled", "since_utc": main.clock.now(), "home_uid": null}
+	put("lantern", Vector2i(5, 5))
 	main.home.show_animals()
 	await wait(0.5)
 	await tap_at(Vector2(195, 250))
@@ -142,7 +146,7 @@ func how_often() -> void:
 		tunes.step(0.1)
 		if not tunes._notes.is_empty() and not going:
 			began.append(i / 600.0)
-			check(tunes._last != last_who or tunes.singers().size() == 0, "never the same one twice running")
+			check(tunes._last != last_who or tunes.singers().size() < 2, "never the same one twice running")
 			last_who = tunes._last
 		going = not tunes._notes.is_empty()
 	print("Hummed at minute: ", began.map(func(m: float) -> float: return snappedf(m, 0.1)))
