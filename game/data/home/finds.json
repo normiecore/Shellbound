@@ -1,0 +1,31 @@
+{"things": [
+{"id": "washed_bottle", "name": "Green bottle", "found": true, "cost": {}, "tags": ["vase"], "pocket": "show",
+ "about": "The sea had it for years and gave it back with rounder shoulders. It has room for one flower."},
+{"id": "washed_jar", "name": "Sea jar", "found": true, "cost": {}, "tags": ["jar"], "pocket": "show",
+ "about": "It held somebody's jam once, and then a lot of sea. A candle would be a change for it."},
+{"id": "washed_tin", "name": "Old tin", "found": true, "cost": {}, "tags": ["tin"], "pocket": "show",
+ "about": "There's a ship painted on it with most of its sails. Whatever is put in here smells faintly of tea."},
+{"id": "diver_helmet", "name": "Diver's helmet", "found": true, "cost": {}, "tags": ["helmet"], "pocket": "show",
+ "about": "It was made to keep the water out. It turns out to be very good at keeping it in."},
+{"id": "copper_kettle", "name": "Copper kettle", "found": true, "cost": {}, "tags": ["kettle"], "pocket": "show",
+ "about": "It has a dent the shape of somebody's knee, and it pours better than it should."},
+{"id": "ship_lamp", "name": "Ship's lamp", "found": true, "cost": {}, "tags": ["ships_lamp"], "pocket": "show",
+ "about": "It used to say where a ship was. Now it says where you live."},
+{"id": "clockwork_crab", "name": "Wind-up crab", "found": true, "cost": {}, "tags": ["toy"], "pocket": "show",
+ "about": "It walks sideways for as long as you wound it. Real crabs find it very convincing."},
+{"id": "diver_boots", "name": "Diver's boots", "found": true, "cost": {}, "tags": ["boots"], "pocket": "show",
+ "about": "They walked along the bottom of the sea. Now they stand about with flowers in them, and who can blame them?"},
+{"id": "sea_globe", "name": "Sea globe", "found": true, "cost": {}, "tags": ["globe"], "pocket": "show",
+ "about": "A small island with weather of its own. Turn it over and it snows, which it never does here."},
+{"id": "musical_box", "name": "Musical box", "found": true, "cost": {}, "tags": ["music"], "pocket": "show",
+ "about": "It knows one tune and it isn't shy about it."},
+{"id": "weather_glass", "name": "Weather glass", "found": true, "cost": {}, "tags": ["weather"], "pocket": "show",
+ "about": "Its hand points at tomorrow. It has been wrong, but it was very sure."},
+{"id": "concertina", "name": "Concertina", "found": true, "cost": {}, "tags": ["music"], "pocket": "show",
+ "about": "It wheezes before it starts, like somebody getting out of a low chair."},
+{"id": "ship_compass", "name": "Ship's compass", "found": true, "cost": {}, "tags": ["compass"], "pocket": "show",
+ "about": "Whichever way we go, it goes the other way round until it's right."}
+], "say": {
+"frog": "Somebody's moved in. They've been looking for a place with a window."
+}
+}
