@@ -1228,7 +1228,7 @@ func _tell(thing: Dictionary) -> void:
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":
 			var away: bool = game.mode == game.Mode.SHORE or game.together.away.on()
-			game.hud.say(game.words.home.dish_out if away else game.words.home.dish_inside if game.rooms.on() else (game.words.home.dish as String) % game.crab_name(), 5.0)
+			game.hud.say(game.cooking.would_do(thing.id) + ("" if away or game.rooms.on() else " " + (game.words.home.dish as String) % game.crab_name()), 6.0)
 		"gift":
 			game.hud.say(UsesOf.line(game.sim, game.words, thing.id, game.crab_name()), 5.0)
 		"potted":
