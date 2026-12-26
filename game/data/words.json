@@ -795,7 +795,6 @@
   "burrow_day": "Somebody in there is asleep. You can hear them being annoyed about it.",
   "burrow_night": "The penguin tells you about its day. None of it went well.",
   "inside": "In you go. The window lights up.",
-  "house_waits": "Friends can't come indoors yet, so your house waits until they've gone home.",
   "quiet": "It's quiet in here. The light outside changes, and so do the animals that are about.",
   "inside_full": "In you go. Four houses can be furnished, and you have those already. This one is for a quiet sit.",
   "doorstep": "Worn in the middle. Yours will be too, one day.",
@@ -984,21 +983,16 @@
   "shut_no": "Leave it open",
    "blown": "We never planted that one. The wind's been sowing for us.",
    "and_seed": ", and a seed",
-   "dig": "Dig up the %s and take it with us?",
-   "dig_yes": "Dig it up",
-   "dig_no": "Leave it"
+   "and_more": "and %d other kinds"
   },
   "beds": {
-    "choose": "The earth is dark down here, and damp. What would hold on in it?",
+    "choose": "The earth is dark down here, and damp. We'd sow a few hollows at once, as far as the seeds last.",
     "none": "Something could grow in here. We'd want a seed, or a plant dug up from the garden.",
     "windy": "None of ours would stand this wind. Something from a beach would, or from up on the headland.",
     "growing": "It's holding on. It wants nothing but time.",
-    "bigger": "{plant}. Bigger {when}.",
-    "more": "{plant}. More {gift} {when}.",
+    "bigger": "bigger {when}",
+    "more": "more {gift} {when}",
     "picked": "It's keeping the sand where it is, too.",
-    "dig": "Dig up the %s and take it with us?",
-    "dig_yes": "Dig it up",
-    "dig_no": "Leave it",
     "steps": ["Look at that. There's grass coming up where we didn't plant any.", "It's stopped blowing about. I think things from the forest might like it in here now.", "I remember it being like this. I'd forgotten that I did."],
     "swamp": "The water's found its own shape while we were out. It's a swamp. A good one, too."
   },
@@ -1062,7 +1056,11 @@
       "in": "{who} isn't out today. Another day, perhaps.",
       "ice": "{who} is out on the ice, and that comes and goes.",
       "going": "We're on our way somewhere. We can go and see {who} once {crab} stops.",
-      "busy": "{who} will still be there when you've finished what you're doing."
+      "busy": "{who} will still be there when you've finished what you're doing.",
+      "not_now_many": "{who} aren't about just now. Another time of day, perhaps.",
+      "resting": "{who} is resting in the nook.",
+      "own_home": "{who} is back at your own home.",
+      "own_home_many": "{who} are back at your own home."
     },
     "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "news_ice": "{what}, out on the ice at {place}.",
     "kinds": {"crablets": "little crab", "possum": "possum", "crab": "crab", "bowerbird": "bowerbird", "gull": "gull", "wombat": "wombat", "penguin": "penguin", "rockhopper": "penguin", "turtle": "turtle", "quokka": "quokka"},
@@ -1149,6 +1147,7 @@
     "wants": "Still to go in: {wants}.",
     "more": "It's coming along. Still to go in: {wants}.",
     "done": "That's the last of it. The {thing} is up.",
+    "bare": "Four huts or cottages can be furnished, and you have four already. One more would stay bare inside.",
     "given_back": "Everything that went into it is in your satchel again."
   },
   "cups": {
@@ -1193,6 +1192,7 @@
     "worn": "That's on. Touch it again to take it off.",
     "worn_new": "To take it off, touch it in the sewing basket.",
     "dye": "Pull it up, and let go over something you're wearing or something on the line.",
+    "dye_out": "Plain water. Pull it up, and let go over something dyed. It gets its own colour back.",
     "dye_missed": "Let go over the thing you want to colour.",
     "no_food": "Nothing to cook yet. Greens, roots and berries from the garden all go in.",
     "fire_lit": "Touch it again to cook.",

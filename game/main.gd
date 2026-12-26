@@ -10,6 +10,8 @@ const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere el
 const TURNING := 0.6  ## Seconds after the view was turned by hand in which the next touch is most likely more of that.
 const AGAIN := 0.3  ## Seconds after a tap in which a second touch near it may slide to zoom, for one thumb.
 const READING := 0.6  ## Seconds a page has been open before the world behind it slows down, so that it has come in.
+const A_MOMENT := 120.0  ## Seconds without the game that are no different from sitting still in it.
+const A_WHILE := 1800.0  ## And after which whatever was going on is over. Up to then the player carries on where they were.
 const NAMED := 3.5  ## Seconds a thing that was touched has its name over it.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
@@ -727,19 +729,42 @@ func _tick() -> void:
 		_come_back(now)
 		return
 	_set_dark()
-	sim.tick(now)
+	if now - sim.state.last_seen_utc > A_MOMENT:
+		_carry_on(now)
+	else:
+		sim.tick(now)
 	home.refresh()
 	cooking.tick()
 	chill.place()
 	dressing.refresh()  # Rosy cheeks fade when the meal has worn off.
 
 
-## Whether the game was away for so long that the home has to catch up.
+## Whether the game was away for so long that whatever was going on is over, and the player begins at home again.
 func is_behind() -> bool:
-	return clock.now() - sim.state.last_seen_utc > 120.0
+	return clock.now() - sim.state.last_seen_utc > (A_WHILE if sim.seen("water") else A_MOMENT)
 
 
-## The phone was put away with the game still open.
+## A message was answered or a call taken with the game still open. Time catches up, and the player is where they were, in
+## the same light, with the same page open. Of a walk the giant crab took meanwhile only the end is told.
+func _carry_on(now: float) -> void:
+	backup.opened(sim.state)  # Another phone may have played on.
+	var crab_now: Dictionary = sim.state.crab
+	var was := [crab_now.place, sim.is_walking(), crab_now.next_place]
+	var stood := crab_pose()
+	sim.tick(now, true)
+	if sim.is_walking():
+		if was != [crab_now.place, true, crab_now.next_place]:
+			_on_happened("left", crab_now.next_place)
+	elif was[1] or was[0] != crab_now.place:
+		_on_happened("arrived", crab_now.place)
+	var pose := crab_pose()
+	if stood[0].distance_to(pose[0]) > 1.0 and not shore:
+		crab.jump_to(pose[0], pose[1])
+		view.cut()
+	sim.dirty = true
+
+
+## The phone was put away for longer with the game still open.
 func _come_back(now: float) -> void:
 	var state := sim.state
 	backup.opened(state)
@@ -2117,6 +2142,7 @@ func _notification(what: int) -> void:
 			if what == NOTIFICATION_APPLICATION_PAUSED:
 				together.slept()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_tick_in = 0.0  # Time catches up before anything is touched.
 		together.woke()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and mode != Mode.LOADING:
 		together.in_front()

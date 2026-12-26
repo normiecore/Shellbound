@@ -1,12 +1,12 @@
 class_name Shelves
 extends RefCounted
 ## The kinds of things in a satchel, for finding one quickly: in the satchel itself, and wherever else what somebody owns is
-## laid out. It works on any list of dictionaries with a `kind`, and touches nothing else about them.
+## laid out. Materials come first, because people look at how much they have the most often. It works on any list of dictionaries with a `kind`, and touches nothing else about them.
 
 const ALL := "all"
 const RECENT := "recent"  ## What came in or was used last. Only the player's own satchel knows that. See core/recent.gd.
-const ORDER := [["dish", "Food", ["dish"]], ["plants", "Plants", ["seed", "potted"]], ["gift", "Picked", ["gift", "food"]], ["stored", "To place", ["stored", "thing"]],
-	["keepsake", "Keepsakes", ["keepsake"]], ["material", "Materials", ["material"]],
+const ORDER := [["material", "Materials", ["material"]], ["dish", "Food", ["dish"]], ["plants", "Plants", ["seed", "potted"]], ["gift", "Picked", ["gift", "food"]], ["stored", "To place", ["stored", "thing"]],
+	["keepsake", "Keepsakes", ["keepsake"]],
 	["recipe", "Recipes", ["recipe", "new"]], ["clothes", "Clothes", ["garment", "lend"]], ["sew", "To sew", ["sew"]], ["dye", "Dyes", ["dye"]]]  ## These four only lie on a tray laid out for a job.
 
 

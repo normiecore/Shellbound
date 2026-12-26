@@ -16,7 +16,7 @@ const WORKS := ["hammer", "pat", "tie", "dig"]
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 17.0  ## Cloth to each side of the words.
 
-var _pill := {}  ## {id, words, do, left, until, invite, still}, or {}.
+var _pill := {}  ## {id, words, do, left, until, invite, still, through_walls}, or {}.
 var _cloth := Control.new()
 var _font: Font
 var _lines := PackedStringArray()
@@ -50,12 +50,12 @@ func build() -> void:
 
 ## Puts words by the satchel for a while. A touch on them calls `do`. An invitation is never pushed out by a greeting.
 ## `id` is who it is about: when they go, so does this. "" if it is about nobody. `still`, if given, says whether it
-## still makes sense, and is asked now and then.
-func offer(id: String, words: String, do: Callable, seconds := FOR, invite := false, still := Callable()) -> void:
-	if words == "" or not do.is_valid() or not _is_about(id) or not invite and _pill.get("invite", false):
+## still makes sense, and is asked now and then. `through_walls` is for what works from one room to another as well.
+func offer(id: String, words: String, do: Callable, seconds := FOR, invite := false, still := Callable(), through_walls := false) -> void:
+	if words == "" or not do.is_valid() or not _is_about(id, through_walls) or not invite and _pill.get("invite", false):
 		return
 	var fresh: bool = _pill.get("words", "") != words
-	_pill = {"id": id, "words": words, "do": do, "left": seconds, "until": _now + seconds + COVERED, "invite": invite, "still": still}
+	_pill = {"id": id, "words": words, "do": do, "left": seconds, "until": _now + seconds + COVERED, "invite": invite, "still": still, "through_walls": through_walls}
 	if fresh:
 		_shown = 0.0
 	_lay()
@@ -67,8 +67,10 @@ func words() -> String:
 
 
 ## Whether it can still be about them. Nobody down on a beach can be answered, nor can anybody from there.
-func _is_about(id: String) -> bool:
-	return game.shore == null and (id in ["", "me"] or visit.company.people.has(id) and not visit.company.people[id].down)
+func _is_about(id: String, through_walls := false) -> bool:
+	if game.shore != null or id in ["", "me"]:
+		return game.shore == null
+	return visit.company.people.has(id) and not (visit.company.people[id].beach if through_walls else visit.company.people[id].down)
 
 
 func _greet(id: String, key: String, what := "wave") -> void:
@@ -118,6 +120,16 @@ func came(id: String) -> void:
 		_greet(id, "wave_to")
 
 
+## Whoever was turning to me, or I to them, may be on the other side of a door.
+func moved_place() -> void:
+	_facing.clear()
+	_late.clear()
+	_joined.clear()
+	_soon = []
+	if not _pill.is_empty() and not _makes_sense():
+		_pill = {}
+
+
 func went(id: String) -> void:
 	if _pill.get("id", "") == id:
 		_pill = {}
@@ -151,7 +163,7 @@ func spoke(id: String, what: String) -> void:
 		"this_way": _invite(id, "go_with", _take_hand.bind(id), func() -> bool: return visit.company.partner("me") != id)
 		"sit": _invite(id, "sit", _sit_with.bind(id), func() -> bool: return game.person.action not in Company.SITS)
 		"look_at", "crab": _invite(id, "see", visit.showing.go.bind(id), visit.showing.has.bind(id))
-		"build": _invite(id, "build", visit._choose_build, func() -> bool: return visit.hosting() and visit.site.is_empty())
+		"build": _invite(id, "build", visit._choose_build, func() -> bool: return visit.hosting() and visit.site.is_empty() and visit.my_place() == 0)
 		"cook": _invite(id, "fire", _to_the_fire, func() -> bool: return not _fire().is_empty())
 
 
@@ -253,9 +265,9 @@ func _unfinished() -> Array:
 ## Something set out for everybody to work on asks for hands, once.
 func _look_round() -> void:
 	var site := str([visit.site.id, visit.site.tile]) if not visit.site.is_empty() else ""
-	if site != _site:
+	if site != _site and visit.my_place() == 0:  # In a room it can wait until they come out.
 		_site = site
-		_invite("", "build_with", visit._lend_a_hand, func() -> bool: return not visit.site.is_empty() and game.person.action not in WORKS)
+		_invite("", "build_with", visit._lend_a_hand, func() -> bool: return not visit.site.is_empty() and visit.my_place() == 0 and game.person.action not in WORKS)
 	for item in _unfinished():
 		if not _blankets.has(int(item.uid)):
 			_blankets[int(item.uid)] = true
@@ -269,6 +281,8 @@ func _look_round() -> void:
 func _together(id: String, whom: String, what: String) -> void:
 	if whom in ["", id] or whom != "me" and not visit.company.people.has(whom) or id != "me" and not visit.company.people.has(id):
 		return
+	if [id, whom].any(func(who: String) -> bool: return who != "me" and visit.company.people[who].down):
+		return  # Only one of them can be seen from here, or neither.
 	if whom != "me" or visit.party and visit.party.may(id, "face", 3.0, 0.5):  # Nobody can keep turning me about.
 		_facing[id] = [whom, 0.7]
 		_facing[whom] = [id, 0.7]
@@ -358,7 +372,7 @@ func step(dt: float) -> void:
 
 
 func _makes_sense() -> bool:
-	return _is_about(_pill.id) and (not _pill.still.is_valid() or _pill.still.call())
+	return _is_about(_pill.id, _pill.through_walls) and (not _pill.still.is_valid() or _pill.still.call())
 
 
 ## Whether there is something to answer with a touch, beside the satchel.

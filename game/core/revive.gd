@@ -46,7 +46,7 @@ static func stage(sim: Sim, plant_: Dictionary, now: float) -> int:
 	if plant_.has("stage"):
 		return clampi(int(plant_.stage), 0, 2)
 	var hours: float = sim.content.plants.get(plant_.id, {}).get("grow_hours", 24.0)
-	var k := (now - float(plant_.t)) / 3600.0 / hours
+	var k := (now - float(plant_.t)) / 3600.0 / hours * Fields.pace(sim, Swamp.PLACE, plant_.id)
 	return 2 if k >= 1.0 else (1 if k >= 0.5 else 0)
 
 
@@ -142,15 +142,15 @@ static func put_in(sim: Sim, place: String, spot: String, kind: String, id: Stri
 	if was.is_empty():
 		return false
 	bag.potted.remove_at(bag.potted.find_custom(func(p: Dictionary) -> bool: return is_same(p, was)))
-	var half := _half(sim, id)
-	var left := half if was.stage_ready_utc == null else clampf(float(was.stage_ready_utc), 0.0, half)
+	var half := _half(sim, place, id)
+	var left := half if was.stage_ready_utc == null else clampf(float(was.stage_ready_utc) / Fields.pace(sim, place, id), 0.0, half)
 	plant(sim, place, spot, id, now - half * mini(int(was.stage), 2) - (half - left if int(was.stage) < 2 else 0.0))
 	var here: Dictionary = planted(sim, place)[spot]
 	here.from = was.get("from_place", place)
 	if was.get("cared_this_stage", false):
 		here.cared = stage(sim, here, now)
 	if was.get("gift_ready_utc") != null:
-		here.gift_utc = now + float(was.gift_ready_utc)
+		here.gift_utc = now + float(was.gift_ready_utc) / Fields.pace(sim, place, id)
 	return true
 
 
@@ -159,9 +159,9 @@ static func _known(sim: Sim, p: Dictionary) -> bool:
 	return sim.content.plants.has(p.get("id", ""))
 
 
-## Seconds in each of its two stages.
-static func _half(sim: Sim, id: String) -> float:
-	return float(sim.content.plants[id].grow_hours) * 1800.0
+## Seconds in each of its two stages. These beds keep the pace of the others in the circle (core/fields.gd).
+static func _half(sim: Sim, place: String, id: String) -> float:
+	return float(sim.content.plants[id].grow_hours) * 1800.0 / Fields.pace(sim, place, id)
 
 
 static func can_water(sim: Sim, place: String, spot: String, now: float) -> bool:
@@ -173,7 +173,7 @@ static func can_water(sim: Sim, place: String, spot: String, now: float) -> bool
 static func waits(sim: Sim, place: String, spot: String, now: float) -> float:
 	var p: Dictionary = planted(sim, place)[spot]
 	var at := stage(sim, p, now)
-	return float(p.get("gift_utc", now)) - now if at == 2 else _half(sim, p.id) * (at + 1) - (now - float(p.t))
+	return float(p.get("gift_utc", now)) - now if at == 2 else _half(sim, place, p.id) * (at + 1) - (now - float(p.t))
 
 
 ## Works once in each stage.
@@ -182,7 +182,7 @@ static func water(sim: Sim, place: String, spot: String, now: float) -> bool:
 		return false
 	var p: Dictionary = planted(sim, place)[spot]
 	var at := stage(sim, p, now)
-	p.t = float(p.t) - WATERED * maxf(0.0, _half(sim, p.id) * (at + 1) - (now - float(p.t)))
+	p.t = float(p.t) - WATERED * maxf(0.0, _half(sim, place, p.id) * (at + 1) - (now - float(p.t)))
 	p.cared = at
 	sim.dirty = true
 	return true
@@ -193,22 +193,43 @@ static func has_gift(sim: Sim, place: String, spot: String, now: float) -> bool:
 	return _known(sim, p) and stage(sim, p, now) == 2 and now >= float(p.get("gift_utc", 0.0))
 
 
+## How many a grown one gives there at a time, in every bed of the place.
+static func yields(sim: Sim, place: String) -> int:
+	return 2 if step(sim, place) >= LAST else 1
+
+
 ## Picks what a grown one offers, and one more once the whole place thrives. Returns {gift, seed, n} or nothing.
 static func pick(sim: Sim, place: String, spot: String, now: float) -> Dictionary:
 	if not has_gift(sim, place, spot, now):
 		return {}
 	var p: Dictionary = planted(sim, place)[spot]
 	var bag: Dictionary = sim.state.bag
-	var n := 2 if step(sim, place) >= LAST else 1
+	var n := yields(sim, place)
 	bag.gifts[p.id] = int(bag.gifts.get(p.id, 0)) + n
 	var with_seed: bool = int(bag.seeds.get(p.id, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
 	if with_seed:
 		bag.seeds[p.id] = int(bag.seeds.get(p.id, 0)) + 1
 		bag.seed_sources[p.id] = place
 	Colours.learn(sim, p.id)
-	p.gift_utc = now + float(sim.content.plants[p.id].bear_hours) * 3600.0
+	p.gift_utc = now + float(sim.content.plants[p.id].bear_hours) * 3600.0 / Fields.pace(sim, place, p.id)
 	sim.dirty = true
 	return {"gift": p.id, "seed": with_seed, "n": n}
+
+
+## These beds are worked together, as a row of a field is: the same seed goes into the one that was meant and then every
+## other empty one, as far as they last. Returns the beds it went into.
+static func sow_all(sim: Sim, place: String, spots: Array, first: String, id: String, now: float) -> Array:
+	return ([first] + spots.filter(func(s: String) -> bool: return s != first)).filter(func(s: String) -> bool: return put_in(sim, place, s, "seed", id, now))
+
+
+## Everything ripe. Returns {spot: what `pick` gave}.
+static func pick_all(sim: Sim, place: String, now: float) -> Dictionary:
+	var out := {}
+	for spot: String in planted(sim, place):
+		var got := pick(sim, place, spot, now)
+		if not got.is_empty():
+			out[spot] = got
+	return out
 
 
 ## Back into the satchel as it is. The place stays as far as it has come.
@@ -218,9 +239,10 @@ static func dig_up(sim: Sim, place: String, spot: String, now: float) -> String:
 		return ""
 	var at := stage(sim, p, now)
 	var up := at >= 2
+	var slower := Fields.pace(sim, place, p.id)
 	sim.state.bag.potted.append({"id": p.id, "planted_utc": float(p.t), "from_place": p.get("from", place), "stage": at, "cared_this_stage": int(p.get("cared", -1)) >= at,
-		"stage_ready_utc": null if up else roundf(maxf(0.0, _half(sim, p.id) * (at + 1) - (now - float(p.t)))),
-		"gift_ready_utc": roundf(maxf(0.0, float(p.get("gift_utc", 0.0)) - now)) if up else null})
+		"stage_ready_utc": null if up else roundf(maxf(0.0, _half(sim, place, p.id) * (at + 1) - (now - float(p.t))) * slower),
+		"gift_ready_utc": roundf(maxf(0.0, float(p.get("gift_utc", 0.0)) - now) * slower) if up else null})
 	planted(sim, place).erase(spot)
 	sim.dirty = true
 	return p.id

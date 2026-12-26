@@ -14,6 +14,7 @@ extends Node
 ##
 ## What the phones tell each other through Party.tell: hi (I have your home up, tell me the rest), stance, gesture, say,
 ## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
+## inside (what is in a room of a house. See Mirror.room_changes),
 ## note (there is something by your door from me), swap (exchanging things in person: see swapping.gd), pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
 ## too_new (no such thing in this game, just before the answer to a present).
 
@@ -167,6 +168,52 @@ func alone_again() -> bool:
 	return by_hand
 
 
+# --- Garden and rooms ---------------------------------------------------------------------------------------------
+
+
+## Where the player is: 0 for the garden, or the number of a room.
+func my_place() -> int:
+	return away.room_number() if away.on() else game.rooms.number()
+
+
+## Where somebody else is.
+func place_of(id: String) -> int:
+	return company.people[id].place if company.people.has(id) else 0
+
+
+## Does something at once with the garden for the home, also while the player is in a room. Nothing in it may wait, or the
+## rest of it would find the room again.
+func in_garden(f: Callable) -> Variant:
+	return away.as_if_out(f) if away.on() else game.rooms.as_if_out(f)
+
+
+## Host only: the same for any place. game.home is null for a room that isn't up on this phone.
+func in_place(n: int, f: Callable) -> Variant:
+	return game.rooms.as_if_in(n, f)
+
+
+## The player has gone through a door.
+func went_place() -> void:
+	if not is_together():
+		return
+	company.let_go("me")
+	_tell_place()
+	party.walk(company.tile_of("me"))
+	_stood = ""
+	for part in parts:
+		part.moved_place()
+
+
+## An older game takes a room for the beach, and shows nobody there either.
+func _tell_place(id := "") -> void:
+	party.tell("down", {"on": _was_down or my_place() > 0, "in": my_place(), "t": [game.walker.tile.x, game.walker.tile.y]}, id)
+
+
+func _tell_rooms(id := "") -> void:
+	for some: Dictionary in _mirror.room_changes(Rooms.all(game.sim), Rooms.garden(game.sim), id != ""):
+		party.tell("inside", some, id)
+
+
 ## Everybody whose phone has said hello.
 func others() -> Array:
 	return party.people.keys().filter(func(id: String) -> bool: return party.people[id].greeted) if party else []
@@ -284,10 +331,13 @@ func _open_home() -> void:
 ## My home is open from now on, to whoever the gate lets in.
 func begin_at_home() -> void:
 	_new_party()
-	party.open_home(game.sim.state)
+	party.open_home(Rooms.whole(game.sim))
 	_mirror = Mirror.new()
-	_mirror.changes(game.sim.state)
-	party.home_goes.connect(_tell_changes)
+	_mirror.changes(party.home)
+	_mirror.room_changes(Rooms.all(game.sim), Rooms.garden(game.sim))
+	party.home_goes.connect(func() -> void:
+		party.home = Rooms.whole(game.sim)  # Always the garden, wherever the player is.
+		_tell_changes())
 	company.settle(game.home)
 	for part in parts:
 		part.began()
@@ -594,6 +644,7 @@ func _met_again(id: String) -> void:
 
 ## Whatever the player was doing at home is put away before going out.
 func put_down() -> void:
+	game.rooms.out_now()
 	_turning = true
 	game.hands.cancel()
 	game.crabs.cancel()
@@ -676,7 +727,7 @@ func step(dt: float) -> void:
 		_keep_seat()
 		_make_room()
 	if hosting():
-		_host(dt)
+		in_garden(_host.bind(dt))
 	for part in parts:
 		if party:
 			part.step(dt)
@@ -684,10 +735,10 @@ func step(dt: float) -> void:
 
 ## Where I walk, how I sit and what I do with my hands.
 func _tell_of_me() -> void:
-	var down: bool = hosting() and (game.shore != null or game.mode == game.Mode.MOVING and game._page_to == 0.0)  # Not when getting up at another hour.
+	var down: bool = hosting() and (game.shore != null or game.mode == game.Mode.MOVING and game._page_to == 0.0 and not game.rooms.is_turning())  # Not when getting up at another hour.
 	if down != _was_down:
 		_was_down = down
-		party.tell("down", {"on": down})
+		_tell_place()
 		company.let_go("me")
 	if down:
 		return
@@ -742,7 +793,26 @@ func _goes_before_me(id: String) -> bool:
 # --- What the others say ------------------------------------------------------------------------------------------
 
 
+## What the host says of the home is about the garden, and what a guest asks is about the place they are in. Either way it is
+## dealt with there, wherever the player is.
 func _told(id: String, what: String, with: Dictionary) -> void:
+	if not is_together() or what in ["down", "stance", "gesture", "say", "hand", "hands", "swap"]:  # Those are about the people themselves, wherever they are.
+		_hear(id, what, with)
+	elif hosting():
+		var at := place_of(id)
+		if at > 0 and at != my_place() and what in ["water", "touch"] and Rooms.all(game.sim).has(str(at)):
+			in_place(at, _hear.bind(id, what, with))
+		elif at != my_place():
+			in_garden(_hear.bind(id, what, with))
+		else:
+			_hear(id, what, with)
+	elif id == party.host and what in ["now", "pals", "pal", "about", "site", "built", "joy"]:
+		in_garden(_hear.bind(id, what, with))
+	else:
+		_hear(id, what, with)
+
+
+func _hear(id: String, what: String, with: Dictionary) -> void:
 	if not is_together():
 		if what == "now" and id == party.host and not _coming.is_empty():  # The home is here, but not up yet.
 			Mirror.apply(_coming, Friends.tidy_news(with, game.content))
@@ -778,13 +848,16 @@ func _told(id: String, what: String, with: Dictionary) -> void:
 			_hands(id, str(with.get("l", "")))
 		"down":
 			var down := Friends.yes(with.get("on"))
-			if company.people.has(id) and company.people[id].down != down:
-				company.people[id].down = down
+			var place := clampi(Friends.whole(with.get("in")), 0, 99)
+			var beach := down and place == 0
+			if company.people.has(id) and (company.people[id].beach != beach or company.people[id].place != place):
+				var was: int = company.people[id].place
 				var led: bool = company.hands.get("me", "") == id
+				company.goes_to(id, place, beach, Friends.tile(with.t) if with.has("t") else company.people[id].goal)
 				company.let_go(id)
 				if led:  # Said, because the hand may have been taken just as they went.
 					_tell_hands()
-				say("down" if down else "back_up", {"name": called(id)}, 3.0)
+				say("down" if beach else "back_up" if place == was else "went_in" if place > 0 and place != my_place() else "came_in" if place > 0 else "came_out", {"name": called(id)}, 3.0)
 		"too_new":
 			_too_new[id] = true
 		"note":
@@ -800,17 +873,20 @@ func _told(id: String, what: String, with: Dictionary) -> void:
 
 ## What somebody who has just come can't know yet, or may have missed.
 func _tell_all_to(id: String) -> void:
+	_tell_place(id)  # First, because the rest is about that place.
 	party.tell("stance", _stance(), id)
-	party.tell("down", {"on": _was_down}, id)
 	_tell_hands([id])
 	if hosting():
 		_tell_clock()
+		_tell_rooms(id)
 		party.tell("about", LocalsAway.scene(game), id)
 		party.tell("pals", {"list": _pals()}, id)
 		party.tell("site", _site_for_others(), id)  # Also when there is none, for somebody who missed the end of it.
 
 
 func _is_out_of_sight(id: String) -> bool:
+	if company.people.has(id) and company.people[id].down:
+		return true
 	var where := company.body(id).global_position + Vector3(0, 1.0, 0)
 	return game.view.is_position_behind(where) or not game.hud._root.get_viewport_rect().has_point(game.view.unproject_position(where))
 
@@ -847,8 +923,11 @@ func _host(dt: float) -> void:
 
 
 func _tell_changes() -> void:
-	for some: Dictionary in _mirror.changes(game.sim.state):
+	if _mirror == null:
+		return
+	for some: Dictionary in _mirror.changes(Rooms.whole(game.sim)):
 		party.tell("now", some)
+	_tell_rooms()
 
 
 ## Where those who live here are just now, so that everybody sees them in the same place.
@@ -871,8 +950,9 @@ func _asked(id: String, what: String, with: Dictionary) -> void:
 		"water":
 			var plant := sim.by_uid(uid)
 			if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant) and sim.care(plant, game.clock.now()):
-				game.home.refresh()
-				game.home.pop(uid, 0.22)
+				if game.home:  # A room nobody has up on this phone.
+					game.home.refresh()
+					game.home.pop(uid, 0.22)
 				guests.did(id, "water")
 				if game.shore == null:
 					say("watered", {"name": called(id), "plant": game.content.name_of(plant.id).to_lower()}, 3.0)
@@ -896,6 +976,8 @@ func _asked(id: String, what: String, with: Dictionary) -> void:
 
 func _from_host(what: String, with: Dictionary) -> void:
 	match what:
+		"inside":
+			away.hear_inside(with)
 		"now":
 			away.change(with)
 		"clock":
@@ -1173,7 +1255,7 @@ func tap(at: Vector2) -> bool:
 		game.sound.play("tap")
 		_touch(id)
 		return true
-	if _site_has(at):
+	if my_place() == 0 and _site_has(at):
 		game.sound.play("tap")
 		_lend_a_hand()
 		return true
@@ -1223,7 +1305,7 @@ func _cook_together() -> void:
 
 
 func _serve_now() -> void:
-	pot._serve_now()
+	in_garden(pot._serve_now)
 
 
 func served(dish: String) -> void:
@@ -1305,7 +1387,7 @@ func hand_to(job: Dictionary, points: Array) -> bool:
 
 
 func _answered(n: int, ok: bool) -> void:
-	giving._answered(n, ok)
+	in_garden(func() -> void: giving._answered(n, ok))
 
 
 func _owe(to: String, gift: Dictionary, why: String) -> void:
@@ -1317,7 +1399,7 @@ func _arrived_after_all(to: String, gift: Dictionary, with: Dictionary, home: Di
 
 
 func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
-	return giving._take(from, gift, with)
+	return in_garden(func() -> bool: return giving._take(from, gift, with)) == true
 
 
 func open_parcel(item: Dictionary) -> void:

@@ -16,14 +16,17 @@ New
 - Visit friends whenever you like, whether they're in or out. When you're both playing, you see each other. You both need this version.
 - All your friends are on one page, and an invitation is a link they tap.
 - Give a friend anything from your satchel, or swap things when you're in the same garden.
+- When friends visit, you can go into your own house, and they can come in with you.
 - Every home has a fruit of its own.
-- Things in your satchel are quicker to find, and you can pull it up to see them all.
+- Things in your satchel are quicker to find, with what you build with first, and you can pull it up to see them all.
 - The island hangs together better, with softer ground and hills in a light haze.
 - You can put a flower back after picking it.
 
 Fixed
 - Friends look the same on your phone as they do on their own.
+- An invitation that can't be used says why.
 - Pages have more room, and your homes are in one plain list.
+- Answer a message and come back to where you were. There's a way home from every beach.
 - Things do what your finger meant more often, and there's Undo in more places.
 - Many smaller faults.
 

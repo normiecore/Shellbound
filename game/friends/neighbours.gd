@@ -901,7 +901,7 @@ func open_page() -> void:
 		parts.append(hud.many(rows, 1, 210.0))
 	else:
 		parts.append_array(rows)
-	if not here.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME:
+	if not here.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME and together.my_place() == 0:
 		parts.append(hud._answer("Build something together", together.pages._choose_build))
 	parts.append(hud._answer("Add a friend", _add_friend))
 	parts.append(hud._side_by_side([hud._answer("More", _open_more, 18), hud._answer("Close", hud.close, 18)], 2))

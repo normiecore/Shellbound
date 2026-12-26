@@ -25,7 +25,11 @@ class Guest:
 	var eats := ""
 	var goal := Vector2i.ZERO  ## Where they say they are.
 	var wants: Variant = null  ## A tile they have gone to where something still seems to stand. Word of it is on its way.
-	var down := false  ## Off at the beach, where the others can't see them.
+	var place := 0  ## The garden, or the number of the room they are in.
+	var beach := false  ## Off at the beach.
+	var mine := 0  ## The place the player is in.
+	var down: bool:  ## Somewhere else than the player, who can't see them.
+		get: return beach or place != mine
 
 
 var game: Node
@@ -105,7 +109,7 @@ static func reads_for(words: String) -> float:
 # --- Coming and going ---------------------------------------------------------------------------------------------
 
 
-## The home everybody is at. Whoever was at another one is gone.
+## The home everybody is at, which is its garden or the room the player is in. Whoever was at another one is gone.
 func settle(home: Home) -> void:
 	clear()
 	_home = home
@@ -119,6 +123,40 @@ func clear() -> void:
 	_mine_until = 0.0
 
 
+## The player has gone through a door. Everybody comes along to the other side, but only those who are there are seen. Called
+## while the place they come from still stands, or they would go with it.
+func move_to(home: Home) -> void:
+	_home = home
+	for g: Guest in people.values():
+		g.mine = game.together.my_place()
+		if g.person.get_parent() != home:
+			g.person.reparent(home, false)
+		_appear(g)
+	for id: String in people:
+		if people[id].down:
+			let_go(id)
+
+
+## Somebody has gone from one place to another.
+func goes_to(id: String, place: int, beach: bool, tile: Vector2i) -> void:
+	if not people.has(id):
+		return
+	var g: Guest = people[id]
+	g.place = place
+	g.beach = beach
+	g.goal = tile
+	g.stance = {}
+	_appear(g)
+
+
+## Stands somebody where they have said they are, or out of sight if that is not here.
+func _appear(g: Guest) -> void:
+	g.seated = false
+	g.wants = null
+	g.person.visible = not g.down
+	g.walker.enter(g.goal if g.down or game.open_at_home(g.goal) else free_near(g.goal if game.here_sim().terrace_of(g.goal) != "" else Vector2i(5, 4) if g.mine == 0 else game.walker.tile, g.id), _home.tile_middle, game.open_at_home)
+
+
 func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 	if people.has(id) or not is_instance_valid(_home):
 		return
@@ -130,7 +168,8 @@ func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 	_home.add_child(g.person)
 	g.walker = Walker.new(g.person)
 	g.goal = tile
-	g.walker.enter(tile if game.open_at_home(tile) else free_near(Vector2i(5, 4)), _home.tile_middle, game.open_at_home)
+	g.mine = game.together.my_place()
+	_appear(g)
 	g.name = _label(16)
 	g.words = _bubble()
 	people[id] = g
@@ -197,6 +236,10 @@ func walk(id: String, tile: Vector2i) -> void:
 	var g: Guest = people[id]
 	g.goal = tile
 	g.stance = {}
+	if g.place != g.mine:  # Seen once one of us goes to the other.
+		g.wants = null
+		g.walker.tile = tile
+		return
 	g.wants = null if game.can_stand_at_home(tile) else tile
 	if g.wants != null:
 		return
@@ -225,7 +268,7 @@ func stand(id: String, with: Dictionary) -> void:
 	var at: Variant = with.get("at")
 	var where := Vector3.ZERO
 	if at is Array and at.size() == 3 and at.all(func(n: Variant) -> bool: return (n is float or n is int) and is_finite(n)):
-		where = Vector3(clampf(at[0], -12, 12), clampf(at[1], 0, 20), clampf(at[2], -20, 14))
+		where = Vector3(clampf(at[0], -12, 40), clampf(at[1], 0, 20), clampf(at[2], -20, 14))
 	elif does in SITS:
 		does = ""
 	var turn: Variant = with.get("r")
@@ -320,6 +363,9 @@ func step(dt: float) -> void:
 	_time += dt
 	for g: Guest in people.values():
 		if not is_instance_valid(g.person):
+			continue
+		if g.place != g.mine:
+			g.person.visible = false
 			continue
 		_catch_up(g)
 		_hold(g)

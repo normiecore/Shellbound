@@ -280,9 +280,10 @@ static func _beds(s: Shore, sim: Sim, now: float, quietly: bool) -> void:
 	var shown: Dictionary = s.extras.get_or_add("beds", {})
 	for spot: String in PLOTS:
 		var there: Dictionary = all.get(spot, {})
-		var key := "" if there.is_empty() or not sim.content.plants.has(there.id) else "%s %d" % [there.id, Revive.stage(sim, there, now)]
+		var key := "" if there.is_empty() or not sim.content.plants.has(there.id) else "%s %d %d" % [there.id, Revive.stage(sim, there, now), int(Revive.has_gift(sim, s.place, spot, now))]
 		if shown.get(spot, ["", null])[0] == key:
 			continue
+		var picked: bool = key.get_slice(" ", 1) == "2" and shown.get(spot, [""])[0].begins_with(key.left(-2))  # Or bearing again: it doesn't grow anew.
 		if shown.has(spot) and is_instance_valid(shown[spot][1]):
 			shown[spot][1].queue_free()
 		shown[spot] = [key, null]
@@ -295,13 +296,14 @@ static func _beds(s: Shore, sim: Sim, now: float, quietly: bool) -> void:
 		var stage := key.get_slice(" ", 1).to_int()
 		s._look.put_mesh(PlantModels.body(there.id, stage), node).scale *= BED
 		if stage == 2:
-			s._look.put_mesh(PlantModels.gift(there.id), node).scale *= BED
+			if key.ends_with(" 1"):  # Picked, it stands without, as in the other beds.
+				s._look.put_mesh(PlantModels.gift(there.id), node).scale *= BED
 			Gather.under(node, s._look)
 		if s.is_far or (s.get_parent() as Shore).is_far:
 			for part: Node in node.find_children("*", "GeometryInstance3D", true, false):
 				if part.layers != 0:
 					s._look.set_far(part)
-		if quietly:
+		if quietly and not picked:
 			node.scale = Vector3.ONE * 0.05
 			node.create_tween().tween_property(node, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		shown[spot] = [key, node]
