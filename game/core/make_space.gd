@@ -49,6 +49,13 @@ static func set_down(sim: Sim, id: String, tile: Vector2i, now: float) -> Dictio
 	return _set_down(sim, plant, tile, now)
 
 
+## This very one goes back to where it was dug up, if it is still in the satchel and there is still room.
+static func put_back(sim: Sim, plant: Dictionary, tile: Vector2i, now: float) -> bool:
+	if not sim.state.bag.potted.any(func(p: Dictionary) -> bool: return is_same(p, plant)) or not sim.can_plant(tile):
+		return false
+	return not _set_down(sim, plant, tile, now).is_empty()
+
+
 static func _set_down(sim: Sim, plant: Dictionary, tile: Vector2i, now: float) -> Dictionary:
 	var bag: Array = sim.state.bag.potted  # Two may be alike in everything, so this very one is looked for.
 	bag.remove_at(bag.find_custom(func(p: Dictionary) -> bool: return is_same(p, plant)))
@@ -205,7 +212,8 @@ static func _since(before: Dictionary, after: Dictionary) -> Dictionary:
 static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 	var have := _small_things(sim)
 	var bowls := Meals.bowls_in(was.full)
-	if was.held.is_empty() and bowls.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls):
+	var pots := Shelf.pots(was.full).values()
+	if was.held.is_empty() and bowls.is_empty() and pots.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls + pots):
 		return
 	for what: Array in was.held:
 		for i in was.held[what]:
@@ -213,7 +221,7 @@ static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 				"gift": sim.give_away(what[1])
 				"dish": Kitchen.take_bowl(sim, what[1])
 				"keepsake": sim.state.bag.keepsakes.erase(what[1])
-	for part: String in ["holds", "shows", "spots", "look"]:
+	for part: String in ["holds", "shows", "spots", "pots", "look"]:
 		if was.full.has(part):
 			thing[part] = was.full[part]
 	sim.dirty = true

@@ -556,6 +556,22 @@ func water_in_a_row() -> void:
 	await wait(1.0)
 
 
+## One of the buttons that a touch lays out beside a thing, at home or ashore. See play/arrange.gd, `ask`.
+func button_spot(kind: String) -> Vector2:
+	for from: Node in [main.arrange, main.wild]:
+		for token: Dictionary in from.tokens:
+			if from._out >= 0.95 and token.kind == kind and token.at != Vector2.INF:
+				return token.at
+	return Vector2.INF
+
+
+func touch_button(kind: String) -> void:
+	await until(func() -> bool: return button_spot(kind) != Vector2.INF, "%s lies beside it" % kind, 12.0)
+	await wait(0.4)
+	if button_spot(kind) != Vector2.INF:
+		await tap_at(button_spot(kind))
+
+
 func tend_all() -> void:
 	# The four small crabs stand among the plants until each has said hello, and a touch near them is theirs until then.
 	for i in 4:
@@ -575,16 +591,17 @@ func tend_all() -> void:
 			spot = await sight_of(plant)
 		var aim := "aimed at %s, tile there %s, touches %s" % [spot.round(), main.home.tile_under(main.view.project_ray_origin(spot), main.view.project_ray_normal(spot)), main._touches]
 		var done := func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant)
+		var asks := func() -> bool: return gift and main.arrange.is_asking(int(plant.uid))
 		main.hud.hush()
 		await tap_at(spot)
 		for f in 60:
-			if done.call() or main.chores.busy() or main.hud.toast_text() != "":
+			if done.call() or asks.call() or main.chores.busy() or main.hud.toast_text() != "":
 				break
 			await process_frame
 		# Somebody standing in front may have answered instead, or another plant. Then it is touched again once they have gone,
 		# as a player would. A touch that nothing answered is never tried again, because that is what this looks for.
 		for again in 4:
-			if done.call() or main.chores.busy() or main.hud.toast_text() == "":
+			if done.call() or asks.call() or main.chores.busy() or main.hud.toast_text() == "":
 				break
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
 			await hear_out()  # They stay as long as they are talked to, and go on afterwards.
@@ -592,6 +609,8 @@ func tend_all() -> void:
 			await wait(5.0)
 			await tap_at(await sight_of(plant))
 			await wait(1.0)
+		if asks.call():
+			await touch_button("pick")
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
 

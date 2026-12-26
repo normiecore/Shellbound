@@ -1,7 +1,7 @@
 class_name Wardrobe
 extends RefCounted
 ## The rules for clothes. A garment is worn, on a washing line, on a scarecrow, on a friend, or in the sewing basket, and is never lost.
-## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid, loved}.
+## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid, loved}. What washing adds is in core/laundry.gd.
 ## What an animal wears is one of these garments with at = "friend" and who = its key: "crab:<uid>" for a small crab,
 ## "animal:<uid>" for one of core/kin.gd, and "named:<id>" for one of core/named.gd, at home too: see Kin.key(). Nothing about clothes is saved with the animal itself.
 ## `loved` has the kinds whose favourite the player has found. A garment may also have "own", the key of somebody who came
@@ -62,8 +62,8 @@ static func _gather_loose(sim: Sim) -> void:
 		if item.at == "friend" and not _is_here(sim, str(item.get("who", ""))):
 			_free(item)
 			continue
-		var on: String = {"line": "washing_line", "scarecrow": "scarecrow"}.get(item.at, "")
-		if on != "" and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == on and int(i.uid) == int(item.line_uid)):
+		var on: Array = {"line": Laundry.LINES, "scarecrow": ["scarecrow"]}.get(item.at, [])
+		if not on.is_empty() and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id in on and int(i.uid) == int(item.line_uid)):
 			item.merge({"at": "basket", "line_uid": null, "hung_utc": null}, true)
 
 
@@ -129,9 +129,11 @@ static func in_basket(sim: Sim) -> Array:
 ## How a garment is drawn: enough to tell two different ones apart, and the same for two alike.
 static func look_of(item: Dictionary) -> Dictionary:
 	var out := {"id": item.id, "dye": item.dye if item.dye != null else ""}
-	for more: String in ["material", "finish"]:
+	for more: String in ["material", "finish", "marks"]:
 		if item.get(more) != null:
 			out[more] = item[more]
+	if Laundry.is_wet(item):
+		out.wet = Laundry.stage(item)
 	return out
 
 
@@ -189,6 +191,7 @@ static func arrive_in(sim: Sim, who: String, id: String, dye_ := "") -> void:
 static func _free(item: Dictionary) -> void:
 	item.merge({"at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null, "sunny": null}, true)
 	item.erase("who")
+	item.erase("aired")
 
 
 ## Whether whoever wears something still lives here. Anybody this version doesn't know is taken at their word.
@@ -252,7 +255,7 @@ static func wear(sim: Sim, uid: int, now: float) -> bool:
 	if item.is_empty() or item.at == "worn":
 		return false
 	var before: Dictionary = worn(sim).get(about(item.id).slot, {})
-	var sunny: bool = item.at == "line" and item.hung_utc != null and now - float(item.hung_utc) >= SUN_DRIED
+	var sunny: bool = item.at == "line" and not Laundry.is_wet(item) and (item.get("aired", false) or item.hung_utc != null and now - float(item.hung_utc) >= SUN_DRIED)
 	if not before.is_empty():
 		before.merge({"at": "line" if item.at == "line" else "basket", "line_uid": item.line_uid if item.at == "line" else null, "peg": item.peg if item.at == "line" else null,
 			"hung_utc": now if item.at == "line" else null, "worn_utc": null, "sunny": null}, true)
@@ -453,6 +456,6 @@ static func has_made_warm(sim: Sim) -> bool:
 
 static func shift(sim: Sim, by: float) -> void:
 	for item: Dictionary in items(sim):
-		for key: String in ["hung_utc", "worn_utc"]:
+		for key: String in ["hung_utc", "worn_utc", "wet_utc"]:
 			if item.get(key) != null:
 				item[key] += by

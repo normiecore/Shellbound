@@ -557,10 +557,14 @@ func _spin(plate: Dictionary) -> void:
 
 ## Takes the flower out, or offers the flowers there are.
 func _vase(vase: Dictionary) -> void:
+	if own(vase, "flower") != null:
+		game.arrange.ask(vase, [["take", func() -> void:
+			go_to(vase, func() -> void:
+				if own(vase, "flower") != null:
+					_take_flower(vase))]])
+		return
 	go_to(vase, func() -> void:
-		if own(vase, "flower") != null:
-			_take_flower(vase)
-		elif game.sim.state.bag.gifts.keys().any(func(id: String) -> bool: return PotteryModels.FLOWERS.has(Crosses.like(id)) and int(game.sim.state.bag.gifts[id]) > 0):
+		if game.sim.state.bag.gifts.keys().any(func(id: String) -> bool: return PotteryModels.FLOWERS.has(Crosses.like(id)) and int(game.sim.state.bag.gifts[id]) > 0):
 			_filling = int(vase.uid)
 			_web = {}
 			lay_out()

@@ -1,12 +1,15 @@
 class_name Kitchen
 extends RefCounted
 ## The rules for cooking and eating. Any mix makes something, eating only ever helps, and nobody is ever hungry.
-## Saved in state.kitchen as {dishes: {id: bowls}, recipes_utc: {id: first made}, fed_until_utc, hot_until_utc}.
+## Saved in state.kitchen as {dishes: {id: bowls}, recipes_utc: {id: first made}, fed_until_utc, hot_until_utc,
+## last: the dish eaten last, last_good: what that one added, good_utc: {what: until when}}. The last three are missing until something is eaten.
 
 const MOST := 3  ## Things in the pot at once.
 const FED := 4.0 * 3600.0
 const HOT := 3600.0
 const BY_FIRE := 900.0
+const GOODS := ["stew", "greens", "drink", "sweet"]  ## What a meal can add, by the kind of dish. What each does is asked for with `does`.
+const GREENS_CARE := 0.5  ## What watering takes off after greens.
 const FED_CARE := 1.0 / 3.0  ## What watering takes off when fed, instead of a quarter.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/food.json"))
@@ -137,16 +140,46 @@ static func give_bowl(sim: Sim, dish: String) -> void:
 	sim.dirty = true
 
 
-static func eaten(sim: Sim, now: float) -> void:
-	sim.state.kitchen.fed_until_utc = now + FED
-	sim.state.kitchen.hot_until_utc = now + HOT
+## Any meal does what it always has. On top of that, each kind of dish adds something of its own for as long, and two
+## kinds go on side by side. Returns what it has begun, or "" if that was going on already.
+static func eaten(sim: Sim, now: float, dish := "") -> String:
+	var k: Dictionary = sim.state.kitchen
+	var good: String = about(dish).good if dish != "" else ""
+	if good == "luck":
+		good = GOODS[sim.rng.randi() % GOODS.size()]
+	var begun := good if good != "" and not does(sim, good, now) else ""
+	k.last = dish
+	k.last_good = good
+	k.fed_until_utc = now + FED
+	if good != "":
+		k.get_or_add("good_utc", {})[good] = now + FED
+	var warm := now + (FED if good == "drink" else HOT)
+	k.hot_until_utc = warm if k.hot_until_utc == null else maxf(warm, float(k.hot_until_utc))  # Cake after tea takes no warmth away.
 	sim.mark_seen("ate")
 	sim.dirty = true
+	return begun
+
+
+## Whether something of GOODS is at work.
+static func does(sim: Sim, good: String, now: float) -> bool:
+	return now < float(sim.state.get("kitchen", {}).get("good_utc", {}).get(good, 0.0))
+
+
+## The part of what is left to grow that watering takes off.
+static func care(sim: Sim, now: float) -> float:
+	if does(sim, "greens", now):
+		return GREENS_CARE
+	return FED_CARE if is_fed(sim, now) else float(sim.content.rules.care_cuts_remaining_stage_by)
 
 
 static func is_fed(sim: Sim, now: float) -> bool:
 	var until: Variant = sim.state.get("kitchen", {}).get("fed_until_utc")
 	return until != null and now < float(until)
+
+
+## How much of the last meal is still to come, 1 to 0.
+static func left(sim: Sim, now: float) -> float:
+	return clampf((float(sim.state.kitchen.fed_until_utc) - now) / FED, 0.0, 1.0) if is_fed(sim, now) else 0.0
 
 
 static func is_hot(sim: Sim, now: float) -> bool:
@@ -166,3 +199,6 @@ static func shift(sim: Sim, by: float) -> void:
 	for key: String in ["fed_until_utc", "hot_until_utc"]:
 		if sim.state.get("kitchen", {}).get(key) != null:
 			sim.state.kitchen[key] += by
+	var goods: Dictionary = sim.state.get("kitchen", {}).get("good_utc", {})
+	for good: String in goods:
+		goods[good] += by
