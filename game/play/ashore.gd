@@ -1246,6 +1246,8 @@ func _take(area: Shore, index: int) -> void:
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
 	var named: String = {"driftwood": "Wood", "fibre": "Long grass"}.get(kind, kind.capitalize())
+	if game.sim.state.places[area.place].spots[index].get("stew") == true:
+		named = (game.words.meal.find as String).format({"what": named})
 	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) if many > 1 else named))
 
 

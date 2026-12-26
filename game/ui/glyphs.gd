@@ -27,7 +27,7 @@ static func paint(parent: Node, pictures: Dictionary) -> void:
 	for kind: String in SignModels.KINDS + ["mind"]:
 		var picture: Texture2D = pictures.get("hopes" if kind == "mind" else "sign:" + kind)
 		jobs["button:" + kind] = func(on: CanvasItem, at: Vector2) -> void:
-			_disc(on, at, 20.0)
+			disc(on, at, 20.0)
 			if picture:
 				on.draw_texture_rect(picture, Rect2(at - Vector2(19.5, 20.0), Vector2.ONE * 39.0), false)
 	for what: String in MARKS:
@@ -35,8 +35,8 @@ static func paint(parent: Node, pictures: Dictionary) -> void:
 	jobs.dot = func(on: CanvasItem, at: Vector2) -> void: on.draw_circle(at, 20.0, Color.WHITE, true, -1.0, true)
 	jobs.ring = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, 18.0, 0, TAU, 40, Color.WHITE, 7.0, true)
 	jobs.chosen = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, SkyDial.SIZE * 0.5 - 3.0, 0, TAU, 64, Cloth.THREAD, 5.0, true)
-	jobs.cog = func(on: CanvasItem, at: Vector2) -> void: _disc(on, at, 22.0)
-	jobs.round = func(on: CanvasItem, at: Vector2) -> void: _disc(on, at, Tray.CLOSER)
+	jobs.cog = func(on: CanvasItem, at: Vector2) -> void: disc(on, at, 22.0)
+	jobs.round = func(on: CanvasItem, at: Vector2) -> void: disc(on, at, Tray.CLOSER)
 	jobs.build = func(on: CanvasItem, at: Vector2) -> void: _trowel(on, at, pictures.get("build"))
 	# The bubble with three dots, in parts, because the paper is another colour at night. See ui/beckon_marks.gd.
 	jobs["beckon:rim"] = func(on: CanvasItem, at: Vector2) -> void:
@@ -122,7 +122,7 @@ static func mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Color
 
 
 ## Bare clay below, a cream rim, and glaze that has run a little and caught the light.
-static func _disc(on: CanvasItem, at: Vector2, r: float) -> void:
+static func disc(on: CanvasItem, at: Vector2, r: float) -> void:
 	on.draw_circle(at + Vector2(0, r * 0.12), r + 0.5, Color(0.02, 0.06, 0.10, 0.30), true, -1.0, true)
 	on.draw_circle(at + Vector2(0, 1.0), r, FOOT, true, -1.0, true)
 	on.draw_circle(at, r - 0.4, Cloth.CREAM, true, -1.0, true)
