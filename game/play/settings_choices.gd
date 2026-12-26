@@ -26,7 +26,7 @@ func open_volume() -> void:
 	var now: Dictionary = game.sound.loudness.duplicate()
 	if not game.sound.music_on:
 		now.Music = 0.0
-	game.hud.open_volume(now, game.sound.on, _on_volume, _on_settings)
+	game.hud.open_volume(now, game.sound.on, _on_volume, _on_settings, game.sound.others)
 
 
 func _on_volume(part: String, value: float) -> void:
