@@ -1096,6 +1096,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 ## Tall things would stand between the camera and the view from the front seat.
 func show_shelter(on: bool) -> void:
 	home.houses.visible = on
+	home.lines.visible = on
 	for item: Dictionary in sim.state.home.items:
 		if Sizes.kind(item.id) in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"] or FurnitureModels.has(item.id) and ObjectModels.height(item.id) > 1.0:
 			home.show_thing(int(item.uid), on)
