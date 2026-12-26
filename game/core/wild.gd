@@ -309,6 +309,11 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 		state.wild = {}
 	Mend._keep(state.wild, "wild", said, func(v: Variant) -> bool: return v is Dictionary)
 	for place: String in state.wild:
+		if state.wild[place] is Dictionary:
+			for it: Variant in state.wild[place].values():
+				if it is Dictionary and it.has("thing") and not Mend.is_number(it.get("t")):  # What stands there is worth more than when it was put there.
+					said.append("wild.%s.t" % place)
+					it.t = 0.0
 		Mend._keep(state.wild[place], "wild." + place, said, func(v: Variant) -> bool: return v is Dictionary and Mend.is_number(v.get("t")))
 		for id: String in state.wild[place]:
 			var it: Dictionary = state.wild[place][id]

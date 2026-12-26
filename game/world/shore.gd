@@ -703,12 +703,29 @@ func clear_trees(gone: Array) -> void:
 			sights.erase(s)
 	_cleared = gone.duplicate()
 	for node: Node in get_children():
-		if node is MeshInstance3D and node.material_override == _look.tall and node.mesh and node.mesh.get_surface_count() > 0:
-			if not node.has_meta("whole"):
-				node.set_meta("whole", node.mesh)
-			node.mesh = _without(node.get_meta("whole"), gone)
+		if node is MeshInstance3D:
+			_clear_in(node)
+			for piece: Node in node.get_children():
+				if piece.has_meta("piece"):
+					_clear_in(piece)
 	if landing().is_inside_tree():
 		landing()._find_cut_off()
+
+
+## What has been cut up beside the game (Nature._hang) still has the trees that went in the meantime.
+func pieces_came(node: MeshInstance3D) -> void:
+	if not _cleared.is_empty():
+		for piece: Node in node.get_children():
+			if piece.has_meta("piece"):
+				_clear_in(piece)
+
+
+func _clear_in(node: MeshInstance3D) -> void:
+	if node.material_override != _look.tall or node.mesh == null or node.mesh.get_surface_count() == 0:
+		return
+	if not node.has_meta("whole"):
+		node.set_meta("whole", node.mesh)
+	node.mesh = _without(node.get_meta("whole"), _cleared)
 
 
 static func _without(whole: Mesh, gone: Array) -> Mesh:

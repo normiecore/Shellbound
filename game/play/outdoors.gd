@@ -4,6 +4,8 @@ extends RefCounted
 ## finds the touch and draws the buttons. A touch does what the thing is for, as at home, and what else can be done lies beside it.
 
 const SPLASH := 1.1
+const EASY := 0.5  ## They stand among many other things, so they turn into their simpler copies sooner than at home.
+const SEEN := 30.0  ## Metres. From further away they would be specks.
 
 var game: Node
 
@@ -23,10 +25,15 @@ func lay_out(area: Shore) -> void:
 		var it: Dictionary = here[id]
 		var node := Node3D.new()
 		area._stands_there.add_child(node)
+		node.set_meta("own", true)
 		node.position = area.at(area.spot(id))
 		node.rotation.y = _yaw(it)
 		area.patch_tiles[area.spot(id)] = true
 		_draw(node, it)
+		for part: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			part.lod_bias = EASY
+			part.visibility_range_end = SEEN
+			Look.lighten_shadow(part).visibility_range_end = SEEN
 		if Outdoors.SEATS.has(it.id):
 			var seat: Array = Outdoors.SEATS[it.id]
 			area.own_seats.append(Haunts.seat(seat[0], node.transform * (seat[1] as Vector3), node.rotation.y + seat[2]).merged({"own": id}))
@@ -34,6 +41,16 @@ func lay_out(area: Shore) -> void:
 		if lamp != Vector3.INF and game.sim.is_on(it):
 			var at: Vector3 = node.transform * lamp
 			area.own_lamps.append(Vector4(at.x, at.y, at.z, ObjectModels.lamp_strength(it.id)))
+	game.wildlife.new_seats(area)
+
+
+## On a friend's beach nothing of the player's stands about. It is laid out again when they are back.
+func take_in(area: Shore) -> void:
+	for node: Node in area._stands_there.get_children():
+		if node.has_meta("own"):
+			node.queue_free()
+	area.own_seats.clear()
+	area.own_lamps.clear()
 	game.wildlife.new_seats(area)
 
 

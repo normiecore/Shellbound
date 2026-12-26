@@ -94,7 +94,16 @@ func by_the_rules() -> void:
 	Wild.dig_up(sim, PLACE, SPOT, now)
 	check(Outdoors.is_empty_pot(sim, PLACE, SPOT) and bag.potted.size() + int(bag.seeds.get("taro", 0)) >= 1, "dug up, the pot is empty again")
 
+	# What lies on a table ashore has been found, so the ice doesn't bring it again.
+	sim.state.wild = {PLACE: {SPOT: {"t": now, "grows_utc": null, "thing": {"id": "table", "turn": 0, "holds": {"kind": "keepsake", "id": "float"}}}}}
+	bag.keepsakes = []
+	check(Berg.has_keepsake(sim, "float") and Deeds._dates(sim, "found").has("float"), "a find on a table ashore still counts as found")
+
 	# Broken, or from a newer build.
+	sim.state.wild[PLACE][SPOT].t = "late"
+	sim.state.wild[PLACE][SPOT].thing.look = 5
+	Mend.home(sim.state, sim.content, now)
+	check(Outdoors.thing(sim, PLACE, SPOT).get("holds", {}).get("id") == "float" and not Outdoors.thing(sim, PLACE, SPOT).has("look"), "a wrong time or look costs nobody a table, or what lay on it")
 	for broken: Variant in [5, {}, {"id": 3}]:
 		sim.state.wild = {PLACE: {SPOT: {"t": now, "grows_utc": null, "thing": broken}}}
 		Mend.home(sim.state, sim.content, now)
@@ -156,6 +165,11 @@ func who_comes() -> void:
 		await wait(1.5)
 		check(main.wild.outdoors.is_taken(area, SPOT), "whoever sits there has it")
 		await picture("guest")
+	main.wild.outdoors.take_in(area)
+	await process_frame
+	check(area.own_seats.is_empty() and not area._stands_there.get_children().any(func(n: Node) -> bool: return n.has_meta("own")), "on a friend's beach none of it stands about")
+	main.ashore._lay_out(area)
+	check(area.own_seats.size() == 1, "and it is there again afterwards")
 	sim.state.wild[PLACE][SPOT].erase("thing")
 	main.ashore._lay_out(area)
 	check(area.own_seats.is_empty() and not main.wild.outdoors.is_taken(area, SPOT), "and gives it up when it goes")

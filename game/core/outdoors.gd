@@ -36,6 +36,14 @@ static func at(sim: Sim, place: String) -> Dictionary:
 	return out
 
 
+## Everything of the player's that stands ashore, anywhere.
+static func all(sim: Sim) -> Array:
+	var out := []
+	for place: String in sim.state.get("wild", {}):
+		out.append_array(at(sim, place).values())
+	return out
+
+
 ## How high the ground is that a plant would stand in there.
 static func lift(sim: Sim, place: String, id: String) -> float:
 	var it := thing(sim, place, id)
@@ -139,10 +147,4 @@ static func mend(it: Dictionary, called: String, said: PackedStringArray) -> voi
 	if it.thing.has("turn") and not Mend.is_number(it.thing.turn):
 		said.append(called + ".thing.turn")
 		it.thing.turn = 0
-	if it.thing.has("on") and not it.thing.on is bool:
-		said.append(called + ".thing.on")
-		it.thing.erase("on")
-	var holds: Variant = it.thing.get("holds")
-	if holds != null and not (holds is Dictionary and holds.get("kind") in ["dish", "gift", "keepsake"] and holds.get("id") is String):
-		said.append(called + ".thing.holds")
-		it.thing.erase("holds")
+	Mend._thing(it.thing, said)
