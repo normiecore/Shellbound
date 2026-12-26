@@ -127,6 +127,28 @@ func _set_up(main: Node, shot: String) -> void:
 			stroke.finish(sim, main.clock.now())
 			main.build.undo.keep(sim, before)
 			main.home.refresh()
+		"meal":  # panels_meal_day, the bowl on the satchel. DISH and LEFT say which and how much, TOLD what a touch says.
+			var dish := OS.get_environment("DISH") if OS.has_environment("DISH") else "shore_stew"
+			Kitchen.eaten(sim, main.clock.now(), dish)
+			sim.state.kitchen.fed_until_utc -= Kitchen.FED * (1.0 - float(OS.get_environment("LEFT") if OS.has_environment("LEFT") else "1"))
+			await create_timer(2.0).timeout
+			if "touched" in parts:
+				main.cooking.tell()
+				if OS.has_environment("TOLD"):
+					main.hud.say(OS.get_environment("TOLD"), 30.0, "", true)
+				await create_timer(1.0).timeout
+		"eat":  # panels_eat_day, a dish chosen in the satchel.
+			if "large" in parts:
+				main._keep_option("text", 1.6)
+				main.apply_wishes()
+			sim.mark_seen("ate")
+			sim.state.kitchen.dishes = {"shore_stew": 2, "ginger_tea": 1, "berry_cakes": 3}
+			main.satchel.open()
+			main.satchel.show_shelf("food")
+			await create_timer(1.0).timeout
+			var at: int = main.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "dish")
+			main.satchel._choose(main.hud.cloth.things[at], at)
+			await create_timer(1.0).timeout
 		"choice": main.hud.open_choice("Would you like to look round the boathouse?", [["Go in", main.hud.close], ["Not now", main.hud.close]])
 		"name": main.ask_name(func() -> void: pass)
 		"crab":  # One of the small crabs' own pages.

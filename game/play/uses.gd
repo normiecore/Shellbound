@@ -46,7 +46,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"first_cup": _first_cup(thing)
 		"tin_bath": _tin_bath(thing)
 		"big_teapot": _big_teapot(thing)
-		"keepsake_shelf": _shelf(thing)
+		"keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf": _shelf(thing)
 		Cups.DRESSER: game.cups.open_page()
 		Bond.SHELL: game.bond.take(thing)
 		"burrow_box": return _burrow(thing)
@@ -248,7 +248,7 @@ func _splash(bowl: Dictionary) -> void:
 
 func _shelf(shelf: Dictionary) -> void:
 	game.furniture.sets.show.go_to(shelf, func() -> void:
-		if Shelf.shows(shelf).is_empty() and game.sim.state.bag.keepsakes.is_empty():
+		if not holds_any(shelf) and game.sim.state.bag.keepsakes.is_empty() and Shelf.pots_in_satchel(game.sim).is_empty():
 			game.stories.say("shelf", 4.0)
 		else:
 			game.shelf.open(shelf))
@@ -341,21 +341,28 @@ func _burrow(_box: Dictionary) -> bool:
 # --- The table --------------------------------------------------------------------------------------------------------
 
 
-## A dish on it is eaten when it is touched, and a flower comes off. Otherwise there is something to choose.
+## A dish on it can be eaten or taken off. Anything else is seen from close by, with what could go beside it.
 func _table(table: Dictionary, at: Vector2) -> void:
 	var on: Dictionary = Shelf.at(table, 0)
-	var first: bool = on.get("kind", "keepsake") != "keepsake" and game.shelf.place_at(table, at, ShelfView.FAR_REACH, true) == 0
+	if on.get("kind") == "dish" and game.shelf.place_at(table, at, ShelfView.FAR_REACH, true) == 0:
+		var then := func(eats: bool) -> void:
+			game.walker.go([Sim.tile_of(table)] as Array[Vector2i], true, func() -> void:
+				if game.sim.by_uid(int(table.uid)).is_empty() or on != Shelf.at(table, 0) or eats and game.cooking.mouth_full():
+					return
+				game.shelf.take(table, 0)
+				if eats:
+					game.cooking.eat(on.id))
+		game.arrange.ask(table, [["eat", then.bind(true)], ["take", then.bind(false)], ["add", _look_at_table.bind(table)]])
+		return
+	_look_at_table(table)
+
+
+func _look_at_table(table: Dictionary) -> void:
 	game.walker.go([Sim.tile_of(table)] as Array[Vector2i], true, func() -> void:
 		if game.sim.by_uid(int(table.uid)).is_empty():
 			return
 		var bag: Dictionary = game.sim.state.bag
-		if first and on == Shelf.at(table, 0):
-			if on.kind == "dish" and game.cooking.mouth_full():
-				return
-			game.shelf.take(table, 0)
-			if on.kind == "dish":
-				game.cooking.eat(on.id)
-		elif holds_any(table) or not bag.keepsakes.is_empty() or not game.sim.state.kitchen.dishes.is_empty() or bag.gifts.values().any(func(n: Variant) -> bool: return int(n) > 0):
+		if holds_any(table) or not bag.keepsakes.is_empty() or not game.sim.state.kitchen.dishes.is_empty() or bag.gifts.values().any(func(n: Variant) -> bool: return int(n) > 0):
 			game.shelf.open(table)
 		else:
 			game.hud.say(game.words.home.table, 3.6))

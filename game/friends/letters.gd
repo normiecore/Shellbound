@@ -14,6 +14,7 @@ signal _answered
 
 var apple: Node
 var trouble := 0  ## Why the last thing written didn't arrive: SIGNED_OUT, or 1 for anything else. 0 when it did.
+var silent := false  ## Whether nothing at all came back for the last thing asked, not even a no.
 var patience := PATIENCE  ## A test has less.
 var _asking := []  ## [what, id] of what is on its way.
 var _answer := {}
@@ -85,6 +86,7 @@ func _ask(what: String, with: Dictionary) -> Dictionary:
 		while _answer.is_empty() and _left > 0.0 and is_inside_tree():
 			await get_tree().process_frame
 	var out := _answer
+	silent = out.is_empty()
 	if what == "publish":
 		trouble = 0 if out.has("done") or out.has("taken") else (SIGNED_OUT if out.get("failed") == SIGNED_OUT else 1)
 	_asking = []

@@ -5,7 +5,10 @@ extends Node
 
 var game: Node
 var sim: Sim  ## Holds the copy, for looking things up. It never runs. Null while at home.
-var home: Home
+var home: Home  ## The place the player is in: their garden, or a room in one of their houses.
+var garden: Home  ## Always the garden.
+var rooms := {}  ## What is in the friend's houses, as last heard: number to {house: its uid, home: as in core/rooms.gd}.
+var indoors: AwayRoom
 var pals: SmallCrabs
 var locals: LocalsAway  ## Whoever else lives there.
 var pals_told := []  ## The host's small crabs, as last heard.
@@ -22,10 +25,64 @@ func _init(main: Node) -> void:
 	game = main
 	locals = LocalsAway.new(main)
 	add_child(locals)
+	indoors = AwayRoom.new(main, self)
+	add_child(indoors)
 
 
 func on() -> bool:
 	return sim != null
+
+
+## Which of their rooms the player is in. 0 is the garden.
+func room_number() -> int:
+	return indoors.number
+
+
+## Does something at once with the garden for the home, also while the player is in a room. Nothing in it may wait.
+func as_if_out(f: Callable) -> Variant:
+	if not on() or not Rooms.is_inside(sim):
+		return f.call()
+	var room := Rooms.step_out(sim)
+	var node := home
+	home = garden
+	var out: Variant = f.call()
+	home = node
+	Rooms.step_in(sim, room)
+	return out
+
+
+## What is in one of their rooms, or what has changed there. See Mirror.
+func hear_inside(with: Dictionary) -> void:
+	if not on() or not pal.is_empty():
+		return
+	var news: Dictionary = Friends.tidy_inside(with, sim.content)
+	if news.is_empty():
+		return
+	var n := int(news.n)
+	if news.get("gone_room", false):
+		rooms.erase(n)  # Whoever is in there is out at the next frame.
+		return
+	if not rooms.has(n):
+		rooms[n] = {"house": news.house, "home": {"items": [], "plants": [], "terraces": [news.level], "next_uid": 1}}
+	rooms[n].house = news.house
+	var inside: Dictionary = rooms[n].home  # The same one all along, because the player may be standing in it.
+	inside.merge(news.look, true)
+	var goes: Array = news.get("gone", [])
+	for part: String in ["items", "plants"]:
+		var list: Array = inside[part]
+		for i in range(list.size() - 1, -1, -1):
+			if news.get("all", false) or int(list[i].uid) in goes:
+				list.remove_at(i)
+	for thing: Dictionary in news.get("put", []):
+		var list: Array = inside.plants if thing.has("stage") else inside.items
+		var at := list.find_custom(func(t: Dictionary) -> bool: return int(t.uid) == int(thing.uid))
+		if at >= 0:
+			list[at] = thing
+		elif inside.items.size() + inside.plants.size() < Friends.MOST_THINGS:
+			list.append(thing)
+	House.forget()
+	if n == room_number():
+		indoors._second = minf(indoors._second, 0.05)  # More of it may be on the way in the same moment.
 
 
 func now() -> float:
@@ -55,6 +112,8 @@ func open(state: Dictionary) -> void:
 	game.wildlife.going_by.end()  # Whoever is passing would hang there until we are back.
 	game._end_whale()
 	home = Home.new()
+	garden = home
+	rooms.clear()
 	game.crab.back.add_child(home)
 	home.build(game.look, sim)
 	_show_animals_soon()
@@ -82,16 +141,18 @@ func open(state: Dictionary) -> void:
 
 ## In a frame of their own. Making them takes as long as all the rest, and nobody can see yet.
 func _show_animals_soon() -> void:
-	var there := home
+	var there := garden
 	await get_tree().process_frame
-	if is_instance_valid(there) and there == home:
-		home.show_animals()
+	if is_instance_valid(there) and there == garden:
+		garden.show_animals()
 
 
 ## Takes it down again and puts the player back at home.
 func close() -> void:
 	if not on():
 		return
+	indoors.out_now()
+	rooms.clear()
 	_leave_beach()
 	if not pal.is_empty():
 		beach().show_pickups([])
@@ -105,8 +166,9 @@ func close() -> void:
 		game.person.reparent(game.home, false)
 	game.person.scale = Vector3.ONE * 0.95
 	game.home.visible = true
-	home.queue_free()
+	garden.queue_free()
 	home = null
+	garden = null
 	pals = null
 	pals_told = []
 	game.walker.enter(game.free_tile_near(Vector2i(5, 5)), game.home.tile_middle, game.open_at_home)
@@ -116,6 +178,8 @@ func close() -> void:
 ## The friend is at home too, so what stood here as they last left it gives way to what stands there now. Their phone says
 ## from now on where everybody is.
 func join(state: Dictionary) -> void:
+	indoors.out_now()
+	rooms.clear()
 	beach().show_pickups([])
 	_leave_beach()
 	game.ashore._dressed = ""
@@ -131,6 +195,8 @@ func join(state: Dictionary) -> void:
 ## They have gone, and this is a kept copy from here on. `copy` is the last one that was kept, which knows about their
 ## beach. Small crabs that came with somebody have gone with them.
 func keep(whose: Dictionary, copy: Dictionary) -> void:
+	indoors.out_now()  # Only the garden is kept.
+	rooms.clear()
 	pal = whose
 	for part: String in ["choices", "secrets", "places"]:
 		if copy.get("state", {}).has(part):
@@ -148,15 +214,19 @@ func keep(whose: Dictionary, copy: Dictionary) -> void:
 
 ## Something at the friend's home is different now.
 func change(with: Dictionary) -> void:
-	var had: Array = sim.state.home.terraces.duplicate()
-	_show_change(had, "creatures" in Mirror.apply(sim.state, Friends.tidy_news(with, sim.content)))
+	as_if_out(func() -> void:
+		var had: Array = sim.state.home.terraces.duplicate()
+		_show_change(had, "creatures" in Mirror.apply(sim.state, Friends.tidy_news(with, sim.content))))
 
 
 ## The whole of it has come again, because something was lost on the way.
 func renew(state: Dictionary) -> void:
-	var had: Array = sim.state.home.terraces
-	sim.state = state
-	_show_change(had, true)
+	as_if_out(func() -> void:
+		var had: Array = sim.state.home.terraces
+		sim.state = state
+		_show_change(had, true))
+	if indoors.on():  # The new one knows nothing of rooms. The one the player is in goes on, until word of it comes.
+		sim.state.get_or_add("rooms", {})[str(room_number())] = sim.state.home
 
 
 func _show_change(had: Array, animals: bool) -> void:
@@ -170,9 +240,22 @@ func _show_change(had: Array, animals: bool) -> void:
 		home.show_animals()
 
 
+## What is put down here on this phone alone needs a number that nothing here has. A home that is sent or kept doesn't say
+## how far its own numbers go, and two things with one number would be drawn as one.
+func count_on() -> void:
+	var most := 0
+	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+		most = maxi(most, int(thing.uid))
+	sim.state.home.next_uid = most + 1
+
+
 func show_pals() -> void:
 	if pals == null:
 		return
+	as_if_out(_show_pals)
+
+
+func _show_pals() -> void:
 	pals.show_these(pals_told, Vector2i(3, 4))
 	for c: Dictionary in pals_told:
 		var p := pals.find_pal(int(c.uid))
@@ -180,7 +263,7 @@ func show_pals() -> void:
 			c.placed = true
 			pals.put_down(p)
 			p.tile = Sim.tile_of(c) if c.has("tile") else pals.free_near(Vector2i(3, 4), p)
-			p.node.position = home.tile_middle(p.tile)
+			p.node.position = garden.tile_middle(p.tile)
 
 
 ## One that was held up on this phone, or whose walk went unheard, goes where the host's phone has it.
@@ -215,6 +298,10 @@ func light() -> String:
 
 
 func step(dt: float) -> void:
+	hour = fposmod(hour + wrapf(_hour_to - hour, -12.0, 12.0) * (1.0 - exp(-dt * 1.5)), 24.0)
+	if indoors.on():
+		indoors.step(dt)
+		return
 	_second -= dt
 	if _second <= 0.0:
 		_second = 1.0
@@ -223,6 +310,8 @@ func step(dt: float) -> void:
 		game.dressing.refresh()
 		if pal.is_empty():
 			_gather_pals()
+		else:
+			_hour_to = game.clock.light_hour()  # Nobody there tells us what time it is.
 	var crab: CrabModel = game.crab
 	var pose := crab_pose()
 	game._light_yaw = lerp_angle(game._light_yaw, pose[1], 1.0 - exp(-dt * 3.0))
@@ -260,7 +349,6 @@ func step(dt: float) -> void:
 	pals.step(game.time(), dt, {"person": game.person.position if not down else Vector3(99, 0, 99), "tile": walker.tile if not down else Vector2i(-99, 0), "ahead": walker.way_ahead() if not down else {}, "walking": walker.is_walking(),
 		"action": game.person.action, "seated": game.person.action in Company.SITS, "light": light(), "crab_moving": sim.is_walking(),
 		"drowsy": false, "music": false, "taken": {}, "roam": not pal.is_empty() and not down})
-	hour = fposmod(hour + wrapf(_hour_to - hour, -12.0, 12.0) * (1.0 - exp(-dt * 1.5)), 24.0)
 	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
 	look.set_veil(game.view.veil, game.view.held)
 	look.set_lamps(home.lamps())
@@ -269,7 +357,7 @@ func step(dt: float) -> void:
 	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
-	game.hud.way_home.says = game.words.steps.climb_up if game.shore and not pal.is_empty() else ""
+	game.hud.way_home.says = game.words.steps.climb_up if game.shore else game.words.steps.go_home
 	game.surroundings.step(dt, game.shore.place if game.shore else "sea", light(), sim.is_walking())
 
 
@@ -323,6 +411,9 @@ var _said_beach := false
 
 
 func go_up() -> void:
+	if indoors.on():
+		indoors.leave()
+		return
 	game.hud.close()
 	if game.shore == null:
 		return
@@ -379,6 +470,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.shore:
 		_tap_beach(at, origin, ray)
 		return
+	if indoors.on():
+		indoors.tap(at, origin, ray)
+		return
 	var thing: Dictionary = game.hands.thing_at(at)
 	var tile: Variant = home.tile_under(origin, ray)
 	for plant: Dictionary in [sim.plant_at(tile) if tile != null else {}, thing]:
@@ -413,11 +507,15 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif tile != null:
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)
-	elif has_beach() and (game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray)):
+	elif has_beach() and _is_way_down(at, origin, ray):
 		game.sound.play("tap")
 		go_down()
-	elif self.pal.is_empty() and (game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray)):
+	elif self.pal.is_empty() and _is_way_down(at, origin, ray):
 		game.together.say("beach_together", {"name": game.together.host_name()}, 5.0)
+
+
+func _is_way_down(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
+	return game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray) or game.screen_gap(home.global_transform * (Home.LADDER + Vector3(0, 0.3, 0.4)), at) < game.REACH
 
 
 func _use(thing: Dictionary) -> void:
@@ -427,12 +525,16 @@ func _use(thing: Dictionary) -> void:
 	game.hands.touched(thing.id)
 	var host: String = game.together.host_name()
 	match thing.id:
+		_ when Rooms.LEVELS.has(thing.id):
+			indoors.go_to(thing)
 		_ when ObjectModels.is_seat(thing.id):
 			game.uses.sit(thing)
 			if thing.has("by"):
 				game.together.tell_builders(thing)
 		"fire_ring": game.together.open_pot(thing)
 		Friends.PARCEL: game.hud.say(Friends.say("parcel_host", {"host": host}), 3.5)
+		_ when thing.has("stage") and not sim.is_grown(thing):  # A guest may water, so they hear why not now.
+			game.hud.say(Friends.say("not_thirsty", {"plant": sim.content.name_of(thing.id)}), 4.0)
 		_:
 			if thing.has("by"):
 				game.together.tell_builders(thing)

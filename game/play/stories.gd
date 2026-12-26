@@ -582,8 +582,7 @@ func _beside(house: Dictionary, step: Vector2i) -> Vector2i:
 	return best
 
 
-## Through the door, into the room behind it (play/indoors.gd). Without one, a light comes on. Friends only know the garden, so
-## while they are here the house waits, and says so.
+## Through the door, into the room behind it (play/indoors.gd). Without one, a light comes on.
 func go_in(house: Dictionary) -> void:
 	var turned := Basis(Vector3.UP, -int(house.turn) * PI * 0.5)
 	var tile := doorstep(house)
@@ -594,9 +593,6 @@ func go_in(house: Dictionary) -> void:
 			return
 		game.sound.play("knock")
 		game.home.pop(int(house.uid), 0.03, false)
-		if game.together.in_company():
-			say("house_waits", 5.0)
-			return
 		if game.rooms.enter(house):
 			return
 		game.person.rotation.y = turned.get_euler().y + PI

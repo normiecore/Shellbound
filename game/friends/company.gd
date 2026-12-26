@@ -5,7 +5,9 @@ extends Node
 
 const DOES := ["water", "pick", "sit", "floor", "lie", "dig", "hammer", "pat", "tie", "stir", "splash", "hug", "wave", "point", "mend", "swing", "recline"]
 const SITS := ["sit", "floor", "lie", "mend", "swing", "recline"]
-const SPEAKS := 5.0  ## Seconds words stay over a head.
+const SPEAKS := 5.0  ## Seconds a few words stay over a head.
+const MOST_WIDE := 236.0  ## Points a line of them is, before it goes on underneath.
+const TAIL := 11.0
 const HAND := 1.9  ## Metres within which hands can meet.
 
 
@@ -17,12 +19,17 @@ class Guest:
 	var name: Label
 	var words: Label
 	var until := 0.0
+	var said := -1.0  ## When.
 	var stance := {}  ## {a, at, r, eat}
 	var seated := false
 	var eats := ""
 	var goal := Vector2i.ZERO  ## Where they say they are.
 	var wants: Variant = null  ## A tile they have gone to where something still seems to stand. Word of it is on its way.
-	var down := false  ## Off at the beach, where the others can't see them.
+	var place := 0  ## The garden, or the number of the room they are in.
+	var beach := false  ## Off at the beach.
+	var mine := 0  ## The place the player is in.
+	var down: bool:  ## Somewhere else than the player, who can't see them.
+		get: return beach or place != mine
 
 
 var game: Node
@@ -32,6 +39,7 @@ var _home: Home
 var _layer := Control.new()
 var _mine := Label.new()
 var _mine_until := 0.0
+var _mine_said := -1.0
 var _time := 0.0
 var _placed: Array[Rect2] = []  ## Where words already are, this frame.
 
@@ -44,7 +52,7 @@ func build() -> void:
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	game.hud.add_over(_layer)
 	game.hud._root.move_child(_layer, 0)
-	_mine = _label(21)
+	_mine = _bubble()
 
 
 func _label(size: int) -> Label:
@@ -58,10 +66,50 @@ func _label(size: int) -> Label:
 	return l
 
 
+## What somebody says, on paper with a tail that points at them, as everything is that is said.
+func _bubble() -> Label:
+	var l := _label(19)
+	l.remove_theme_constant_override("outline_size")
+	l.remove_theme_color_override("font_outline_color")
+	l.remove_theme_constant_override("shadow_offset_x")
+	l.remove_theme_constant_override("shadow_offset_y")
+	l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	l.add_theme_color_override("font_color", Bubble.INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var paper := Paper.box(Bubble.PAPER, 14, 2)
+	paper.border_color = Bubble.RIM
+	paper.content_margin_left = 13.0
+	paper.content_margin_right = 13.0
+	paper.content_margin_top = 6.0
+	paper.content_margin_bottom = 7.0
+	l.add_theme_stylebox_override("normal", paper)
+	l.draw.connect(func() -> void:
+		var tip: float = l.get_meta("tip", l.size.x * 0.5)
+		var top := l.size.y - 2.0
+		l.draw_colored_polygon(PackedVector2Array([Vector2(tip - 8.0, top), Vector2(tip + 8.0, top), Vector2(tip, top + TAIL)]), Bubble.PAPER)
+		l.draw_polyline(PackedVector2Array([Vector2(tip - 8.0, top), Vector2(tip, top + TAIL), Vector2(tip + 8.0, top)]), Bubble.RIM, 2.0, true))
+	return l
+
+
+func _write_on(l: Label, words: String) -> void:
+	var font := l.get_theme_font("font")
+	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+	var most := minf(MOST_WIDE * maxf(1.0, minf(Paper.text, 1.3)), game.hud._root.get_viewport_rect().size.x - 60.0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide > most else TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size.x = most + 26.0 if wide > most else 0.0
+	l.text = words
+	l.size = Vector2.ZERO
+
+
+## Seconds it takes to read them, with some to spare.
+static func reads_for(words: String) -> float:
+	return SPEAKS + maxf(0.0, words.length() - 30) * 0.08
+
+
 # --- Coming and going ---------------------------------------------------------------------------------------------
 
 
-## The home everybody is at. Whoever was at another one is gone.
+## The home everybody is at, which is its garden or the room the player is in. Whoever was at another one is gone.
 func settle(home: Home) -> void:
 	clear()
 	_home = home
@@ -75,6 +123,40 @@ func clear() -> void:
 	_mine_until = 0.0
 
 
+## The player has gone through a door. Everybody comes along to the other side, but only those who are there are seen. Called
+## while the place they come from still stands, or they would go with it.
+func move_to(home: Home) -> void:
+	_home = home
+	for g: Guest in people.values():
+		g.mine = game.together.my_place()
+		if g.person.get_parent() != home:
+			g.person.reparent(home, false)
+		_appear(g)
+	for id: String in people:
+		if people[id].down:
+			let_go(id)
+
+
+## Somebody has gone from one place to another.
+func goes_to(id: String, place: int, beach: bool, tile: Vector2i) -> void:
+	if not people.has(id):
+		return
+	var g: Guest = people[id]
+	g.place = place
+	g.beach = beach
+	g.goal = tile
+	g.stance = {}
+	_appear(g)
+
+
+## Stands somebody where they have said they are, or out of sight if that is not here.
+func _appear(g: Guest) -> void:
+	g.seated = false
+	g.wants = null
+	g.person.visible = not g.down
+	g.walker.enter(g.goal if g.down or game.open_at_home(g.goal) else free_near(g.goal if game.here_sim().terrace_of(g.goal) != "" else Vector2i(5, 4) if g.mine == 0 else game.walker.tile, g.id), _home.tile_middle, game.open_at_home)
+
+
 func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 	if people.has(id) or not is_instance_valid(_home):
 		return
@@ -86,9 +168,10 @@ func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 	_home.add_child(g.person)
 	g.walker = Walker.new(g.person)
 	g.goal = tile
-	g.walker.enter(tile if game.open_at_home(tile) else free_near(Vector2i(5, 4)), _home.tile_middle, game.open_at_home)
+	g.mine = game.together.my_place()
+	_appear(g)
 	g.name = _label(16)
-	g.words = _label(21)
+	g.words = _bubble()
 	people[id] = g
 	dress(id, card)
 
@@ -153,6 +236,10 @@ func walk(id: String, tile: Vector2i) -> void:
 	var g: Guest = people[id]
 	g.goal = tile
 	g.stance = {}
+	if g.place != g.mine:  # Seen once one of us goes to the other.
+		g.wants = null
+		g.walker.tile = tile
+		return
 	g.wants = null if game.can_stand_at_home(tile) else tile
 	if g.wants != null:
 		return
@@ -181,7 +268,7 @@ func stand(id: String, with: Dictionary) -> void:
 	var at: Variant = with.get("at")
 	var where := Vector3.ZERO
 	if at is Array and at.size() == 3 and at.all(func(n: Variant) -> bool: return (n is float or n is int) and is_finite(n)):
-		where = Vector3(clampf(at[0], -12, 12), clampf(at[1], 0, 20), clampf(at[2], -20, 14))
+		where = Vector3(clampf(at[0], -12, 40), clampf(at[1], 0, 20), clampf(at[2], -20, 14))
 	elif does in SITS:
 		does = ""
 	var turn: Variant = with.get("r")
@@ -198,11 +285,13 @@ func speak(id: String, words: String) -> void:
 	if words == "":
 		return
 	if id == "me":
-		_mine.text = words
-		_mine_until = _time + SPEAKS
+		_write_on(_mine, words)
+		_mine_said = _time
+		_mine_until = _time + reads_for(words)
 	elif people.has(id):
-		people[id].words.text = words
-		people[id].until = _time + SPEAKS
+		_write_on(people[id].words, words)
+		people[id].said = _time
+		people[id].until = _time + reads_for(words)
 
 
 func is_speaking(id: String) -> bool:
@@ -275,6 +364,9 @@ func step(dt: float) -> void:
 	for g: Guest in people.values():
 		if not is_instance_valid(g.person):
 			continue
+		if g.place != g.mine:
+			g.person.visible = false
+			continue
 		_catch_up(g)
 		_hold(g)
 		g.walker.step(dt)
@@ -314,9 +406,8 @@ func _hold(g: Guest) -> void:
 
 
 func _place_words() -> void:
-	var hidden: bool = game.hud.is_open() or game.hud.cloth.out > 0.5 or game.hud.framing or game.postcards.is_open()
+	var hidden: bool = game.hud.is_open() and not game.together.chat.is_open() or game.hud.cloth.out > 0.5 or game.hud.framing or game.postcards.is_open()
 	_placed.clear()
-	_put(_mine, game.person, 1.75, not hidden and _time < _mine_until, 0.0)
 	var nearest := people.values()
 	nearest.sort_custom(func(a: Guest, b: Guest) -> bool: return _far(a) < _far(b))
 	for g: Guest in nearest:
@@ -325,7 +416,24 @@ func _place_words() -> void:
 		if game.together.party and game.together.party.is_away(g.id):
 			g.name.text += Friends.say("away_row")
 		_put(g.name, g.person, 1.72, here, 0.0)
-		_put(g.words, g.person, 1.72, here and _time < g.until, float(Paper.pt(17)))
+	# Over all the names, so that nobody's name stands on what somebody else says. The newest lies lowest, by the heads.
+	var said := [[_mine_said, func() -> void: _put(_mine, game.person, 1.75, not hidden and _time < _mine_until, TAIL)]]
+	for g: Guest in nearest:
+		said.append([g.said, func() -> void: _put(g.words, g.person, 1.72, g.name.visible and _time < g.until, float(Paper.pt(17)) + TAIL)])
+	said.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for one: Array in said:
+		one[1].call()
+
+
+## What was said last always shows.
+func _newest() -> Label:
+	var last := _mine_said
+	var its := _mine
+	for g: Guest in people.values():
+		if g.said > last:
+			last = g.said
+			its = g.words
+	return its
 
 
 func _far(g: Guest) -> float:
@@ -342,9 +450,19 @@ func _put(l: Label, over: PersonModel, high: float, on: bool, up: float) -> void
 	var screen: Vector2 = game.hud._root.get_viewport_rect().size
 	var p: Vector2 = game.view.unproject_position(where) - Vector2(l.size.x * 0.5, l.size.y + up)
 	p = p.clamp(Vector2(8, game.hud._safe.x + 8), (screen - l.size - Vector2(8, 120)).max(Vector2(8, 8)))
+	var under := TAIL if l.has_theme_stylebox_override("normal") else 0.0
 	for i in _placed.size():
 		for other: Rect2 in _placed:
-			if other.intersects(Rect2(p, l.size)):
-				p.y = other.position.y - l.size.y
+			if other.intersects(Rect2(p, l.size + Vector2(0, under))):
+				p.y = other.position.y - l.size.y - under
+	var top: float = game.hud._safe.x + 8
+	if p.y < top:
+		if _placed.any(func(other: Rect2) -> bool: return other.intersects(Rect2(Vector2(p.x, top), l.size))) and l != _newest():
+			l.visible = false  # No room over what was said since, or over another name.
+			return
+		p.y = top
 	l.position = p
+	if l.has_theme_stylebox_override("normal"):  # The tail goes on pointing at them, also at the side of the screen.
+		l.set_meta("tip", clampf(game.view.unproject_position(where).x - p.x, 20.0, l.size.x - 20.0))
+		l.queue_redraw()
 	_placed.append(Rect2(p + Vector2(0, 4), l.size - Vector2(0, 8)))  # Letters don't fill the whole line.

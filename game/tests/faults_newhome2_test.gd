@@ -171,7 +171,7 @@ func case_letting_go_of_a_thing_leaves_the_kite_up() -> void:
 	check(HomeSet.own(thing("kite"), "up", false), "the kite is still up")
 
 
-## The phone put away for some minutes in the middle of a look through the telescope: back in the garden, the satchel and
+## The phone put away for a good while in the middle of a look through the telescope: back in the garden, the satchel and
 ## the sun lay over the round picture and did not answer, and nobody stood in the garden.
 func case_coming_back_puts_the_telescope_down() -> void:
 	await calm([["telescope", 2, 3]])
@@ -179,10 +179,26 @@ func case_coming_back_puts_the_telescope_down() -> void:
 	var toy: HomeSet = main.furniture.sets.play
 	await until(func() -> bool: return toy.looking_at() != "", "they look through it")
 	await wait(0.5)
-	await put_away(0.1)
+	await put_away(0.6)
 	await wait(1.5)
 	check(toy.looking_at() == "" and main.person.visible, "they stand in the garden")
 	check(main.view.shot != "vista", "and see it")
+
+
+## Some minutes away change nothing: they still look through it, and a touch puts it down as ever.
+func case_a_short_while_away_leaves_the_telescope_up() -> void:
+	await calm([["telescope", 2, 3]])
+	await tap_at(await spot(int(thing("telescope").uid)))
+	var toy: HomeSet = main.furniture.sets.play
+	await until(func() -> bool: return toy.looking_at() != "", "they look through it")
+	await wait(0.6)
+	await put_away(0.1)
+	await wait(1.5)
+	check(toy.looking_at() != "" and main.view.shot == "vista", "they are still looking")
+	await tap_at(Vector2(200, 420))
+	await wait(1.5)
+	check(toy.looking_at() == "" and main.person.visible, "a touch puts it down")
+	check(main.view.shot != "vista", "and they see the garden")
 
 
 ## The ball rolled through a small crab that stood in its way, and came to rest inside it.

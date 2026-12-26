@@ -127,7 +127,8 @@ func own_ware() -> void:
 	# Taken out again, a plate is a find like any other.
 	await until(func() -> bool: return not main.hud.cloth.open, "the tray is gone")
 	main.furniture.touch(thing("dish_cupboard"), main.view.unproject_position(main.home.things[int(thing("dish_cupboard").uid)].global_transform * (dining().slots_of("dish_cupboard")[1] + Vector3(0, 0.12, 0))))
-	await until(func() -> bool: return "plate:crab_tree:0" in sim.state.bag.keepsakes, "a touch takes it out", 30.0)
+	await touch_button("take")
+	await until(func() -> bool: return "plate:crab_tree:0" in sim.state.bag.keepsakes, "it can be taken out", 30.0)
 	sim.put_away(thing("dish_cupboard"))
 	main.home.refresh()
 	check(sim.stored_count("clay_bowl") == 1 and "plate:whale_moon:1" in sim.state.bag.keepsakes, "what is in it comes along to the satchel")

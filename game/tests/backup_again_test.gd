@@ -16,6 +16,7 @@ func phones() -> void:
 	await quiet_hours()
 	await clock_ahead()
 	await wishes()
+	await from_a_room()
 
 
 ## A home as somebody left it `ago` seconds since, after days of play.
@@ -281,4 +282,41 @@ func wishes() -> void:
 	m.start_again()
 	await _wait(0.5)
 	check(m.sim.state.friends.hidden == ["=Nobody"], "and in a home begun again")
+	await _close(m)
+
+
+## Ten minutes away while the player stands in a hut, and another phone has played on. The question comes in the hut, and the
+## home that makes way keeps what stands in the hut and in the garden.
+func from_a_room() -> void:
+	cloud.clear()
+	var mine := _left(3600.0)
+	mine.home.items = [{"uid": 801, "id": "hut", "tile": [1, 1], "turn": 0, "from_place": "long_sand", "skin": null}, {"uid": 802, "id": "bench", "tile": [4, 4], "turn": 0, "from_place": "long_sand", "skin": null}]
+	mine.home.plants = []
+	mine.home.next_uid = 900
+	_put_down("twelve", mine)
+	var m := await _open("twelve")
+	await _wait(1.0)
+	m.stories.go_in(m.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "hut")[0])
+	await _until(func() -> bool: return m.rooms.on() and m.mode == m.Mode.HOME, "into the hut")
+	m.sim.state.home.items.append({"uid": 1, "id": "rug", "tile": [1, 1], "turn": 0, "from_place": "long_sand", "skin": null})
+	m.sim.dirty = true
+	await _put_away(m)
+	_elsewhere(_left(-630.0, "Newest"))
+	m._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	m.clock.skipped += 660.0
+	m._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	await _wait(1.0)
+	check(m.rooms.on(), "ten minutes later they are still in the hut")
+	await _until(func() -> bool: return _has(m, "Newest's home") or _has(m, "The one from the iPhone"), "the home from the other phone is offered")
+	await _press(m, "The one from the iPhone" if _has(m, "The one from the iPhone") else "Newest's home")
+	await _until(func() -> bool: return m.sim.state.crab.name == "Newest" and not m.rooms.on(), "it opens, in the garden")
+	var spares: String = m.backup._spare_folder()
+	var put_by := []
+	for file in DirAccess.get_files_at(spares):
+		put_by.append(HomeCopies.open(HomeCopies.read(FileAccess.get_file_as_string(spares + "/" + file))))
+	put_by = put_by.filter(func(h: Dictionary) -> bool: return not h.is_empty() and h.crab.name == "Pebble")
+	check(put_by.size() == 1, "the other home is put by once: %d" % put_by.size())
+	for h: Dictionary in put_by:
+		check(h.home.items.any(func(i: Dictionary) -> bool: return i.id == "hut") and h.home.items.any(func(i: Dictionary) -> bool: return i.id == "bench"), "with its garden")
+		check(h.rooms.values().any(func(r: Dictionary) -> bool: return r.items.any(func(i: Dictionary) -> bool: return i.id == "rug")), "and what stood in the hut")
 	await _close(m)
