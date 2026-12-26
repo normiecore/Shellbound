@@ -198,8 +198,8 @@ func _round(node: Node3D) -> Dictionary:
 	var ground: Node3D = game.shore if game.shore else game.home
 	var at := ground.to_local(node.global_position)
 	var middle: Vector2i = Shore.tile_under(at.x, at.z) if game.shore else game.free_tile_near(game.walker.tile)
-	var from := Vector2i(-6, -14) if game.shore == null else middle - Vector2i(3, 3)
-	var to := Vector2i(12, 8) if game.shore == null else middle + Vector2i(4, 4)
+	var from := Content.GARDEN.position if game.shore == null else middle - Vector2i(3, 3)
+	var to := Content.GARDEN.end if game.shore == null else middle + Vector2i(4, 4)
 	for reach: float in [NEAR[1], NEAR[1] + 1.4]:
 		for x in range(from.x, to.x):
 			for y in range(from.y, to.y):

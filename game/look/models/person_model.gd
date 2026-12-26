@@ -32,6 +32,7 @@ var action := ""
 var strike := 0.0  ## Set to 1 at the moment a hammer or a hand comes down. In "throw" it is set here when the stone leaves the hand.
 var eating := 0.0  ## Set above 0 while eating, whatever else they are doing.
 var gesture := ""  ## One of the ten in data/friends.json, on top of whatever else they are doing. See play().
+var laden := false  ## Both arms are under something long and heavy.
 var holding: Variant = null  ## The shoulder of whoever they hold hands with, in world space, or null.
 var at_rest := 0.0  ## 1 when they have sat still for a while and nobody is touching the screen.
 var cup := false  ## Holds a small cup and sips from it now and then.
@@ -324,7 +325,10 @@ func step(dt: float, walking: bool) -> void:
 		_gesture(dt, walking)
 	if eating > 0.0:
 		_eat()
-	if holding != null and is_inside_tree() and eating <= 0.0 and _seated != "lie":
+	if laden and _seated == "" and _work == "" and eating <= 0.0:
+		_hands(Vector3(-0.21, 0.60, 0.31), Vector3(0.21, 0.60, 0.31))
+		_lean_to.x -= 0.07
+	elif holding != null and is_inside_tree() and eating <= 0.0 and _seated != "lie":
 		_reach()
 	if _seated == "" and _work == "" or _seated in ["sit", "floor", "recline"]:
 		_drink(dt)

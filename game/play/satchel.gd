@@ -1318,7 +1318,7 @@ func _tell(thing: Dictionary) -> void:
 		"rod":
 			var words: Dictionary = game.words.fishing
 			var who := Fishing.known_in_bucket(game.sim).map(func(f: Dictionary) -> String: return words.swap.format({"name": Wildlife.all()[f.id].name, "cm": int(f.cm)}))
-			game.hud.say((words.bag_pail if Fishing.has(game.sim, "pail") else words.bag).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
+			game.hud.say((words[["bag", "bag_pail", "bag_tub"][Fishing.vessel(game.sim)]] as String).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":

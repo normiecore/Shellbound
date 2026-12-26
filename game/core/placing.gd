@@ -282,7 +282,7 @@ static func _check_terraces(sim: Sim, now: float) -> void:
 		return
 	for id: String in sim.content.terraces:
 		var opens: Variant = sim.content.terraces[id].opens
-		if id in sim.state.home.terraces or opens == null:
+		if id in sim.state.home.terraces or opens == null or opens.has("wants"):  # Those grow as a ledge first (core/ledge.gd).
 			continue
 		if things_placed(sim) >= opens.things_placed:
 			sim.state.home.terraces.append(id)

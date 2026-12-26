@@ -968,8 +968,8 @@ func _walk_goal() -> Vector2i:
 func _nearest_open(to: Vector3) -> Vector2i:
 	var best: Vector2i = game.walker.tile
 	var near := INF
-	for x in range(-3, 10):
-		for y in range(-13, 7):
+	for x in range(Content.GARDEN.position.x, Content.GARDEN.end.x):
+		for y in range(Content.GARDEN.position.y, Content.GARDEN.end.y):
 			var t := Vector2i(x, y)
 			if game.open_at_home(t):
 				var gap := Vector2(_middle(t).x - to.x, _middle(t).z - to.z).length()

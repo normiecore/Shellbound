@@ -34,7 +34,7 @@ static func has_room(sim: Sim, now: float) -> bool:
 	return since >= (LANDED if int(sim.state.crab.walks) != int(it.walks) else STAYED)
 
 
-static func _came(sim: Sim, now: float) -> void:
+static func came(sim: Sim, now: float) -> void:
 	ensure(sim)
 	sim.state.unfold.walks = int(sim.state.crab.walks)
 	sim.state.unfold.last_utc = now
@@ -56,7 +56,7 @@ static func let_through(sim: Sim, ids: Array, now: float) -> Array:
 	if could.is_empty():
 		return out
 	could.sort_custom(func(a: String, b: String) -> bool: return turn_of(sim, a) < turn_of(sim, b))
-	_came(sim, now)
+	came(sim, now)
 	if PARTS.has(could[0]):
 		sim.state.unfold.known[could[0]] = {"t": now}
 		sim.happened.emit("part", could[0])
