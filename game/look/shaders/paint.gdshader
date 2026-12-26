@@ -54,6 +54,10 @@ varying vec2 bump;  // How the brush leans the surface, the same.
 uniform float bend = 0.0;  // Whale body motion.
 instance uniform float flash = 0.0;  // Brightens a thing for a moment when it is touched.
 instance uniform float ghost = 0.0;  // 1 shows a thing you are about to place, -1 one that does not fit.
+#ifdef MELT
+instance uniform float melt = 0.0;  // How much of it is gone already, grain by grain. See look/melt.gd.
+uniform float nearer = 0.002;  // It lies in front of what takes its place by this part of its distance: as far as the two may be apart.
+#endif
 #ifdef CLEAR
 uniform vec3 eye;
 uniform vec4 person;  // Where the player is, and 1 when they are ashore.
@@ -158,6 +162,9 @@ void vertex() {
 			lamp_ += near * vec4(to, 0.35 + 0.65 * abs(facing) * step(-0.12, facing));
 		}
 	}
+#ifdef MELT
+	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * (1.0 - nearer), 1.0);
+#endif
 }
 
 float whale(vec2 p) {
@@ -171,6 +178,10 @@ float whale(vec2 p) {
 }
 
 void fragment() {
+#ifdef MELT
+	// Each dot of the picture changes once and stays, so that nothing shimmers.
+	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) < melt) discard;
+#endif
 	base = paint_.rgb;
 #ifdef SKIN
 	base = texture(skin, UV).rgb;
