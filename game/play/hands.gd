@@ -990,7 +990,7 @@ func _let_go_gift(job: Dictionary) -> void:
 	game.hud.bump()
 	game.sound.effect("pick", 1.0, 0.7)
 	if not job.stow and job.how == "dye":
-		game.hud.say(game.words.home.dye_missed, 3.0)
+		game.hud.say(game.dressing.why_not_dyed(job.id, at), 3.0)
 	elif not job.stow and job.how == "keepsake":
 		game.hud.say(game.words.home.table_first, 4.0)
 	elif not job.stow:

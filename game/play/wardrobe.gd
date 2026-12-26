@@ -356,11 +356,38 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 			if not Wardrobe.likes_dye(plant, friend.who, friend.kind):  # Said before the flower is used up.
 				_answers(friend, theirs[0], "wont")
 				return true
+			if theirs[0].dye == plant:  # Nor does it go on to whatever the player has on behind them.
+				_says(Wardrobe.words().same_colour, friend, theirs[0])
+				return true
 			if Wardrobe.dye(sim, int(theirs[0].uid), plant):
 				game.sound.play("water")
 				show_friends()
 				_answers(friend, theirs[0], "colour" if plant in Wardrobe.taste(friend.who, friend.kind).get("colours", []) else "fine")
 				return true
+	var best := _clothes_at(at)
+	if best.is_empty() or not Wardrobe.dye(sim, int(best.uid), plant):
+		return false
+	game.sound.play("water")
+	game.buzz(0.25)
+	game.home.refresh()
+	if best.at == "worn":
+		_flourish()
+		game.person.flash()
+	return true
+
+
+## Why a flower from the basket coloured nothing.
+func why_not_dyed(plant: String, at: Vector2) -> String:
+	var best := _clothes_at(at)
+	if best.get("dye") == plant:
+		return Wardrobe.words().same_colour
+	var friend := who_at(at, at)
+	return (Wardrobe.words().nothing_to_dye as String).format({"name": friend.name}) if best.is_empty() and not friend.is_empty() else game.words.home.dye_missed
+
+
+## What the player has on, or what hangs on a line, nearest to a point on the screen. Or {}.
+func _clothes_at(at: Vector2) -> Dictionary:
+	var sim: Sim = game.sim
 	var person: PersonModel = game.person
 	var best := {}
 	var near := DYE_REACH
@@ -378,15 +405,7 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 				if gap < near:
 					near = gap
 					best = hung[peg]
-	if best.is_empty() or not Wardrobe.dye(sim, int(best.uid), plant):
-		return false
-	game.sound.play("water")
-	game.buzz(0.25)
-	game.home.refresh()
-	if best.at == "worn":
-		_flourish()
-		person.flash()
-	return true
+	return best
 
 
 # --- On an animal -----------------------------------------------------------------------------------------------------
