@@ -18,9 +18,9 @@ func _initialize() -> void:
 class Pills extends Answers:
 	var list := []
 
-	func offer(id: String, words: String, do: Callable, seconds := FOR, invite := false, still := Callable()) -> void:
+	func offer(id: String, words: String, do: Callable, seconds := FOR, invite := false, still := Callable(), through_walls := false) -> void:
 		list.append({"id": id, "words": words, "do": do, "invite": invite})
-		super(id, words, do, seconds, invite, still)
+		super(id, words, do, seconds, invite, still, through_walls)
 
 
 func showing(who: String) -> Showing:
