@@ -253,7 +253,7 @@ func put_again(blend: String) -> void:
 
 
 func _stirred(pitch: float) -> void:
-	sound("drop", "water", pitch, 0.4)
+	sound("splash", "water", 1.2 * pitch, 0.25)
 	game.hud.hush()  # What was said about it before is over.
 	game.satchel.fill()
 
