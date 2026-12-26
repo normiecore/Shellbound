@@ -12,6 +12,8 @@ const REMEMBERED := 60  ## Blends kept in the save. The oldest go first, and n g
 const KEPT := 12
 ## What opens at how many different blends. Nothing that was possible before there was any blending waits for a number.
 const OPENS := {"two": 1, "three": 4, "keep": 8, "cold": 14, "dye": 22}
+## What of that there is in the game so far. Nobody is told about the rest.
+const BUILT := ["two", "three", "keep"]
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tea.json"))
 
@@ -57,10 +59,25 @@ static func name_of(of_blend: String) -> String:
 	var all := parts(of_blend)
 	if all.is_empty():
 		return "Hot water"
+	var own := _own_name(all)
+	return own if own != "" else Sayings.capital(Content.listed(all.map(word)) + " tea")
+
+
+## Whether it has a name of its own, and not only those of what is in it.
+static func is_named(of_blend: String) -> bool:
+	return _own_name(parts(of_blend)) != ""
+
+
+static func _own_name(all: Array) -> String:
 	for one: Dictionary in _data.named:
 		if one.in.size() == all.size() and one.in.all(func(id: String) -> bool: return id in all):
 			return one.name
-	return Sayings.capital(Content.listed(all.map(func(id: String) -> String: return _data.in.get(id, {}).get("word", id))) + " tea")
+	return ""
+
+
+## What a plant is called in the name of a blend.
+static func word(id: String) -> String:
+	return _data.in.get(id, {}).get("word", id)
 
 
 ## The colour of the water with these in it. Dried ones make it deeper. With nothing in it, it is water.
