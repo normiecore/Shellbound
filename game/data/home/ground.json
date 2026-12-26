@@ -44,7 +44,7 @@
  "try": {"goal": "Open the gate", "say": "The gate opens if you touch it. It won't shut behind you, it isn't that sort.", "stuck": "Touch the gate to swing it open, then walk through."}},
 {"id": "short_mat", "name": "Short mat", "found": true, "cost": {}, "size": [2, 1], "tags": ["ground"], "pocket": "sizes", "about": "For a short way in."},
 {"id": "longest_mat", "name": "Longer mat", "found": true, "cost": {}, "size": [4, 1], "tags": ["ground"], "pocket": "sizes", "about": "It gets there in the end."},
-{"id": "long_mat", "name": "Long mat", "cost": {"fibre": 4}, "size": [3, 1], "tags": ["ground"], "day": 16, "after": [{"made": "round_rug"}],
+{"id": "long_mat", "name": "Long mat", "cost": {"fibre": 4}, "or": {"reeds": 4}, "size": [3, 1], "tags": ["ground"], "day": 16, "after": [{"made": "round_rug"}],
  "about": "Three tiles of weaving. The last diamond is a bit rushed.",
  "idea": "A rug that keeps going. For places where you want people to keep going."},
 {"id": "hedge", "name": "Clipped hedge", "cost": {"fibre": 1, "driftwood": 1}, "gives": 2, "tags": ["edge", "leaf"], "day": 19, "after": [{"garden": 4}],
