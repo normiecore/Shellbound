@@ -476,6 +476,11 @@ func sent_from_home() -> void:
 	var before: int = parcels.call().size()
 	var pages := GuestBook.pages(ben).size()
 	ann.state.bag.gifts["ginger"] = 2
+	var pal: Dictionary = Visits.of(ann).pals[0]
+	pal.fruit = "fig"
+	await press("ann", "Back")
+	await press("ann", "Pip, with a light on")
+	check(read_page("ann").contains("Figs grow there"), "the page says what fruit is at Pip's: " + read_page("ann"))
 	await press("ann", "Send a gift")
 	var page: GiftPage = phones.ann.main.together.giving.page
 	check(page.is_up() and read_page("ann").contains("Pip"), "she chooses what to send him: " + read_page("ann"))
