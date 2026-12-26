@@ -5,7 +5,7 @@ extends "res://tests/shot.gd"
 ## The name of a view lists what it is made of (not with "pictures", for it takes a minute or two), and "only" leaves out the views that aren't named.
 ## "budget" lets the game keep each view within what a phone can draw, as it does when played. Without it, every view is drawn in full.
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
-## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
+## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come. "glass" puts the whole large glasshouse, full of plants, in place of what stood in the front.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -27,6 +27,8 @@ func _initialize() -> void:
 		_one_of_each(main)
 	if "bare" not in args:
 		lay_all(main)
+	if "glass" in args:
+		_large_glasshouse(main)
 	if "drawn" in args:
 		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
 		for level: String in main.sim.state.home.terraces:
@@ -110,6 +112,22 @@ func _initialize() -> void:
 	print("%d animals" % main.wildlife.at_home.ones.size())
 	print("WORST %d draws, %d triangles" % worst)
 	quit()
+
+
+func _large_glasshouse(main: Node) -> void:
+	var now: float = main.clock.now() - 900000.0
+	main.sim.state.bag.stored_items.append({"id": UnderGlass.ID, "from_place": "long_sand", "skin": null, "built": 4})
+	MakeSpace.clear(main.sim, UnderGlass.ID, Vector2i(1, 1), 0, now)
+	var house: Dictionary = main.sim.place_stored(UnderGlass.ID, Vector2i(1, 1), 0, now)
+	if house.is_empty():
+		printerr("there is no room for the glasshouse")
+		return
+	var kinds := ["ginger", "lilly_pilly", "taro", "banana", "pigface", "sea_daisy", "moonflower", "nest_fern"]
+	for tile: Vector2i in UnderGlass.beds(main.sim, house):
+		main.sim.state.bag.seeds[kinds[0]] = 1
+		main.sim.plant_seed(kinds.pop_front(), tile, now)
+	main.sim.tick(main.clock.now())
+	main.home.refresh()
 
 
 ## Ten floors, which nobody can build yet: to see what a phone would have to draw if they could.

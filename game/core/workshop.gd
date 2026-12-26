@@ -105,7 +105,7 @@ static func haste(sim: Sim, tile: Vector2i, plant := {}, id := "") -> float:
 			if each.plants.any(func(p: Dictionary) -> bool: return is_same(p, plant)):
 				home = each
 	for item: Dictionary in home.items:
-		if item.id == "glasshouse" and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+		if (item.id == "glasshouse" or UnderGlass.built(item) >= UnderGlass.GLASS) and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 			return UNDER_GLASS
 	return Cuttings.SHADE if Cuttings.is_shaded(sim, home.plants, tile, plant.get("id", id)) else 1.0
 
@@ -234,9 +234,10 @@ static func running(sim: Sim) -> Dictionary:
 	return out
 
 
-## The squares those water, and what a water wheel does by itself: {tile: true}.
+## The squares those water, the gutters of a large glasshouse, and what a water wheel does by itself: {tile: true}.
 static func watered(sim: Sim) -> Dictionary:
-	var out := Wheel.wets(sim)
+	var out := UnderGlass.watered(sim)
+	out.merge(Wheel.wets(sim))
 	var water := running(sim)
 	for tile: Vector2i in water:
 		var r: int = REACH[water[tile]]
