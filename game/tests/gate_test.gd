@@ -11,7 +11,7 @@ func _initialize() -> void:
 	attacks()
 	losses()
 	old_builds()
-	for by_itself: Callable in [sent_home_unheard, invite_to_nobody, looks_after_goodbye, rests_behind_the_page, not_allowed, nobody_answers, called_off, host_slips_at_the_door]:
+	for by_itself: Callable in [sent_home_unheard, invite_to_nobody, looks_after_goodbye, rests_behind_the_page, not_allowed, why_they_are_apart, nobody_answers, called_off, host_slips_at_the_door]:
 		by_itself.call()
 	if not failures.is_empty():
 		finish("Gate test")
@@ -376,6 +376,26 @@ func not_allowed() -> void:
 	d.open_home()
 	d.apple.says("signed_in", {"id": "me", "allowed": 1.0})
 	check(said == ["no_apple", "open"], "until it may: %s" % [said])
+	d.apple.free()
+
+
+## Two friends who look for each other by themselves are never told in the middle of a game, but their page can say why.
+func why_they_are_apart() -> void:
+	var d := Door.new()
+	d.attach(Notebook.new())
+	d.quietly(true, "secret")
+	check(d.why_apart() == "", "nothing is wrong before Apple has answered")
+	d.apple.says("sign_in_failed")
+	check(d.why_apart() == "no_apple", "somebody who isn't signed in can read it")
+	d.apple.asked.clear()
+	d.apple.says("signed_in", {"id": "me", "allowed": 1.0})
+	check(d.why_apart() == "" and d.apple.asked == ["code"], "and friends are looked for once they are, however late: %s" % [d.apple.asked])
+	for i in Door.UNHEARD:
+		d.apple.says("looking_failed")
+		pass_time(d, 60.0)
+	check(d.why_apart() == "no_meeting", "and when Apple keeps failing")
+	d.stop_quietly()
+	check(d.why_apart() == "", "but not when nobody is looked for")
 	d.apple.free()
 
 

@@ -416,6 +416,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif has_beach() and (game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray)):
 		game.sound.play("tap")
 		go_down()
+	elif self.pal.is_empty() and (game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray)):
+		game.together.say("beach_together", {"name": game.together.host_name()}, 5.0)
 
 
 func _use(thing: Dictionary) -> void:

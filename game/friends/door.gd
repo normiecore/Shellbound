@@ -192,6 +192,15 @@ func is_unheard() -> bool:
 	return _open and _failed >= UNHEARD
 
 
+## Why friends who are playing now can't meet me by themselves, as a line of data/friends.json, or "".
+func why_apart() -> String:
+	if quiet_for == "" or _want != "":
+		return ""
+	if not _signed_in:
+		return "no_apple"
+	return "no_meeting" if _failed >= UNHEARD else ""
+
+
 func code_text() -> String:
 	return Gate.written(code)
 
@@ -319,7 +328,10 @@ func step(dt: float, lost: bool) -> void:
 func _on_apple(e: Dictionary) -> void:
 	match e.get("e"):
 		"signed_in":
+			var is_new := not _signed_in
 			_signed_in = bool(e.get("allowed", true))  # Where the phone's owner forbids it, we ask again next time.
+			if is_new and _signed_in and _want == "" and quiet_for != "":  # Later than we waited for it.
+				_want = "host" if quiet_for.begins_with("host") else "visit"
 			_me = str(e.get("id", ""))
 			if _signed_in or _want == "":
 				_go_on()

@@ -252,6 +252,7 @@ func _pals(many: int, page: String, with := []) -> void:
 		var pal := Visits._new_pal(sim, Visits.code_for(_shut(i + 1)), ["=Wilhelmina Rose", "Maple", "=Bo"][i % 3], main.clock.now())
 		if i % 3 == 0:
 			pal.seen_utc = main.clock.now()
+			pal.fruit = "mango"
 		if i % 3 == 2:
 			pal.wait = true
 	if many > 0:
