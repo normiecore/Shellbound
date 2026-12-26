@@ -1008,7 +1008,6 @@ func set_mode(to: Mode) -> void:
 	_leave_out_hidden()
 	travel.touched()
 	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
-	hud.way_home.always = to == Mode.VISITING
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
