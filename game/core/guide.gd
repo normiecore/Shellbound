@@ -601,6 +601,8 @@ static func _kin(sim: Sim, out: Array) -> void:
 			pass
 		elif not wheels.is_empty():
 			_add(out, KIN[wish], "thing", {"name": Kin.called(c)}, {"uid": int(wheels[0].uid)})
+		if Kin.stands(sim, wish):
+			continue
 		elif _behind_a_door(sim, out, Kin.WHEEL, "kin_wheel_in", {"name": Kin.called(c), "thing": wish}):
 			pass
 		elif sim.stored_count(Kin.WHEEL) > 0 or sim.can_make(Kin.WHEEL):

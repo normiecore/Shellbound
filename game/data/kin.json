@@ -19,6 +19,7 @@
  "say": {
   "came": "A quokka, and a very small one. It turned up by itself, and it's thirsty.",
   "again": "It looks up at you, then at the ground where a bowl might be.",
+  "again_shut": "It looks at the bowl you made, then at what's in the way of it.",
   "sips": "It drinks from the water bowl with both feet in. It's a big bowl for somebody so small. One of its own would fit.",
   "drinks": "It drinks for a long time, both hands on the rim. Then it looks up to see whose bowl this is.",
   "named": "{name}. It turned round when you said it.",
@@ -79,8 +80,10 @@
   "wheel": "Make a potter's wheel",
   "bowl": "Shape a bowl for it on the wheel",
   "put_bowl": "Put the bowl in the garden",
+  "find_bowl": "Leave it a way to the bowl. It'll go by itself",
   "nest": "Shape a nest for it on the wheel",
   "put_nest": "Put the nest in the garden",
+  "find_nest": "Leave it a way to the nest. It'll go by itself",
   "water": "Today: some fresh water",
   "food": "Today: something to eat out of your satchel",
   "stroke": "Today: a stroke behind the ears",
