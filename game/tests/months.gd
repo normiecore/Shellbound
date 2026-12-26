@@ -1147,6 +1147,8 @@ func turn_out(when: String) -> void:
 		Refine.clear(sim, item)  # What lies in a saw or a kiln, made or not.
 	for feeder: Dictionary in Workshop.feeders(sim):
 		Workshop.collect(sim, feeder)  # And what guests have left in a feeder.
+	for shell: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Bond.SHELL):
+		Bond.take(sim, shell)  # And what the giant crab left that morning, which nobody has opened.
 	var had := ledger()
 	for n: String in Rooms.all(sim).keys():
 		Rooms.enter(sim, int(n))
