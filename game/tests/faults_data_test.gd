@@ -214,8 +214,7 @@ func case_what_is_said_of_a_small_crab_reads_well() -> void:
 	for id: String in sim.content.plants:
 		for i in 6:
 			sim.state.bag.gifts[id] = 1
-			var at := on_screen(p.node.global_position)
-			check(main.crabs.fed(id, at, at), "it takes %s" % id)
+			check(main.crabs.feed(main.crabs.at_home, p, id), "it takes %s" % id)  # Not by touch: in a full home another may sit in front of it.
 			read_screen("feeding it %s" % id)
 	await open_home()
 
@@ -334,7 +333,7 @@ func case_butterflies_wait_for_a_washing_line() -> void:
 	sim.by_night = false
 	Tides.of(sim).merge({"now": "butterflies", "done": false}, true)
 	check(Tides.waiting(sim) == "butterflies", "they come where there is washing")
-	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != "washing_line")
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return Sizes.kind(i.id) != "washing_line")
 	check(Tides.waiting(sim) == "", "and not where there is none")
 	Tides.of(sim).now = "boot"
 	check(range(40).all(func(i: int) -> bool: return Tides.draw(sim, main.clock.now() + i * 86400.0) != "butterflies"), "nor are they next")

@@ -116,7 +116,7 @@ func test_a_group_at_random() -> void:
 		sim.state = Homes.full(sim.content, run + 1)
 		Layouts._forget()
 		var all := Layouts.movable(sim)
-		for i in 12:
+		for i in 20:
 			var group := []
 			for j in sim.rng.randi_range(2, 5):
 				var thing: Dictionary = all[sim.rng.randi() % all.size()]
