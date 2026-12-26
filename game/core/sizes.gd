@@ -151,7 +151,7 @@ static func _off(sim: Sim, item: Dictionary) -> Array:
 		for place in range(int(item.id in Shelf.TABLES), places.size()):
 			var on := Shelf.at(item, place)
 			if not on.is_empty():
-				out.append({"place": place, "kind": on.kind, "key": Sim.look_key(on.thing) if on.kind == "stored" else on.id, "at": places[place]})
+				out.append({"place": place, "kind": on.kind, "key": Sim.look_key(ClayThings.emptied(on.thing)) if on.kind == "stored" else on.id, "at": places[place]})
 		Shelf.clear(sim, item)
 	elif ObjectModels.LINES.has(item.id):
 		var hung := Wardrobe.on_line(sim, int(item.uid))
