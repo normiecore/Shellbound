@@ -101,22 +101,30 @@ func _answered(n: int, ok: bool) -> void:
 	if not ok and is_too_new:
 		together.say("too_new", {"host": _name_now(given.to)}, 5.0)
 		return
+	if not ok and _is_out_of_reach(given.to):  # That they have gone is said this very moment, so this waits its turn.
+		game.nipper.later(Friends.say("gift_back"))
+		return
 	match given.why:
 		"parcel":
 			if ok:
 				together.say("left_gift", {"host": _name_now(given.to)})
 			else:
-				together.say("no_room" if together.party and not together.party.is_over() else "gift_back", {"host": _name_now(given.to)}, 5.0)
+				together.say("no_room", {"host": _name_now(given.to)}, 5.0)
 		"gift":
 			if ok:
 				together.say("gave", {"name": _name_now(given.to), "thing": thing})
 			else:
-				together.say("no_room_there" if together.party and not together.party.is_over() else "gift_back", {"host": _name_now(given.to)}, 5.0)
+				together.say("no_room_there", {"host": _name_now(given.to)}, 5.0)
 		"pot":
 			if ok:
 				game.hud.say("In goes the %s." % thing, 2.5)
 			else:
-				together.say("pot_full" if together.party and not together.party.is_over() else "gift_back", {"host": _name_now(given.to), "thing": thing}, 5.0)
+				together.say("pot_full", {"host": _name_now(given.to), "thing": thing}, 5.0)
+
+
+## Nobody said no: the visit is over, or they are gone from it.
+func _is_out_of_reach(id: String) -> bool:
+	return together.party == null or together.party.is_over() or not together.party.people.has(id)
 
 
 ## A copy, a cushion or a bowl waits for them here. Nobody cheers over a blanket any more by then, so the cushion is just given.
