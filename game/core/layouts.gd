@@ -398,7 +398,7 @@ static func _take_out(sim: Sim, g: Dictionary, now: float) -> void:
 	if g.full.has("on"):
 		thing.on = g.full.on
 	sim.state.home.items.append(thing)
-	if thing.id == "washing_line":
+	if Sizes.kind(thing.id) == "washing_line":
 		Wardrobe.line_placed(sim, int(thing.uid), now)
 	if thing.id == "feeder" and thing.get("look") is Dictionary:
 		thing.look.eats_utc = null  # As Sim.place_stored does.

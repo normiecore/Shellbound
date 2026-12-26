@@ -6,10 +6,18 @@ extends RefCounted
 ## that were known already, the next one is new wherever somebody new is left. Nobody caught is ever eaten, sold or lost.
 ## They go back in the water or home in the bucket, to live in the crab's shell (play/pastimes/sea_life.gd).
 ## Saved in state.fishing as {"along": whether the rod is in the bag, "bucket": [{id, cm, place, light, t}], "best": {id:
-## the largest so far}, "first": {id: where and when}, "dry": how many in a row were known, "n": how many ever, "told"}.
+## the largest so far}, "first": {id: where and when}, "dry": how many in a row were known, "n": how many ever, "told", "pail", "net" and "far" (the
+## longer rod): whether they were made}.
 
 const PART := "fishing"  ## Its turn in core/unfold.gd.
-const ROOM := 3  ## What the small bucket holds.
+const ROOM := 3  ## What the small bucket holds,
+const PAIL_ROOM := 6  ## and the wooden pail, which is made once the bucket has been full.
+## What can be made to go fishing with, once the bucket was too small, somebody was seen in a rock pool, or a ring lay further
+## out than the rod reaches. `far` and `net` are also what a spot and a fish ask for ("with" in data/wildlife.json).
+const GEAR := {"pail": {"planks": 3}, "net": {"driftwood": 2, "fibre": 6}, "far": {"planks": 2, "rope": 1}}
+const ASKED_BY := {"pail": "full", "net": "small", "far": "far"}  ## What of `told` makes them worth making.
+const SMALL_AFTER := 3  ## Catches until somebody stirs in the rock pools,
+const FAR_AFTER := 8  ## and until rings show further out.
 const LARGE := 60.0  ## From this length on, in centimetres, one takes two places,
 const TOO_LARGE := 100.0  ## and from this one it doesn't go in at all, unless it curls up.
 const DRY := 4
@@ -21,7 +29,7 @@ const OUT_AT_ONCE := 3  ## Rings on the water of one place.
 static func ensure(sim: Sim) -> void:
 	if not sim.state.get("fishing") is Dictionary:
 		sim.state.fishing = {}
-	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}})
+	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}, "pail": false, "net": false, "far": false})
 
 
 static func of(sim: Sim) -> Dictionary:
@@ -55,10 +63,15 @@ static func all() -> Array:
 	return Wildlife.all().keys().filter(is_fish)
 
 
+## `secret` is the name of a hidden spot, or "far" or "net". Whoever lives in a place can also be met further out, but a net
+## in a rock pool only finds those who live there.
 static func fits(id: String, place: String, light: String, secret := "") -> bool:
 	var c: Dictionary = Wildlife.all()[id].caught
 	if c.has("secret"):
-		return c.secret == secret
+		return c.secret == secret and light in c.get("light", [light])
+	if c.has("with") or secret == "net":
+		if c.get("with", "") != secret:
+			return false
 	return c.where.any(func(w: Dictionary) -> bool: return Wildlife.fits(w, place, light))
 
 
@@ -69,7 +82,8 @@ static func plan(sim: Sim, place: String, spot: int, light: String, now: float, 
 	r.seed = hash("fish %s %s %d %d %s %d %d" % [sim.state.save_id, place, spot, Wildlife.tides_since(now), light, n, int(least)])
 	var can := all().filter(func(id: String) -> bool: return fits(id, place, light, secret) and longest(id) >= least)
 	if secret != "" and r.randf() < 0.75:
-		can = can.filter(func(id: String) -> bool: return Wildlife.all()[id].caught.has("secret"))
+		var own := can.filter(func(id: String) -> bool: return Wildlife.all()[id].caught.has("secret") or Wildlife.all()[id].caught.has("with"))
+		can = own if not own.is_empty() else can
 	if can.is_empty():
 		return {}
 	var fresh := can.filter(func(id: String) -> bool: return not Wildlife.has_met(sim, id))
@@ -146,8 +160,50 @@ static func filled(sim: Sim) -> int:
 	return bucket(sim).reduce(func(sum: int, f: Dictionary) -> int: return sum + takes(f), 0)
 
 
+static func has(sim: Sim, gear: String) -> bool:
+	return bool(of(sim)[gear])
+
+
+static func room(sim: Sim) -> int:
+	return PAIL_ROOM if has(sim, "pail") else ROOM
+
+
+static func is_wanted(sim: Sim, gear: String) -> bool:
+	return not has(sim, gear) and of(sim).told.has(ASKED_BY[gear])
+
+
+## What to offer next: something there is enough for, before something there isn't. "" for nothing.
+static func offer(sim: Sim) -> String:
+	var wanted := GEAR.keys().filter(func(g: String) -> bool: return is_wanted(sim, g))
+	for g: String in wanted:
+		if needs(sim, g).is_empty():
+			return g
+	return wanted[0] if not wanted.is_empty() else ""
+
+
+## What it still needs: {material: how many more}. Empty once it can be made.
+static func needs(sim: Sim, gear: String) -> Dictionary:
+	var out := {}
+	for m: String in GEAR[gear]:
+		var short := int(GEAR[gear][m]) - int(sim.state.bag.materials.get(m, 0))
+		if short > 0:
+			out[m] = short
+	return out
+
+
+## Whoever is in the bucket is in the pail afterwards.
+static func make(sim: Sim, gear: String) -> bool:
+	if not is_wanted(sim, gear) or not needs(sim, gear).is_empty():
+		return false
+	for m: String in GEAR[gear]:
+		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(GEAR[gear][m])
+	of(sim)[gear] = true
+	sim.dirty = true
+	return true
+
+
 static func has_room(sim: Sim, fish: Dictionary) -> bool:
-	return filled(sim) + takes(fish) <= ROOM
+	return filled(sim) + takes(fish) <= room(sim)
 
 
 static func keep(sim: Sim, fish: Dictionary, now: float) -> bool:
@@ -169,6 +225,11 @@ static func known_in_bucket(sim: Sim) -> Array:
 	return bucket(sim).filter(func(f: Dictionary) -> bool: return is_fish(f.id))
 
 
+## Whether anything stirs in the rock pools, or further out than the rod reaches. Not before a few have been caught.
+static func shows(sim: Sim, gear: String) -> bool:
+	return gear == "" or has(sim, gear) or int(of(sim).n) >= (SMALL_AFTER if gear == "net" else FAR_AFTER)
+
+
 ## Which rings are out on the water: numbers of its places, other ones with every tide and light.
 static func out_now(sim: Sim, place: String, how_many: int, light: String, now: float) -> Array:
 	var r := RandomNumberGenerator.new()
@@ -186,7 +247,7 @@ static func out_now(sim: Sim, place: String, how_many: int, light: String, now: 
 ## Whoever a build doesn't know stays: they come from a newer one.
 static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	var it: Dictionary = state.fishing
-	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0}
+	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0, "pail": false, "net": false, "far": false}
 	for key: String in usual:
 		var good: bool = Mend.is_number(it.get(key)) if usual[key] is int else typeof(it.get(key)) == typeof(usual[key])
 		if not good:

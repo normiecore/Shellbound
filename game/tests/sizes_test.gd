@@ -11,6 +11,7 @@ func play() -> void:
 	every_kind()
 	dinner()
 	pictures_up()
+	await washing()
 	await by_touch()
 	await shapes()
 	await to_rest()
@@ -185,6 +186,45 @@ func dinner() -> void:
 	var longer := Sizes.change(sim, crates, "long_table")
 	check(longer.off.is_empty() and crates.holds.id == "roast_taro" and "k_key" in Shelf.shows(crates), "a crate table keeps its dish and its find: %s" % [crates])
 	check(Sizes.undo(sim, crates, longer) and crates.holds.id == "roast_taro" and Shelf.at(crates, 2).get("id") == "k_key", "both ways: %s" % [crates])
+	empty()
+
+
+## Clothes stay on the line, as wet as they were, and an older build that knows of no such line puts them in the basket.
+func washing() -> void:
+	empty()
+	for g: Dictionary in Wardrobe.items(sim):
+		if g.at == "line":
+			Wardrobe.take_off(sim, int(g.uid))
+		g.peg = null
+	var line := put("washing_line", Vector2i(2, 2))
+	var up: Array = ["striped_shirt", "wool_hat", "striped_shirt", "wool_hat"].map(func(id: String) -> int: return int(Wardrobe.find(sim, id, main.clock.now()).uid))
+	Laundry.wash(sim, [up[0]], main.clock.now())
+	var ago: float = main.clock.now() - 500.0
+	for i in 4:
+		check(not Wardrobe.put_up(sim, up[i], int(line.uid), i, ago).is_empty(), "peg %d holds something" % i)
+	var on := func(uid := int(line.uid)) -> Array: return range(6).map(func(i: int) -> int: return int(Wardrobe.on_line(sim, uid).get(i, {"uid": -1}).uid))
+	var wet: float = Wardrobe.by_uid(sim, up[0]).wet
+	var long := Sizes.change(sim, line, "long_washing_line")
+	check(long.off.is_empty() and on.call().count(-1) == 2, "all four hang on the long one: %s" % [on.call()])
+	check(Wardrobe.by_uid(sim, up[0]).wet == wet and Wardrobe.by_uid(sim, up[1]).hung_utc == ago, "as wet, and as long in the sun, as they were")
+	main.home.refresh()
+	await wait(0.5)
+	await picture("long_line")
+	check(main.dressing._bare_peg(int(line.uid), 0) >= 0 and main.wash_day.somewhere().get("uid") == line.uid, "and there is a peg free")
+	check(Sizes.undo(sim, line, long) and on.call() == up + [-1, -1], "back on their pegs: %s" % [on.call()])
+	var short := Sizes.change(sim, line, "short_washing_line")
+	check(short.off.size() == 2 and on.call().count(-1) == 4 and Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return int(g.uid) in up).size() == 2, "two hang on the short one, and two are in the basket")
+	main.home.refresh()
+	check(Sizes.undo(sim, line, short) and on.call() == up + [-1, -1], "and Undo hangs them up again: %s" % [on.call()])
+	Sizes.change(sim, line, "long_washing_line")
+	var kept: Array = on.call()
+	sim.put_away(line)
+	check(sim.stored_count("long_washing_line") == 1 and Sizes.stored(sim, "washing_line") == "long_washing_line", "put away, it is as long as it was")
+	line = sim.place_stored("long_washing_line", Vector2i(2, 2), 1, main.clock.now())
+	check(on.call(int(line.uid)) == kept, "and its washing goes up with it: %s" % [on.call(int(line.uid))])
+	line.id = "a_line_from_later"
+	Wardrobe.ensure(sim, main.clock.now())
+	check(up.all(func(uid: int) -> bool: return Wardrobe.by_uid(sim, uid).at == "basket"), "a line nobody knows leaves its washing in the basket")
 	empty()
 
 

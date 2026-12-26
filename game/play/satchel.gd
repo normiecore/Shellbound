@@ -4,7 +4,7 @@ extends Node
 
 const PULL := 26.0  ## Points a thing is pulled up before it is in the hand.
 const CLOSE := 0.5  ## How far the view comes in while somebody works at the basket or the fire.
-const SHORT_NAMES := {"Driftwood bench for one": "Small bench", "Long driftwood bench": "Long bench", "Small woven rug": "Small rug", "Large woven rug": "Large rug", "Dining table for two": "Table for two", "Dining table for six": "Table for six", "Small striped rug": "Small stripes", "Large striped rug": "Large stripes", "Short picture line": "Short line", "Long picture line": "Long line",
+const SHORT_NAMES := {"Driftwood bench for one": "Small bench", "Long driftwood bench": "Long bench", "Small woven rug": "Small rug", "Large woven rug": "Large rug", "Dining table for two": "Table for two", "Dining table for six": "Table for six", "Small striped rug": "Small stripes", "Large striped rug": "Large stripes", "Short picture line": "Short line", "Long picture line": "Long line", "Short washing line": "Two-peg line", "Long washing line": "Six-peg line",
 	"Bitter-sweet greens": "Bitter-sweet", "Large glasshouse": "Big glasshouse", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
 	"Coconut lime pudding": "Lime pudding", "Banana coconut cakes": "Coconut cakes", "Greens with lime": "Lime greens",
 	"Rosemary bananas": "Bananas", "Banana lime fool": "Lime fool", "Ginger banana loaf": "Banana loaf", "Berry banana split": "Banana split",
@@ -213,7 +213,7 @@ func _lay_out() -> void:
 	for id: String in Favours.parcels(game.sim):
 		_add("carry", id, pictures.get("carry:" + id, pictures.get("carry")), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
 	if Fishing.is_along(game.sim):
-		_add("rod", "rod", pictures.get("rod"), "%d of %d" % [Fishing.filled(game.sim), Fishing.ROOM], "Rod")
+		_add("rod", "rod", pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod"), "%d of %d" % [Fishing.filled(game.sim), Fishing.room(game.sim)], "Rod")
 	for id: String in game.sim.state.kitchen.dishes:
 		add_dish(id)
 	for id: String in bag.seeds:
@@ -915,7 +915,7 @@ func face_of(kind: String, id: String, dye := "") -> Array:
 			picture = pictures.get("carry:" + id, pictures.get("carry"))
 			called = Favours.all()[id].carry
 		"rod":
-			picture = pictures.get("rod")
+			picture = pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod")
 			called = "Rod"
 	return [picture, SHORT_NAMES.get(called, called)]
 
@@ -1296,7 +1296,7 @@ func _tell(thing: Dictionary) -> void:
 		"rod":
 			var words: Dictionary = game.words.fishing
 			var who := Fishing.known_in_bucket(game.sim).map(func(f: Dictionary) -> String: return words.swap.format({"name": Wildlife.all()[f.id].name, "cm": int(f.cm)}))
-			game.hud.say(words.bag.format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
+			game.hud.say((words.bag_pail if Fishing.has(game.sim, "pail") else words.bag).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":

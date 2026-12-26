@@ -23,6 +23,7 @@ var rng := RandomNumberGenerator.new()
 var ashore := false
 var carried := {}  ## What was picked up on this outing, by material. It isn't saved. See core/carry.gd.
 var walked_in := ""  ## The place further in from the landing, while the player is there.
+var side_door := {}  ## While somebody is in a house with a second door: {room, tile}. See House.side_door().
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
 var on_ice := false  ## Whether the player stands on the iceberg.

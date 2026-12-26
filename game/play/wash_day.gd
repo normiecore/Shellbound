@@ -177,7 +177,7 @@ func bathing() -> void:
 func somewhere() -> Dictionary:
 	for id: String in Laundry.LINES:
 		for item: Dictionary in game.sim.state.home.items:
-			if item.id == id and Wardrobe.on_line(game.sim, int(item.uid)).size() < (Wardrobe.PEGS if id == "washing_line" else 1):
+			if item.id == id and Wardrobe.on_line(game.sim, int(item.uid)).size() < Wardrobe.PEGS[id]:
 				return item
 	return {}
 
@@ -240,8 +240,9 @@ func _drip(dt: float) -> void:
 	_next_drip += 1
 	var item: Dictionary = wet[_next_drip % wet.size()]
 	var node: Node3D = game.home.things[int(item.line_uid)]
+	var on: String = game.sim.by_uid(int(item.line_uid)).get("id", "")
 	if node.visible:
-		_fall(node, (ObjectModels.peg(int(item.peg)) if game.sim.by_uid(int(item.line_uid)).get("id") == "washing_line" else Home.RAIL) + Vector3(0.09 * (_next_drip % 3 - 1), -0.55, 0.02))
+		_fall(node, (ObjectModels.peg(int(item.peg), on) if ObjectModels.LINES.has(on) else Home.RAIL) + Vector3(0.09 * (_next_drip % 3 - 1), -0.55, 0.02))
 
 
 func _fall(node: Node3D, from: Vector3) -> void:

@@ -24,7 +24,7 @@ const HABITS := {
 	"teacup": {"where": "person", "pose": "tip", "for": 7.0},
 	"berry": {"where": "plant", "pose": "nap", "for": 18.0},
 	"bottle": {"where": "here", "pose": "glint", "for": 12.0, "when": ["dawn", "day", "dusk"]},
-	"thimble": {"where": "on", "of": ["washing_line"], "pose": "proud", "for": 18.0},
+	"thimble": {"where": "on", "of": ["washing_line", "short_washing_line", "long_washing_line"], "pose": "proud", "for": 18.0},
 	"fernlet": {"where": "here", "pose": "sway", "for": 10.0},
 	"thistle": {"where": "person", "pose": "back", "for": 7.0},
 	"bell": {"where": "here", "pose": "sway", "for": 6.0},
@@ -826,7 +826,7 @@ func top_of(thing: Node3D, uid: int) -> Vector3:
 	if not _tops.has(id):
 		var best := Vector3.INF
 		var solid := ObjectModels.get_mesh(id).generate_triangle_mesh()
-		for x: float in [0.0, 0.12, -0.12] if id != "washing_line" else [0.55]:
+		for x: float in [0.0, 0.12, -0.12] if Sizes.kind(id) != "washing_line" else [0.55]:
 			for z: float in [0.0, 0.06, -0.06, 0.12]:
 				var hit := solid.intersect_ray(Vector3(x, 4.0, z), Vector3.DOWN)
 				if not hit.is_empty() and (best == Vector3.INF or hit.position.y > best.y + 0.02):
