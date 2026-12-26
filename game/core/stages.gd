@@ -87,8 +87,8 @@ static func share(content: Content, thing: Dictionary) -> float:
 
 
 ## Why the next one can't be finished just now, as a line in `stages` in words.json, or "".
-static func stops(_sim: Sim, _thing: Dictionary) -> String:
-	return ""
+static func stops(sim: Sim, thing: Dictionary) -> String:
+	return Loft.stops(sim, thing)
 
 
 ## What would go in now, out of the satchel.
@@ -122,6 +122,7 @@ static func put_in(sim: Sim, thing: Dictionary, now: float) -> Dictionary:
 		thing.erase("given")
 		thing.built = built(thing) + 1
 		var done := "%s:%d" % [thing.id, thing.built]
+		Loft.raise(sim, thing)
 		sim.mark_seen("built:" + done)
 		sim.dirty = true
 		sim.happened.emit("built", done)
