@@ -12,7 +12,7 @@ func _init(of: Node) -> void:
 func open_settings(more := false) -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
 	var options := {"sound": game.sound.on, "labels": game.hud.labels_on, "ideas": game.ideas_on, "text": game.text_size(), "still": game.less_motion(), "zoom": game.talks_by_zoom(), "left_hand": game.hud.left_hand, "halved": game.look.is_halved(),
-		"light": game.light_now(), "light_says": game.light_says(), "light_wants": game.hud.cog_wants, "testing": testing, "homes": game.backup.can() or game.backup.has_kept(), "privacy": not OS.has_feature("web")}
+		"light": game.light_now(), "light_says": game.light_says(), "light_wants": game.hud.cog_wants, "testing": testing, "privacy": not OS.has_feature("web")}
 	if game.feel.can():
 		options.touch = game.feel.on
 	if game.backup.can():
@@ -38,7 +38,10 @@ func _on_volume(part: String, value: float) -> void:
 
 
 func open_testing() -> void:
-	game.hud.open_testing({"friends": game.backup.can()}, _on_settings)
+	var words: Dictionary = game.words.testing
+	game.hud.open_rows(words.title, "", [
+		["still", words.phone, words.phone_note, false, _on_settings.bind("runs")],
+		["right", words.day, words.day_note, false, _on_settings.bind("day")]], [[[words.back, _on_settings.bind("back")]]])
 
 
 func _on_settings(what: String) -> void:
@@ -86,9 +89,6 @@ func _on_settings(what: String) -> void:
 		"looks":
 			game.pastimes.leave()  # They get up to be looked at.
 			game.dressing.open_looks()
-		"friends":
-			game.save()
-			game.get_tree().change_scene_to_file("res://friends/friends_test.tscn")
 		"homes":
 			game.backup.open_page()
 		"saving":
@@ -102,17 +102,9 @@ func _on_settings(what: String) -> void:
 			game.hud._reading.tree_exiting.connect(func() -> void: game.look.covered = false)  # However it goes.
 		"testing":
 			open_testing()
-		"to_files":
-			game.backup.save_to_files()
-		"from_files":
-			game.backup.open_from_files()
 		"runs":
 			game.gauge.open_page(open_testing)
 		"back":  # From the page for testing, which is behind More.
 			open_settings(true)
-		"skip":
-			game.skip(8.0)
 		"day":
 			game.skip(24.0)
-		"reset":
-			game.hud.open_choice(game.words.saving.start_again, [["Start again", game.start_again], ["Keep this home", game.hud.close]])
