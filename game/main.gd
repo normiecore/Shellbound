@@ -93,6 +93,7 @@ var shelf := ShelfView.new(self)
 var beckon := Beckon.new(self)
 var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
+var tea_guests := TeaGuests.new(self)
 
 var _last_pick := {}  ## What came off the plant picked last. See Growing.unpick.
 var light_override := ""  ## Set by the hammock, the sky dial or the animal book, until the game is closed. Who is about goes by it. Nothing grows or is told by it.
@@ -166,7 +167,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, tea_guests]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -1489,6 +1490,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var edge := thing if content.layer_of(thing.get("id", "")) == Content.RIM else {}
 	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Inner.is_wall(thing.id):  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
+	if tea_guests.tap(at, thing, hands.gap_to_thing):
+		return
 	if tides.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if together.neighbours.tap_far(at):
