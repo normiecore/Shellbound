@@ -31,7 +31,7 @@ const CROWDED := 6  ## With more than this in the satchel, and more than one kin
 const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it comes loose. Sooner, it slides the rows.
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "field", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", or "home:" and a set of furniture.
 var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind of thing that is laid out (core/shelves.gd), or "" for all of them. Not where things are made, which has pockets.
@@ -203,6 +203,7 @@ func _lay_out() -> void:
 			"pot": game.together.fill(cloth)
 			"bed": game.beds.fill(cloth)
 			"wild": game.wild.fill(cloth)
+			Bringing.MODE: game.neighbours.bringing.fill(cloth)
 			"field": game.field.fill(cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
@@ -1203,6 +1204,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"pot": game.together.act(thing)
 		"bed": game.beds.act(thing)
 		"wild": game.wild.act(thing)
+		Bringing.MODE: game.neighbours.bringing.act(thing)
 		"field": game.field.act(thing)
 		_: game.furniture.act(mode, thing)
 

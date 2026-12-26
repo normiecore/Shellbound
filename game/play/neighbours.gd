@@ -7,6 +7,8 @@ extends Node
 
 var game: Node
 var cast: Array[Callable] = []
+var bringing := Bringing.new(null)  ## Plants given to them.
+var answers := {}  ## What somebody says next, whatever else they may have to say: {id: lines}.
 var talking_to := ""  ## Whoever has the player's attention: they stay where they are until this is "" again.
 var _another_day := {}  ## When the player said they would rather hear it another day, by who had asked.
 var _home := ""  ## The home they said it in.
@@ -15,10 +17,12 @@ var _before := {}  ## How often somebody who won't talk yet was touched, so that
 
 func _init(main: Node) -> void:
 	game = main
+	bringing.game = main
 
 
 func build() -> void:
 	game.beckon.asks.append(about)
+	game.close.also.append(bringing.offer)
 
 
 ## Where somebody is, if they are about and in sight.
@@ -56,6 +60,10 @@ func _is_put_off(id: String, now: float) -> bool:
 
 ## Somebody was touched. Gives whether they had anything to say or do.
 func talk(id: String, node: Node3D) -> bool:
+	if answers.has(id):
+		_say(id, node, answers[id])
+		answers.erase(id)
+		return true
 	var now: float = game.clock.now()
 	var next := {}
 	match manner(id):
@@ -100,13 +108,20 @@ func _take_back(id: String, node: Node3D) -> bool:
 
 
 func _small_talk(id: String, node: Node3D) -> bool:
-	var words := Named.small_talk(game.sim, id)
+	var here := bringing.place_of(id)
+	var since := Brought.news(game.sim, id, here, game.clock.now())
+	if not since.is_empty():
+		Brought.heard(game.sim, id)
+		Named.share(game.sim, id, game.clock.now())
+		_say(id, node, since)
+		return true
+	var words := Named.small_talk(game.sim, id, here)
 	if words == "":
 		return false
 	Named.heard(game.sim, id, words)
 	Named.share(game.sim, id, game.clock.now())
 	_say(id, node, [words], Callable(), func() -> String:
-		var more := Named.small_talk(game.sim, id)
+		var more := Named.small_talk(game.sim, id, here)
 		if more != "":
 			Named.heard(game.sim, id, more)
 		return more)

@@ -124,6 +124,7 @@ func show_life(sim: Sim) -> void:
 	Cove.life(shore, sim)
 	Passers.life(shore, sim)
 	Strand.life(shore, sim)
+	BroughtPlants.show(shore, sim)
 	if shore.place == "long_sand":
 		if not Residents.are_here(sim):  # They live on the crab from then on.
 			var line := Crablets.new(shore._look)
