@@ -8,6 +8,8 @@ var room: Room  ## The one the player is in, or null.
 var _garden: Home
 var _house := -1  ## The uid of the house it is in.
 var _hidden := []
+var _number := 0
+var _going := false
 var _turns := 0  ## Goes up each time it is said that they are outside, so that nobody goes in after all.
 var _missed := []  ## What happened outside meanwhile, to be told at the door.
 
@@ -27,20 +29,57 @@ func shot() -> String:
 # --- In and out -----------------------------------------------------------------------------------------------------------
 
 
-## From the doorstep. Returns whether this house has a room to go into. With friends about it stays a house to look into,
-## because they only know the garden.
+## Which room the player is in. 0 is the garden.
+func number() -> int:
+	return _number if on() else 0
+
+
+## The garden, wherever the player is.
+func garden() -> Home:
+	return _garden if on() else game.home
+
+
+## Does something at once with the garden for the home, as it is for friends who are out there. Nothing in it may wait.
+func as_if_out(f: Callable) -> Variant:
+	return as_if_in(0, f)
+
+
+## The same for any room. game.home is null for one that isn't up on this phone.
+func as_if_in(n: int, f: Callable) -> Variant:
+	var there: Home = garden() if n == 0 else room if n == number() else null
+	if n > 0 and not Rooms.all(game.sim).has(str(n)):
+		return null
+	var room_was := Rooms.step_out(game.sim)
+	var node: Home = game.home
+	game.home = there
+	if n > 0:
+		Rooms.enter(game.sim, n)
+	var out: Variant = f.call()
+	Rooms.leave(game.sim)
+	game.home = node
+	Rooms.step_in(game.sim, room_was)
+	return out
+
+
+## Whether the player is on the way through a door.
+func is_turning() -> bool:
+	return _going
+
+
+## From the doorstep. Returns whether this house has a room to go into. Friends who are here stay where they are, and may
+## come in too.
 func enter(house: Dictionary) -> bool:
-	if on() or game.together.in_company():
+	if on():
 		return false
 	var first := not Rooms.has_room(house)
 	var n := Rooms.number_of(game.sim, house)
 	if n == 0:
 		return false
-	_go_in(house, n, first, game.together.alone_again())
+	_go_in(house, n, first)
 	return true
 
 
-func _go_in(house: Dictionary, n: int, first: bool, closed := false) -> void:
+func _go_in(house: Dictionary, n: int, first: bool) -> void:
 	game.hands.cancel()
 	game.crabs.cancel()
 	game.hud.hush()
@@ -48,15 +87,15 @@ func _go_in(house: Dictionary, n: int, first: bool, closed := false) -> void:
 	var uid := int(house.uid)
 	_turns += 1
 	var turn := _turns
+	_going = true
 	await game._turn_page(func() -> void:
-		if turn == _turns and game.together.party == null and not on() and Rooms.all(game.sim).has(str(n)):
+		if turn == _turns and not on() and Rooms.all(game.sim).has(str(n)):
 			_put_up(uid, n))
+	_going = false
 	if game.mode != game.Mode.MOVING:  # Something else has begun meanwhile.
 		return
 	game.set_mode(game.Mode.HOME)
-	if on() and closed:
-		game.hud.say(Friends.say("closed_inside"), 5.0)
-	elif on() and first:
+	if on() and first:
 		game.hud.say(game.content.said.indoors.first, 5.0)
 	elif on() and not game.sim.seen("told:walls"):
 		game.sim.mark_seen("told:walls")
@@ -64,9 +103,11 @@ func _go_in(house: Dictionary, n: int, first: bool, closed := false) -> void:
 
 
 func _put_up(uid: int, n: int) -> void:
+	game.together.pot.going_in()
 	game.arrange.clear()
 	game.furniture.finish()
 	_house = uid
+	_number = n
 	_missed.clear()
 	_garden = game.home
 	_hidden.clear()
@@ -98,6 +139,14 @@ func _put_up(uid: int, n: int) -> void:
 	game.view.recentre()
 	game.view.cut()
 	game.view.environment.background_color = RoomModels.BEHIND[game.light_now()]
+	_tell_friends()
+
+
+## Friends hear where the player is, and whoever is in the same place comes into view.
+func _tell_friends() -> void:
+	if game.together.hosting():
+		game.together.company.move_to(game.home)
+		game.together.went_place()
 
 
 ## Through the door again.
@@ -109,7 +158,9 @@ func leave() -> void:
 	game.hud.hush()
 	game.sound.play("door")
 	game.set_mode(game.Mode.MOVING)
+	_going = true
 	await game._turn_page(out_now)
+	_going = false
 	if game.mode == game.Mode.MOVING:
 		game.set_mode(game.Mode.HOME)
 
@@ -131,8 +182,9 @@ func out_now() -> void:
 	game.home = _garden
 	_garden.visible = true
 	game.person.reparent(_garden, false)
-	room.queue_free()
+	var was := room
 	room = null
+	_number = 0
 	for node: Variant in _hidden:
 		if is_instance_valid(node):
 			node.visible = true
@@ -152,6 +204,8 @@ func out_now() -> void:
 	if not house.is_empty():
 		game.person.rotation.y = -int(house.turn) * PI * 0.5
 		game.hands.keep_warm(int(house.uid))  # A touch on it goes in, so this is where it can be turned or put away.
+	_tell_friends()  # Before the room goes, so that nobody goes with it.
+	was.queue_free()
 	game.housemates.follow_out()
 	game.view.recentre()
 	game.view.cut()
@@ -185,9 +239,6 @@ func keep(kind: String, id: String) -> bool:
 
 
 func step(dt: float) -> void:
-	if game.together.party != null:
-		out_now()
-		return
 	game.walker.step(dt)
 	var light: String = game.light_now()
 	room.light_up(light)
@@ -241,6 +292,8 @@ func step(dt: float) -> void:
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	game._called = {}
+	if game.together.hosting() and (game.together.sewing.pick_dye(at) or game.together.tap(at)):
+		return
 	if game.arrange.tapped(at) or game.stories.tap_sock(at):
 		return
 	var sim: Sim = game.sim
