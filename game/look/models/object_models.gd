@@ -65,6 +65,8 @@ static var _sizes := {}  ## Of things that are only staked out, which are as lar
 
 
 static func drawing(id: String) -> Callable:
+	if PartBuilt.draws(id):
+		return PartBuilt.drawing(id)
 	if "~" in id:  # A piece that joins its neighbours, or one of several ways a thing can look.
 		return Joins.drawing(id)
 	if Sites.is_site(id):
@@ -114,7 +116,7 @@ static func paint(id: String) -> Variant:
 
 ## The whole of a thing in one mesh, with whatever moves on it.
 static func whole(id: String, dye := "") -> ArrayMesh:
-	return get_mesh(id, dye) if FurnitureModels.moves(id).is_empty() else FurnitureModels.whole(id, dye)
+	return get_mesh(id, dye) if FurnitureModels.moves(id.get_slice("~", 0) if PartBuilt.draws(id) else id).is_empty() else FurnitureModels.whole(id, dye)
 
 
 ## The same thing cut into the pieces it is put together from, in order: {how, mesh, box}. How each piece goes in:

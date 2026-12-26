@@ -345,6 +345,17 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 			var line: String = words.guide.hope_build.goal.format({"thing": sim.content.name_of(item.id).to_lower()})
 			if not out.any(func(t: Dictionary) -> bool: return t.id == "built_" + item.id):
 				_add(out, "built_" + item.id, HOME, "make", line, [_step(line, true)], {"when": float(item.get("placed_utc", 0.0))})
+	var begun := {}
+	for item: Dictionary in Rooms.items(sim):
+		if Stages.has(sim.content, item.id) and Stages.is_open(sim, item) and not begun.has(item.id):
+			begun[item.id] = true
+			var stage := Stages.next(sim.content, item)
+			var steps := []
+			for m: String in stage.cost:
+				var given := mini(Stages.given(item, m), int(stage.cost[m]))
+				steps.append(_step(words.cards.stuff[m], given >= int(stage.cost[m]), "hope_stage", given, int(stage.cost[m])))
+			_add(out, "stage_%s_%d" % [item.id, Stages.built(item) + 1], HOME, "make", words.stages.title.format({"thing": sim.content.name_of(item.id), "stage": stage.name.to_lower()}), steps,
+				{"note": "%s %s" % [stage.about, words.stages.note], "pin": "stage:" + item.id})
 	for c: Dictionary in sim.crabs.out():
 		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
 			var has: bool = (sim.state.bag.stored_items + Rooms.items(sim)).any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
