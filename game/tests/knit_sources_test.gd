@@ -46,9 +46,12 @@ func from_animals() -> void:
 	check(Fleece.stroke(sim, an_animal(), now()).is_empty(), "once a day")
 	check(Fleece.stroke(sim, an_animal("gull"), now()).is_empty(), "and none from a gull")
 	check(Fleece.stroke(sim, an_animal(), now() + 86400.0) == {"wool": Fleece.STROKED}, "tomorrow there is more")
-	k.total = 4000
-	check(Fleece.stroke(sim, an_animal("gull", 5), now() + 86400.0) == {"down": Fleece.DOWN}, "later a friend gives down")
-	check(Fleece.stroke(sim, an_animal("penguin", 1), now() + 86400.0).is_empty(), "a stranger doesn't")
+	k.raw = {"wool": 30}
+	Fleece.ready(sim, "merino")
+	check(Knitted.spin(sim, k, "merino", "") == "merino.moonflower" and Knitted.raw(k, "wool") == 10 and Knitted.ball(k, "merino.moonflower") == 20, "fine wool is wool, row for row: %s" % [k])
+	Knitted.wind(k, "merino.moonflower", -20)
+	Fleece.loosen(sim, "merino", 20)
+	check(Knitted.raw(k, "wool") == 30 and Knitted.raw(k, "merino") == 0, "and undone it is wool")
 
 
 func present(who: String, at: float) -> Dictionary:
@@ -68,7 +71,7 @@ func thanks() -> void:
 	Fleece.step(sim, now() + 86400.0 * 3.2)
 	check(Knitted.raw(k, "wool") == had + 20, "after three days there is some wool, once")
 	k.total = 7000
-	check(Fleece.thanks_from(sim, "animal:77") == "merino" and Fleece.thanks_from(sim, "named:sid") == "silk", "and finer things later")
+	check(Fleece.thanks_from(sim, "animal:77") == "wool" and Fleece.thanks_from(sim, "named:sid") == "silk", "and silk from a neighbour later")
 	Wardrobe.take_off(sim, int(item.uid))
 	check(Wardrobe.lend_to(sim, int(item.uid), "animal:78", now()) and not item.get("thanked", false), "given again, it brings thanks again")
 	Wardrobe.items(sim).erase(item)
@@ -94,7 +97,7 @@ func wished() -> void:
 	check(task.size() == 1 and int(task[0].steps[0].have) == 30 + Fleece.A_HEAD, "and it stands in In mind")
 	Hopes.pick(sim, task[0].pin)
 	check(Hopes.now(sim).get("id") == "hope_knit" and Hopes.now(sim).need == need, "it can be kept at the top")
-	Fleece.pull_heads(sim, "cotton")
+	Fleece.ready(sim, "cotton")
 	check(Knitted.spin(sim, k, "cotton", "") == "cotton.moonflower" and Knitted.ball(k, "cotton.moonflower") == Fleece.A_HEAD and not sim.state.bag.gifts.has("cotton"), "a head is one ball")
 	Knitted.wind(k, "cotton.moonflower", -20)
 	Fleece.loosen(sim, "cotton", 20)

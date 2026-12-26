@@ -91,7 +91,7 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 		s.wonders[id] = now - 10.0 * DAY
 	for id: String in Wardrobe.garments():
 		if not Wardrobe.has(sim, id):
-			Wardrobe.find(sim, id, now - 9.0 * DAY)
+			_found(sim, id, now - 9.0 * DAY)
 	for id: String in Kitchen.dishes():
 		s.kitchen.recipes_utc[id] = now - 9.0 * DAY
 	for id: String in Kitchen.dishes().keys().slice(0, 9):
@@ -109,7 +109,7 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 	for i in friends.size():  # Everybody at home is dressed, which is the most there can be to draw.
 		for slot: String in Wardrobe.FITS_ANYONE:
 			var fits := Wardrobe.garments().keys().filter(func(id: String) -> bool: return Wardrobe.about(id).slot == slot)
-			Wardrobe.lend_to(sim, int(Wardrobe.find(sim, fits[i % fits.size()], now).uid), friends[i])
+			Wardrobe.lend_to(sim, int(_found(sim, fits[i % fits.size()], now).uid), friends[i])
 	for id: String in Tides.all():
 		s.tides.seen_utc[id] = now - 20.0 * DAY
 		s.tides.last_utc[id] = now - 12.0 * DAY
@@ -152,3 +152,12 @@ static func _build_on(sim: Sim, when: float) -> void:
 static func undrawn(state: Dictionary) -> Dictionary:
 	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return not Groundwork.is_drawn(i) and not House.is_up(Sim.tile_of(i)))
 	return state
+
+
+## Something to wear, with rows on it if it is knitted.
+static func _found(sim: Sim, id: String, now: float) -> Dictionary:
+	var item := Wardrobe.find(sim, id, now)
+	if Knitted.is_knitted(id):
+		var half := Knitted.rows_of(id) / 2
+		item.runs = [["ginger", half], ["cotton.moonflower", Knitted.rows_of(id) - half]]
+	return item

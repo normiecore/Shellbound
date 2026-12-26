@@ -3,19 +3,17 @@ extends RefCounted
 ## Where what is knitted with comes from. Each material in data/knitting.json has a way of its own, and every way is sure:
 ##   wool     tufts of it hang on the bushes and long grass that grow back ashore, and those with fur leave some when stroked
 ##   cotton   a plant, once it has opened: its seedlings turn up ashore, and what is picked from it is spun like the rest
-##   merino   from somebody who was given something knitted, when its three days are over. Before it opens they leave wool
+##   silk     from a neighbour with a name who was given something knitted, when its three days are over. Everybody else leaves wool
+##   merino and alpaca, the fine and the fluffy one, are wool spun another way, row for row (FROM_WOOL)
 ##   tweed    spun at the basket from three other balls (Knitted.spin_tweed)
-##   down     from those who know the player well, when they're stroked
-##   silk     as merino, from those with a name
 ## Nothing is there before somebody has a knitting basket. In state.quiet.knitting, brushed: {day, who} is who was stroked today.
 
-const TUFT := 10  ## Rows of wool on one bush,
+const TUFT := 20  ## Rows of wool on one bush,
 const STROKED := 10  ## from one animal, once a day,
-const DOWN := 20  ## of down, from one who knows the player well,
-const THANKS := {"wool": 20, "merino": 40, "silk": 40}  ## and in return for something knitted.
+const THANKS := {"wool": 20, "silk": 40}  ## and in return for something knitted.
 const A_HEAD := 20  ## Rows in one head of cotton.
 const COTTON := "cotton"
-const KNOWS := 4  ## Shared days before somebody gives down.
+const FROM_WOOL := ["merino", "alpaca"]  ## Ways of spinning wool, once they have opened.
 const FURRY := ["quokka", "flying_fox", "wombat"]
 const BUSHES := ["patch_flower", "patch_grass"]
 
@@ -72,17 +70,11 @@ static func stroke(sim: Sim, c: Dictionary, now: float) -> Dictionary:
 	var who := Kin.key(c)
 	if who in k.brushed.who:
 		return {}
-	var out := {}
-	if c.id in FURRY:
-		out[Knitted.WOOL] = STROKED
-	if is_open(sim, "down") and int(c.shared) >= KNOWS and c.id != "tree_frog" and c.id != "water_dragon":
-		out.down = DOWN
-	if out.is_empty():
+	if c.id not in FURRY:
 		return {}
 	k.brushed.who.append(who)
-	for of: String in out:
-		Knitted.collect(sim, k, of, out[of])
-	return out
+	Knitted.collect(sim, k, Knitted.WOOL, STROKED)
+	return {Knitted.WOOL: STROKED}
 
 
 ## Somebody whose present is no longer new leaves something for it by the basket, once for each present.
@@ -97,9 +89,7 @@ static func step(sim: Sim, now: float) -> void:
 
 
 static func thanks_from(sim: Sim, who: String) -> String:
-	if who.begins_with("named:") and is_open(sim, "silk"):
-		return "silk"
-	return "merino" if is_open(sim, "merino") else Knitted.WOOL
+	return "silk" if who.begins_with("named:") and is_open(sim, "silk") else Knitted.WOOL
 
 
 # --- All there is -----------------------------------------------------------------------------------------------------
@@ -118,12 +108,19 @@ static func in_heads(sim: Sim) -> int:
 ## What there is of a material that isn't spun, with the heads of cotton that lie among the picked things. They stay there until
 ## they are spun, because a head of cotton can be given away or stood in a vase as well.
 static func raw(sim: Sim, of: String) -> int:
+	if of in FROM_WOOL:
+		return Knitted.raw(Knitted.kept(sim), Knitted.WOOL)
 	return Knitted.raw(Knitted.kept(sim), of) + (in_heads(sim) if of == COTTON else 0)
 
 
-## As many heads as one ball takes come to the basket. Call just before it is spun.
-static func pull_heads(sim: Sim, of: String) -> void:
+## What one ball takes comes to the basket: heads of cotton, or wool that is to be spun finer. Call just before it is spun.
+static func ready(sim: Sim, of: String) -> void:
 	var k := Knitted.part(sim)
+	if of in FROM_WOOL:
+		var rows := mini(Knitted.BALL, Knitted.raw(k, Knitted.WOOL))
+		Knitted.collect(sim, k, Knitted.WOOL, -rows)
+		Knitted.collect(sim, k, of, rows)
+		return
 	while of == COTTON and Knitted.raw(k, COTTON) < Knitted.BALL and in_heads(sim) > 0:
 		sim.give_away(COTTON)
 		Knitted.collect(sim, k, COTTON, A_HEAD)
@@ -131,6 +128,8 @@ static func pull_heads(sim: Sim, of: String) -> void:
 
 ## What was spun just now is loose again: cotton as heads.
 static func loosen(sim: Sim, of: String, rows: int) -> void:
+	if of in FROM_WOOL:
+		of = Knitted.WOOL
 	if of == COTTON:
 		var heads := rows / A_HEAD
 		if heads > 0:

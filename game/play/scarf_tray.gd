@@ -89,7 +89,7 @@ func fill(cloth: Cloth) -> void:
 	CraftSteps.lay(cloth, Knitted.ladder(), Knitted.total(k), _shadow, says.until)
 	for each: Dictionary in Knitted.materials():  # Also one that hasn't opened, if a friend sent some.
 		var of: String = each.id
-		if Fleece.raw(game.sim, of) > 0:
+		if Fleece.raw(game.sim, of) > 0 and (of not in Fleece.FROM_WOOL or of in Knitted.open_materials(k)):
 			_add(cloth, "raw", of, GarmentShape.ball(Knitted.NATURAL, false), Knitted.material(of).name, says.to_spin.format({"n": Fleece.raw(game.sim, of)}))
 	if TWEED in Knitted.open_materials(k):
 		_add(cloth, "raw", TWEED, GarmentShape.ball(Knitted.key_of(TWEED, _tweed_dye(k)), true), Knitted.material(TWEED).name, says.from_three)
@@ -430,7 +430,7 @@ func _spin(flower: String, times: int) -> void:
 	var key := ""
 	var used := 0
 	for i in times:
-		Fleece.pull_heads(game.sim, _spinning)
+		Fleece.ready(game.sim, _spinning)
 		var one := Knitted.spin(game.sim, k, _spinning, flower)
 		if one != "":
 			key = one
