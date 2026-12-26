@@ -419,7 +419,8 @@ func _lived_in() -> Dictionary:
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true}, true)
 	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],
-		"best": {"mulloway": {"cm": 84.0, "place": "long_sand", "light": "dusk", "t": now - 90.0}}, "first": {"mulloway": {"place": "long_sand", "light": "dusk", "t": now - 90.0}}, "dry": 2, "n": 9, "told": {}}
+		"best": {"mulloway": {"cm": 84.0, "place": "long_sand", "light": "dusk", "t": now - 90.0}}, "first": {"mulloway": {"place": "long_sand", "light": "dusk", "t": now - 90.0}}, "dry": 2, "n": 9, "told": {},
+		"giant": {"id": "mulloway", "cm": 128.0, "place": "long_sand", "light": "dusk", "t": now - 30.0}, "hauled": {"mulloway": 121.0}}
 	h.layouts = {"garden": [{"t": now - 90.0, "line": Layouts.line(rules)}], "1": [{"t": now - 80.0, "line": "bed_roll,%d,%d,0,8000,;" % [corner.x, corner.y]}]}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0},
 		{"id": "hung_painting", "from_place": "long_sand", "skin": null, "look": {"painting": "p1"}, "uid": 8003, "tile": [corner.x, corner.y], "turn": 3},

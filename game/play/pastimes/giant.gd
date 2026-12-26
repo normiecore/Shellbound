@@ -149,7 +149,8 @@ func _to_water() -> void:
 
 
 func _come_home(dt: float) -> void:
-	var calm: bool = game.shore == null and game.mode == game.Mode.HOME and not game.pastimes.is_on() and not game.hud.is_open() and not game.hud.framing and not game.quiet.resting()
+	var calm: bool = game.shore == null and game.mode == game.Mode.HOME and not game.pastimes.is_on() and not game.hud.is_open() and not game.hud.framing and not game.quiet.resting() \
+			and game._close_for <= 0.0 and not game.close.has_view() and not game.hands.busy() and not game.walker.is_walking()  # Not in the middle of anything.
 	_home_for = _home_for + dt if calm else 0.0
 	if _home_for < WAITS:
 		return

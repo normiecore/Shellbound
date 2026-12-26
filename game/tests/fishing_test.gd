@@ -244,6 +244,21 @@ func _home_again() -> void:
 	await wait(1.5)
 	await picture("home_4_book")
 	main.crabs.close_book()
+	for id: String in Fishing.all():
+		Wildlife.meet(sim, id, 0, main.clock.now())
+	for size: float in Paper.SIZES:
+		Paper.text = size
+		var wide: float = 336.0 / (3 if size < 1.1 else 2)
+		for id: String in Fishing.all():
+			var lines := Paper.font("Alegreya", 700).get_multiline_string_size(Wildlife.all()[id].name, HORIZONTAL_ALIGNMENT_LEFT, wide, Paper.pt(15))
+			var one := Paper.font("Alegreya", 700).get_height(Paper.pt(15))
+			check(lines.x <= wide and lines.y <= one * 2.1, "%s fits under its picture at %s: %s" % [id, size, lines])
+		main.wildlife.open_page()
+		await wait(0.6)
+		await picture("home_5_book_%d" % int(size * 100))
+		main.crabs.close_book()
+		await wait(0.3)
+	Paper.text = Paper.NORMAL
 	await wait(0.4)
 
 

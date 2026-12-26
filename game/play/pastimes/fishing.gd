@@ -33,6 +33,7 @@ const WATCHERS := [
 	{"who": "turnstone", "place": "long_sand", "at": [16.5, 6.5], "tile": [24, 14], "to": [21.8, 9.6]},
 	{"who": "water_rat", "place": "washing_cove", "at": [0.75, 5.4], "to": [2.3, 8.8], "light": "night"},
 ]
+const MOST_ASKED := 4  ## How many in the bucket are named when somebody has to go.
 const NEAREST := 1.5  ## Metres from the feet to the float,
 const FURTHEST := 5.2  ## and the most,
 const FAR := 8.0  ## with the longer rod.
@@ -599,18 +600,21 @@ func _ask_who_goes() -> void:
 	var words: Dictionary = game.words.fishing
 	var bucket := Fishing.bucket(game.sim)
 	var options := []
-	var kinds := {}  # With many in it only the smallest of each kind is asked about, or the question fills the screen.
+	var kinds := {}  # Only the smallest of a kind, and the four smallest of those, or the question fills the screen.
 	for f: Dictionary in Fishing.known_in_bucket(game.sim):
 		if not kinds.has(f.id) or float(f.cm) < float(kinds[f.id].cm):
 			kinds[f.id] = f
+	var asked := kinds.values()
+	asked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.cm < b.cm)
+	asked = asked.slice(0, MOST_ASKED)
 	for i in bucket.size():
-		if Fishing.is_fish(bucket[i].id) and (bucket.size() <= Fishing.PAIL_ROOM or is_same(kinds[bucket[i].id], bucket[i])):
+		if asked.any(func(f: Dictionary) -> bool: return is_same(f, bucket[i])):
 			options.append([words.swap.format({"name": Wildlife.all()[bucket[i].id].name, "cm": int(bucket[i].cm)}), _swap.bind(i)])
 	options.append([words.swap.format({"name": Wildlife.all()[held.id].name, "cm": int(held.cm)}), func() -> void:
 		game.hud.close()
 		_back_in()])
 	options.append(["Back", game.hud.close])
-	game.hud.open_choice(words.who_goes, options, game.hud.close, "", 2 if options.size() > 5 else 1)
+	game.hud.open_choice(words.who_goes, options, game.hud.close, "", 2 if options.size() > 5 and Paper.text < 1.3 else 1)
 
 
 func _swap(i: int) -> void:

@@ -299,6 +299,8 @@ const TOGETHER := [
 	preload("res://play/nipper_words.gd"),
 	preload("res://play/pastimes/fish_bucket.gd"),
 	preload("res://play/pastimes/fishing.gd"),
+	preload("res://play/pastimes/giant.gd"),
+	preload("res://play/pastimes/open_sea.gd"),
 	preload("res://play/pastimes/room_pastime.gd"),
 	preload("res://play/seeking.gd"),
 	preload("res://play/settings_choices.gd"),

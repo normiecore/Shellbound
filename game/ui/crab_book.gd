@@ -393,9 +393,15 @@ func _across() -> int:
 	return 4 if Paper.text < 1.1 else (3 if Paper.text < 1.3 else 2)
 
 
-func _cell(texture: Texture2D, outline: bool, called: String, color: Color, action: Callable) -> Control:
+## Whether a name needs a second line under its picture.
+func _is_wide(called: String) -> bool:
+	return Paper.font("Alegreya", 700).get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x > 336.0 / _across() - 4.0
+
+
+## With `two_lines` there is room for a long name under all of them, so that a row stays level.
+func _cell(texture: Texture2D, outline: bool, called: String, color: Color, action: Callable, two_lines := false) -> Control:
 	var b := _answer("", action)
-	b.custom_minimum_size = Vector2(336.0 / _across(), 80 + 20 * Paper.text)
+	b.custom_minimum_size = Vector2(336.0 / _across(), 80 + (40 if two_lines else 20) * Paper.text)
 	var inside := VBoxContainer.new()
 	inside.set_anchors_preset(Control.PRESET_FULL_RECT)
 	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -405,7 +411,8 @@ func _cell(texture: Texture2D, outline: bool, called: String, color: Color, acti
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inside.add_child(p)
 	var l := _words(called, 15, color)
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if two_lines else TextServer.AUTOWRAP_OFF
+	l.add_theme_constant_override("line_spacing", -5)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inside.add_child(l)
 	return b

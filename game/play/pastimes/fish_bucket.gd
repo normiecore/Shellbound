@@ -121,7 +121,7 @@ func _make(gear: String) -> void:
 	if not Fishing.make(game.sim, gear):
 		var kind: String = short.keys()[0]
 		game.sound.effect("tap", 0.7, 0.7)
-		var missing := " and ".join(short.keys().map(func(m: String) -> String: return _count(m, short[m])))
+		var missing := Content.listed(short.keys().map(func(m: String) -> String: return _count(m, short[m])))
 		say("%s %s" % [words.takes.format({"what": missing}), game.where_from(kind)], 7.0)
 		return
 	game.sound.effect("make", 1.0, 0.8)
