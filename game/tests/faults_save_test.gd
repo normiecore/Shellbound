@@ -175,8 +175,14 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 			["log_edging", [2, 2], 0, 1], ["log_edging", [102, 2], 0, 3]]:
 		check(House.stands_since({"home": {"items": [square, {"id": one[0], "tile": one[1], "turn": one[2]}]}}) == one[3], "%s at %s, turned %d, needs save_version %d" % one)
 	check(House.stands_since({"home": {}, "rooms": {"1": {"items": [{"id": "pebble_edging"}]}, "2": 5}}) == 3, "and so does edging in a hut")
-	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4]]:
+	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4], ["bunch_hook", 6], ["one_wall_shelf", 6], ["three_wall_shelf", 6]]:
 		check(SaveFile.version_of({"home": {"items": [{"id": one[0], "tile": [1, 1], "turn": 0}]}}) == one[1], "%s needs save_version %d" % one)
+	check(SaveFile.version_of({"home": {"items": []}, "rooms": {"1": {"items": [{"id": "wall_lamp"}, {"id": "bunch_hook"}]}}}) == 6, "and in a room too, whatever else hangs there")
+	var walls: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) == Content.WALL and not Hanging.is_hung(id))
+	walls.sort()
+	var known: Array = ["wall_hanging", "wall_lamp", "towel_rail", "curtains"] + Hanging.LATELY
+	known.sort()
+	check(walls == known, "older builds would take a new thing down from a wall, so Hanging.LATELY has to know it: %s" % [walls])
 	_clean(at)
 
 
@@ -459,7 +465,8 @@ func _lived_in() -> Dictionary:
 	h.cuttings = {"middle": {"boronia": {"back_utc": now + 500.0}}, "river_mouth": {"beach_hibiscus": {"back_utc": now - 60.0}}}
 	h.brought = {"norris": {"id": "coast_rosemary", "place": "sounding_caves", "given_utc": now - 90000.0, "heard": true}, "monty": {"id": "blue_glory", "place": "green_pool", "given_utc": now - 50.0, "heard": false}}
 	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}, "tree_0_6": {"t": now - 60.0, "grows_utc": null},
-		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true}}}
+		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true},
+		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
 	h.colours = ["pigface", "banksia"]
@@ -468,6 +475,7 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
 	h.recent = ["seed:taro", "gift:pigface"]
+	h.tune = {"notes": [2, -1, 4, 5, 4, -1, 1, -1]}
 	h.sayings = {"a": 1}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
 	h.wardrobe.loved = ["biscuit"]

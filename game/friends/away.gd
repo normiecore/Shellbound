@@ -379,6 +379,8 @@ func _dress_beach() -> void:
 		return
 	beach().show_pickups([])
 	beach().show_life(sim)
+	for part: Shore in beach().grounds():
+		game.wild.outdoors.take_in(part)
 	for who: Node3D in beach().people.values():
 		who.visible = false
 	game.whereabouts.hide()

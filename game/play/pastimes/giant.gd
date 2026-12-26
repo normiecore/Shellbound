@@ -63,7 +63,7 @@ func _make(who: Dictionary) -> void:
 	_fish.scale = Vector3.ONE * _long
 	_fish.play("held")
 	game.add_child(_fish)
-	game.look.put_mesh(FishingModels.weed(), _fish)
+	game.look.put_mesh(FishingModels.weed(), _fish, Vector3.ZERO, false)
 	_down = 0.0
 	_was_busy = false
 
