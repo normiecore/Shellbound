@@ -9,6 +9,8 @@ const BAND := 0.075  ## How tall a band is, as a part of the whole.
 const WET := -2.55  ## (At exactly -2.5 the paint cannot decide, dot by dot.) Glazed and shining, without the dark specks other things have: on something this small they look like dirt.
 const DRY := -2.75
 
+const TEA := Color("b9793a")
+
 static var _made := {}
 
 
@@ -47,9 +49,12 @@ static func made(id: String, look: Dictionary) -> ArrayMesh:
 			_bedding(m, line)
 			parts.append(m.mesh())
 		elif id == "clay_fountain":
-			parts.append(ClayParts.fountain(Pottery.tidy(look), grows_of(id)))
+			parts.append(ClayParts.fountain(Pottery.tidy(look), grows_of(id), false))
 		elif look.get("full", false) and id == "clay_bowl":
 			_water(m, line)
+			parts.append(m.mesh())
+		elif look.get("full", false) and id == "clay_cup":
+			_water(m, line, grows_of(id), TEA)
 			parts.append(m.mesh())
 		if _made.size() > 200:
 			_made.clear()
@@ -57,12 +62,46 @@ static func made(id: String, look: Dictionary) -> ArrayMesh:
 	return _made[key]
 
 
+## A jar without its lid, for while somebody looks in.
+static func opened(id: String, look: Dictionary) -> ArrayMesh:
+	var tidy := Pottery.tidy(look)
+	var shell := clay(tidy, {"grows": grows_of(id)})
+	var more := ClayParts.on("", tidy, grows_of(id))
+	return shell if more == null else ClothesModels.joined([shell, more])
+
+
+static func lid(id: String, look: Dictionary) -> ArrayMesh:
+	return ClayParts.lid(Pottery.tidy(look), grows_of(id))
+
+
+## Where tea or water leaves a teapot or a jug, and the point it turns about when it is tipped, in the garden. The front of
+## one is along x.
+static func spout(id: String, look: Dictionary) -> Vector3:
+	return ClayParts.spout(Pottery.made_as(id), Pottery.tidy(look), grows_of(id))
+
+
+static func turning(id: String, look: Dictionary) -> Vector3:
+	return ClayParts.turning(Pottery.made_as(id), Pottery.tidy(look), grows_of(id))
+
+
+static var _falls := {}
+
+
+## The water that moves in a fountain. Kept, because a home is drawn again whenever anything in it changes.
+static func falling(look: Dictionary) -> ArrayMesh:
+	var tidy := Pottery.tidy(look)
+	var key := JSON.stringify(tidy.rings)
+	if not _falls.has(key):
+		_falls[key] = ClayParts.falling(tidy, grows_of("clay_fountain"))
+	return _falls[key]
+
+
 ## Only the clay of it.
 static func shell_of(id: String, look: Dictionary) -> ArrayMesh:
 	var tidy := Pottery.tidy(look)
 	var makes := Pottery.made_as(id)
 	var grows := grows_of(id)
-	var shell := clay(tidy, {"grows": grows, "plate": id == "clay_plate", "lip": ClayParts.LIP if makes == "jug" else 0.0})
+	var shell := clay(tidy, {"grows": grows, "plate": id == "clay_plate", "lip": ClayParts.LIP if makes == "jug" else 0.0, "lidded": makes in ["jar", "teapot"]})
 	var more := ClayParts.on(makes, tidy, grows, Pottery.FLAT)
 	return shell if more == null else ClothesModels.joined([shell, more])
 
@@ -101,11 +140,11 @@ static func filled_to(id: String, look: Dictionary) -> float:
 	return tall * 0.60 * Pottery.NEST_GROWS if id == "clay_nest" else tall * 0.74 * Pottery.GROWS
 
 
-static func _water(m: MeshKit, line: PackedVector2Array) -> void:
+static func _water(m: MeshKit, line: PackedVector2Array, grows := Pottery.GROWS, color := Color("6fb3c4")) -> void:
 	var y := line[-1].y * 0.74
-	var r := (Pottery.wide_at(line, y) - Pottery.WALL * 0.6) * Pottery.GROWS
-	m.surf(18, 3, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * r * (1.0 - v), y * Pottery.GROWS, sin(u * TAU) * r * (1.0 - v)),
-		func(_u: float, v: float, _p: Vector3) -> Color: return Color("6fb3c4").lerp(Color("a5dbe2"), v), true)
+	var r := (Pottery.wide_at(line, y) - Pottery.WALL * 0.6) * grows
+	m.surf(18, 3, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * r * (1.0 - v), y * grows, sin(u * TAU) * r * (1.0 - v)),
+		func(_u: float, v: float, _p: Vector3) -> Color: return color.lerp(color.lightened(0.38), v), true)
 
 
 ## Long grass, turned round and round by somebody, with the ends sticking out over the rim.
@@ -195,7 +234,7 @@ static func draw(rings: Array, glaze: String, bands: Array, how := {}) -> ArrayM
 	for k in 4:
 		var a := (k + 1) * PI / 4.0
 		inner.append([rim - wall * 0.5 + cos(a) * wall * 0.5, tall + sin(a) * wall * 0.55, Vector2(cos(a), sin(a)), 1.0])
-	for k in range(1, 7):
+	for k in range(1, 7) if not how.get("lidded", false) else [1]:  # Nobody sees down inside under a lid.
 		var y := lerpf(tall, 0.022, k / 6.0)
 		inner.append([maxf(Pottery.wide_at(line, y) - wall, 0.02), y, Vector2(-0.95, 0.3), 1.0 - 0.75 * sqrt(k / 6.0)])
 	inner.append([0.0, 0.020, Vector2(0, 1), 0.22])

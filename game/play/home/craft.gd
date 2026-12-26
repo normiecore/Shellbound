@@ -10,6 +10,7 @@ const WEAVING := 0.75
 
 var potting: Potting
 var fires: Fires  ## What has gone from the wheel into the fire ring or the kiln.
+var clay: ClayTouches  ## Cups, jugs, jars, teapots and fountains, once they stand somewhere.
 var making: Making
 var _bench := {}  ## The workbench stood at.
 var _just := {}  ## What was made there last, for Put back: {items, job, of, flying}.
@@ -42,10 +43,13 @@ func _ready() -> void:
 	Models.sim = game.sim
 	fires = Fires.new(self)
 	add_child(fires)
+	clay = ClayTouches.new(self)
+	add_child(clay)
 
 
 func new_home() -> void:
 	fires.new_home()
+	clay.new_home()
 
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
@@ -86,7 +90,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"clay_nest":
 			go_to(thing, game.kin.at_nest.bind(int(thing.uid)))
 			return true
-	return false
+	return clay.touch(thing)
 
 
 ## Everybody straightens a picture that was straight already.
@@ -109,6 +113,7 @@ func _look_closer(thing: Dictionary) -> void:
 
 func step(dt: float) -> void:
 	fires.step(dt)
+	clay.step(dt)
 	for uid: int in _slowing.keys():
 		_slowing[uid] -= dt * 2.2
 		var head: Node3D = game.home.part_of(uid, "head")
