@@ -401,7 +401,7 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 
 
 const RAIL := Vector3(-0.02, 1.37, -0.185)  ## Where a garment hangs on a towel rail, in front of the towel.
-const CARRIES := ["given", "holds", "shows", "spots", "pots", "sewn", "skin", "look"]
+const CARRIES := ["given", "holds", "shows", "spots", "pots", "sewn", "skin", "look", "other"]
 
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.

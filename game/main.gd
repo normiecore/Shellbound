@@ -1849,7 +1849,7 @@ func _touch_thing(thing: Dictionary) -> void:
 		elif Fruits.is_one(thing.id) or Cuttings.is_one(thing.id) and content.place_in(thing.from_place) == "":  # No beach has one, so it isn't from where the crab happened to stand.
 			lines[2] = "%s, planted on %s." % [content.name_of(thing.id), date]
 	elif content.objects.has(thing.id):
-		var cost: Dictionary = content.objects[thing.id].cost
+		var cost := Either.paid(content, thing)
 		var stuff: String = "it came" if cost.is_empty() else words.home.stuff_where.what[cost.keys()[0]]
 		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % [Sayings.capital(stuff), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":

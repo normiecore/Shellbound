@@ -41,19 +41,23 @@ static func _off_the_rug(sim: Sim, plant: Dictionary) -> void:
 static func can_make(sim: Sim, id: String) -> bool:
 	if sim.content.objects[id].get("found", false) or not Patterns.knows(sim, id):
 		return false
-	var cost: Dictionary = sim.content.objects[id].cost
-	return cost.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(cost[m]))
+	return Either.can_pay(sim, Either.price(sim, id))
 
 
 ## Turns materials into something in the bag, ready to place.
 static func make(sim: Sim, id: String) -> bool:
 	if not can_make(sim, id) and not Sites.can_begin(sim, id):
 		return false
-	for material: String in sim.content.objects[id].cost:
-		sim.state.bag.materials[material] = int(sim.state.bag.materials[material]) - int(sim.content.objects[id].cost[material])
+	var other := Either.is_other(sim, id)
+	var cost := Either.price(sim, id)
+	for material: String in cost:
+		sim.state.bag.materials[material] = int(sim.state.bag.materials[material]) - int(cost[material])
 	Patterns.shown(sim, id)
 	for i in int(sim.content.objects[id].get("gives", 1)):
-		sim.state.bag.stored_items.append({"id": id, "from_place": _source_of(sim, id), "skin": null, "fresh": true})
+		var item := {"id": id, "from_place": _source_of(sim, cost), "skin": null, "fresh": true}
+		if other:
+			item.other = true
+		sim.state.bag.stored_items.append(item)
 	sim.dirty = true
 	return true
 
@@ -64,15 +68,15 @@ static func unmake(sim: Sim, id: String) -> void:
 	var gives := int(sim.content.objects[id].get("gives", 1))
 	if stored_count(sim, id) < gives:
 		return
+	var back := Either.paid(sim.content, next_stored(sim, id))
 	for i in gives:
 		_take_stored(sim, id)
-	for material: String in sim.content.objects[id].cost:
-		sim.state.bag.materials[material] = int(sim.state.bag.materials[material]) + int(sim.content.objects[id].cost[material])
+	for material: String in back:
+		sim.state.bag.materials[material] = int(sim.state.bag.materials.get(material, 0)) + int(back[material])
 	sim.dirty = true
 
 
-static func _source_of(sim: Sim, id: String) -> String:
-	var cost: Dictionary = sim.content.objects[id].cost
+static func _source_of(sim: Sim, cost: Dictionary) -> String:
 	if cost.is_empty():
 		return sim.state.crab.place
 	var main: String = cost.keys().reduce(func(a: String, b: String) -> String: return a if cost[a] >= cost[b] else b)
