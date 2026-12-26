@@ -132,6 +132,6 @@ func the_beds() -> void:
 	var small: Array = behind.extras.beds.values().map(func(b: Array) -> Variant: return b[1])
 	check(small.all(func(n: Variant) -> bool: return n is Node3D), "every bed shows what was planted")
 	behind.show_revive(sim, now + 90.0 * 86400.0)
-	check(behind.extras.beds.values().all(func(b: Array) -> bool: return b[0].ends_with(" 2") and b[1] not in small), "and what has grown since")
+	check(behind.extras.beds.values().all(func(b: Array) -> bool: return b[0].ends_with(" 2 1") and b[1] not in small), "and what has grown since")
 	await wait(0.5)
 	await picture("beds")

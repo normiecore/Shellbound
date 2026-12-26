@@ -405,17 +405,36 @@ func choose(key: String) -> void:
 	if key != _key(idea):
 		if at < 0:
 			return
-		_pick = at
-		_chosen = true
-		idea = _all[at]
-		_since = 0.0
-		_picked_id = idea.id
+		_take_up(at)
 	if idea.id == "sky":  # That is where the four of them are.
 		game.open_settings()
 		return
 	_asked = false
 	game.arrivals.know(idea)
 	ask(true, true)
+
+
+func _take_up(at: int) -> void:
+	_pick = at
+	_chosen = true
+	idea = _all[at]
+	_since = 0.0
+	_picked_id = idea.id
+
+
+## What was kept at the top goes there at once, before anything the game would have shown first. Returns whether it is one
+## of the things that can be done where they are.
+func put_first(of: Dictionary) -> bool:
+	if of.is_empty():
+		return false
+	_rethink()
+	var at: int = _all.map(_key).find(_key(of))
+	if at < 0:
+		return false
+	_take_up(at)
+	game.arrivals.know(idea)
+	show_line()
+	return true
 
 
 ## Something newer may matter more, but not in the middle of what he just asked for. That stays first while it can still
@@ -435,6 +454,12 @@ func _stay_with_it() -> void:
 		var meant: int = _all.map(_key).find(game.hopes.came_for())
 		if meant > 0:
 			_all.push_front(_all.pop_at(meant))
+	if not same and not game.sim.ashore and not game.travel.seated and game.hopes.kept_below():
+		var kept: int = _all.map(_key).find(_key(Hopes.now(game.sim)))
+		if kept > 0:
+			_all.push_front(_all.pop_at(kept))
+		if kept >= 0:
+			_picked_id = _all[0].id
 	if _all[0].id == "line_new" or not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
 		return
 	var at: int = _all.map(_key).find(_key(idea))
@@ -616,9 +641,18 @@ func _in_view() -> bool:
 		return false  # The player is in front of it.
 	if game.shore and game.shore.berg and Iceberg.hides(game.shore.to_local(at + Vector3(0, 0.4, 0)), game.shore.to_local(game.view.global_position)):
 		return false
+	if game.shore and not game.shore.shows_front(idea.at, game.view.global_position):
+		return false
 	if game.shore and (game.shore.hides(at + Vector3(0, 0.15, 0), game.view.global_position) or game.is_behind_us(at, game.view.global_position)):
 		return false
 	return not game.view.is_position_behind(at) and Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(at))
+
+
+## Whether he stands over what he points at, or in front of it.
+func _hides_it() -> bool:
+	var at: Vector3 = body.get_parent().global_transform * _middle(_goal_tile())
+	var eye: Vector3 = game.view.global_position
+	return not game.view.is_position_behind(at) and head().distance_to(eye) < at.distance_to(eye) + 0.6 and game.screen_gap(head(), game.view.unproject_position(at + Vector3(0, 0.15, 0))) < 50.0
 
 
 ## Whether something tall in the garden, or the player, stands between the camera and this tile.
@@ -751,7 +785,7 @@ func lead() -> bool:
 	game.sound.play("chirp")
 	game.walker.go([_goal_tile() if not _path.is_empty() else _tile] as Array[Vector2i], true, func() -> void:
 		if game.shore and is_ashore(idea.get("at", "")):  # So that neither of us hides it.
-			game.turn_towards(body.get_parent().global_transform * _middle(_goal_tile()), 0.6))
+			game.turn_towards(body.get_parent().global_transform * _middle(_goal_tile()), 0.6, idea.at))
 	return true
 
 
@@ -838,6 +872,9 @@ func ask(line := false, chosen := false) -> void:
 	if not line:
 		words = _from_here(words)
 	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
+	if beside and idea.at == "pickup" and _hides_it():  # They can't find it, so he gets out of the way.
+		stand_back(_middle(_goal_tile()), body.get_parent().to_local(game.view.global_position))
+		_move_in = 10.0
 	if not goes:
 		show_it()
 
@@ -908,7 +945,7 @@ func _walk_there() -> bool:
 	var key := _key(idea)
 	var ground: Object = game.shore
 	game.walker.go([to] as Array[Vector2i], at not in WAYS_ON and not at.begins_with("spot:prints"), func() -> void:
-		if game.shore == ground and _key(idea) == key and not game.hud.is_open():
+		if game.shore == ground and _key(idea) == key and not game.hud.is_open() and game._touches.is_empty():  # Never under their finger.
 			show_it())
 	return true
 
@@ -963,6 +1000,9 @@ func _where_from() -> String:
 
 ## Turns the view so that what he is talking about can be seen, unless it already can.
 func show_it() -> void:
+	if game.showing.is_on():
+		game.showing.look_round()
+		return
 	if _in_view():
 		return
 	var to := Vector3.INF
@@ -984,7 +1024,7 @@ func show_it() -> void:
 		_:
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
-		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6)
+		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6, idea.at)
 
 
 ## Turns the view to something in the garden that isn't his idea.

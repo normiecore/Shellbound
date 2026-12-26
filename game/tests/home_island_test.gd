@@ -143,4 +143,5 @@ func boots() -> void:
 	await wait(1.0)
 	await picture("boots")
 	await tap_thing("flower_boots", Vector3(-0.26, 0.3, 0))
+	await touch_button("take")
 	await until(func() -> bool: return Holds.count(thing("flower_boots")) == 2, "and one comes out again")

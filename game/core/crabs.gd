@@ -84,7 +84,11 @@ func waiting_at(place: String, now: float, light := "") -> Dictionary:
 		var shell: String = here.get("shell", "")
 		if stale and shell == "" and not is_abroad(place) and sim.rng.randf() < rules.shell_find_chance_per_beach:
 			shell = SHELLS[sim.rng.randi() % 2]
+		var again: bool = data.book.get(kind, {}).has("waved")
 		here = {"kind": kind, "glaze": _new_glaze(kind), "from_utc": now, "met": false, "shell": shell}
+		if again:
+			here.again = true
+			data.book[kind].erase("waved")
 		all[place] = here
 		sim.dirty = true
 	return here
@@ -156,6 +160,9 @@ func _draw(place: String) -> String:
 	if here.is_empty():
 		return ""
 	var rarities := ORDER.filter(func(r: String) -> bool: return here.any(func(id: String) -> bool: return kinds[id].rarity == r))
+	var early := rarities.filter(func(r: String) -> bool: return data.book.size() >= int(rules.not_before.get(r, 0)))
+	if not early.is_empty():
+		rarities = early
 	var could := rarities.filter(func(r: String) -> bool: return ORDER.find(r) >= least)
 	if could.is_empty():
 		could = [rarities[-1]]
@@ -193,8 +200,10 @@ func home_tide() -> Array:
 	return out
 
 
-## A glaze not seen on this kind yet, if there is one.
+## A glaze not seen on this kind yet, if there is one. One that was waved off comes first.
 func _new_glaze(kind: String) -> int:
+	if data.book.get(kind, {}).has("waved"):
+		return clampi(int(data.book[kind].waved), 0, int(rules.glazes_per_kind) - 1)
 	var seen: Array = data.book.get(kind, {}).get("glazes", [])
 	var left := range(int(rules.glazes_per_kind)).filter(func(g: int) -> bool: return g not in seen)
 	return left[sim.rng.randi() % left.size()] if not left.is_empty() else sim.rng.randi() % int(rules.glazes_per_kind)
@@ -247,10 +256,17 @@ func _said_place(place: String) -> String:
 	return "friend" if is_abroad(place) else place
 
 
-## It goes off along the beach with a wave.
-func wave_off(place: String, now: float) -> void:
-	_leave_empty(data.waiting[place], now)
+## It goes off along the beach with a wave. A touch in the wrong place must not lose anybody for good, so the next of its
+## kind to turn up is the same one again. Waved off twice, it was meant. Returns whether it comes back.
+func wave_off(place: String, now: float) -> bool:
+	var here: Dictionary = data.waiting[place]
+	var comes_back: bool = data.book.has(here.kind) and not here.get("again", false) \
+			and not data.mine.any(func(c: Dictionary) -> bool: return c.kind == here.kind and int(c.glaze) == int(here.glaze))
+	if comes_back:
+		data.book[here.kind].waved = int(here.glaze)
+	_leave_empty(here, now)
 	sim.dirty = true
+	return comes_back
 
 
 ## Nobody is here now. One that had waited a long time does not make room for the next at once.

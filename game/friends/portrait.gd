@@ -37,7 +37,12 @@ var _mine_until := 0.0
 
 ## Whether a picture taken here would have friends in it. Nobody sees somebody who is down at the beach.
 func in_company() -> bool:
-	return visit.party != null and (visit.hosting() or visit.away.on()) and game.shore == null and not visit.others().is_empty()
+	return visit.party != null and (visit.hosting() or visit.away.on()) and game.shore == null and visit.others().any(_is_here)
+
+
+## Whether somebody is where I am. Those in another room, or left behind in the garden, are in no picture of mine.
+func _is_here(id: String) -> bool:
+	return visit.company.people.has(id) and not visit.company.people[id].down
 
 
 ## What a card says from here, or [] for the usual words.
@@ -108,7 +113,7 @@ func answers() -> Array:
 	var out := []
 	if _mine:
 		out.append(hud._answer(Friends.say_in("portrait", "see"), see))
-	for id: String in _framers:
+	for id: String in _framers.keys().filter(_is_here):
 		out.append(hud._answer(Friends.say_in("portrait", "in"), join.bind(id)))
 		return out
 	out.append(hud._answer(Friends.say_in("portrait", "page"), game.postcards.open))
@@ -126,9 +131,11 @@ func began() -> void:
 
 func ended() -> void:
 	var cards: Postcards = game.postcards
-	var goes: bool = visit.away.on() or visit._turning
-	if cards.framing:
+	var goes: bool = (visit.away.on() or visit._turning) and not visit.is_staying()
+	if cards.framing and goes:
 		cards.close()
+	elif cards.framing:  # They have gone and I am where I was, so the picture goes on without them.
+		write_under()
 	elif _mine and _time < _mine_until and not cards.is_open() and game.mode in [game.Mode.HOME, game.Mode.VISITING]:
 		see()  # Or a picture taken as somebody says goodnight would be lost.
 	cards.stays = cards.is_open() and goes
@@ -138,6 +145,18 @@ func ended() -> void:
 	_in = ""
 	_told_eye = null
 	_forget()
+
+
+## Through a door, and out of the picture.
+func moved_place() -> void:
+	_leave_picture()
+	_since.clear()
+
+
+## Says again who is in the picture and where it is.
+func write_under() -> void:
+	if game.postcards.framing:
+		game.postcards.page.card.under = game.postcards.under()
 
 
 func went(id: String) -> void:
@@ -157,7 +176,7 @@ func step(dt: float) -> void:
 	if _in != "":
 		_stay_in()
 	for id: String in _eyes:
-		if visit.company.people.has(id):
+		if _is_here(id):
 			var g: Company.Guest = visit.company.people[id]
 			_face(id, g.person, g.walker, _eyes[id], dt)
 	if _in != "" and _eyes.has(_in):
@@ -253,7 +272,7 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 			elif visit.party.may(id, "pose", 6.0, 1.0) and _point(with.get("eye")) != null:
 				_eyes[id] = _point(with.eye)
 		"snap":
-			if id == _in and visit.party.may(id, "snap", 2.0, 0.1):
+			if id == _in and _is_here(id) and visit.party.may(id, "snap", 2.0, 0.1):
 				_draw_mine(id, _lens(with))
 		"leans":
 			if id == visit.party.host:
@@ -279,7 +298,7 @@ func _picture(id: String, with: Dictionary) -> void:
 	_eyes[id] = eye
 	if _in == id:
 		visit.party.tell("pose", {"on": true, "eye": _short(eye)})
-	if not fresh or not visit.party.may(id, "asks us in", 3.0, 0.1):
+	if not fresh or not _is_here(id) or not visit.party.may(id, "asks us in", 3.0, 0.1):
 		return
 	var name := visit.called(id)
 	if visit.hosting() and not game.sim.seen("friends_picture"):
@@ -288,7 +307,7 @@ func _picture(id: String, with: Dictionary) -> void:
 	else:
 		game.hud.say(visit._start_name(Friends.say_in("portrait", "taking", {"name": name})), 4.0)
 	if _can_join():
-		visit.answers.offer(id, Friends.say_in("portrait", "in"), join.bind(id), 20.0, true, func() -> bool: return _framers.has(id) and _can_join())
+		visit.answers.offer(id, Friends.say_in("portrait", "in"), join.bind(id), 20.0, true, func() -> bool: return _framers.has(id) and _is_here(id) and _can_join())
 
 
 func _stop_facing(id: String) -> void:
@@ -330,7 +349,7 @@ func join(id: String) -> void:
 	game.hud.close()
 	if not _can_join():
 		return
-	if not _framers.has(id) or not visit.company.people.has(id):
+	if not _framers.has(id) or not _is_here(id):
 		game.hud.say(visit._start_name(Friends.say_in("portrait", "gone", {"name": visit.called(id)})), 3.0)
 		return
 	_in = id
@@ -357,7 +376,7 @@ func _leave_picture() -> void:
 ## Anybody can walk away, and then they aren't in it. A step to one side doesn't count.
 func _stay_in() -> void:
 	var at := visit.company.tile_of("me")
-	if maxi(absi(at.x - _spot.x), absi(at.y - _spot.y)) > 2 or not _can_join():
+	if maxi(absi(at.x - _spot.x), absi(at.y - _spot.y)) > 2 or not _is_here(_in) or not _can_join():
 		_leave_picture()
 
 

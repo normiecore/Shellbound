@@ -25,6 +25,7 @@ var _kept_before := 0  ## `last_kept` before that one.
 var _notes := {}
 var _since := 0
 var link := ""  ## What the game was opened by, if it was a link, until somebody deals with it.
+var links := 0  ## How many there have been.
 var _looked := false  ## What iCloud has is known. After a new install it may still be on its way.
 var _ask := {}
 var _asked := false
@@ -136,6 +137,7 @@ func _on_apple(event: Dictionary) -> void:
 	match event.get("e"):
 		"opened":
 			link = str(event.get("url", ""))
+			links += 1
 			print("Opened by a link")  # scripts/try-in-simulator.sh waits for this.
 		"all_kept":
 			_looked = true
@@ -217,7 +219,8 @@ func _was_kept(well: bool) -> void:
 func _process(dt: float) -> void:
 	if not on or not can():
 		return
-	_open_for += dt
+	if game.shore == null and not game.hud.is_open():  # Back on a beach or at a page, the question can still come once they are home.
+		_open_for += dt
 	_next -= dt
 	if _next <= 0.0:
 		_next = EVERY

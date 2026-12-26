@@ -98,6 +98,7 @@ static func _middle(shore: Shore, n: Nature) -> void:
 static func _burrow(shore: Shore, n: Nature) -> void:
 	var floor_y := shore.at(shore.spot("burrow")).y
 	Kit.burrow(n.kit, DOOR, DOOR_OUT, 0.76, floor_y)
+	shore.extras["round:hill"] = [DOOR, 1.0]
 	Kit.mat(n.small, Vector3(DOOR.x, floor_y + 0.01, DOOR.z) + DOOR_OUT * 0.80, DOOR_OUT)
 	Kit.stovepipe(n.kit, Vector3(7.25, 4.05, -33.35))
 	Kit.mound(n.kit, shore.at(Vector2i(12, 6) + shore._origin))

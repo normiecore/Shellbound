@@ -33,6 +33,7 @@ func case_a_plant_lifted_while_it_is_being_picked() -> void:
 	await open_home(state)
 	var plant := plant_in_view()
 	await tap_at(on_plant(plant))
+	await touch_button("pick")
 	await until(func() -> bool: return main.person.action == "pick", "it is being picked")
 	var at := on_plant(plant)
 	touch(at, true)

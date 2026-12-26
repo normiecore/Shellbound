@@ -105,11 +105,12 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	var lying := left_lying(sim, place)
 	var got: int = sim.state.places[place].spots.size() - lying
 	var short := enough(sim, place) - got
-	var gather := {"have": got, "need": got + short}
+	var asked := asks_for(sim, place)
+	var gather := {"have": got, "need": asked}
 	if short > 0 and not sim.seen("made"):
-		if got < ENOUGH:
+		if got < asked:
 			_add_gather(sim, out, gather)
-		else:  # Plenty, but one thing is still missing. Counting on from five would look like a line that never ends.
+		elif got >= ENOUGH or still_wanted(sim, place) != "":  # Plenty, but one thing is still missing. Counting on would look like a line that never ends.
 			var kind := still_wanted(sim, place)
 			_add(out, "one_seed" if kind == "seed" else "one_more", "pickup", {}, {"kind": kind})
 	# Whoever is waiting in a shell, unless there is still something to pick up for the first thing to make.
@@ -186,7 +187,10 @@ static func _for_the_wheel(sim: Sim, place: String, out: Array) -> void:
 	for kind: String in cost:
 		var have := mini(int(sim.state.bag.materials.get(kind, 0)), int(cost[kind]))
 		if have < int(cost[kind]) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return not s.taken and s.kind == kind):
-			_add(out, "kin_find", "pickup", {"what": {"stone": "stones", "driftwood": "driftwood", "fibre": "long grass"}.get(kind, kind)}, {"kind": kind, "have": have, "need": int(cost[kind])})
+			var parts: Array = Kin.wheel_parts(sim)  # All of it at once, so nobody comes home with the wood and without the stones.
+			var short := cost.keys().filter(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) < int(cost[m]))
+			var names := short.map(func(m: String) -> String: return {"stone": "stones", "fibre": "long grass"}.get(m, m))
+			_add(out, "kin_find", "pickup", {"what": Content.listed(names)}, {"kind": kind, "have": parts[0], "need": parts[1]})
 			return
 
 
@@ -391,11 +395,18 @@ static func _vanes(sim: Sim, out: Array) -> void:
 static func enough(sim: Sim, place: String) -> int:
 	var spots: Array = sim.state.places[place].spots
 	var got := spots.size() - left_lying(sim, place)
-	var need := mini(ENOUGH, maxi(spots.size() - 1, 1))
+	var need := asks_for(sim, place)
 	if got >= need and got < spots.size() and not sim.seen("made"):
 		if not sim.content.objects.keys().any(sim.can_make) or not sim.seen("planted") and sim.state.bag.seeds.is_empty():
 			return got + 1
 	return need
+
+
+## How many the line at the top asks for. It stays the same while somebody picks, so the last one asked for is the last one.
+## What was left there for whoever is fed or warm comes on top, and must not raise it.
+static func asks_for(sim: Sim, place: String) -> int:
+	var here: Dictionary = sim.state.places[place]
+	return mini(ENOUGH, maxi(here.spots.size() - here.get("extras", []).size() - 1, 1))
 
 
 ## What would let them make something, or else plant something: "driftwood", "stone", "fibre" or "seed", if it lies here.
@@ -417,6 +428,8 @@ static func still_wanted(sim: Sim, place: String) -> String:
 		if missing < least:
 			least = missing
 			best = short[0]
+	if best == "" and lying.has("seed") and not sim.seen("planted") and sim.state.bag.seeds.is_empty():
+		return "seed"
 	return best
 
 
@@ -593,6 +606,8 @@ static func _kin(sim: Sim, out: Array) -> void:
 		if not Kin.HOUSE.has(wish):
 			_add(out, KIN[wish], "kin", {"name": Kin.called(c)})
 			return
+		if Kin.stands(sim, wish):
+			continue
 		var made: String = Kin.HOUSE[wish]
 		var wheels: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 		if sim.stored_count(made) > 0:
@@ -900,6 +915,14 @@ static func in_words(hours: float, hour: float) -> String:
 	return "the day after tomorrow" if at < 72.0 else "in about %d days" % roundi(hours / 24.0)
 
 
+## How long a meal still does good, loosely.
+static func meal_lasts(hours: float, hour: float) -> String:
+	if hours < 0.75:
+		return "for a little while yet"
+	var at := fposmod(hour + hours, 24.0)
+	return "until " + ("the morning" if at < 9.0 else "midday" if at < 13.0 else "this afternoon" if at < 17.0 else "this evening" if at < 21.0 else "late tonight")
+
+
 # --- Remembering and chatting ----------------------------------------------------------------------------------------
 
 
@@ -912,7 +935,7 @@ static func last_time(sim: Sim) -> Dictionary:
 		var what := "planted" if thing.has("stage") else "made"
 		var at: Variant = thing.get("planted_utc" if what == "planted" else "placed_utc")
 		var found: bool = sim.content.objects.get(thing.id, {}).get("found", false)  # Come upon or given, not made.
-		if at == null or found or thing.get("memory") == "here_before" or at <= sim.state.created_utc or at >= sim.state.visit.started_utc:
+		if at == null or found or thing.get("memory") == "here_before" or at <= sim.state.created_utc or at < sim.last_came_utc or at >= sim.state.visit.started_utc:
 			continue
 		if what == "made" and sim.content.objects.get(thing.id, {"found": true}).get("found", false):  # Come upon, or given.
 			continue

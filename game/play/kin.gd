@@ -15,7 +15,8 @@ const NAP_AFTER := 80.0  ## Seconds without anybody wanting anything of it.
 const NAP := 55.0
 const DRINKS := 5.6
 const TRIES := 3
-const TRIES_AGAIN := 60.0  ## Seconds until it looks again whether it can get to something it could not.
+const TRIES_AGAIN := 60.0  ## Seconds until it looks again whether it can get to something it could not,
+const TRIES_SOON := 6.0  ## and to what it has been waiting for: mostly it is only the player who stands in the way.
 const COSY_FIRST := 5.0  ## Seconds somebody has been in a room before the first animal thinks of coming in too,
 const COSY_NEXT := 22.0  ## and between one of them and the next.
 const SIDE_BY_SIDE := 0.6  ## Nearer than this to somebody who sits, it would be on their lap.
@@ -660,6 +661,12 @@ func _house(what: String) -> Dictionary:
 	return found
 
 
+## Whether this is the bowl or the nest that somebody here has been waiting for.
+func _is_awaited(uid: int) -> bool:
+	var id: String = game.sim.by_uid(uid).get("id", "")
+	return out.ones.any(func(one: Critters.One) -> bool: return Kin.HOUSE.get(Kin.wish(game.sim, one.own), "none") == id)
+
+
 ## A water bowl that was made for anybody, or {}. It does for a drink, though not for a bowl of its own.
 func _any_water() -> Dictionary:
 	for item: Dictionary in game.sim.state.home.items:
@@ -686,7 +693,7 @@ func _twice_a_second() -> void:
 	_show_egg()
 	if not _calm():
 		return
-	if _here > CALM and Kin.is_due(game.sim) and game.nipper.leaves_room():
+	if _here > CALM and Kin.is_due(game.sim, game.clock.now()) and game.nipper.leaves_room():
 		Kin.arrive(game.sim, game.clock.now())
 		_bring_out(true)
 		game.nipper.later_here(say("nipper_came"))
@@ -704,7 +711,7 @@ func _twice_a_second() -> void:
 			_lines.append(say("egg", by, {"parent": Kin.called(by)}))
 	_mention()
 	for uid: int in _shut_off.keys():
-		if game.time() - _shut_off[uid] > TRIES_AGAIN:
+		if game.time() - _shut_off[uid] > (TRIES_SOON if _is_awaited(uid) else TRIES_AGAIN):
 			_shut_off.erase(uid)
 	for one in out.ones:
 		var c := one.own
@@ -936,7 +943,11 @@ func _stroked(one: Critters.One) -> void:
 		_please(one)
 	if not c.made.has("bowl") and c.from != "born":
 		var any := _any_water()
-		if any.is_empty():
+		if not _house("bowl").is_empty():
+			_send(one, "drink", _house("bowl"))
+		elif Kin.stands(game.sim, "bowl"):
+			_tell(say("again_shut", c))
+		elif any.is_empty():
 			_tell(say("again", c))
 		else:
 			_send(one, "sip", any)
