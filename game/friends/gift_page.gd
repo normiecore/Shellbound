@@ -11,6 +11,8 @@ var giving: Giving
 var game: Node:
 	get: return giving.game
 var _tiles := []
+var _kinds: ChipRow  ## What kinds of things there are, once there are many. What is ticked stays so when another is looked at.
+var _bag: PulledRows  ## What the things lie on. It can be pulled up.
 var _title: Label
 var _main: Button
 var _item := {}
@@ -37,7 +39,7 @@ class Tile extends Button:
 	func _ready() -> void:
 		focus_mode = Control.FOCUS_NONE
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(64, HIGH - 30.0 + 30.0 * Paper.text)
+		custom_minimum_size = Vector2(64, roundf(HIGH - 30.0 + 30.0 * Paper.text))
 		for state: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		_picture = face.call()
@@ -262,7 +264,7 @@ func _count_in(says := "") -> void:
 	for t: Tile in _tiles:
 		t.queue_redraw()
 	var some := is_instance_valid(_last) and _last.have > 1 and says == ""
-	_amount.text = says if says != "" else Friends.say("wrap_amount", {"n": _last.chosen, "have": _last.have}) if some else Friends.say("wrap_touch") if _lines_in().is_empty() else ""
+	_amount.text = says if says != "" else Friends.say("wrap_amount", {"n": _last.chosen, "have": _last.have}) if some else Friends.say("wrap_touch") if _lines_in().is_empty() else Friends.say("wrap_in", {"n": _lines_in().size()})
 	for b: Button in _steps:
 		b.visible = some
 	_can(_main, not _lines_in().is_empty())
@@ -304,11 +306,45 @@ func _tile(line: Dictionary, have: int) -> Tile:
 
 
 func _show(foot: Array, outside: Callable) -> void:
-	var rows := ceili(_tiles.size() / float(COLUMNS))
-	var tall := HIGH - 30.0 + 30.0 * Paper.text
-	var columns := COLUMNS if _tiles.size() >= COLUMNS else _tiles.size()
-	var tiles: ScrollContainer = game.hud.many(_tiles, columns, minf(rows, 2.2 if rows > 2 else 2.0) * (tall + GAP) - GAP)
-	game.hud.open_parts([_title, tiles] + foot, outside)
+	_kinds = ChipRow.new()
+	_kinds.lay(_tiles.map(func(t: Tile) -> Dictionary: return t.line))
+	_kinds.chosen.connect(_show_kind)
+	var columns := mini(_columns(), _tiles.size())
+	var grid: GridContainer = game.hud._side_by_side(_tiles, columns)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	for t: Tile in _tiles:
+		t.mouse_filter = Control.MOUSE_FILTER_PASS
+	_bag = PulledRows.new([_kinds], grid)
+	_bag.still = game.hud.still
+	_bag.moved.connect(func() -> void: game.hud._place_sheet.call_deferred())
+	_fit()
+	if _kinds.visible:  # As wide as it is among all of them, however few there are of one kind.
+		var wide: float = minf(game.hud._root.get_viewport_rect().size.x - 52.0, 440.0)
+		for t: Tile in _tiles:
+			t.size_flags_horizontal = Control.SIZE_FILL
+			t.custom_minimum_size.x = floorf((wide - GAP * (_columns() - 1)) / _columns()) - 1.0
+	game.hud.open_parts([_title, _bag] + foot, outside)
+
+
+## As many side by side as in the satchel.
+func _columns() -> int:
+	return COLUMNS if Paper.text < 1.2 else COLUMNS - 1
+
+
+## A few things have no gap under them, and many leave the friend and the parcel in view.
+func _fit() -> void:
+	var screen: Vector2 = game.hud._root.get_viewport_rect().size
+	var seen := _tiles.filter(func(t: Tile) -> bool: return t.visible).size()
+	_bag.fit(roundf(HIGH - 30.0 + 30.0 * Paper.text) + GAP, ceili(seen / float(mini(_columns(), _tiles.size()))), 2, screen.y * Cloth.HIGHEST - 200.0 * maxf(1.0, Paper.text))
+
+
+func _show_kind() -> void:
+	game.sound.effect("tap", 1.0, 0.5)
+	for t: Tile in _tiles:
+		t.visible = _kinds.shows(t.line)
+	_fit()
+	_bag.slide.scroll_vertical = 0
 
 
 func _button(says: String, act: Callable, size := 21) -> Button:

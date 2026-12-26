@@ -15,7 +15,7 @@ extends Node
 ## What the phones tell each other through Party.tell: hi (I have your home up, tell me the rest), stance, gesture, say,
 ## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
 ## inside (what is in a room of a house. See Mirror.room_changes),
-## note (there is something by your door from me), pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
+## note (there is something by your door from me), swap (exchanging things in person: see swapping.gd), pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
 ## too_new (no such thing in this game, just before the answer to a present).
 
 const SOON := 0.5  ## Seconds between looks at what has changed.
@@ -37,7 +37,8 @@ var settle: Settle
 var sewing: Sewing
 var touches: Touches
 var guests: GuestPages
-var parts: Array[VisitPart] = []  ## The seven above. A touch goes to the first that wants it.
+var swapping: Swapping  ## Exchanging things in person.
+var parts: Array[VisitPart] = []  ## The eight above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -103,7 +104,8 @@ func build() -> void:
 	sewing = Sewing.new(self)
 	touches = Touches.new(self)
 	guests = GuestPages.new(self)
-	parts = [answers, showing, portrait, settle, sewing, touches, guests]
+	swapping = Swapping.new(self)
+	parts = [answers, showing, portrait, settle, sewing, touches, guests, swapping]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -281,6 +283,7 @@ func _new_party() -> void:
 		if id == party.host and is_together():
 			say("back_up", {"name": called(id)}, 3.0))
 	party.person_back.connect(func(id: String, after: float) -> void:
+		swapping.back(id)
 		if is_together() and after > 20.0:
 			say("back_up", {"name": called(id)}, 3.0))
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
