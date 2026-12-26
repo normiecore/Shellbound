@@ -19,13 +19,21 @@ var _highest := 0.0
 var _finger := -1.0  ## The height the finger asks for while it pulls.
 
 
-## What lies above the rows, one row, how many of them there are, and the lowest and highest it may be. Call it whenever one changes.
+## What lies above the rows, one row, how many of them there are, and the lowest and highest it may be. Call it whenever one
+## changes. As many rows stay in sight as before, or it would grow by itself and cut one in half when there are more things.
 func fit(head: float, row: float, count: int, low: float, highest: float) -> void:
+	if head == _head and maxf(1.0, row) == _row and count == _count and low == _low and highest == _highest:
+		return
+	var shown := rows()
+	var was := high
 	_head = head
 	_row = maxf(1.0, row)
 	_count = count
 	_low = low
 	_highest = highest
+	if up and _finger < 0.0:
+		want = 1.0 if shown < 2 else _part(tall(mini(shown, _fits())))
+		rise = _part(was)
 
 
 ## As high as it goes: all the rows there are, or as many whole ones as there is room for.

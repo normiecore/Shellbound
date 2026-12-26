@@ -457,6 +457,6 @@ func _send() -> void:
 func _on_apple(event: Dictionary) -> void:
 	if event.e == "shared" and event.get("done", false):
 		if page:
-			page.tell(game.words.postcards.sent)
+			page.tell(game.words.postcards.in_photos if "SaveToCameraRoll" in str(event.get("to", "")) else game.words.postcards.sent)
 	elif event.e == "share_failed" and page:
 		page.tell(game.words.postcards.trouble)

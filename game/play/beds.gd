@@ -21,6 +21,11 @@ func _is_here() -> bool:
 	return game.shore != null and game.ashore.part().place == PLACE
 
 
+## Whether the player is by an empty hollow that this would grow in.
+func has_room(id: String) -> bool:
+	return _is_here() and Revive.suits(game.sim, PLACE, id) and Dunes.PLOTS.any(func(spot: String) -> bool: return not Revive.planted(game.sim, PLACE).has(spot))
+
+
 ## The one a touch is on and how far it is from it, or ["", INF].
 func _under(at: Vector2) -> Array:
 	var best := ["", game.REACH * 1.1]
@@ -82,8 +87,14 @@ func _use(spot: String) -> void:
 		_asked = spot
 		_asked_at = game.time()
 		var up := Revive.stage(sim, p, now) == 2
-		game.hud.say(words.picked if up else words.growing, 5.0)
+		game.hud.say(of_a_plant(p.id, up, Revive.waits(sim, PLACE, spot, now), words.picked if up else words.growing), 6.0)
 		game.sound.effect("plant", 1.0, 0.5)
+
+
+## What a plant in a bed has to say, here and in the fields: its name, when there will be more of it, and how it is getting on.
+func of_a_plant(id: String, up: bool, seconds: float, how: String) -> String:
+	var when := Guide.in_words(seconds / 3600.0, game.clock.local_hour())
+	return (game.words.beds.more if up else game.words.beds.bigger).format({"plant": game.content.name_of(id), "gift": game.content.plants[id].gift, "when": when}) + " " + how
 
 
 ## What could go in, for the satchel laid out for it: [[kind, id]].

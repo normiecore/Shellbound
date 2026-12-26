@@ -2,6 +2,11 @@ class_name HomeCompany
 extends RefCounted
 ## The animals at home: where each perches, basks or drinks. world/home.gd shows the ground and the things.
 
+## Where the bat hangs from other lines: close to a post, clear of the pictures and flags.
+const LINE_ENDS := {"photo_line": Vector3(1.19, 2.08, 0.0), "bunting": Vector3(1.24, 2.07, 0.0)}
+## Where the gull's feet go, the best first.
+const PERCHES := {"perch_post": Vector3(0, 1.225, 0), "washing_line": Vector3(-1.38, 1.77, 0), "flag": Vector3(-0.37, 2.62, 0), "scarecrow": Vector3(0.40, 1.10, 0)}
+
 var home: Home
 var _basking := -1  ## The flat stone the water dragon has taken.
 var _penguin_out := false  ## Away from here with its neighbours.
@@ -148,8 +153,9 @@ func _bask(node: Node3D, watcher: Vector3) -> void:
 	if not is_basking_on(_basking) or not home.things.has(_basking):
 		var far := -1.0
 		_basking = -1
+		var wanted := "flat_stone" if home.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "flat_stone") else "sand_garden"
 		for item: Dictionary in home.sim.state.home.items:
-			if item.id == "flat_stone" and home.things.has(int(item.uid)) and not home._batch.held.has(int(item.uid)):
+			if item.id == wanted and home.things.has(int(item.uid)) and not home._batch.held.has(int(item.uid)):
 				var gap := home.rest_of(item).origin.distance_to(watcher)
 				if gap > far and gap > 0.62:
 					far = gap
@@ -171,13 +177,13 @@ func is_basking_on(uid: int) -> bool:
 	return uid >= 0 and uid == _basking and home.animals.has("water_dragon")
 
 
-## A perch post if there is one, otherwise the end of the washing line.
+## A perch post if there is one, then the end of the washing line, then whatever else stands high enough.
 func _perch() -> Vector3:
-	for id: String in ["perch_post", "washing_line"]:
+	for id: String in PERCHES:
 		for item: Dictionary in home.sim.state.home.items:
 			if item.id == id and home.things.has(int(item.uid)):
 				home._sits_on = int(item.uid)
-				return home.things[int(item.uid)].transform * (Vector3(0, 1.225, 0) if id == "perch_post" else Vector3(-1.38, 1.77, 0))
+				return home.things[int(item.uid)].transform * PERCHES[id]
 	return _find("perch") + Vector3(0, 1.20, 0)
 
 
@@ -236,6 +242,11 @@ func _roost() -> Transform3D:
 		if item.id == "arbour" and home.things.has(int(item.uid)):
 			home._sits_on = int(item.uid)
 			return home.things[int(item.uid)].transform * Transform3D(Basis(), Vector3(0.72, 1.93, 0.28))
+	for id: String in LINE_ENDS:
+		for item: Dictionary in home.sim.state.home.items:
+			if item.id == id and home.things.has(int(item.uid)):
+				home._sits_on = int(item.uid)
+				return home.things[int(item.uid)].transform * Transform3D(Basis(), LINE_ENDS[id])
 	return Transform3D(Basis(), Vector3(0, -99, 0))
 
 

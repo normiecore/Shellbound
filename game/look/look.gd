@@ -98,6 +98,7 @@ func _ready() -> void:
 	_whale_paint.set_shader_parameter("bend", 0.55)
 
 	_sky.build(brush)
+	_pace()  # The last scene may have left it at 30.
 	add_child(_sky)
 	_sea.mesh = _disc(SEA_WIDE)
 	_sea.material_override = water

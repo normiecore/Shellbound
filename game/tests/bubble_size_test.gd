@@ -34,6 +34,11 @@ func _initialize() -> void:
 		bubble.lay(room, 1.0)
 		check(bubble.said.get_line_count() == 1 and bubble.position.y + bubble.size.y > head.position.y, "what somebody says stays by them, on one line")
 		bubble.queue_free()
+	for high: float in [4.5, 5.5, 6.5, 12.0, 26.0]:  # The least there is when a head is nearly behind the bubble.
+		for aside in range(-26, 27, 4):
+			for lean: float in [-5.0, 5.0]:
+				for grown: float in [0.0, 2.0, 5.5]:
+					check(not Geometry2D.triangulate_polygon(Bubble.tail(100.0, 50.0, Vector2(100.0 + aside, 50.0 + high), lean, grown)).is_empty(), "a tail %s long, %d aside, can be drawn" % [high, aside])
 	Paper.text = Paper.NORMAL
 	for f in failures:
 		printerr("FAILED: " + f)
