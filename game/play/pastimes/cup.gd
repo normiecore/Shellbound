@@ -375,7 +375,7 @@ func _sit() -> void:
 	if here == tile and game.walker.is_seated() and game.person.position.distance_to(SEAT.origin) < 0.1:
 		return
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
-		if on:
+		if on or game.pastimes.named("open_sea").on:
 			game.walker.take_seat(SEAT, "sit"))
 
 

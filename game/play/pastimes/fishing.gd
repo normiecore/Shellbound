@@ -543,6 +543,8 @@ func _hold_up() -> void:
 		game.sound.play("arrive")
 	elif got.largest and not met_now:
 		said = words.largest
+	if Fishing.is_giant(held) and not Fishing.can_carry(game.sim, held):
+		said = words.giant_full
 	say("%s %s" % [said, words.cm.format({"cm": int(held.cm)})] if met_now else "%s %s" % [long, said], 7.0)
 
 
@@ -565,6 +567,19 @@ func _back_in() -> void:
 	_drop_fish()
 	_splash = 0.0
 	_after()
+
+
+## Too long for any bucket, so both arms are full and the fishing is over for now.
+func _in_arms() -> void:
+	if stage != HELD or not Fishing.carry(game.sim, held, game.clock.now()):
+		return
+	var told: Dictionary = Fishing.of(game.sim).told
+	var said: String = game.words.fishing.giant_again if told.has("giant") else game.words.fishing.giant_first
+	told.giant = true
+	game.buzz(0.5)
+	_drop_fish()
+	leave()
+	game.hud.say(said, 7.0)
 
 
 func _after() -> void:
@@ -617,12 +632,14 @@ func next_step() -> Dictionary:
 				return step_of("lift", _pull)
 			return step_of("in", _pull) if _hooked else step_of("reel", _pull)
 		HELD:
+			if Fishing.can_carry(game.sim, held):
+				return {"say": game.words.fishing.giant_carry, "do": _in_arms}
 			return step_of("keep", _into_bucket) if Fishing.can_go_in(held) else step_of("free", _back_in)
 	return {}
 
 
 func also() -> Dictionary:
-	return step_of("free", _back_in) if stage == HELD and Fishing.can_go_in(held) else {}
+	return step_of("free", _back_in) if stage == HELD and (Fishing.can_go_in(held) or Fishing.can_carry(game.sim, held)) else {}
 
 
 func touched(event: InputEvent) -> void:

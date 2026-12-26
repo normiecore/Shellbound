@@ -109,7 +109,7 @@ func also() -> Dictionary:
 	return {} if _tipping or Fishing.known_in_bucket(game.sim).is_empty() else _larger()
 
 
-## What fishing has shown to be missing can be made right here: a pail, a net or a longer rod, one at a time.
+## What fishing has shown to be missing can be made right here: something larger, a net or a better rod, one at a time.
 func _larger() -> Dictionary:
 	var gear := Fishing.offer(game.sim)
 	return {"say": game.words.fishing.gear[gear].make, "do": _make.bind(gear)} if gear != "" else {}

@@ -7,7 +7,7 @@ extends RefCounted
 ## They go back in the water or home in the bucket, to live in the crab's shell (play/pastimes/sea_life.gd).
 ## Saved in state.fishing as {"along": whether the rod is in the bag, "bucket": [{id, cm, place, light, t}], "best": {id:
 ## the largest so far}, "first": {id: where and when}, "dry": how many in a row were known, "n": how many ever, "told", and
-## "pail", "tub", "net", "far" (the longer rod) and "strong" (the one with copper on it): whether they were made}.
+## "giant" who is in their arms, {} for nobody, "hauled" {id: the longest that was carried home}, and "pail", "tub", "net", "far" (the longer rod) and "strong" (the one with copper on it): whether they were made}.
 
 const PART := "fishing"  ## Its turn in core/unfold.gd.
 const ROOM := 3  ## What the small bucket holds,
@@ -22,7 +22,8 @@ const SMALL_AFTER := 3  ## Catches until somebody stirs in the rock pools,
 const FAR_AFTER := 8  ## until rings show further out,
 const HEAVY_AFTER := 16  ## and until somebody heavy is thought of, if none has been on the line before.
 const SEA := "sea"  ## Where the strong rod is cast: off the crab's back, while it walks.
-const STRONGER := 0.4  ## How much of the way to their longest the strong rod brings those who grow to a metre and more.
+const STRONGER := 0.4  ## How much of the way to their longest the strong rod brings those who grow to a metre and more,
+const HEAVIER := 0.5  ## and how often. The others are as they always were, so that there are still some who go in a bucket.
 const LARGE := 60.0  ## From this length on, in centimetres, one takes two places,
 const TOO_LARGE := 100.0  ## and from this one it doesn't go in at all, unless it curls up.
 const DRY := 4
@@ -34,7 +35,7 @@ const OUT_AT_ONCE := 3  ## Rings on the water of one place.
 static func ensure(sim: Sim) -> void:
 	if not sim.state.get("fishing") is Dictionary:
 		sim.state.fishing = {}
-	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}, "pail": false, "net": false, "far": false, "tub": false, "strong": false})
+	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}, "pail": false, "net": false, "far": false, "tub": false, "strong": false, "giant": {}, "hauled": {}})
 
 
 static func of(sim: Sim) -> Dictionary:
@@ -104,7 +105,7 @@ static func plan(sim: Sim, place: String, spot: int, light: String, now: float, 
 		if at <= 0.0:
 			who = id
 			break
-	return {"id": who, "cm": maxf(size(who, r, STRONGER if has(sim, "strong") and longest(who) >= TOO_LARGE else 0.0), least)}
+	return {"id": who, "cm": maxf(size(who, r, STRONGER if has(sim, "strong") and longest(who) >= TOO_LARGE and r.randf() < HEAVIER else 0.0), least)}
 
 
 ## In whole centimetres. Middling ones are likeliest, and a very long one is something to tell.
@@ -232,6 +233,47 @@ static func let_go(sim: Sim, i: int) -> Dictionary:
 	return bucket(sim).pop_at(i) if i >= 0 and i < bucket(sim).size() else {}
 
 
+# --- Too long for any bucket ------------------------------------------------------------------------------------------
+
+
+## Who is in the player's arms: {id, cm, place, light, t}, or nothing. Somebody only a newer build knows waits unseen.
+static func giant(sim: Sim) -> Dictionary:
+	var one: Dictionary = of(sim).giant
+	return one if is_fish(one.get("id", "")) else {}
+
+
+## Whether this one could be carried home, if nobody else is in their arms.
+static func is_giant(fish: Dictionary) -> bool:
+	return not can_go_in(fish) and fish.get("place", "") != SEA
+
+
+static func can_carry(sim: Sim, fish: Dictionary) -> bool:
+	return is_giant(fish) and of(sim).giant.is_empty()
+
+
+static func carry(sim: Sim, fish: Dictionary, now: float) -> bool:
+	if not can_carry(sim, fish):
+		return false
+	of(sim).giant = {"id": fish.id, "cm": fish.cm, "place": fish.place, "light": fish.light, "t": now}
+	sim.dirty = true
+	return true
+
+
+static func put_giant_back(sim: Sim) -> void:
+	of(sim).giant = {}
+	sim.dirty = true
+
+
+## They are home. Returns who it was, or nothing.
+static func giant_home(sim: Sim) -> Dictionary:
+	var one := giant(sim)
+	if one.is_empty():
+		return {}
+	of(sim).hauled[one.id] = maxf(float(of(sim).hauled.get(one.id, 0.0)), float(one.cm))
+	put_giant_back(sim)
+	return one
+
+
 ## Those a build knows. A newer one may have put somebody in who isn't drawn here yet, and they wait in it.
 static func known_in_bucket(sim: Sim) -> Array:
 	return bucket(sim).filter(func(f: Dictionary) -> bool: return is_fish(f.id))
@@ -259,7 +301,7 @@ static func out_now(sim: Sim, place: String, how_many: int, light: String, now: 
 ## Whoever a build doesn't know stays: they come from a newer one.
 static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	var it: Dictionary = state.fishing
-	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0, "pail": false, "net": false, "far": false, "tub": false, "strong": false}
+	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0, "pail": false, "net": false, "far": false, "tub": false, "strong": false, "giant": {}, "hauled": {}}
 	for key: String in usual:
 		var good: bool = Mend.is_number(it.get(key)) if usual[key] is int else typeof(it.get(key)) == typeof(usual[key])
 		if not good:
@@ -270,6 +312,13 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 		if not _is_fish_record(it.bucket[i], true) or not it.bucket[i].get("id") is String:
 			said.append("fishing.bucket[%d]" % i)
 			it.bucket.remove_at(i)
+	if not it.giant.is_empty() and (not _is_fish_record(it.giant, true) or not it.giant.get("id") is String):
+		said.append("fishing.giant")
+		it.giant = {}
+	for id: String in it.hauled.keys():
+		if not Mend.is_number(it.hauled[id]):
+			said.append("fishing.hauled." + id)
+			it.hauled.erase(id)
 	for key: String in ["best", "first"]:
 		for id: String in it[key].keys():
 			if not _is_fish_record(it[key][id], key == "best"):

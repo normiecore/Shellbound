@@ -152,6 +152,18 @@ static func together(with_pail := false) -> ArrayMesh:
 		m.surf(24, 1, func(u: float, v: float) -> Vector3: return Vector3(0.18 + cos(u * TAU) * v * 0.30, 0.38, -0.12 + sin(u * TAU) * v * 0.30), Color("2f8f98"), true, false))
 
 
+## Wet weed round somebody long, in the measures of look/fish_kit.gd: two loose turns, with ends that hang.
+static func weed() -> ArrayMesh:
+	return _keep("weed", func(m: MeshKit) -> void:
+		for band: Array in [[0.026, 0.0300, 0.0195, 0.3], [-0.004, 0.0290, 0.0180, -0.2], [-0.034, 0.0225, 0.0140, 0.35]]:
+			var path := []
+			for i in 13:
+				var a := TAU * i / 12.0
+				path.append(Vector3(sin(a) * float(band[2]), cos(a) * float(band[1]), float(band[0]) + float(band[3]) * 0.02 * cos(a)))
+			m.tube(path, path.map(func(p: Vector3) -> float: return 0.0030 + 0.0009 * sin(p.y * 260.0)), Color("4f6b3a") if band[0] > 0.0 else Color("5f7a3c"), 6, 24)
+			m.tube([Vector3(band[2] * 0.7, -band[1] * 0.75, band[0]), Vector3(band[2] * 0.95, -band[1] - 0.010, band[0] + 0.004), Vector3(band[2] * 0.8, -band[1] - 0.021, band[0] - 0.002)], [0.0028, 0.0036, 0.0010], Color("6c8442"), 6, 6))
+
+
 ## The bucket with water in it and those who are in it, as a node. fill() puts them in, and stir() moves them.
 class Bucket extends Node3D:
 	var look: Look

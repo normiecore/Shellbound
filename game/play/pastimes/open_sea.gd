@@ -77,8 +77,11 @@ func began() -> void:
 
 
 func ended() -> void:
-	if not held.is_empty() and Fishing.can_go_in(held) and stage == RISING:
-		_let_in()
+	if not held.is_empty():  # Whoever is on the line has been caught, seen out of the water or not.
+		if not _shown_up:
+			Fishing.caught(game.sim, held, game.clock.now())
+		if Fishing.can_go_in(held):
+			_let_in()
 	_drop_fish()
 	_bite.stop()
 	stage = READY
@@ -182,6 +185,7 @@ func _bring() -> void:
 	_from = _fish.position
 	sound("splash" if game.sound.has("splash") else "plop", 0.7, 0.9)
 	say(game.words.fishing.sea_in, 4.0)
+	_let_in()  # At once, or somebody who puts the phone away now would lose it.
 	_go_to(RISING)
 	_look_out()
 
@@ -220,7 +224,16 @@ func next_step() -> Dictionary:
 
 
 func also() -> Dictionary:
-	return step_of("free", _free) if stage == WITH_US and _shown_up and Fishing.can_go_in(held) else {}
+	if stage == WITH_US and _shown_up and Fishing.can_go_in(held):
+		return step_of("free", _free)
+	if stage == READY or stage == OUT and not _hooked:  # So that it can be got ready for the shore on the way there.
+		return {"say": game.words.fishing.along, "do": _take_along}
+	return {}
+
+
+func _take_along() -> void:
+	leave()
+	game.pastimes.named("cup")._take_along()
 
 
 func touched(event: InputEvent) -> void:
@@ -383,7 +396,6 @@ func _rise(dt: float) -> void:
 	_float.position = _fish.position
 	if k >= 1.0:
 		sound("plop", 0.6, 1.1)
-		_let_in()
 		_drop_fish()
 		_after()
 

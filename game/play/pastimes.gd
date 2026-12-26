@@ -4,7 +4,7 @@ extends Node
 ## words while one is being done, and has its two buttons: what comes next, in the middle under a thumb, and the way out in
 ## the satchel's place. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
 const ALSO := 46.0  ## And of the quieter one over it, for something else that can be done.
@@ -204,6 +204,7 @@ func leave() -> void:
 	was.on = false
 	was.ended()
 	game.hud.hush()
+	game.hud.hushed = game.quiet.hushes()  # Or whatever is said on the way out is kept back.
 	game.set_mode(game.Mode.SHORE if game.shore else game.Mode.HOME)
 	if not game.shore:  # The garden as they had it.
 		game.view.turn = _before.get("turn", 0.0)
