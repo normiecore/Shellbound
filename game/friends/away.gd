@@ -269,7 +269,7 @@ func step(dt: float) -> void:
 	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
-	game.hud.way_home.says = game.words.steps.climb_up if game.shore and not pal.is_empty() else ""
+	game.hud.way_home.says = game.words.steps.climb_up if game.hud.labels_on and game.shore and not pal.is_empty() else ""
 	game.surroundings.step(dt, game.shore.place if game.shore else "sea", light(), sim.is_walking())
 
 
