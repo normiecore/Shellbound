@@ -30,6 +30,12 @@ func here() -> String:
 	return at if part and part.has_node("field") else ""
 
 
+## Whether the player is by an empty bed that this would grow in.
+func has_room(id: String) -> bool:
+	var place := here()
+	return place != "" and Fields.suits(game.sim, place, id) and not Fields.empty_beds(game.sim, place).is_empty()
+
+
 ## The field of a place as it is drawn.
 func view(place: String) -> Field:
 	return Field.part_of(game.shore, place).get_node("field")
@@ -179,7 +185,7 @@ func _use_weed(place: String, _which: String) -> void:
 			best = row
 			most = n
 	if best < 0:
-		game.hud.say(game.words.fields.weed_none, 6.0)
+		game.hud.say(game.words.fields.weed_none if Fields.beds(sim, place).is_empty() else game.words.fields.weed_enough, 6.0)
 		return
 	var from: Vector3 = view(place).weed.global_position
 	Fields.rake_in(sim, best, game.clock.now())
@@ -259,7 +265,7 @@ func _use_bed(place: String, b: String) -> void:
 		_asked_at = game.time()
 		var up := Fields.stage(sim, place, b, now) == 2
 		var at_home := Fields.pace(sim, place, id) > 1.0
-		game.hud.say(words.picked if up else words.fast if at_home else words.growing, 5.0)
+		game.hud.say(game.beds.of_a_plant(id, up, Fields.waits(sim, place, b, now), words.picked if up else words.fast if at_home else words.growing), 6.0)
 		game.sound.effect("plant", 1.0, 0.5)
 
 

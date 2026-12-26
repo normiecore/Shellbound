@@ -20,7 +20,7 @@
 {"id": "bread_oven", "name": "Bread oven", "size": [2, 1], "cost": {"stone": 8}, "tags": ["lamp"], "after": [{"favour": "f_oven"}], "big": true,
  "about": "Clay, stone and patience. It bakes a few things a fire can't.",
  "idea": "It takes a while to warm up. So does everybody.",
- "try": {"goal": "Bake something", "say": "An oven, and nothing in it. Light it, then touch it again. Taro makes a decent loaf.", "stuck": "Touch the oven to light it, touch it again, and choose what goes in."}}
+ "try": {"goal": "Bake something", "say": "An oven, and nothing in it. Light it, then touch it again. Taro roots make a decent loaf.", "stuck": "Touch the oven to light it, touch it again, and choose what goes in."}}
 ], "say": {
  "tea_none": "Just hot water. It's nicer than it sounds.",
  "tea_choose": "What goes in the pot?",
@@ -33,6 +33,11 @@
  "tea_coconut": "Coconut tea. You're not sure it's tea.",
  "tea_banana": "Banana tea. Well, now you know.",
  "tea_taro": "Taro tea. It's nearly soup.",
+ "tea_mango": "Mango tea. It's still mostly mango.",
+ "tea_fig": "Fig tea. Dark, and sweeter than it looks.",
+ "tea_lychee": "Lychee tea. It smells of flowers.",
+ "tea_starfruit": "Starfruit tea. There's a star floating in it.",
+ "tea_papaya": "Papaya tea. The colour of early evening.",
  "rack_choose": "Four pegs. Anything with a stem will do.",
  "rack_none": "Nothing with a stem to hang up. Pick some flowers first.",
  "rack_no": "That hasn't got a stem to hang it by.",
@@ -52,7 +57,7 @@
  "plate": "That one came out well.",
  "counter_choose": "Somewhere to put things down.",
  "counter_none": "Clear, for once. A dish or something picked can go here.",
- "counter_full": "No room left. Touch a thing to pick it up again.",
+ "counter_full": "No room left. Touch a dish to eat it, or take it all back.",
  "counter_no": "That would only be in the way here.",
  "wash": "Clean hands.",
  "oven_lit": "It's warming up. Touch it again to bake."
