@@ -20,6 +20,23 @@ func case_the_book_says_what_island_dishes_are_made_of() -> void:
 	check(main.cooking.made_from("pot_luck") == main.words.recipes.any, "a pot of odds and ends is still that")
 
 
+## Somebody asked for a tree, any tree, and a grown mango tree wasn't one. Nor was it the cup's first tree.
+func case_every_tree_is_a_tree() -> void:
+	await fresh_home()
+	var trees: Array = sim.content.plants.keys().filter(func(id: String) -> bool: return "tree" in sim.content.plants[id].tags)
+	for id: String in trees:
+		sim.state.home.items = []
+		sim.state.home.plants = []
+		sim.state.events = []
+		check(not Favours.is_met(sim, "f_tree"), "no tree yet")
+		sim._event("grown", id, main.clock.now())
+		var plant := sim._add_plant(id, Vector2i(2, 3), "long_sand", main.clock.now())
+		plant.merge({"stage": 2, "stage_ready_utc": null, "gift_ready_utc": main.clock.now()}, true)
+		check(Favours.is_met(sim, "f_tree"), "a grown %s is the tree that was asked for" % id)
+		check(Deeds.met(sim, Cups.all().first_tree.after), "and the first tree: %s" % id)
+	await fresh_home()
+
+
 func sim_free() -> Vector2i:
 	for x in 8:
 		for y in 6:
