@@ -120,6 +120,7 @@
   "ground_short": "That takes more %s than you have.",
   "ground_roots": "Something grows there, and it can't grow in paving.",
   "house_tall": "That is taller than a roof. Move it first, then build there.",
+  "house_wet": "There's a pond there. Draw some other ground over it first, then build.",
   "house_most": "That is as much house as the shell can carry.",
   "house_bare": "There is no floor there yet. Draw some ground first.",
   "undo_not": "Something has changed there since, so it stays as it is.",

@@ -686,7 +686,7 @@ func _why() -> String:
 	if short != "":
 		return "%s %s" % [hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1), game.where_from(short)]
 	var said := {"most": no_more_ground(), "used": hints.land_used, "full": hints.house_full if is_high() else hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
-		"tall": hints.house_tall, "many": hints.house_most, "bare": hints.house_bare,
+		"tall": hints.house_tall, "wet": hints.house_wet, "many": hints.house_most, "bare": hints.house_bare,
 		"stairs": hints.house_stairs, "above": hints.house_above, "under": hints.house_under}
 	for reason: String in said:
 		if reason in stroke.refused.values() and (reason != "far" or stroke.tiles.is_empty()):

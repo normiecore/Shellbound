@@ -52,3 +52,19 @@ func case_the_words_fit_one_and_many() -> void:
 	main.build.things._go_back_to(0)
 	await wait(0.4)
 	check("the candle jars" in main.hud.toast_text() and "isn't" not in main.hud.toast_text(), "and gone: " + main.hud.toast_text())
+
+
+## A room drawn over a pond was refused with "That is taller than a roof."
+func case_a_pond_is_not_called_tall() -> void:
+	await home()
+	var tile := Vector2i(2, 3)
+	check(Groundwork.change(sim, "water", tile, main.clock.now()) == "", "there is a pond")
+	main.home.refresh()
+	main.build.open()
+	await wait(1.5)
+	main.build.show_tab(1)
+	main.build.what = "wall_timber"
+	await tap_at(ground(tile))
+	await wait(0.4)
+	check(House.map(sim).is_empty() and main.hud.toast_text() == main.words.hints.house_wet, "it is said that there is a pond: " + main.hud.toast_text())
+	check(Groundwork.change(sim, "stone", tile, main.clock.now()) == "" and House.change(sim, "wall_timber+tile", tile, main.clock.now()) == "", "and other ground over it helps, as was said")

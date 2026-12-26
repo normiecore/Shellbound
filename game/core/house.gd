@@ -412,7 +412,7 @@ static func has_roof(sim: Sim, tile: Vector2i) -> bool:
 
 
 ## Makes one square of this, as Groundwork.change() does, and with the same answers. "tall" is for a hut or a cottage in
-## the way, "many" when there is as much house as there can be,
+## the way, "wet" for a pond, "many" when there is as much house as there can be,
 ## "under" for a floor with no room below it, "above" for a room with a floor on top, "stairs" when they have no room, and
 ## "full" for a floor that something stands on.
 static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String:
@@ -437,7 +437,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	if not high and level == "" or Content.ROOM_RECTS.has(level):
 		return "out" if Content.land_level(tile) == "" else "bare"
 	if there.is_empty() and not fits(sim, tile):
-		return "tall"
+		return "wet" if not high and Groundwork.is_wet(sim, tile) else "tall"
 	if there.is_empty() and map(sim).size() >= MOST:
 		return "many"
 	var wall: String = there.get("wall", "")
