@@ -165,23 +165,15 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		var when := in_words((float(sim.state.places[place].refills_utc) - now) / 3600.0, GameClock.hour_of(now))
 		var next := sim.full_nearby(now) if sim.seen("nudged") else ""  # Nor wait for it, with a full beach round the corner.
 		_add(out, "bare_up" if sim.walked_in != "" else "bare", "crab", {"when": when if next == "" else "%s, and there's plenty at %s already" % [when, sim.content.place_in(next)]})
-	elif Carry.is_full(sim):
-		_leave_the_rest(out)
+	elif Carry.is_heavy(sim):
 		_add(out, "full_up" if sim.walked_in != "" else "full", "crab")
 	else:
 		_add(out, "back" if sim.walked_in != "" else "climb", "crab")
-	if short <= 0 and lying > 0 and not Carry.is_full(sim):
+	if short <= 0 and lying > 0 and not Carry.is_heavy(sim):
 		_add(out, "extra", "pickup")
 
 
 ## Behind a beach things are counted afresh, so there it says where, or it looks as if what was found had been lost.
-## With a full satchel nobody is sent to pick up what won't go in.
-static func _leave_the_rest(out: Array) -> void:
-	for i in range(out.size() - 1, -1, -1):
-		if out[i].id in ["gather", "gather_in"] or Carry.counts(out[i].get("kind", "")) and (out[i].at == "pickup" or out[i].at.begins_with("spot:")):
-			out.remove_at(i)
-
-
 static func _add_gather(sim: Sim, out: Array, count: Dictionary) -> void:
 	if sim.walked_in == "":
 		_add(out, "gather", "pickup", {}, count)
@@ -547,6 +539,9 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	var place: String = sim.state.crab.place
 	var walking := sim.is_walking()
+	if Carry.is_heavy(sim) and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
+		var to := Carry.place(sim)
+		_add(out, "put_down", "thing", {"where": "storehouse" if to.id == Carry.STORE else "pile"}, {"uid": to.uid})
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
 		if Tides.waiting(sim, "find") != "":

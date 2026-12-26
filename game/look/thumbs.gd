@@ -31,9 +31,8 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[PatchModels.gift(kind)], maxf(1.0, high * 1.25), high]
 	for kind: String in Materials.MADE:
 		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
-	for basket: bool in [false, true]:
-		for full in 3:
-			jobs[satchel_key(full, basket)] = [[_satchel_mesh(full, basket)], 1.10 if basket else 1.0, Vector3(-0.09, 0.32, 0) if basket else 0.8]
+	for full in 3:
+		jobs[satchel_key(full)] = [[_satchel_mesh(full)], 1.0, 0.8]
 	jobs.settings = [[_cog_mesh()], 0.92, 0.72]
 	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:
 		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
@@ -219,11 +218,11 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 
 
 ## `full` is what Carry.looks() says.
-static func satchel_key(full: int, basket: bool) -> String:
-	return "satchel" + ["", "_half", "_full"][full] + ("_basket" if basket else "")
+static func satchel_key(full: int) -> String:
+	return "satchel" + ["", "_half", "_full"][full]
 
 
-static func _satchel_mesh(full := 0, basket := false) -> ArrayMesh:
+static func _satchel_mesh(full := 0) -> ArrayMesh:
 	var m := MeshKit.new(8)
 	var hide := Color("b8763f")
 	m.ball(Vector3(0, 0.30, 0), Vector3(0.42, 0.31, 0.20), func(_u: float, _v: float, p: Vector3) -> Color:
@@ -251,19 +250,6 @@ static func _satchel_mesh(full := 0, basket := false) -> ArrayMesh:
 			m.tube([Vector3(0.30, 0.45, -0.02), Vector3(0.36 + k * 0.012, 0.66, 0.02), Vector3(0.36 + k * 0.045, 0.86 - 0.02 * k, 0.05)], [0.022, 0.020, 0.008], m.vary(Color("dfb95e"), 0.08), 6, 6)
 		for k in 3:
 			m.ball([Vector3(-0.30, 0.60, 0.07), Vector3(-0.13, 0.645, 0.08), Vector3(0.06, 0.635, 0.09)][k], [Vector3(0.10, 0.075, 0.09), Vector3(0.115, 0.085, 0.09), Vector3(0.10, 0.07, 0.09)][k], m.vary(HomeKit.STONE, 0.06), 10, 7, 0.04)
-	if basket:
-		var at := Vector3(-0.31, 0, 0.27)
-		var cane := Color("8f6236")
-		HomeKit.turned(m, at, [[0.0, 0.0], [0.0, 0.115], [0.10, 0.145], [0.22, 0.165], [0.24, 0.150], [0.20, 0.135]], cane.darkened(0.25), 16)
-		for ring in 4:  # Over one rib and under the next.
-			for k in 16:
-				var turn := (k + 0.5 * (ring % 2)) * TAU / 16.0
-				var wide := 0.128 + ring * 0.013
-				m.ball(at + Vector3(cos(turn) * wide, 0.035 + ring * 0.054, sin(turn) * wide), Vector3(0.033, 0.024, 0.033), m.vary(cane.lightened(0.18), 0.10), 6, 4)
-		m.tube(range(17).map(func(k: int) -> Vector3: return at + Vector3(cos(k * TAU / 16.0) * 0.168, 0.235, sin(k * TAU / 16.0) * 0.168)), range(17).map(func(_k: int) -> float: return 0.022), cane, 7, 16)
-		m.tube(range(9).map(func(k: int) -> Vector3: return at + Vector3(-cos(k * PI / 8.0) * 0.165, 0.235 + sin(k * PI / 8.0) * 0.22, 0)), range(9).map(func(_k: int) -> float: return 0.019), cane, 7, 14)
-		for k: int in [0, 3, 6][full]:
-			m.ball(at + [Vector3(-0.07, 0.24, 0.05), Vector3(0.07, 0.245, 0.04), Vector3(0.0, 0.24, -0.06), Vector3(-0.02, 0.32, 0.03), Vector3(0.05, 0.31, -0.02), Vector3(-0.08, 0.30, -0.03)][k], Vector3(0.075, 0.058, 0.068), m.vary(HomeKit.STONE, 0.07), 9, 6, 0.04)
 	return m.mesh()
 
 

@@ -1,26 +1,117 @@
 class_name Carry
 extends RefCounted
-## How much of what things are built of goes along on one outing, and where it is put afterwards. Only wood, stone, grass
-## and the others in core/materials.gd are counted, one for each piece, and only those picked up since going ashore.
-## Seeds, flowers, food, clothes, presents and whatever is found once are never counted and never refused.
+## How much of what things are built of the player has along, and what is at home. Only wood, stone, grass and the others in
+## core/materials.gd weigh anything. Seeds, flowers, food, clothes, presents and whatever is found once weigh nothing.
 ##
-## Everything owned is in state.bag.materials all the while, so nothing is ever lost and all of it can be used from
-## anywhere. What is counted here is `sim.carried`, which isn't saved: at home everything is taken out at once, into the
-## storehouse, or onto a pile in the garden until there is one. Neither is ever full.
+## Everything owned is in state.bag.materials, as it always was, so an older build loses nothing. state.pack says how much
+## of that is in the satchel, {material: n}. The rest is at home, in the storehouse or on a pile beside it. At home all of it
+## can be used, and what is at home goes first. Ashore there is only what is in the satchel.
+##
+## Nothing is ever refused. Over what the satchel holds the player walks slower, by as much as it is over, down to a floor.
+## A storehouse has room for so much, and what doesn't fit lies on the pile, where it is just as good.
 ## How much: "gathering" in content.json.
 
 const PILE := "loose_pile"
 const STORE := "storehouse"
-const PILE_FROM := 12  ## So much there is before it is worth a pile.
+const PILE_FROM := 12  ## So many pieces there are before they are worth a pile.
+const WEIGHT := {"fibre": 1, "reeds": 1, "shells": 1, "wax": 1, "bark": 1, "glass": 1, "stone": 3, "sandstone": 3, "bricks": 3}  ## Anything else is 2.
+const SLOWEST := 0.55  ## It never gets slower than this part of a walk.
 
 
-## What fits on this outing. There is a basket to take along in a storehouse, wherever that is.
-static func most(sim: Sim) -> int:
-	return int(sim.content.rules.gathering.carry_with_basket if has_basket(sim) else sim.content.rules.gathering.carry)
+static func ensure(sim: Sim) -> void:
+	sim.state.get_or_add("pack", {})  # Older homes have everything at home.
 
 
-static func has_basket(sim: Sim) -> bool:
-	return stands(sim, STORE) or sim.stored_count(STORE) > 0
+## Drops what can't be. Kinds from a newer build stay.
+static func mend(state: Dictionary, said: PackedStringArray) -> void:
+	if not state.has("pack"):
+		return
+	for kind: Variant in state.pack.keys():
+		var n: Variant = state.pack[kind]
+		if not (n is int or n is float) or not is_finite(n) or n < 0:
+			said.append("pack.%s" % kind)
+			state.pack.erase(kind)
+
+
+## Whether something weighs anything. One of a kind doesn't.
+static func counts(kind: String) -> bool:
+	return kind in Materials.ALL and not Materials.SPECIAL.has(kind)
+
+
+## What is in the satchel, brought up to date. Ashore whatever was gained or used since is gained or used there. At home it is
+## what lies there that is used first, and what is gained stays there.
+static func pack(sim: Sim) -> Dictionary:
+	var own: Dictionary = sim.state.bag.materials
+	var in_it: Dictionary = sim.state.pack
+	if sim.ashore:
+		for kind: String in own:
+			var more := int(own[kind]) - int(sim.had.get(kind, 0))
+			if more != 0 and counts(kind):
+				in_it[kind] = int(in_it.get(kind, 0)) + more
+		sim.had = own.duplicate()
+	for kind: String in in_it.keys():
+		in_it[kind] = clampi(int(in_it[kind]), 0, int(own.get(kind, 0)))
+		if in_it[kind] == 0:
+			in_it.erase(kind)
+	return in_it
+
+
+## From here on what is gained goes into the satchel.
+static func go_ashore(sim: Sim) -> void:
+	pack(sim)
+	sim.had = sim.state.bag.materials.duplicate()
+
+
+## So much of a material can be used where the player is.
+static func at_hand(sim: Sim, kind: String) -> int:
+	return int(pack(sim).get(kind, 0)) if sim.ashore and counts(kind) else int(sim.state.bag.materials.get(kind, 0))
+
+
+static func all_at_hand(sim: Sim) -> Dictionary:
+	var out := {}
+	for kind: String in sim.state.bag.materials:
+		out[kind] = at_hand(sim, kind)
+	return out
+
+
+static func weight(amounts: Dictionary) -> int:
+	var sum := 0
+	for kind: String in amounts:
+		if counts(kind):
+			sum += int(amounts[kind]) * int(WEIGHT.get(kind, 2))
+	return sum
+
+
+## How full the satchel is. 1 is all it holds, and there may be more in it than that.
+static func part(sim: Sim) -> float:
+	return weight(pack(sim)) / float(pack_room(sim))
+
+
+## What the pack they have holds, and the storehouse as far as it is built.
+static func pack_room(sim: Sim) -> int:
+	return int(sim.content.rules.gathering.pack_holds)
+
+
+static func store_room(sim: Sim) -> int:
+	return int(sim.content.rules.gathering.store_holds) if stands(sim, STORE) else 0
+
+
+## How full it looks: 0 with room in it, 1 from half, 2 once there is too much in it.
+static func looks(sim: Sim) -> int:
+	var full := part(sim)
+	return 2 if full > 1.0 else 1 if full >= 0.5 else 0
+
+
+static func is_heavy(sim: Sim) -> bool:
+	return part(sim) > 1.0
+
+
+## What is left of the usual walk: a twentieth over is a twentieth slower.
+static func pace(sim: Sim) -> float:
+	return clampf(2.0 - part(sim), SLOWEST, 1.0)
+
+
+# --- At home ------------------------------------------------------------------------------------------------------
 
 
 static func stands(sim: Sim, id: String) -> bool:
@@ -35,50 +126,37 @@ static func where(sim: Sim, id: String) -> Dictionary:
 	return {}
 
 
-static func carrying(sim: Sim) -> int:
-	return sim.carried.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
+## Where the satchel is emptied: the storehouse, or else the pile, or {}.
+static func place(sim: Sim) -> Dictionary:
+	var store := where(sim, STORE)
+	return store if not store.is_empty() else where(sim, PILE)
 
 
-## The last heap goes in whole, so there may be a little more in it than fits.
-static func is_full(sim: Sim) -> bool:
-	return sim.ashore and carrying(sim) >= most(sim)
-
-
-## Whether something is counted. One of a kind isn't: nobody should have to leave that behind.
-static func counts(kind: String) -> bool:
-	return kind in Materials.ALL and not Materials.SPECIAL.has(kind)
-
-
-## Whether this has to stay where it is for now. `kind` is written as it lies ashore: "stone", "seed:taro", or a plant.
-static func is_refused(sim: Sim, kind: String) -> bool:
-	return counts(kind) and is_full(sim)
-
-
-static func add(sim: Sim, kind: String, n: int) -> void:
-	if sim.ashore and counts(kind):
-		sim.carried[kind] = int(sim.carried.get(kind, 0)) + n
-
-
-## How full it looks: 0 with room in it, 1 from half, 2 when nothing more goes in.
-static func looks(sim: Sim) -> int:
-	var part := carrying(sim) / float(most(sim))
-	return 2 if part >= 1.0 else 1 if part >= 0.5 else 0
+## Whether the storehouse has room for all that isn't in the satchel.
+static func fits(sim: Sim) -> bool:
+	return stands(sim, STORE) and weight(sim.state.bag.materials) - weight(pack(sim)) <= store_room(sim)
 
 
 ## Takes everything out at home, and returns what it was.
 static func unload(sim: Sim) -> Dictionary:
-	var out := sim.carried
-	sim.carried = {}
+	var out := pack(sim)
+	sim.state.pack = {}
+	sim.dirty = sim.dirty or not out.is_empty()
 	return out
 
 
-## A pile where there is none yet and enough to put on it. One that was put away stays away. Returns the new one, or {}.
+## A pile, where one is wanted and there is none: with enough to put on it and no storehouse, or more than that holds. One
+## that was put away stays away until it is needed to empty the satchel. Returns the new one, or {}.
 static func begin_pile(sim: Sim, now: float, near: Vector2i, avoid := {}) -> Dictionary:
-	if Rooms.is_inside(sim) or not sim.seen("made") or sim.is_first_visit() or has_basket(sim) or stands(sim, PILE) or sim.stored_count(PILE) > 0 or owned(sim) < PILE_FROM:
+	if Rooms.is_inside(sim) or not sim.seen("made") or sim.is_first_visit() or stands(sim, PILE) or owned(sim) < PILE_FROM:
+		return {}
+	var store := stands(sim, STORE)
+	if store and fits(sim) or sim.stored_count(PILE) > 0 and (store or not is_heavy(sim)):
 		return {}
 	var tile: Variant = Friends.room_for(sim, PILE, near, avoid)
-	if tile == null:  # The garden is full. It all goes on lying in the satchel, where nobody misses it.
+	if tile == null:  # The garden is full.
 		return {}
+	_forget_stored(sim)
 	var item := {"id": PILE, "from_place": sim.state.crab.place, "skin": null, "uid": sim._uid(), "tile": [tile.x, tile.y], "turn": 0,
 		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null}
 	sim.state.home.items.append(item)
@@ -86,16 +164,20 @@ static func begin_pile(sim: Sim, now: float, near: Vector2i, avoid := {}) -> Dic
 	return item
 
 
-## With a storehouse there is no need of a pile any more. Returns the one that has gone, or {}.
+## With room for everything in a storehouse there is no need of a pile any more. Returns the one that has gone, or {}.
 static func end_pile(sim: Sim) -> Dictionary:
-	if Rooms.is_inside(sim) or not stands(sim, STORE):
+	if Rooms.is_inside(sim) or not fits(sim):
 		return {}
-	sim.state.bag.stored_items = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id != PILE)
+	_forget_stored(sim)
 	var pile := where(sim, PILE)
 	if not pile.is_empty():
 		sim.state.home.items.erase(pile)
 		sim.dirty = true
 	return pile
+
+
+static func _forget_stored(sim: Sim) -> void:
+	sim.state.bag.stored_items = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id != PILE)
 
 
 ## Everything there is to build with, of all kinds.

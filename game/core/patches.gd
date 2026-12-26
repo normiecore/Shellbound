@@ -64,14 +64,12 @@ static func back(sim: Sim) -> float:
 	return float(sim.content.rules.gathering.patch_back_minutes) * 60.0
 
 
-## Takes what is there: {kind, n, seed}, or nothing if it is still growing or doesn't fit in the satchel (core/carry.gd). A plant gives a flower as those at home do,
+## Takes what is there: {kind, n, seed}, or nothing if it is still growing. A plant gives a flower as those at home do,
 ## and a seed with it for whoever hasn't many.
 static func take(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 	if not is_ready(sim, place, id, now):
 		return {}
 	var kind: String = at_tide(sim, place, now)[id]
-	if Carry.is_refused(sim, kind):
-		return {}
 	var bag: Dictionary = sim.state.bag
 	var out := {"kind": kind, "n": 1, "seed": false}
 	if Favours.is_lost(kind):
@@ -92,7 +90,6 @@ static func take(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 		out.n = int(sim.content.rules.gathering.patch_gives[kind])
 		bag.materials[kind] = int(bag.materials.get(kind, 0)) + int(out.n)
 		bag.material_sources[kind] = place
-		Carry.add(sim, kind, int(out.n))
 	var here: Dictionary = sim.state.places[place]
 	here.get_or_add("picked", {})[id] = Wildlife.next_tide(now) if TIDES.get(place, {}).has(id) else now + back(sim)
 	sim.dirty = true

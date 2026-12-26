@@ -1,20 +1,23 @@
 extends "res://tests/home_base.gd"
-## What fits in the satchel on one outing, and where it goes at home: the rules, then by touch on the beach and back up.
-## godot --headless --path game --fixed-fps 160 -s res://tests/full_satchel_test.gd
+## How much there is in the satchel, what too much does, and where it goes at home: the rules, then by touch on the beach and
+## back up. godot --headless --path game --fixed-fps 160 -s res://tests/full_satchel_test.gd
 
 const T0 := 1782000000.0
 
 
 func play() -> void:
-	counting()
+	weighing()
 	never_refused()
+	what_is_at_hand()
 	nothing_is_lost()
 	the_pile()
-	the_basket()
+	room_in_the_storehouse()
 	what_nipper_says()
-	await a_full_satchel()
-	await home_with_it()
+	await too_much_to_carry()
+	await the_walk_home()
+	await put_it_on_the_pile()
 	await a_storehouse_takes_it_in()
+	await more_than_it_holds()
 
 
 func fresh(own := {}) -> Sim:
@@ -38,52 +41,70 @@ func has(s: Sim, what: String) -> int:
 	return int(s.state.bag.materials.get(what, 0))
 
 
-func counting() -> void:
+func weighing() -> void:
 	var s := fresh({"driftwood": 300})
-	strew(s, "driftwood", 30)
-	check(Carry.most(s) == 20 and not Carry.is_full(s) and Carry.looks(s) == 0, "what is at home already doesn't count")
-	for i in 30:
-		check((s.take("long_sand", i, T0) == "driftwood") == (i < 20), "piece %d" % i)
+	strew(s, "stone", 40)
+	check(Carry.part(s) == 0.0 and Carry.pace(s) == 1.0 and Carry.looks(s) == 0, "what is at home weighs nothing here")
+	for i in 40:
+		check(s.take("long_sand", i, T0) == "stone", "piece %d goes in" % i)
 		if i == 9:
 			check(Carry.looks(s) == 1, "half full")
-	check(has(s, "driftwood") == 320 and Carry.is_full(s) and Carry.looks(s) == 2, "twenty went in")
-	check(Guide.left_lying(s, "long_sand") == 10, "and the rest still lies there")
+		if i == 19:
+			check(is_equal_approx(Carry.part(s), 1.0) and Carry.pace(s) == 1.0 and not Carry.is_heavy(s), "twenty stones are all it is made for")
+		if i == 20:
+			check(is_equal_approx(Carry.pace(s), 0.95) and Carry.is_heavy(s) and Carry.looks(s) == 2, "a twentieth over is a twentieth slower")
+	check(is_equal_approx(Carry.pace(s), Carry.SLOWEST), "and it never gets slower than that")
+	check(Carry.weight({"fibre": 1, "driftwood": 1, "stone": 1}) == 6, "grass is light, wood is not, and stone is heavy")
 	s.come_home(T0 + 60.0)
-	check(not Carry.is_full(s) and Carry.unload(s) == {"driftwood": 20} and Carry.carrying(s) == 0 and has(s, "driftwood") == 320, "at home it is all taken out, and all of it is still there")
-	s.go_ashore(T0 + 120.0)
-	check(s.take("long_sand", 25, T0) == "driftwood", "then the rest can be fetched")
+	check(Carry.is_heavy(s) and Carry.unload(s) == {"stone": 40} and Carry.pace(s) == 1.0 and has(s, "stone") == 40, "it stays in the satchel until it is put down, and all of it is still there")
 
 
 func never_refused() -> void:
 	var s := fresh()
 	strew(s, "stone", 40)
-	for i in 20:
+	for i in 40:
 		s.take("long_sand", i, T0)
-	check(Carry.is_refused(s, "stone") and Carry.is_refused(s, "clay"), "nothing more to build with")
-	for kind: String in ["seed:taro", "taro", "f_letter", "ship_wheel", ""]:
-		check(not Carry.is_refused(s, kind), "%s still goes in" % kind)
+	var part := Carry.part(s)
 	s.state.places.long_sand.spots.append({"kind": "seed:pigface", "taken": false})
-	check(s.take("long_sand", 40, T0) == "seed:pigface", "a seed always does")
-	var patches := Patches.of(s, "long_sand")
-	for id: String in patches:
-		var got := Patches.take(s, "long_sand", id, T0)
-		check(got.is_empty() == (patches[id] in Materials.ALL), "%s, which gives %s" % [id, patches[id]])
-		check(Patches.is_ready(s, "long_sand", id, T0) == (patches[id] in Materials.ALL), "and what was refused is there the next time")
-	var brim := fresh()
-	strew(brim, "fibre", 19)
-	for i in 19:
-		brim.take("long_sand", i, T0)
-	check(Patches.take(brim, "long_sand", "patch_wood", T0).get("n", 0) == 4 and has(brim, "driftwood") == 4, "the last heap goes in whole")
+	check(s.take("long_sand", 40, T0) == "seed:pigface" and Carry.part(s) == part, "a seed weighs nothing")
+	for id: String in Patches.of(s, "long_sand"):
+		check(not Patches.take(s, "long_sand", id, T0).is_empty(), "%s can still be picked" % id)
+	for kind: String in Materials.SPECIAL:
+		check(not Carry.counts(kind), "%s weighs nothing" % kind)
+	s.state.bag.materials.driftwood = has(s, "driftwood") + 5
+	check(int(Carry.pack(s).driftwood) == has(s, "driftwood"), "what somebody ashore hands over goes in as well")
+
+
+func what_is_at_hand() -> void:
+	var s := fresh({"driftwood": 8})
+	check(Carry.at_hand(s, "driftwood") == 8, "at home there is all of it")
+	strew(s, "driftwood", 6)
+	check(Carry.at_hand(s, "driftwood") == 0, "ashore none of what stayed at home")
+	for i in 6:
+		s.take("long_sand", i, T0)
+	check(Carry.at_hand(s, "driftwood") == 6 and Carry.all_at_hand(s).driftwood == 6, "only what is in the satchel")
+	s.state.bag.materials.driftwood = 12
+	check(Carry.at_hand(s, "driftwood") == 4, "and what is used there comes out of it")
+	s.come_home(T0 + 60.0)
+	s.state.bag.materials.driftwood = 5
+	check(int(Carry.pack(s).driftwood) == 4, "at home what lies there is used first")
+	s.state.bag.materials.driftwood = 1
+	check(int(Carry.pack(s).driftwood) == 1, "then what is in the satchel")
 
 
 func nothing_is_lost() -> void:
-	var s := fresh()
+	var s := fresh({"stone": 5})
 	strew(s, "stone", 12)
 	for i in 12:
 		s.take("long_sand", i, T0)
+	Carry.pack(s)
 	var again := Sim.new(main.content, 7)
 	again.resume(SaveFile.decode(SaveFile.encode(s.state)), T0 + 60.0)
-	check(has(again, "stone") == 12 and Carry.carrying(again) == 0, "the game closed on the beach keeps it all, and is home with an empty satchel")
+	check(has(again, "stone") == 17 and Carry.pack(again) == {"stone": 12}, "the game closed on the beach keeps it all, and what was in the satchel is still in it")
+	var older: Dictionary = SaveFile.decode(SaveFile.encode(s.state))
+	older.erase("pack")
+	again.resume(older, T0 + 60.0)
+	check(has(again, "stone") == 17 and Carry.pack(again).is_empty(), "in an older home all of it is at home")
 
 
 func the_pile() -> void:
@@ -103,6 +124,10 @@ func the_pile() -> void:
 	lay(s, Carry.STORE)
 	Carry.end_pile(s)
 	check(s.stored_count(Carry.PILE) == 0, "a storehouse ends that one as well")
+	var away := fresh({"stone": 21})
+	away.state.pack = {"stone": 21}
+	away.put_away(Carry.begin_pile(away, T0, Vector2i(1, 5)))
+	check(not Carry.begin_pile(away, T0, Vector2i(1, 5)).is_empty() and away.stored_count(Carry.PILE) == 0, "but with too much to carry it comes back, or there would be nowhere to put it")
 	var two := fresh({"driftwood": 40})
 	Carry.begin_pile(two, T0, Vector2i(1, 5))
 	check(Carry.end_pile(two).is_empty() and Carry.stands(two, Carry.PILE), "it stays while there is no storehouse")
@@ -112,31 +137,45 @@ func the_pile() -> void:
 	for level: String in full.state.home.terraces:
 		for t: Vector2i in full.tiles_of(level):
 			full.state.home.items.append({"id": "flat_stone", "from_place": "long_sand", "skin": null, "uid": full._uid(), "tile": [t.x, t.y], "turn": 0})
-	check(Carry.begin_pile(full, T0, Vector2i(1, 5)).is_empty() and has(full, "driftwood") == 40, "with no room anywhere it simply stays in the satchel")
+	check(Carry.begin_pile(full, T0, Vector2i(1, 5)).is_empty() and has(full, "driftwood") == 40, "with no room anywhere there is none, and nothing is lost")
 
 
 func lay(s: Sim, id: String) -> void:
 	s.state.home.items.append({"id": id, "from_place": "long_sand", "skin": null, "uid": s._uid(), "tile": [1, 1], "turn": 0})
 
 
-func the_basket() -> void:
-	var s := fresh()
-	lay(s, Sites.MARK + Carry.STORE)
-	check(Carry.most(s) == 20, "one that is still being built has no basket yet")
-	s.state.home.items = []
+func room_in_the_storehouse() -> void:
+	var s := fresh({"stone": 133})
 	lay(s, Carry.STORE)
-	check(Carry.most(s) == 40, "a storehouse doubles it")
-	s.put_away(Carry.where(s, Carry.STORE))
-	check(Carry.most(s) == 40, "also while it is put away")
+	check(Carry.fits(s) and Carry.begin_pile(s, T0, Vector2i(1, 5)).is_empty(), "so much fits")
+	s.state.bag.materials.stone = 150
+	s.state.pack = {"stone": 17}
+	check(Carry.fits(s), "what is in the satchel takes no room there yet")
+	Carry.unload(s)
+	check(not Carry.fits(s) and not Carry.begin_pile(s, T0, Vector2i(1, 5)).is_empty(), "what doesn't fit lies beside it")
+	check(Carry.end_pile(s).is_empty(), "and stays while it doesn't")
+	check(Carry.place(s).id == Carry.STORE, "the storehouse is still where things go")
+	s.state.bag.materials.stone = 100
+	check(not Carry.end_pile(s).is_empty(), "until enough has been used")
+	var site := fresh({"stone": 20})
+	lay(site, Sites.MARK + Carry.STORE)
+	check(not Carry.fits(site), "one that is still being built holds nothing")
 
 
 func what_nipper_says() -> void:
 	var s := fresh()
-	strew(s, "driftwood", 30)
-	for i in 20:
+	strew(s, "stone", 30)
+	for i in 21:
 		s.take("long_sand", i, T0)
-	var ids := Guide.ideas(s, T0).map(func(i: Dictionary) -> String: return i.id)
-	check("full" in ids and "climb" not in ids and "extra" not in ids and "gather" not in ids, "a full satchel is a reason to go home, and nothing sends them to pick up more: %s" % [ids])
+	var ids := func() -> Array: return Guide.ideas(s, T0).map(func(i: Dictionary) -> String: return i.id)
+	var ashore: Array = ids.call()
+	check("full" in ashore and "climb" not in ashore and "extra" not in ashore, "a heavy satchel is a reason to go home: %s" % [ashore])
+	s.come_home(T0 + 60.0)
+	check("put_down" not in ids.call(), "with nowhere to put it down nobody says so")
+	lay(s, Carry.STORE)
+	check("put_down" in ids.call(), "with a storehouse somebody does")
+	Carry.unload(s)
+	check("put_down" not in ids.call(), "until it is done")
 
 
 # --- By touch -----------------------------------------------------------------------------------------------------
@@ -152,10 +191,6 @@ func open(own: Dictionary) -> void:
 	main.ashore.go_down()
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "they are on the beach", 30.0)
 	await wait(2.0)
-
-
-func lying() -> int:
-	return Guide.left_lying(sim, sim.here())
 
 
 func touch_piece(i: int) -> void:
@@ -175,54 +210,115 @@ func a_piece() -> int:
 	return -1
 
 
-func a_full_satchel() -> void:
+## So much is in the satchel, on top of what is owned.
+func load_up(amounts: Dictionary) -> void:
+	for kind: String in amounts:
+		sim.state.bag.materials[kind] = has(sim, kind) + int(amounts[kind])
+	if not sim.ashore:
+		sim.state.pack = amounts.duplicate()
+	main.fill_satchel()
+
+
+## Metres a second, over a walk along the sand.
+func speed_of(from: Vector2i, by: Vector2i) -> float:
+	main.walker.enter(from, main.shore.at, main.shore.can_walk)
+	await wait(0.3)
+	main.walker.go([from + by] as Array[Vector2i])
+	await wait(0.6)
+	var was: Vector3 = main.walker.position
+	await wait(0.6)
+	return was.distance_to(main.walker.position) / 0.6
+
+
+func too_much_to_carry() -> void:
 	await open({"driftwood": 9, "stone": 4})
+	var from: Vector2i = main.shore.spot("entry")
+	var usual := await speed_of(from, Vector2i(0, -4))
 	await picture("empty")
-	sim.carried = {"stone": 9, "driftwood": 9}
-	sim.state.bag.materials.stone = 13
-	sim.state.bag.materials.driftwood = 18
-	for i in 2:
-		var had := Carry.carrying(sim)
+	load_up({"stone": 19})
+	check(not Carry.is_heavy(sim), "nearly full")
+	for i in 3:
+		var had := Carry.owned(sim)
 		await touch_piece(a_piece())
-		await until(func() -> bool: return Carry.carrying(sim) > had, "piece %d goes in" % i, 8.0)
+		await until(func() -> bool: return Carry.owned(sim) > had, "piece %d goes in" % i, 9.0)
 		if i == 0:
 			await wait(1.0)
 			await picture("nearly")
-	check(Carry.is_full(sim), "that was the last that fits")
-	check(main.words.steps.satchel_full in main.hud._got.text, "it says so at once")
+	check(Carry.is_heavy(sim) and sim.state.sayings.has("told full"), "that is more than it is made for, and Nipper has explained it")
 	await wait(1.2)
-	await picture("full")
-	var left := lying()
-	var i := a_piece()
-	await touch_piece(i)
+	await picture("heavy")
+	load_up({"stone": 40})
+	var slow := await speed_of(from, Vector2i(0, -4))
+	check(slow < usual * 0.75 and slow > 0.8, "they walk slower: %.2f instead of %.2f" % [slow, usual])
+	await picture("burdened")
+	main.satchel.open("bag")
+	await wait(1.0)
+	check(int(main.hud.cloth.purse_of.get("driftwood", 0)) == Carry.at_hand(sim, "driftwood"), "the satchel shows what is in it, and not what is at home")
+	main.hud.close()
+	await wait(0.6)
+
+
+## As far away as there is ground to stand on.
+func far_away() -> Vector2i:
+	var best: Vector2i = main.shore.spot("entry")
+	var most := 0
+	for x in range(-40, 41):
+		for y in range(-40, 41):
+			var way: Array[Vector2i] = main.walker.find_path(main.walker.tile, {Vector2i(x, y): true}, {}, {}, true) if main.shore.can_walk(Vector2i(x, y)) else ([] as Array[Vector2i])
+			if way.size() > most:
+				most = way.size()
+				best = Vector2i(x, y)
+	return best
+
+
+func the_walk_home() -> void:
+	main.walker.enter(main.shore.spot("entry"), main.shore.at, main.shore.can_walk)
+	var far := far_away()
+	main.walker.enter(far, main.shore.at, main.shore.can_walk)
+	await wait(0.5)
+	main.ashore.walk_home()
 	await wait(2.5)
-	check(lying() == left and main.shore.pickup_nodes[i].visible, "the next stays where it lies")
-	check(main.words.steps.satchel_full in main.hud._got.text and not main.walker.is_walking(), "and a word says why")
-	await picture("refused")
-	await wait(12.0)
-	check(main.shore.pickup_nodes.all(func(n: Node3D) -> bool: return not n.get_node("star").visible or n.get_meta("kind") not in Materials.ALL), "nothing shines that can't be had")
-	check(sim.state.sayings.has("told full"), "Nipper has explained it")
+	check(main.walker.is_walking() and main.mode == main.Mode.SHORE, "they walk back by themselves")
+	await picture("walking_home")
+	var here: Vector2i = main.walker.tile
+	main.ashore.tap(on_screen(main.walker.global_position + Vector3(0.9, 0, 0.6)))
+	await wait(2.5)
+	check(main.mode == main.Mode.SHORE and not main.walker.is_walking(), "a touch on the ground stops them on the way, at %s from %s" % [main.walker.tile, here])
+	main.walker.enter(far, main.shore.at, main.shore.can_walk)
+	await wait(0.3)
+	var began: float = main.clock.now()
+	main.ashore.walk_home()
+	await until(func() -> bool: return main.mode != main.Mode.SHORE, "they get there", 25.0)
+	check(main.clock.now() - began < 20.0, "in %.1f seconds, however far it was" % (main.clock.now() - began))
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "and are home", 30.0)
 
 
-func home_with_it() -> void:
-	var own := Carry.owned(sim)
-	main.ashore.go_up()
-	await until(func() -> bool: return main.mode == main.Mode.HOME, "they are home", 30.0)
-	check(not Carry.where(sim, Carry.PILE).is_empty(), "a pile has been begun")
-	await wait(2.0)
+func fly(called: String) -> void:
 	for i in 9 if pictures else 0:
 		await wait(0.12)
-		await picture("unloading")
-	await wait(4.5)
-	check(Carry.carrying(sim) == 0 and Carry.owned(sim) == own, "the satchel is empty, and nothing is lost")
-	await picture("pile")
+		await picture(called)
+
+
+func page_of(id: String) -> void:
 	main.hud.hush()
-	await tap_thing(Carry.PILE, Vector3(0, 0.25, 0))
-	await until(func() -> bool: return main.furniture.sets.yard.page != null, "a touch on it shows what there is", 10.0)
+	await tap_thing(id, Vector3(0, 0.25, 0))
+	await until(func() -> bool: return Carry.pack(sim).is_empty(), "one touch on the %s empties the satchel" % id, 10.0)
+	await fly("into_" + id)
+	await until(func() -> bool: return main.furniture.sets.yard.page != null, "and then shows what there is", 6.0)
 	await wait(1.0)
-	await picture("pile_page")
+	await picture("page_" + id)
 	main.furniture.sets.yard._close()
 	await wait(1.0)
+
+
+func put_it_on_the_pile() -> void:
+	var own := Carry.owned(sim)
+	await wait(4.0)
+	check(not Carry.where(sim, Carry.PILE).is_empty() and Carry.is_heavy(sim), "a pile has been begun, and the satchel is as full as it was")
+	await picture("home_heavy")
+	await page_of(Carry.PILE)
+	check(Carry.owned(sim) == own and main.walker.pace == 1.0, "nothing is lost, and they walk as they always did")
+	await page_of(Carry.PILE)
 
 
 func a_storehouse_takes_it_in() -> void:
@@ -231,19 +327,14 @@ func a_storehouse_takes_it_in() -> void:
 	await until(func() -> bool: return Carry.where(sim, Carry.PILE).is_empty(), "the pile goes into the storehouse", 6.0)
 	await picture("moving_in")
 	await wait(2.0)
-	check(Carry.owned(sim) == own and main.home.things.size() > 0, "with nothing lost")
-	main.ashore.go_down()
-	await until(func() -> bool: return main.mode == main.Mode.SHORE, "down again", 30.0)
-	check(Carry.most(sim) == 40, "with the basket")
-	sim.carried = {"stone": 9, "driftwood": 12, "fibre": 6}
-	main.fill_satchel()
-	await wait(2.0)
-	await picture("basket")
-	main.ashore.go_up()
-	await until(func() -> bool: return main.mode == main.Mode.HOME, "home again", 30.0)
-	await wait(2.0)
-	for i in 9 if pictures else 0:
-		await wait(0.12)
-		await picture("into_store")
-	await wait(4.0)
-	check(Carry.carrying(sim) == 0 and Carry.where(sim, Carry.PILE).is_empty(), "straight onto the shelves, and no pile")
+	load_up({"stone": 9, "driftwood": 12, "fibre": 6})
+	await page_of(Carry.STORE)
+	check(Carry.owned(sim) == own + 27 and Carry.where(sim, Carry.PILE).is_empty(), "with nothing lost, and no pile")
+
+
+func more_than_it_holds() -> void:
+	load_up({"stone": 120})
+	await page_of(Carry.STORE)
+	check(Carry.stands(sim, Carry.PILE), "what doesn't fit lies beside it")
+	sim.state.bag.materials.stone = 20
+	await until(func() -> bool: return not Carry.stands(sim, Carry.PILE), "and goes in once there is room", 4.0)

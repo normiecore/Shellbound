@@ -13,7 +13,6 @@ var _was := ""  ## How they all stood when last looked at.
 var _look_again := 0.0
 var _time := 0.0
 var _smoke: Array[MeshInstance3D] = []
-var _unloading := false  ## The satchel still looks full, until what is in it flies out.
 
 
 func new_home() -> void:
@@ -29,7 +28,7 @@ func finish() -> void:
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
-		"storehouse", Carry.PILE: go_to(thing, _shelves.bind(thing))
+		"storehouse", Carry.PILE: go_to(thing, _put_down.bind(thing))
 		"saw_bench", "kiln", "rope_walk": go_to(thing, _at_machine.bind(thing), false)
 		"water_wheel": go_to(thing, _at_wheel.bind(thing))
 		"brick_arch":
@@ -240,33 +239,48 @@ static func mesh_of(material: String) -> Mesh:
 const PIECES := 6  ## No more than this many are seen flying, however much it is.
 
 
-## They are home, at `tile`. Once the view has come round to the garden, everything they carried goes into the storehouse,
-## or onto the pile, by itself. With `quietly` nobody was looking.
-func unload(tile: Vector2i, quietly := false) -> void:
-	var sim: Sim = game.sim
-	var carried := Carry.unload(sim)
-	var new := Carry.begin_pile(sim, game.clock.now(), tile + Vector2i(2, 0), _ways(tile))
-	if not new.is_empty():
-		game.home.refresh()
-	var to := Carry.where(sim, Carry.STORE)
-	if to.is_empty():
-		to = Carry.where(sim, Carry.PILE)
-	if quietly or to.is_empty() or carried.is_empty():
-		game.fill_satchel()
-		return
-	_unloading = true
-	await get_tree().create_timer(3.2).timeout
-	_unloading = false
+## They are home, at `tile`. What they have along stays in the satchel until they put it down, and there is somewhere to.
+func arrive(tile: Vector2i) -> void:
+	_begin_pile(tile + Vector2i(2, 0), _ways(tile))
+	if Carry.place(game.sim).is_empty() and Carry.is_heavy(game.sim):  # The garden is full. Nobody stays slow for that.
+		Carry.unload(game.sim)
 	game.fill_satchel()
-	if node_of(to) == null or game.mode != game.Mode.HOME:
+
+
+func _begin_pile(near: Vector2i, ways: Dictionary) -> void:
+	var store := Carry.where(game.sim, Carry.STORE)
+	if Carry.begin_pile(game.sim, game.clock.now(), near if store.is_empty() else Sim.tile_of(store), ways).is_empty():
 		return
+	game.home.refresh()
+	_explain("pile_beside" if not store.is_empty() else "pile_new")
+
+
+## Nipper says something about it, one time.
+func _explain(key: String) -> void:
+	if not game.sim.seen(key):
+		game.sim.mark_seen(key)
+		game.nipper.later(line(key))
+
+
+## One touch, and everything in the satchel goes to where the rest is. Then the shelves are there to look at.
+func _put_down(to: Dictionary) -> void:
+	var put := Carry.unload(game.sim)
+	if put.is_empty():
+		_shelves(to)
+		return
+	gesture("pick", 0.7)
 	var corner: Vector2 = game.hud.satchel.position + game.hud.satchel.size * 0.5
 	var from: Vector3 = game.view.project_ray_origin(corner) + game.view.project_ray_normal(corner) * game.view.focus_distance * 0.6
+	game.fill_satchel()
 	game.hud.bump()
-	_move_over(_some_of(carried), from, to)
-	if not sim.seen("first_unload"):
-		sim.mark_seen("first_unload")
-		game.nipper.later(line("into_store" if to.id == Carry.STORE else "into_pile"))
+	_move_over(_some_of(put), from, to)
+	if to.id == Carry.STORE:
+		_begin_pile(Sim.tile_of(to), _ways(game.walker.tile))
+	_explain("into_store" if to.id == Carry.STORE else "into_pile")
+	game.save()
+	await get_tree().create_timer(1.8).timeout
+	if not still(to).is_empty() and game.mode == game.Mode.HOME and not game.rooms.on() and not game.walker.is_walking():
+		_shelves(to)
 
 
 ## Where a pile would be in the way: where the player stands, beside a house, and wherever people could no longer get past.
@@ -322,7 +336,7 @@ func _move_over(pieces: Array, from: Vector3, to: Dictionary) -> void:
 				game.home.pop(int(to.uid), 0.04, false))
 
 
-## The storehouse is up, and what lay on the pile goes in.
+## There is room in a storehouse for what lay on the pile, and it goes in.
 func _clear_pile() -> void:
 	var node := node_of(Carry.where(game.sim, Carry.PILE))
 	var from := node.global_position + Vector3(0, 0.3, 0) if node else Vector3.ZERO
@@ -345,7 +359,7 @@ func _shelves(store: Dictionary) -> void:
 		return
 	it.kinds = Materials.shown(game.sim)
 	it.about = func(of: String) -> String: return "%s %s" % [game.words.home.stuff[of], game.where_from(of)]
-	it.help = line("shelves" if it.kinds.any(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0) else "none_yet")
+	it.help = line("no_room" if store.id == Carry.STORE and not Carry.fits(game.sim) else "shelves" if it.kinds.any(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0) else "none_yet")
 	it.make.connect(func(id: String) -> void:
 		_close()
 		game.satchel.open("making", id))
@@ -436,9 +450,8 @@ func step(dt: float) -> void:
 
 ## Which of them are at work, and whether anything has changed on them, or on the shelves, that has to be drawn anew.
 func _look_round() -> void:
-	if not _unloading:
-		game.fill_satchel()
-	if game.mode == game.Mode.HOME and not game.rooms.on() and not Carry.where(game.sim, Carry.PILE).is_empty() and Carry.stands(game.sim, Carry.STORE):
+	game.fill_satchel()
+	if game.mode == game.Mode.HOME and not game.rooms.on() and Carry.stands(game.sim, Carry.PILE) and Carry.fits(game.sim):
 		_clear_pile()
 	if game.mode == game.Mode.HOME:
 		_work_saw()

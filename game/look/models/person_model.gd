@@ -35,6 +35,7 @@ var gesture := ""  ## One of the ten in data/friends.json, on top of whatever el
 var holding: Variant = null  ## The shoulder of whoever they hold hands with, in world space, or null.
 var at_rest := 0.0  ## 1 when they have sat still for a while and nobody is touching the screen.
 var cup := false  ## Holds a small cup and sips from it now and then.
+var burden := 0.0  ## How much they have to carry, up to 1. They lean into it.
 var sipping := false  ## Drinks from whatever hold_bowl() put in the hand, every few seconds.
 var sway := 0.0  ## Where a swing or a rocking chair is, from -1 at the back to 1 at the front.
 var low_roof := false  ## Sits under something. The head and the back keep still enough for any hat to clear it.
@@ -328,6 +329,9 @@ func step(dt: float, walking: bool) -> void:
 		_lean_to = Vector3.ZERO
 		_chest_to *= Vector3(0.0, 1.0, 0.0)
 		_nod_to *= Vector3(0.0, 1.0, 0.0)
+	if _seated == "" and burden > 0.0:
+		_lean_to.x += 0.16 * burden
+		_nod_to.x -= 0.10 * burden
 	_ease(dt)
 	_go_along()
 	_face(dt)

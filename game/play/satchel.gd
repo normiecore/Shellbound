@@ -188,9 +188,9 @@ func _lay_out() -> void:
 	cloth.pages = []
 	cloth.chips.all = []
 	cloth.stuff = pictures
-	cloth.purse_of = bag.materials
+	cloth.purse_of = Carry.all_at_hand(game.sim)  # On a beach only what was brought.
 	for m: String in Materials.shown(game.sim):
-		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0)), m])
+		cloth.piles.append([pictures.get(m), cloth.purse_of.get(m, 0), m])
 	if mode != "":
 		match mode:
 			"sewing": game.dressing.fill(cloth)
@@ -287,7 +287,7 @@ func _sort_out(cloth: Cloth) -> void:
 		var made := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "made")
 		cloth.things = own
 		for m: String in Materials.shown(game.sim):
-			var count := int(game.sim.state.bag.materials.get(m, 0))
+			var count := Carry.at_hand(game.sim, m)
 			if count > 0:
 				_add("material", m, game.hud.thumbs.get(m), str(count), STUFF.get(m, Sayings.capital(m)))
 		own = cloth.things.duplicate()

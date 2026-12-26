@@ -572,6 +572,8 @@ func _process(dt: float) -> void:
 		save(true)
 	together.step(dt)
 	weather.step(dt)
+	walker.pace = 1.0 if together.away.on() else Carry.pace(sim)
+	person.burden = (1.0 - walker.pace) / (1.0 - Carry.SLOWEST)
 	if together.away.on():
 		together.away.step(dt)
 		return
@@ -1323,7 +1325,7 @@ func _tap(at: Vector2) -> void:
 		elif together.away.on():
 			together.open_page()  # It asks, because a stray touch must not end a visit.
 		else:
-			ashore.go_up()
+			ashore.walk_home()
 		return
 	if rooms.on():
 		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
@@ -1825,9 +1827,9 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 		then.call())
 
 
-## The satchel looks as full as it is, and has the basket beside it once there is one.
+## The satchel looks as full as it is.
 func fill_satchel() -> void:
-	hud.satchel.texture = hud.thumbs.get(Thumbs.satchel_key(Carry.looks(sim), Carry.has_basket(sim)))
+	hud.satchel.texture = hud.thumbs.get(Thumbs.satchel_key(Carry.looks(sim)))
 
 
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.

@@ -802,7 +802,7 @@ func ask(line := false, chosen := false) -> void:
 	if _all.is_empty():
 		return
 	if line and game.mode == game.Mode.SHORE and idea.get("at", "") == "crab" and (_pick == 0 or chosen):  # It may be round the corner of a cave.
-		game.ashore.go_up()
+		game.ashore.walk_home()
 		return
 	if line and _go_far():
 		return

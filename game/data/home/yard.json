@@ -1,8 +1,8 @@
 {"things": [
 {"id": "storehouse", "name": "Storehouse", "pocket": "craft", "big": true, "cost": {"driftwood": 10, "stone": 6}, "size": [2, 2], "tags": ["store"], "turn": 20, "after": [{"seen": "used:workbench"}, {"made": "any", "n": 5}],
- "about": "Built of boards off more boats than one. All you find is on its shelves, and in your hand when you want it.",
+ "about": "Built of boards off more boats than one. What you bring home goes on its shelves, and comes to your hand when you want it.",
  "idea": "That satchel of yours is heavier than I am. A shed with shelves would do it good, and I know what I'd stand beside it.",
- "try": {"goal": "Look into the storehouse", "say": "Everything you've found is on those shelves, and there's a basket to take along, so we can carry twice as much. Touch the storehouse and I'll tell you what it's all for.", "stuck": "The storehouse is in the garden. Touch it, then touch anything on the shelves."}},
+ "try": {"goal": "Look into the storehouse", "say": "There's room in there for a great deal. Touch the storehouse, and whatever is in the satchel goes on the shelves.", "stuck": "The storehouse is in the garden. Touch it, then touch anything on the shelves."}},
 {"id": "loose_pile", "name": "Pile", "pocket": "none", "found": true, "cost": {}, "size": [1, 1], "tags": ["store"],
  "about": "All you've found to build with, in one heap. It comes to your hand when you want it."},
 {"id": "saw_bench", "name": "Swinging saw", "short": "Saw", "pocket": "craft", "big": true, "cost": {"driftwood": 8, "stone": 4}, "size": [2, 1], "tags": ["machine"], "after": [{"made": "storehouse"}, {"any": [{"seen": "used:storehouse"}, {"made": "any", "n": 30}]}],
@@ -46,8 +46,11 @@
  "idea": "With rope like that you could hang a bridge. It needn't go anywhere. The middle is the good part."}
 ], "say": {
 "shelves": "Touch anything to hear what it's for.",
-"into_pile": "I've had it all put in one heap, so the satchel is empty again. Whatever you build, it comes from there by itself.",
-"into_store": "There. It goes on the shelves by itself, and the satchel is empty again.",
+"into_pile": "There. That's a light satchel again. Whatever you build here, it comes off the pile by itself.",
+"into_store": "There. That's a light satchel again. Whatever you build here, it comes off the shelves by itself.",
+"pile_new": "What you had at home already lies on that pile now. Touch it, and what's in the satchel goes there too.",
+"pile_beside": "The shelves are full, so the rest lies beside them. It's just as good from there.",
+"no_room": "The shelves are full. What didn't fit lies beside them.",
 "none_yet": "Nothing on the shelves yet. A beach would see to that.",
 "in_planks": "{Crab} is sawing you {what}, one step at a time.",
 "in_bricks": "{What} in the fire. They'll be done when {crab} gets somewhere.",
