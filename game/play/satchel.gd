@@ -498,6 +498,8 @@ func _offer() -> void:
 				cloth.more.cook = game.words.satchel.cook
 			if thing.kind in ["gift", "dish"] and not _table_for(thing.kind).is_empty():
 				cloth.more.table = game.words.satchel.table
+			if thing.kind == "gift" and thing.id in Twist.FROM and game.sim.seen("made"):
+				cloth.more.twist = game.words.satchel.to_grass % mini(Twist.HANDFUL, Twist.spare(game.sim, thing.id))
 		if thing.kind == "made" and not cloth.act.is_empty():
 			if game.trying.can(thing.id):
 				cloth.more.see = game.words.satchel.see
@@ -536,6 +538,9 @@ func _do_more(what: String) -> void:
 		game.hud.say(game.words.recipes.busy, 4.0)
 	elif what == "cook":
 		_leave_with("gift", func(id: String) -> void: game.cooking.start_with(id))
+	elif what == "twist":
+		var of: String = game.hud.cloth.things[game.hud.cloth.chosen].id
+		_twist(mini(Twist.HANDFUL, Twist.spare(game.sim, of)), of)
 	elif what == "table":
 		var kind: String = game.hud.cloth.things[game.hud.cloth.chosen].kind
 		_leave_with(kind, func(id: String) -> void: _set_table(kind, id))
@@ -616,6 +621,9 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 	if game.mode == game.Mode.SHORE and thing.kind != "sew":  # Everything else is for the garden. Somebody met ashore can be dressed there.
 		return {}
 	if thing.get("short", "") != "":
+		var twist := _twist_for(thing)
+		if twist > 0:
+			return {"says": says.twist % [twist, _twisted_word()], "twist": twist}
 		return {"says": says.needs % thing.short.trim_suffix(" more"), "short": true}
 	match thing.kind:
 		"sew": return {"says": says.sew}
@@ -639,6 +647,9 @@ func _do() -> void:
 		return
 	var index := cloth.chosen
 	var thing: Dictionary = cloth.things[index]
+	if cloth.act.has("twist"):
+		_twist(cloth.act.twist)
+		return
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
 		return
@@ -685,6 +696,32 @@ func _do() -> void:
 			game.arrange.put_near(into)
 		if others > 0:
 			game.hud.say(game.words.satchel.others % others, 5.0)
+
+
+## How many plumes and fronds would make up the long grass that this is short of, if that is all it is short of. Otherwise 0.
+func _twist_for(thing: Dictionary) -> int:
+	match thing.kind:
+		"made": return 0 if Sites.is_site(thing.id) else Twist.enough_for(game.sim, _short_of(thing.id))
+		"sew": return Twist.enough_for(game.sim, Wardrobe.short_of(game.sim, thing.id))
+	return 0
+
+
+## What they are called together, or by themselves where there is only one sort.
+func _twisted_word() -> String:
+	var here := Twist.FROM.filter(func(id: String) -> bool: return Twist.spare(game.sim, id) > 0)
+	return game.words.satchel.fronds if here.size() != 1 else game.content.plants[here[0]].gift
+
+
+## They become long grass, and what was chosen stays chosen.
+func _twist(n: int, id := "") -> void:
+	if not Twist.into_grass(game.sim, n, id):
+		return
+	var was := _chosen
+	game.sound.effect("page", 1.3, 0.6)
+	game.hud.say(game.words.satchel.twisted % n, 4.0)
+	fill()
+	_chosen = was
+	_offer()
 
 
 func _used(thing: Dictionary) -> void:

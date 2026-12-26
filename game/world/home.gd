@@ -448,6 +448,10 @@ func _soils() -> Dictionary:
 func _ground_things() -> void:
 	_contact.clear()
 	var soils := _soils()
+	for tree: Dictionary in Shade.trees(sim):
+		if things[int(tree.uid)].visible and not _batch.held.has(int(tree.uid)):
+			_contact.add_leaves(Shade.under(sim, tree).filter(func(t: Vector2i) -> bool: return not Groundwork.is_wet(sim, t) and House.at(sim, t).is_empty()).map(
+				func(t: Vector2i) -> Array: return [tile_middle(t), t - Sim.tile_of(tree)]))
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
