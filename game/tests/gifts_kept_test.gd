@@ -29,6 +29,7 @@ func _init() -> void:
 	Visits.switched_on = true
 	the_very_one()
 	as_it_was()
+	built_on()
 	picked_and_wild()
 	var lives := int(OS.get_environment("LIVES")) if OS.has_environment("LIVES") else 25
 	for n in lives:
@@ -376,6 +377,46 @@ func as_it_was() -> void:
 			check(Visits.bring_back(again, b, {}), "it wasn't found")
 		var back: Array = again.state.bag.stored_items
 		check(back.size() == 1 and JSON.stringify(back[0], "", true) == JSON.stringify(JSON.parse_string(JSON.stringify(bench)), "", true) and int(again.state.bag.seeds.taro) == 12, "it is as it was: %s" % [back])
+
+
+## A cottage somebody has built on is as tall with whoever gets it, with what already went into its next stage, and the giver
+## hearing late gives up that one and not a plain one.
+func built_on() -> void:
+	for built: int in [2, 3, 5]:
+		var ann := home("ann")
+		var ben := home("ben")
+		var given := {} if built == 5 else {"driftwood": 2}
+		var tall := _cottage(ann, built, given)
+		var sent := Friends.send_off(ann, {"kind": "stored", "id": "cottage", "key": Sim.look_key(tall)})
+		Friends.receive(ben, Presents.tidy(content, JSON.parse_string(JSON.stringify(sent.gift))))
+		var kept := Sim.new(content, 3)
+		kept.resume(SaveFile.decode(SaveFile.encode(Rooms.whole(ben))), NOW)
+		var got := _cottages(kept)
+		check(got.size() == 1 and Stages.built(got[0]) == built and got[0].get("given", {}).keys() == given.keys(), "a cottage at stage %d arrives as it was: %s" % [built, got])
+		check(built == 5 or got.size() == 1 and Stages.given(got[0], "driftwood") == 2, "with what went into the next stage")
+		Friends.settle(ann, sent, false)
+		check(_cottages(ann).size() == 1 and Stages.built(_cottages(ann)[0]) == built and Loft.has_loft(ann, _cottages(ann)[0]) == (built >= 3), "and it is the giver's again if nobody answered")
+		_cottage(ann, 1, {})
+		Friends.let_go(ann, sent.gift)
+		check(_cottages(ann).map(Stages.built) == [1], "a late answer takes the one that was given: %s" % [_cottages(ann).map(Stages.built)])
+
+
+func _cottage(sim: Sim, built: int, given: Dictionary) -> Dictionary:
+	var out := {"id": "cottage", "from_place": "long_sand", "skin": null, "uid": 900 + built}
+	if built > 1:
+		out.built = built
+	if not given.is_empty():
+		out.given = given
+	sim.state.bag.stored_items.append(out)
+	Rooms.number_of(sim, out)
+	Loft.raise(sim, out)
+	for n: String in Rooms.all(sim):
+		Rooms.all(sim)[n].items = []  # What stands in it would keep it from being given.
+	return out
+
+
+func _cottages(sim: Sim) -> Array:
+	return sim.state.bag.stored_items.filter(func(t: Dictionary) -> bool: return t.id == "cottage")
 
 
 ## What was picked, dug up or cleared goes back, once and all of it, or not at all. Whoever does it again and again, uses some

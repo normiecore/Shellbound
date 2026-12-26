@@ -76,7 +76,7 @@ static func _tidy_line(content: Content, line: Dictionary) -> Dictionary:
 	if many(line) > 1:
 		out.many = many(line)
 	match line.kind:
-		"stored": out.merge(Friends.story_of(line))
+		"stored": out.merge(Friends.story_of(line).merged(Stages.tidy(content, line.id, line)))
 		"potted": out.plant = _tidy_plant(content, line)
 	return out
 
@@ -317,7 +317,7 @@ static func _receive_line(sim: Sim, line: Dictionary, n: int) -> void:
 				return
 			for i in n:
 				var item := {"id": line.id, "from_place": sim.state.crab.place, "skin": null}
-				item.merge(Friends.story_of(line).duplicate(true), true)
+				item.merge(Friends.story_of(line).merged(Stages.tidy(sim.content, line.id, line)).duplicate(true), true)
 				bag.stored_items.append(item)
 
 
