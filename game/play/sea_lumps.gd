@@ -7,13 +7,13 @@ extends Node
 ## comes while nobody is looking that way.
 
 ## The tile to pick it up from, and the way the water is from there. Each is low sand that runs gently into the sea, near where
-## one steps ashore, with nothing of its own on it and clear of the crab. sea_lumps_test.gd looks at every one.
+## one steps ashore, with nothing of its own on it, and where no leg or claw comes while the crab settles. sea_lumps_test.gd looks at every one.
 const EDGES := {
-	"long_sand": [[13, 13, 0, 1], [14, 13, 0, 1], [1, 12, 0, 1]],
-	"river_mouth": [[4, 14, 1, 0], [15, 14, -1, 0]],
-	"grass_shoulder": [[11, 14, 0, 1], [8, 14, 0, 1], [4, 15, -1, 0]],
-	"sounding_caves": [[13, 14, 0, 1], [14, 13, 0, 1], [9, 13, -1, 0]],
-	"washing_cove": [[2, 12, 0, 1], [1, 12, 0, 1], [11, 12, 0, 1]],
+	"long_sand": [[13, 13, 0, 1], [1, 12, 0, 1]],
+	"river_mouth": [[6, 6, 1, 0], [15, 14, -1, 0]],
+	"grass_shoulder": [[8, 14, 0, 1], [14, 12, 0, 1]],
+	"sounding_caves": [[9, 13, -1, 0], [9, 11, -1, 0]],
+	"washing_cove": [[11, 12, 0, 1], [4, 12, 0, 1]],
 }
 const OUT := [0.46, 0.52, 0.58, 0.64, 0.70]  ## How far from the middle of that tile it lies: the first that is under water. The feet of whoever stands there stay clear of it.
 const SHALLOW := -0.07
