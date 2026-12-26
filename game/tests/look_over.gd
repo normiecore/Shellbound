@@ -31,6 +31,8 @@ var PAGES := {
 	"make_last": func() -> void:
 		main.satchel.pocket = main.satchel._pockets()[-1].id
 		main.satchel.open("making"),
+	"tune": func() -> void: _tune([2, -1, 4, 5, 4, -1, 1, -1]),
+	"tune_empty": func() -> void: _tune([]),
 	"sew": func() -> void: main.satchel.open("sewing"),
 	"cook": func() -> void: main.satchel.open("cooking"),
 	"recipes_islands": func() -> void:  # The longest words about what goes in.
@@ -275,6 +277,18 @@ func _fill(most: int) -> void:
 	_pack(main.sim, most, true)
 
 
+## Picking out a tune with these notes in it.
+func _tune(notes: Array) -> void:
+	main.sim.state.tune.notes = notes
+	if main.sim.state.home.items.all(func(i: Dictionary) -> bool: return i.id != "marimba"):
+		main.sim.state.home.items = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return Sim.tile_of(i).x > 3 or Sim.tile_of(i).y > 3)
+		main.sim.state.home.plants = []
+		main.sim.state.bag.stored_items.append({"id": "marimba", "from_place": "long_sand", "skin": null})
+		main.sim.place_stored("marimba", Vector2i(1, 2), 0, main.clock.now())
+		main.home.refresh()
+	main.tunes.open(main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "marimba")[0])
+
+
 ## This many friends: one is at home, one has a long name, and one hasn't answered yet. Then one of their pages. A number
 ## stands for one of the friends. -1 for somebody who hasn't said yes to visits.
 func _pals(many: int, page: String, with := []) -> void:
@@ -398,6 +412,7 @@ func _turn_to(page: String) -> void:
 	if is_instance_valid(main.hud._reading):
 		main.hud._reading.queue_free()
 	main.stages.close()
+	main.tunes.close()
 	main.hands.cancel()
 	main.build.close()
 	if main.furniture.sets.craft.making != null:

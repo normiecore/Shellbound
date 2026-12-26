@@ -55,6 +55,7 @@ signal person_said(id: String, line: int)
 signal thing_came(thing: Dictionary, from: String)
 signal gift_kept(n: int)
 signal person_changed(id: String)
+signal person_differs(id: String)  ## Host only. Their game is newer or older than ours, so we can't be together.
 signal told(id: String, what: String, with: Dictionary)
 signal present_answered(n: int, ok: bool)
 signal arrived_after_all(to: String, gift: Dictionary, with: Dictionary)  ## Given up, and now they say they have it.
@@ -135,7 +136,7 @@ func met(id: String, name: String) -> void:
 
 
 func _get_to_know(id: String, name: String, early: bool) -> void:
-	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "away": -1.0, "away_c": 0, "trip": -1.0, "woken": 0, "greeted": false, "s": 0, "me": {}, "early": early,
+	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "away": -1.0, "away_c": 0, "trip": -1.0, "woken": 0, "greeted": false, "differs": false, "s": 0, "me": {}, "early": early,
 		"sure": 0, "awaited": 0, "since": 0.0, "owed": false, "asked": -LATE}
 	_lost_sight.erase(id)
 	_say_hello(id, true)
@@ -516,6 +517,9 @@ func _greet(from: String, m: Dictionary) -> void:
 	if Friends.whole(m.get("v")) != VERSION:
 		if their_home and not hosting and host in ["", from]:
 			_end("version")
+		elif hosting and not their_home and not who.differs:
+			who.differs = true
+			person_differs.emit(from)
 		return
 	var trip := Friends.whole(m.get("s"))
 	var is_new := Friends.yes(m.get("new"))

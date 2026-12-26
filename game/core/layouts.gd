@@ -61,7 +61,7 @@ static func line(sim: Sim) -> String:
 	for thing: Dictionary in movable(sim):
 		if thing.id in [Friends.PARCEL, Carry.PILE]:
 			continue
-		var skin := "" if thing.get("skin") == null else str(thing.skin)
+		var skin := _skin_of(thing)
 		out.append("%s,%d,%d,%d,%d,%s;" % [thing.id, thing.tile[0], thing.tile[1], int(thing.get("turn", 0)), thing.uid, "" if "," in skin or ";" in skin else skin])
 	return "".join(out)
 
@@ -169,12 +169,19 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 	return out
 
 
+## What tells it from others of its kind: a flower's colour, or that it was made for its second price.
+static func _skin_of(thing: Dictionary) -> String:
+	if thing.get("skin") != null:
+		return str(thing.skin)
+	return "=other" if thing.get("other", false) else ""
+
+
 static func _is_like(thing: Dictionary, part: Dictionary, close: int) -> bool:
 	if Sizes.kind(Hanging.of(thing.id)) != Sizes.kind(Hanging.of(part.id)) and not (close == 0 and Sites.MARK + str(thing.id) == part.id):  # Finished since.
 		return false
 	match close:
 		0: return int(thing.uid) == part.uid
-		1: return Hanging.of(thing.id) == Hanging.of(part.id) and ("" if thing.get("skin") == null else str(thing.skin)) == part.skin
+		1: return Hanging.of(thing.id) == Hanging.of(part.id) and _skin_of(thing) == part.skin
 	return true
 
 
