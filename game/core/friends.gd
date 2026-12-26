@@ -399,6 +399,8 @@ static func story_of(thing: Dictionary) -> Dictionary:
 	var out := {"by": tidy_names(thing.by), "built_utc": moment(thing.get("built_utc"))} if thing.has("by") else {}
 	if thing.get("skin") is String and Wardrobe.dyes().has(thing.skin):
 		out.skin = thing.skin
+	if is_same(thing.get("other"), true):  # What it is made of, core/either.gd.
+		out.other = true
 	var look := _tidy_look(thing)
 	if not look.is_empty():
 		out.look = look
@@ -455,6 +457,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 		out.merge(Workshop.tidy(look))
 		for part: String in ["food", "left"]:
 			out[part] = _list(look.get(part)).slice(0, Workshop.HOLDS).filter(_is_id)
+	if thing.get("id") == Heap.ID:
+		out.merge({"holds": Heap.holds(thing), "soil": Heap.soil(thing)})
 	return out
 
 
@@ -651,7 +655,7 @@ static func tidy_thing(t: Variant, content: Content, room := Rect2i()) -> Dictio
 	var out := {"uid": whole(t.uid), "tile": [at.x, at.y]}
 	if t.has("stage"):
 		return out.merged({"id": t.id if content.plants.has(t.id) else "unknown", "stage": clampi(whole(t.stage), 0, int(content.rules.growth_stages)),
-			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))}).merged(_tidy_story(t, "planted_utc", content))
+			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))}).merged({"rich": Heap.TIMES} if whole(t.get("rich")) > 0 else {}).merged(_tidy_story(t, "planted_utc", content))
 	out.merge({"id": t.id if content.objects.has(t.id) or House.is_house(t) else "unknown", "turn": posmod(whole(t.get("turn")), 4)})
 	out.merge(_tidy_story(t, "placed_utc", content))
 	if Sites.is_site(out.id):

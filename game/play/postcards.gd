@@ -455,11 +455,13 @@ func photograph(lens: Dictionary) -> Image:
 	camera.make_current()
 	game.look.leave_nothing_out(true)
 	get_tree().call_group("crowd", "look_from", camera, float(shot.size.x))
+	get_tree().call_group("batches", "suit", lens.high / shot.size.y)
 	await RenderingServer.frame_post_draw
 	get_tree().call_group("crowd", "look_from", null)
 	game.look.leave_nothing_out(false)
 	var picture := shot.get_texture().get_image()
 	shot.queue_free()
+	get_tree().call_group("batches", "suit", 0.0)
 	return picture
 
 

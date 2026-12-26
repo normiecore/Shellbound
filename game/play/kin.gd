@@ -532,7 +532,7 @@ func _come_in(one: Critters.One) -> bool:
 		return true
 	if _cosy_in > 0.0:
 		return false
-	if one not in inside and inside.size() >= Cosy.MOST:
+	if one not in inside and inside.size() >= Cosy.most("", Bunches.has_in(game.sim, room, "soft")):
 		return false
 	return _find_cosy(one, room)
 
@@ -555,7 +555,7 @@ func _find_cosy(one: Critters.One, room: Dictionary) -> bool:
 	var thing := Cosy.choose(game.sim, one.id, room, _taken_things(), randf())
 	if thing.is_empty():
 		return false
-	_cosy_in = COSY_NEXT
+	_cosy_in = COSY_NEXT * (0.4 if Bunches.has_in(game.sim, room, "soft") else 1.0)
 	_send(one, "cosy", thing)
 	return true
 
@@ -616,7 +616,7 @@ func _lie_down(one: Critters.One, thing: Dictionary) -> void:
 	if game.person.action in PersonModel.SEATS and _off(on * where) < SIDE_BY_SIDE:
 		one.node.play("rest")
 		return
-	one.seat = Haunts._on_thing("nest", thing, _home, where, 0.5).merged({"cosy": true, "stay": Cosy.stay(game.light_now(), randf())})
+	one.seat = Haunts._on_thing("nest", thing, _home, where, 0.5).merged({"cosy": true, "stay": Cosy.stay(game.light_now(), randf(), Bunches.has(game.sim, Sim.tile_of(thing), "soft"))})
 	one.spot = "nest"
 	_hop(one, one.seat.at)
 	one.flight.seat = one.seat

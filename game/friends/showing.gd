@@ -83,7 +83,7 @@ func story(thing: Dictionary) -> Array[String]:
 	var day := _day(thing.get("placed_utc"))
 	if day != "":
 		out.append(Friends.say_in("showing", "put" + whose, {"host": host, "date": day}))
-	var cost: Dictionary = content.objects[thing.id].get("cost", {})
+	var cost := Either.paid(content, thing)
 	if place != "" and not cost.is_empty():
 		out.append(Friends.say_in("showing", "from", {"what": str(cost.keys()[0]).capitalize(), "place": place}))
 	return out
