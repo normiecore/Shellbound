@@ -586,6 +586,7 @@ func _process(dt: float) -> void:
 	_aim_view(dt)
 	_leave_out_hidden()
 	crab.leave_out_unseen(view)
+	look.leave_out_sky(view)
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)

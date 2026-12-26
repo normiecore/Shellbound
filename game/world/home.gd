@@ -52,6 +52,7 @@ func build(look: Look, rules: Sim) -> void:
 	sim = rules
 	_batch = Batch.new(look)
 	add_child(_batch)
+	look.beside.watch(_batch)
 	add_child(_contact)
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
