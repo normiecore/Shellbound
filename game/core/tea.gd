@@ -1,0 +1,227 @@
+class_name Tea
+extends RefCounted
+## What goes in a teapot and what comes of it. Any mix makes a tea, and none is better than another. What can go in is in
+## data/tea.json. A leaf or flower that has dried on a rack or a hook stays hanging there until it goes in the pot, so
+## nothing dried is ever carried about. Each thing in the pot is one picked thing, however many cups are poured.
+##
+## A leaf in the pot is {"id", "dry"}. A blend is known by what is in it, fresh or dried, in any order: "ginger+taro".
+## Saved in state.tea as {"n": different blends ever poured, "blends": {blend: when it was first poured}, "kept": [blends to make again], "told": {what has been said once: true}}.
+
+const MOST := 3  ## Things in the pot at once.
+const REMEMBERED := 60  ## Blends kept in the save. The oldest go first, and n goes on counting.
+const KEPT := 12
+## What opens at how many different blends. Nothing that was possible before there was any blending waits for a number.
+const OPENS := {"two": 1, "three": 4, "keep": 8, "cold": 14, "dye": 22}
+
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tea.json"))
+
+
+static func ensure(sim: Sim) -> void:
+	if not sim.state.get("tea") is Dictionary:
+		sim.state.tea = {"n": 0, "blends": {}, "kept": [], "told": {}}
+
+
+static func of(sim: Sim) -> Dictionary:
+	ensure(sim)
+	return sim.state.tea
+
+
+static func can_go_in(id: String) -> bool:
+	return _data.in.has(id)
+
+
+## The blend that these make. Two of the same are one.
+static func blend(leaves: Array) -> String:
+	var ids := {}
+	for leaf: Dictionary in leaves:
+		ids[leaf.id] = true
+	var all := ids.keys()
+	all.sort()
+	return "+".join(all)
+
+
+static func parts(of_blend: String) -> Array:
+	return Array(of_blend.split("+", false))
+
+
+## Whether a blend has this in it, whatever else there is.
+static func has(of_blend: String, id: String) -> bool:
+	return id in parts(of_blend)
+
+
+static func is_blend(what: Variant) -> bool:
+	return what is String and what != "" and parts(what).size() <= MOST and parts(what).all(can_go_in)
+
+
+static func name_of(of_blend: String) -> String:
+	var all := parts(of_blend)
+	if all.is_empty():
+		return "Hot water"
+	for one: Dictionary in _data.named:
+		if one.in.size() == all.size() and one.in.all(func(id: String) -> bool: return id in all):
+			return one.name
+	return Sayings.capital(Content.listed(all.map(func(id: String) -> String: return _data.in.get(id, {}).get("word", id))) + " tea")
+
+
+## The colour of the water with these in it. Dried ones make it deeper. With nothing in it, it is water.
+static func color(leaves: Array) -> Color:
+	var out := Color("dfeeee")
+	if leaves.is_empty():
+		return out
+	var sum := Vector3.ZERO
+	var dry := 0
+	for leaf: Dictionary in leaves:
+		var c := Color(_data.in.get(leaf.id, {}).get("color", "b9793a"))
+		sum += Vector3(c.r, c.g, c.b)
+		dry += 1 if leaf.get("dry", false) else 0
+	sum /= leaves.size()
+	return Color(sum.x, sum.y, sum.z).darkened(0.28 * dry / leaves.size())
+
+
+# --- What there is to put in -------------------------------------------------------------------------------------------
+
+
+## Everything that could go in now, as [{"id", "dry", "many"}], dried first and then the picked ones. What already lies in
+## the pot is taken off the count.
+static func larder(sim: Sim, now: float, pot := []) -> Array:
+	var out := []
+	for dry: bool in [true, false]:
+		var many: Dictionary = hanging(sim, now) if dry else sim.state.bag.gifts
+		for id: String in _data.in:
+			var left := int(many.get(id, 0)) - pot.filter(func(l: Dictionary) -> bool: return l.id == id and l.get("dry", false) == dry).size()
+			if left > 0:
+				out.append({"id": id, "dry": dry, "many": left})
+	return out
+
+
+## How many of each hang dry in this home, whichever room they are in: {id: how many}.
+static func hanging(sim: Sim, now: float) -> Dictionary:
+	var out := {}
+	for thing: Dictionary in Rooms.items(sim):
+		if _dries(thing):
+			for each: Variant in Holds.on(thing):
+				if each != null and can_go_in(each.id) and Holds.is_dry(each, now):
+					out[each.id] = int(out.get(each.id, 0)) + 1
+	return out
+
+
+static func _dries(thing: Dictionary) -> bool:
+	return thing.get("id", "") in ["drying_rack", "bunch_hook"] and Holds.ROOM.has(thing.id)
+
+
+## How many things may go in the pot.
+static func room(sim: Sim) -> int:
+	return 3 if opened(sim, "three") else 2 if opened(sim, "two") else 1
+
+
+static func opened(sim: Sim, what: String) -> bool:
+	return int(of(sim).n) >= OPENS[what]
+
+
+## What opens next, as [what, how many more different blends], or [] when there is nothing left.
+static func next(sim: Sim) -> Array:
+	for what: String in OPENS:
+		if not opened(sim, what):
+			return [what, OPENS[what] - int(of(sim).n)]
+	return []
+
+
+# --- Pouring --------------------------------------------------------------------------------------------------------------
+
+
+## Takes what is in the pot out of the satchel and off the racks, all of it or nothing. Returns whether it was there.
+static func use(sim: Sim, leaves: Array, now: float) -> bool:
+	if leaves.size() > MOST or not leaves.all(func(l: Dictionary) -> bool: return can_go_in(l.id)):
+		return false
+	var have := hanging(sim, now)
+	for leaf: Dictionary in leaves:
+		var many := leaves.filter(func(l: Dictionary) -> bool: return l.id == leaf.id and l.get("dry", false) == leaf.get("dry", false)).size()
+		if int((have if leaf.get("dry", false) else sim.state.bag.gifts).get(leaf.id, 0)) < many:
+			return false
+	for leaf: Dictionary in leaves:
+		if leaf.get("dry", false):
+			_take_down(sim, leaf.id, now)
+		else:
+			sim.give_away(leaf.id)
+	sim.dirty = true
+	return true
+
+
+static func _take_down(sim: Sim, id: String, now: float) -> void:
+	for thing: Dictionary in Rooms.items(sim):
+		if _dries(thing):
+			var on := Holds.on(thing)
+			for i in on.size():
+				if on[i] != null and on[i].id == id and Holds.is_dry(on[i], now):
+					on[i] = null
+					Holds._keep(sim, thing, on)
+					return
+
+
+## A pot of it has been poured. Returns what has opened with it, or "".
+static func poured(sim: Sim, of_blend: String, now: float) -> String:
+	var tea := of(sim)
+	if not is_blend(of_blend) or tea.blends.has(of_blend):
+		return ""
+	tea.n = int(tea.n) + 1
+	tea.blends[of_blend] = now
+	while tea.blends.size() > REMEMBERED:
+		var oldest := ""
+		for each: String in tea.blends:
+			if each not in tea.kept and (oldest == "" or float(tea.blends[each]) < float(tea.blends[oldest])):
+				oldest = each
+		tea.blends.erase(oldest)
+	sim.dirty = true
+	for what: String in OPENS:
+		if OPENS[what] == tea.n:
+			return what
+	return ""
+
+
+## Keeps a blend to make again, or lets it go. Returns whether it is kept now.
+static func keep(sim: Sim, of_blend: String) -> bool:
+	var tea := of(sim)
+	sim.dirty = true
+	if of_blend in tea.kept:
+		tea.kept.erase(of_blend)
+		return false
+	if not is_blend(of_blend) or not opened(sim, "keep") or tea.kept.size() >= KEPT:
+		return false
+	tea.kept.append(of_blend)
+	return true
+
+
+## The leaves for a blend out of what there is, dried ones first, or [] if something is missing.
+static func again(sim: Sim, of_blend: String, now: float) -> Array:
+	var out := []
+	var have := larder(sim, now)
+	for id: String in parts(of_blend):
+		var i := have.find_custom(func(l: Dictionary) -> bool: return l.id == id)
+		if i < 0:
+			return []
+		out.append({"id": id, "dry": have[i].dry})
+	return out
+
+
+## Fills in what is missing and drops what is broken. Blends of a newer build are left as they are.
+static func mend(state: Dictionary, said: PackedStringArray) -> void:
+	if not state.has("tea"):
+		return
+	if not state.tea is Dictionary:
+		said.append("tea")
+		state.erase("tea")
+		return
+	var usual := {"n": 0, "blends": {}, "kept": [], "told": {}}
+	for part: String in usual:
+		var it: Variant = state.tea.get(part)
+		if not (Mend.is_number(it) and float(it) >= 0.0 if part == "n" else typeof(it) == typeof(usual[part])):
+			said.append("tea." + part)
+			state.tea[part] = usual[part]
+	for id: Variant in state.tea.blends.keys():
+		if not id is String or not Mend.is_number(state.tea.blends[id]):
+			said.append("tea.blends")
+			state.tea.blends.erase(id)
+	if state.tea.kept.any(func(id: Variant) -> bool: return not id is String):
+		said.append("tea.kept")
+		state.tea.kept = state.tea.kept.filter(func(id: Variant) -> bool: return id is String)
+	state.tea.n = maxi(int(state.tea.n), state.tea.blends.size())

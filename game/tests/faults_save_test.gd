@@ -394,7 +394,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "tea", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -460,6 +460,7 @@ func _lived_in() -> Dictionary:
 	h.paintings_made = 1
 	h.colours = ["pigface", "banksia"]
 	h.kitchen.merge({"last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
+	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}}
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
 	h.recent = ["seed:taro", "gift:pigface"]
 	h.sayings = {"a": 1}
