@@ -14,7 +14,22 @@ func _initialize() -> void:
 		var a := (load("res://look/ground/%s.res" % place) as Mesh).surface_get_arrays(0)
 		_look_at_edges(place, a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])
 		_look_at_colours(place, a[Mesh.ARRAY_COLOR])
+	_look_at_leads()
 	quit(1 if failures else 0)
+
+
+## What stands beside the paths out: on dry land, off the board, and not in a tree or stone that is there already.
+func _look_at_leads() -> void:
+	var things: PackedFloat32Array = Island._stored("things")
+	for place: String in Leads.PATHS:
+		for on: String in [place, Shore.ASIDE.get(place, "")]:
+			for each: Array in Leads.places(on) if on else []:
+				var at: Vector3 = Island.landing(on) * each[0]
+				_check(Island.ground(at.x, at.z) > 0.3, "%s: %s stands on dry land" % [on, each[1]])
+				var near := INF
+				for i in range(0, things.size(), 6):
+					near = minf(near, Vector2(things[i + 1] - at.x, things[i + 3] - at.z).length() / maxf(things[i + 5], 0.5))
+				_check(near > (0.35 if each[3] == Nature.SMALL else 0.7), "%s: %s has %.1f m to itself" % [on, each[1], near])
 
 
 func _look_at_edges(place: String, points: PackedVector3Array, corners: PackedInt32Array) -> void:

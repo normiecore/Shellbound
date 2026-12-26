@@ -21,6 +21,7 @@ func _init() -> void:
 	it_comes()
 	never_lost()
 	the_same_one()
+	at_a_friends()
 	nobody_else_gives_it()
 	in_the_pot()
 	broken()
@@ -110,6 +111,22 @@ func the_same_one() -> void:
 	var gift := Presents.tidy(content, {"kind": "gift", "id": "papaya"})
 	Presents.receive(sim, gift)
 	check(sim.state.bag.gifts.get("papaya") == 1 and Fruits.own(sim) == ["mango"], "a friend's is ours to use, and still theirs")
+
+
+func at_a_friends() -> void:
+	var sim := with_fruit("mango")
+	var pal := {}
+	Fruits.note(sim, pal, [planted("fig")])
+	check(pal.is_empty(), "nobody in particular isn't remembered")
+	pal = {"uid": 1}
+	Fruits.note(sim, pal, [planted("taro")])
+	check(Fruits.of_friend(pal) == "", "nothing is known before one is seen")
+	Fruits.note(sim, pal, [planted("mango"), planted("fig")])
+	check(Fruits.of_friend(pal) == "fig", "theirs, and not the one we may have given them")
+	Fruits.note(sim, pal, [])
+	check(Fruits.of_friend(pal) == "fig", "it is still known once it has been picked up")
+	pal.fruit = 7
+	check(Fruits.of_friend(pal) == "", "and nonsense is nothing")
 
 
 func nobody_else_gives_it() -> void:

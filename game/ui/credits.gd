@@ -13,7 +13,7 @@ var _to_come := []  ## Pieces further down than anybody has read. They are laid 
 
 
 func _init(ways: Control, safe: Vector2, pieces := []) -> void:
-	color = Color("0d2230")
+	color = CrabBook.PAGE  # As every other page that covers the world.
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var edge := MarginContainer.new()
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
