@@ -103,11 +103,12 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	var lying := left_lying(sim, place)
 	var got: int = sim.state.places[place].spots.size() - lying
 	var short := enough(sim, place) - got
-	var gather := {"have": got, "need": got + short}
+	var asked := asks_for(sim, place)
+	var gather := {"have": got, "need": asked}
 	if short > 0 and not sim.seen("made"):
-		if got < ENOUGH:
+		if got < asked:
 			_add_gather(sim, out, gather)
-		else:  # Plenty, but one thing is still missing. Counting on from five would look like a line that never ends.
+		elif got >= ENOUGH or still_wanted(sim, place) != "":  # Plenty, but one thing is still missing. Counting on would look like a line that never ends.
 			var kind := still_wanted(sim, place)
 			_add(out, "one_seed" if kind == "seed" else "one_more", "pickup", {}, {"kind": kind})
 	# Whoever is waiting in a shell, unless there is still something to pick up for the first thing to make.
@@ -389,11 +390,18 @@ static func _vanes(sim: Sim, out: Array) -> void:
 static func enough(sim: Sim, place: String) -> int:
 	var spots: Array = sim.state.places[place].spots
 	var got := spots.size() - left_lying(sim, place)
-	var need := mini(ENOUGH, maxi(spots.size() - 1, 1))
+	var need := asks_for(sim, place)
 	if got >= need and got < spots.size() and not sim.seen("made"):
 		if not sim.content.objects.keys().any(sim.can_make) or not sim.seen("planted") and sim.state.bag.seeds.is_empty():
 			return got + 1
 	return need
+
+
+## How many the line at the top asks for. It stays the same while somebody picks, so the last one asked for is the last one.
+## What was left there for whoever is fed or warm comes on top, and must not raise it.
+static func asks_for(sim: Sim, place: String) -> int:
+	var here: Dictionary = sim.state.places[place]
+	return mini(ENOUGH, maxi(here.spots.size() - here.get("extras", []).size() - 1, 1))
 
 
 ## What would let them make something, or else plant something: "driftwood", "stone", "fibre" or "seed", if it lies here.
@@ -415,6 +423,8 @@ static func still_wanted(sim: Sim, place: String) -> String:
 		if missing < least:
 			least = missing
 			best = short[0]
+	if best == "" and lying.has("seed") and not sim.seen("planted") and sim.state.bag.seeds.is_empty():
+		return "seed"
 	return best
 
 
@@ -591,6 +601,8 @@ static func _kin(sim: Sim, out: Array) -> void:
 		if not Kin.HOUSE.has(wish):
 			_add(out, KIN[wish], "kin", {"name": Kin.called(c)})
 			return
+		if Kin.stands(sim, wish):
+			continue
 		var made: String = Kin.HOUSE[wish]
 		var wheels: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 		if sim.stored_count(made) > 0:
@@ -601,8 +613,6 @@ static func _kin(sim: Sim, out: Array) -> void:
 			pass
 		elif not wheels.is_empty():
 			_add(out, KIN[wish], "thing", {"name": Kin.called(c)}, {"uid": int(wheels[0].uid)})
-		if Kin.stands(sim, wish):
-			continue
 		elif _behind_a_door(sim, out, Kin.WHEEL, "kin_wheel_in", {"name": Kin.called(c), "thing": wish}):
 			pass
 		elif sim.stored_count(Kin.WHEEL) > 0 or sim.can_make(Kin.WHEEL):

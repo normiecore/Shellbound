@@ -747,7 +747,8 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 		for pool: Vector3 in _pools(area):
 			add.call(_gap_to_pool(area, pool, at, origin, ray), reach * 1.2, _look_in.bind(area, pool))
 	add.call(game.tides.gap(at), INF, game.tides.tap_ashore.bind(at))
-	add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
+	if not is_asked_for(at):  # A small crab may sit in the very tuft of grass.
+		add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
 	add.call(game.whereabouts.gap(at), reach * 1.2, game.whereabouts.tap.bind(at, reach * 1.2))
 	add.call(game.whereabouts.gap_young(at), INF, game.whereabouts.tap_young.bind(at))
 	add.call(game.wildlife.gap_ashore(at), INF, game.wildlife.tap_ashore.bind(at))
@@ -765,6 +766,19 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	for what: Callable in [game.wildlife.tap_passing.bind(at), game.pastimes.tap_ashore.bind(at, origin, ray), game.chill.tap.bind(at, origin, ray)]:
 		out.append([INF, out.size(), what])
 	return out
+
+
+## Whether what the line at the top sends somebody to pick up is under their finger. Then the touch is for that.
+func is_asked_for(at: Vector2) -> bool:
+	var idea: Dictionary = game.nipper.idea
+	var area := part()
+	if idea.get("at", "") == "pickup":
+		var spots: Array = game.sim.state.places[area.place].spots
+		for i in spots.size():
+			if not spots[i].taken and spots[i].kind.begins_with(idea.get("kind", "")) and _gap_to(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at) < game.REACH:
+				return true
+	var patch: String = idea.get("at", "").trim_prefix("spot:")
+	return area.patches.has(patch) and area.patches[patch].gift.visible and _gap_to(area.patch_middle(patch), at) < game.REACH
 
 
 ## How far a touch is from something on this beach, on the screen, or INF for what is too far off to be what is meant:
