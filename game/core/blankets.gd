@@ -143,24 +143,6 @@ static func code_on(sim: Sim, thing: int) -> String:
 	return "" if b.is_empty() else Knitted.code(b)
 
 
-# --- What friends see -------------------------------------------------------------------------------------------------
-
-
-## Those that lie somewhere, as far as they can be seen.
-static func for_friends(state: Dictionary) -> Array:
-	var all: Variant = state.get("quiet", {}).get("knitting", {}).get("blankets", [])
-	return (all as Array).filter(is_laid).map(func(b: Dictionary) -> Dictionary: return {"uid": int(b.uid), "on": int(b.on), "runs": b.get("runs", []).duplicate(true)}) if all is Array else []
-
-
-## The same from another phone, with only what makes sense in it.
-static func tidy(from: Variant) -> Array:
-	var out := []
-	for b: Variant in (from as Array).slice(0, MOST) if from is Array else []:
-		if b is Dictionary and Mend.is_number(b.get("on")) and int(b.on) > 0 and Friends._are_runs(b.get("runs")):
-			out.append({"uid": out.size() + 1, "id": ID, "runs": Knitted.read(Knitted.code(b)), "on": int(b.on), "was": 0})
-	return out
-
-
 # --- A damaged home ---------------------------------------------------------------------------------------------------
 
 

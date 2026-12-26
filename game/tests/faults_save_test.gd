@@ -618,7 +618,6 @@ func _ask_all(s: Sim, now: float) -> void:
 	Fleece.stroke(s, Kin.USUAL.merged({"uid": 9}, true), now)
 	Knitted.for_tweed(knitted)
 	Blankets.gather(s)
-	Blankets.for_friends(s.state)
 	for b: Dictionary in Blankets.items(s):
 		Knitted.code(b)
 		Scarves.rows(b)

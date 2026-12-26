@@ -1,7 +1,7 @@
 extends "res://tests/pastime_kit.gd"
 ## A knitted blanket: its pattern, the needles, and laying it on a bed or in a nest, where it stays until it is taken off.
 ##   scripts/test.py knit_blanket
-## Pictures: T=knit_blanket_test gshot OUT needles,tray,beds,others,nest
+## Pictures: T=knit_blanket_test gshot OUT needles,tray,beds,lying,others,nest
 
 const RUNS := [["ginger", 34], ["moonflower", 10], ["coast_rosemary", 30], ["moonflower", 10], ["sea_daisy", 22], ["sea_spinach", 24], ["ginger", 30]]
 
@@ -28,6 +28,8 @@ func play() -> void:
 		await on_the_tray()
 	if wants("beds"):
 		await on_beds()
+	if wants("lying"):
+		await lying_on_it()
 	if wants("others"):
 		await on_other_beds()
 	if wants("nest"):
@@ -130,22 +132,16 @@ func damaged() -> void:
 	k.blankets = was if was is Array else []
 
 
+## Friends' phones are sent nothing of it: a visitor sees the bed as it is without.
 func friends() -> void:
 	var bed := put("bed", Vector2i(3, 0))
 	var b := a_blanket()
-	a_blanket()
 	Blankets.lay(sim, int(b.uid), int(bed.uid))
-	var theirs := Friends.tidy_visit(SaveFile.tidy(JSON.parse_string(JSON.stringify(Friends.for_friends(Rooms.whole(sim))))), sim.content)
+	var sent := Friends.for_friends(Rooms.whole(sim))
+	check(not JSON.stringify(sent).contains(Blankets.ID) and not sent.has("blankets"), "no blanket goes to a friend's phone")
 	var there := Sim.new(sim.content, 1)
-	there.state = theirs
-	check(Blankets.items(there).size() == 1 and Blankets.code_on(there, int(bed.uid)) == Knitted.code(b), "a friend sees it on the bed, and nothing of what lies in the basket")
-	var mirror := Mirror.new()
-	mirror.changes(sim.state)
-	Blankets.take_off(sim, int(b.uid))
-	for each: Dictionary in mirror.changes(sim.state):
-		Mirror.apply(theirs, Friends.tidy_news(JSON.parse_string(JSON.stringify(each)), sim.content))
-	check(Blankets.items(there).is_empty(), "and sees it go")
-	check(Blankets.tidy([{"on": 3, "runs": "x"}, 4, {"on": "x", "runs": []}]).is_empty() and Blankets.tidy("x").is_empty(), "what makes no sense is left out")
+	there.state = Friends.tidy_visit(SaveFile.tidy(JSON.parse_string(JSON.stringify(sent))), sim.content)
+	check(Blankets.items(there).is_empty() and Blankets.code_on(there, int(bed.uid)) == "", "and a visitor's phone does well without")
 	k.blankets = []
 	sim.put_away(bed)
 	main.home.refresh()
@@ -319,7 +315,17 @@ func on_beds() -> void:
 	main.arrange._bring_out()
 	await wait(1.0)
 	check(not sim.by_uid(int(bed.uid)).is_empty() and int(b.on) == int(bed.uid) and main.home.things[int(bed.uid)].has_node("blanket"), "Undo brings both back")
-	# Lying on it.
+	sim.put_away(sim.by_uid(int(bed.uid)))
+	main.home.refresh()
+
+
+## Somebody lies on it: an animal, and then the player.
+func lying_on_it() -> void:
+	k.blankets = []
+	var bed := put("bed", Vector2i(3, 0))
+	Blankets.lay(sim, int(a_blanket().uid), int(bed.uid))
+	main.home.refresh()
+	main.walker.enter(Vector2i(3, 2), main.home.tile_middle, main.open_at_home)
 	var c := Kin._new(sim, "quokka", "alone", now())
 	c.age = "grown"
 	c.name = "Fern"

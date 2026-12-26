@@ -15,7 +15,6 @@ func _part(state: Dictionary, what: String) -> Variant:
 		"creatures": return state.creatures
 		"terraces": return state.home.terraces
 		"clothes": return Friends.clothes_out(state)
-		"blankets": return Blankets.for_friends(state)
 		"kin": return Friends.tidy_kin(state.get("kin"))
 		"folk": return Friends.tidy_folk(state.get("folk"))
 		"crab": return Friends.giant_for(state.crab)
@@ -35,7 +34,7 @@ func changes(state: Dictionary) -> Array:
 	var gone := _told.keys().filter(func(uid: int) -> bool: return not now.has(uid))
 	_told = now
 	var parts := {}
-	for what: String in ["creatures", "terraces", "clothes", "blankets", "kin", "folk", "crab"]:
+	for what: String in ["creatures", "terraces", "clothes", "kin", "folk", "crab"]:
 		var value: Variant = _part(state, what)
 		if _parts.get(what) != hash(value):
 			_parts[what] = hash(value)
@@ -119,8 +118,6 @@ static func apply(state: Dictionary, with: Dictionary) -> Array:
 		state.home.terraces = parts.terraces
 	if parts.get("clothes") is Array and state.has("wardrobe"):
 		state.wardrobe.items = parts.clothes
-	if parts.get("blankets") is Array and state.get("quiet") is Dictionary:
-		state.quiet.get_or_add("knitting", {}).blankets = parts.blankets
 	for part: String in ["kin", "folk"]:
 		if parts.get(part) is Dictionary:
 			state[part] = parts[part]
