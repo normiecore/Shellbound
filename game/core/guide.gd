@@ -782,7 +782,7 @@ static func wanted_things(sim: Sim, only := "") -> Array:
 ## Which material has run out for something this animal wants, or "" if there is enough, or it wants only plants.
 static func short_for(sim: Sim, id: String) -> String:
 	for thing: String in (wanted_things(sim, id) if MET_AT.has(id) else []):
-		var cost: Dictionary = sim.content.objects[thing].cost
+		var cost := Either.price(sim, thing)
 		for kind: String in cost:
 			if int(sim.state.bag.materials.get(kind, 0)) < int(cost[kind]):
 				return kind
