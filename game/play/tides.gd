@@ -240,7 +240,9 @@ func _reach() -> void:
 	if _busy or not is_instance_valid(_find) or game.shore == null:
 		return
 	if Tides.waiting(game.sim, "find") == "":  # Looked at already, and still nice.
-		game.hud.say(_said(_find_id).first[0], 5.0)
+		var times := int(Tides.of(game.sim).times.get(_find_id, 1))
+		var again: Array = _said(_find_id).again
+		game.hud.say(_said(_find_id).first[0] if times < 2 else again[(times - 2) % again.size()], 5.0)  # As it lies there now.
 		return
 	_busy = true
 	var looks_only := _find_id in ["footprints", "hatchlings", "starfish", "picnic", "fleet", "jar", "drawing"]
