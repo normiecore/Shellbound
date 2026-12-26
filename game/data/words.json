@@ -1060,6 +1060,8 @@
     "nothing": "Nothing in mind just now. Best part of the day.",
     "none_done": "What you finish is kept here.",
     "kept": "At the top of the screen",
+    "kept_quietly": "What you're keeping in mind",
+    "keep_quietly": "Keep this in mind",
     "home": "At home",
     "here": "{place}, where we are",
     "far": "Not seen yet",

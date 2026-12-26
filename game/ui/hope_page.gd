@@ -62,7 +62,7 @@ func _lay(done: bool) -> void:
 		_list.add_child(_words(line, 17, Color(CREAM, 0.8)))
 	var kept: Array = tasks.filter(func(t: Dictionary) -> bool: return _is_kept(t))
 	if not kept.is_empty():
-		_group(_said().kept, kept, true)
+		_group(_said().kept if play.game.ideas_on else _said().kept_quietly, kept, true)
 	for place: String in _order(tasks):
 		var here: Array = tasks.filter(func(t: Dictionary) -> bool: return t.place == place and not _is_kept(t))
 		if not here.is_empty():
@@ -321,7 +321,7 @@ func _offer(hope: String, texture: Texture2D) -> Control:
 	both.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	both.add_theme_constant_override("separation", 0)
 	for l: Label in [_words(said.chosen if chosen else said[Hopes.kind_of(hope)], 16, THREAD, false), _words(line, 18, CREAM, false),
-			_words(said.let_go if chosen else _said().keep, 17, THREAD, false)]:
+			_words(said.let_go if chosen else _said().keep if play.game.ideas_on else _said().keep_quietly, 17, THREAD, false)]:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		both.add_child(l)
 	row.add_child(both)
