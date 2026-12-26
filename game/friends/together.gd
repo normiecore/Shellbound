@@ -794,7 +794,7 @@ func _goes_before_me(id: String) -> bool:
 ## What the host says of the home is about the garden, and what a guest asks is about the place they are in. Either way it is
 ## dealt with there, wherever the player is.
 func _told(id: String, what: String, with: Dictionary) -> void:
-	if not is_together() or what in ["down", "stance", "gesture", "say", "hand", "hands"]:  # Those are about the people themselves.
+	if not is_together() or what in ["down", "stance", "gesture", "say", "hand", "hands", "swap"]:  # Those are about the people themselves, wherever they are.
 		_hear(id, what, with)
 	elif hosting():
 		var at := place_of(id)

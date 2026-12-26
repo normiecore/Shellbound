@@ -16,7 +16,7 @@ const WORKS := ["hammer", "pat", "tie", "dig"]
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 17.0  ## Cloth to each side of the words.
 
-var _pill := {}  ## {id, words, do, left, until, invite, still}, or {}.
+var _pill := {}  ## {id, words, do, left, until, invite, still, through_walls}, or {}.
 var _cloth := Control.new()
 var _font: Font
 var _lines := PackedStringArray()
@@ -50,12 +50,12 @@ func build() -> void:
 
 ## Puts words by the satchel for a while. A touch on them calls `do`. An invitation is never pushed out by a greeting.
 ## `id` is who it is about: when they go, so does this. "" if it is about nobody. `still`, if given, says whether it
-## still makes sense, and is asked now and then.
-func offer(id: String, words: String, do: Callable, seconds := FOR, invite := false, still := Callable()) -> void:
-	if words == "" or not do.is_valid() or not _is_about(id) or not invite and _pill.get("invite", false):
+## still makes sense, and is asked now and then. `through_walls` is for what works from one room to another as well.
+func offer(id: String, words: String, do: Callable, seconds := FOR, invite := false, still := Callable(), through_walls := false) -> void:
+	if words == "" or not do.is_valid() or not _is_about(id, through_walls) or not invite and _pill.get("invite", false):
 		return
 	var fresh: bool = _pill.get("words", "") != words
-	_pill = {"id": id, "words": words, "do": do, "left": seconds, "until": _now + seconds + COVERED, "invite": invite, "still": still}
+	_pill = {"id": id, "words": words, "do": do, "left": seconds, "until": _now + seconds + COVERED, "invite": invite, "still": still, "through_walls": through_walls}
 	if fresh:
 		_shown = 0.0
 	_lay()
@@ -67,8 +67,10 @@ func words() -> String:
 
 
 ## Whether it can still be about them. Nobody down on a beach can be answered, nor can anybody from there.
-func _is_about(id: String) -> bool:
-	return game.shore == null and (id in ["", "me"] or visit.company.people.has(id) and not visit.company.people[id].down)
+func _is_about(id: String, through_walls := false) -> bool:
+	if game.shore != null or id in ["", "me"]:
+		return game.shore == null
+	return visit.company.people.has(id) and not (visit.company.people[id].beach if through_walls else visit.company.people[id].down)
 
 
 func _greet(id: String, key: String, what := "wave") -> void:
@@ -370,7 +372,7 @@ func step(dt: float) -> void:
 
 
 func _makes_sense() -> bool:
-	return _is_about(_pill.id) and (not _pill.still.is_valid() or _pill.still.call())
+	return _is_about(_pill.id, _pill.through_walls) and (not _pill.still.is_valid() or _pill.still.call())
 
 
 ## Whether there is something to answer with a touch, beside the satchel.
