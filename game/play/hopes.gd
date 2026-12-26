@@ -6,6 +6,7 @@ extends Node
 var game: Node
 var page: HopePage
 var _meant := {}  ## What they chose to go to a beach for, until they are on one.
+var _kept_below := false
 
 
 func _init(main: Node) -> void:
@@ -101,6 +102,7 @@ func _way(answer := "", go := Callable(), says := "") -> Dictionary:
 	return {"answer": answer, "go": go, "says": says}
 
 
+## It shows at once. If it can't be done where they are, that is said, or it would look as if nothing had come of it.
 func keep(hope: String) -> void:
 	Hopes.pick(game.sim, hope)
 	if not game.ideas_on and is_instance_valid(page):  # There is no line at the top then, so it is seen to be kept here.
@@ -110,6 +112,18 @@ func keep(hope: String) -> void:
 		game.hud.note.tucked = false
 		game._keep_option("tucked", false)
 	game.crabs.close_book()
+	_kept_below = false
+	if game.nipper.put_first(Hopes.now(game.sim)):
+		return
+	_kept_below = game.sim.ashore
+	game.hud.say(game.words.mind.kept_below if game.sim.ashore else game.words.mind.kept_later, 5.0)
+
+
+## Whether something was kept while they were down on a beach. It is only asked once, back at home.
+func kept_below() -> bool:
+	var was := _kept_below
+	_kept_below = false
+	return was
 
 
 func let_go() -> void:

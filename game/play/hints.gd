@@ -79,7 +79,7 @@ func wanted() -> Dictionary:
 ## Out of the satchel: whatever Nipper means, or else the first thing that can be taken out and is in the picture.
 func _pull_up() -> Dictionary:
 	if game.satchel.mode == "sewing":
-		return _onto_somebody() if game.hud.cloth.act.is_empty() else {}
+		return _onto_somebody() if game.hud.cloth.act.is_empty() and not game.hud.cloth.spread else {}
 	if game.satchel.mode not in ["", "making"] or not game.hud.cloth.act.is_empty() or game.hud.cloth.spread:  # The button is quicker to find.
 		return {}
 	var cloth: Cloth = game.hud.cloth

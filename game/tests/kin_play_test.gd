@@ -53,7 +53,10 @@ func bowl() -> void:
 	sim.state.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": made("bowl")})
 	var item := sim.place_stored("clay_bowl", Vector2i(3, 3), 0, main.clock.now())
 	main.home.refresh()
-	await until(func() -> bool: return one().act == "drink", "it finds the bowl by itself")
+	main.kin._shut_off[int(item.uid)] = main.time()  # Somebody stood in its way just then.
+	main.nipper._rethink()
+	check(main.nipper._all.all(func(i: Dictionary) -> bool: return i.id not in ["kin_bowl", "kin_put", "kin_wheel", "kin_stuff"]), "nobody asks for a bowl that stands there")
+	await until(func() -> bool: return one().act == "drink", "it finds the bowl by itself, and soon", 25.0)
 	check(item.look.full, "there is water in the first one")
 	await wait(1.5)
 	await picture("drinks")

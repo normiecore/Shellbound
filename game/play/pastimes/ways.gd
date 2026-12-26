@@ -81,16 +81,26 @@ func _nearest(at: Vector2) -> Array:
 	var best: float = game.REACH * 1.3
 	var found := []
 	for d: Array in _here():
-		var gap: float = game.screen_gap(d[1], at)
+		var gap := _gap(d, at)
 		if gap < best:
 			best = gap
 			found = d
 	return found
 
 
+## From the spot in front of a door, and from all of the door itself where it is drawn further back.
+func _gap(d: Array, at: Vector2) -> float:
+	var gap: float = game.screen_gap(d[1], at)
+	var part: Shore = game.ashore.part()
+	var door: Array = part.extras.get("round:" + d[0], [])
+	if not door.is_empty() and game.ashore.on_round(part.to_global(door[0]), door[1], at):
+		return minf(gap, minf(game.REACH * 0.75, game.screen_gap(part.to_global(door[0]), at)))
+	return gap
+
+
 func gap_ashore(at: Vector2) -> float:
 	var found := _nearest(at)
-	return INF if found.is_empty() else game.screen_gap(found[1], at)
+	return INF if found.is_empty() else _gap(found, at)
 
 
 func to_see() -> Vector3:
