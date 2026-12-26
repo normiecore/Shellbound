@@ -3,7 +3,7 @@ extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
 ## It draws what the rules say is there. The floor above a terrace is HouseView.STOREY higher. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
+const TOP := {"above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7, "room_loft": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -503,6 +503,12 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
 				_look.put_mesh(ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn), node, ObjectModels.peg(peg, thing.id))
+		if Loft.built(thing) == Loft.ROOF:
+			var vane := Node3D.new()  # It turns (world/weather.gd), so it is never joined with the rest.
+			vane.position = BuildModels.VANE
+			vane.add_to_group("wind_vanes")
+			node.add_child(vane)
+			_look.put_mesh(BuildModels.vane(), vane)
 		if thing.id == "towel_rail":
 			for hung: Dictionary in Wardrobe.on_line(sim, uid).values():
 				var worn := Wardrobe.look_of(hung)

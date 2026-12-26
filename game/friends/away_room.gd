@@ -41,7 +41,7 @@ func number_of(house: Dictionary) -> int:
 	if not away.pal.is_empty():
 		return 0
 	for n: int in away.rooms:
-		if int(away.rooms[n].house) == int(house.get("uid", -1)):
+		if int(away.rooms[n].house) == int(house.get("uid", -1)) and not Loft.is_above(n):
 			return n
 	return 0
 
@@ -122,7 +122,6 @@ func _stands(uid: int) -> bool:
 
 func _put_up(uid: int, n: int) -> void:
 	_house = uid
-	number = n
 	_hidden.clear()
 	for node: Node in game.get_children():
 		if node is Node3D and node.visible and node != game.look:
@@ -131,6 +130,12 @@ func _put_up(uid: int, n: int) -> void:
 	game.look.show_outside(false)
 	game.sound.indoors = true
 	away.last_tile = game.walker.tile
+	_stand_in(n, false)
+
+
+## Takes the room with this number for the home, and puts the player in it: inside the door, or beside the stairs.
+func _stand_in(n: int, by_stairs: bool) -> void:
+	number = n
 	away.sim.state.get_or_add("rooms", {})[str(n)] = away.rooms[n].home
 	Rooms.enter(away.sim, n)
 	room = Room.new()
@@ -144,9 +149,11 @@ func _put_up(uid: int, n: int) -> void:
 	game.person.action = ""
 	game.person.visible = true
 	game.person.reparent(room, false)
+	var stair: Variant = Loft.stair(away.sim.state.home)
+	var climbed: bool = by_stairs and stair != null
 	# Two steps in, so that the door stays clear for the next one.
-	game.walker.enter(game.free_tile_near(room.door_tile() - Vector2i(2, 0)), room.tile_middle, game.open_at_home)
-	game.person.rotation.y = -PI * 0.5
+	game.walker.enter(game.rooms.beside_stairs(stair, away.sim) if climbed else game.free_tile_near(room.door_tile() - Vector2i(2, 0)), room.tile_middle, game.open_at_home)
+	game.person.rotation.y = 0.0 if climbed else -PI * 0.5
 	game.hud.show_labels({})
 	game.view.recentre()
 	game.view.shot = room.level
@@ -160,6 +167,39 @@ func _tell_place() -> void:
 	game.together.company.move_to(away.home)
 	if game.together.party:
 		game.together.went_place()
+
+
+## Up the stairs in a cottage, or down again, without going out.
+func climb() -> void:
+	var to := Loft.below(number) if Loft.is_above(number) else Loft.above(number)
+	if not on() or game.mode == game.Mode.MOVING or not _has_floor(to):
+		return
+	game.hud.close()
+	game.hud.hush()
+	game.sound.play("step")
+	game.set_mode(game.Mode.MOVING)
+	_turns += 1
+	var turn := _turns
+	await game._turn_page(func() -> void:
+		if turn == _turns and away.on() and on() and not game.together._turning and _has_floor(to) and _stands(_house):
+			var was := room
+			_step_out()
+			_stand_in(to, true)
+			was.queue_free())
+	_turned()
+
+
+## Whether this is a floor of the house the player is in.
+func _has_floor(n: int) -> bool:
+	return away.rooms.has(n) and int(away.rooms[n].house) == _house
+
+
+## The garden is the home again, and the room is put by.
+func _step_out() -> void:
+	game.walker.stop()
+	game.person.action = ""
+	Rooms.leave(away.sim)
+	away.sim.state.get("rooms", {}).erase(str(number))
 
 
 ## Through the door again.
@@ -180,10 +220,7 @@ func out_now() -> void:
 	_turns += 1
 	if not on():
 		return
-	game.walker.stop()
-	game.person.action = ""
-	Rooms.leave(away.sim)
-	away.sim.state.get("rooms", {}).erase(str(number))
+	_step_out()
 	away.home = away.garden
 	number = 0
 	game.person.reparent(away.garden, false)
@@ -227,7 +264,7 @@ func _lost() -> void:
 ## What can change about the room itself, as one number.
 func _finish() -> int:
 	var home: Dictionary = away.sim.state.home
-	return hash([int(home.get("style", 0)), Rooms.floor_of(home)])
+	return hash([int(home.get("style", 0)), Rooms.floor_of(home), home.get("stair"), home.get("built")])
 
 
 func step(dt: float) -> void:
@@ -297,8 +334,15 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			return
 	for point in room.door_points():
 		if game.screen_gap(room.to_global(point), at) < minf(30.0, near):
+			if Loft.is_above(number):
+				_to_stairs()
+				return
 			var to: Array[Vector2i] = [room.door_tile()]
 			game.walker.go(to, not game.open_at_home(to[0]), leave)
+			return
+	for point in room.stair_points():
+		if game.screen_gap(room.to_global(point), at) < minf(26.0, near):
+			_to_stairs()
 			return
 	if game.person.action == "" and game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, near):
 		game.view.recentre()
@@ -318,3 +362,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			game.hud.say(say.window_storm if game.weather.stormy and game.weather.rain > 0.3 else say.window_rain if game.weather.rain > 0.1 else say["window_" + away.light()], 4.0)
 	elif room.wall_under(origin, ray) != "":
 		game.sound.play("tap")
+
+
+func _to_stairs() -> void:
+	var stair: Variant = Loft.stair(away.sim.state.home)
+	if stair != null:
+		game.walker.go([stair] as Array[Vector2i], true, climb)

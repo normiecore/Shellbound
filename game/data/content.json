@@ -93,7 +93,12 @@
   {"id": "hammock", "name": "Hammock", "phase": "first", "cost": {"driftwood": 2, "fibre": 4}, "tags": ["rest"], "size": [3, 1]},
   {"id": "sewing_basket", "name": "Sewing basket", "phase": "first", "cost": {"driftwood": 1, "fibre": 1}, "tags": ["sewing"]},
   {"id": "hut", "name": "Hut with a window", "phase": "first", "big": true, "cost": {"driftwood": 12, "stone": 6, "fibre": 6}, "tags": ["shelter", "lamp"], "size": [3, 3]},
-  {"id": "cottage", "name": "Cottage", "phase": "first", "big": true, "cost": {"driftwood": 24, "stone": 18, "fibre": 10}, "tags": ["shelter", "lamp"], "size": [4, 3]},
+  {"id": "cottage", "name": "Cottage", "phase": "first", "tags": ["shelter", "lamp"], "size": [4, 3], "stages": [
+    {"name": "The cottage", "about": "One room, and a door that opens.", "cost": {"driftwood": 24, "stone": 18, "fibre": 10}},
+    {"name": "Posts and beams", "about": "Something for a floor to lie on, up where the roof is.", "cost": {"driftwood": 10, "fibre": 6}, "after": [{"part": "loft"}]},
+    {"name": "A floor and stairs", "about": "Stairs inside, and a floor at the top of them with the sky over it.", "cost": {"planks": 8, "driftwood": 4}},
+    {"name": "Walls and windows", "about": "A room up there, under canvas until it has a roof.", "cost": {"stone": 12, "driftwood": 4}},
+    {"name": "A roof with a vane", "about": "Tiles overhead, and a copper crab that knows where the wind is from.", "cost": {"copper_crab": 1, "driftwood": 6, "fibre": 8}, "after": [{"been": "grass_shoulder"}]}]},
   {"id": "perch_post", "name": "Perch post", "phase": "first", "cost": {"driftwood": 2}, "tags": ["perch"]},
   {"id": "small_pond", "name": "Small pond", "phase": "first", "cost": {"stone": 6}, "tags": ["water", "damp"], "size": [2, 2]},
   {"id": "burrow_box", "name": "Burrow box", "phase": "first", "cost": {"driftwood": 4, "fibre": 2}, "tags": ["burrow"]},

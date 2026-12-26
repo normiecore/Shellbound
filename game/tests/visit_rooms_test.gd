@@ -57,9 +57,9 @@ func _initialize() -> void:
 		at_home[who] = own_home(who)
 	things = count_things()
 	await sound("to begin with")
-	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, soak]
+	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, upstairs, soak]
 	if not OS.has_environment("ONLY"):
-		all = {"2": [arrive_while_in, old_guest], "3": [bring_down], "4": [soak]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
+		all = {"2": [arrive_while_in, old_guest, upstairs], "3": [bring_down], "4": [soak]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
 	await play(all)
 	print("the home was looked over %d times" % _checked)
 	finish("Rooms on a visit test")
@@ -630,6 +630,62 @@ func two_inside() -> void:
 	await go_in("ann")
 	await go_in("ben")
 	await until(func() -> bool: return sees("ann", "ben"), "Ann and Ben are in")
+
+
+## Up the stairs of a cottage that is finished during the visit, and down again.
+func upstairs() -> void:
+	await all_out()
+	var sim: Sim = phones.ann.sim
+	sim.by_uid(house).built = Loft.ROOF
+	check(Loft.raise(sim, sim.by_uid(house)), "Ann's cottage has a room upstairs")
+	phones.ann.main.home.refresh()
+	var top := Loft.above(n)
+	await until(func() -> bool: return away("ben").rooms.has(top) and away("ben").rooms[n].home.get("stair") == sim.state.rooms[str(n)].stair, "Ben's phone hears of it")
+	await go_in("ben")
+	check(away("ben").room_number() == n, "the door leads into the room below")
+	await climb("ben", top)
+	await sound("Ben goes up")
+	check(away("ben").home.level == Loft.LEVEL, "he is upstairs, with nobody at home below")
+	await go_in("ann")
+	await sound("Ann goes in below him")
+	check(does_not_see("ann", "ben") and does_not_see("ben", "ann"), "they don't see each other through the floor")
+	await climb("ann", top)
+	await sound("Ann goes up")
+	await until(func() -> bool: return sees("ann", "ben") and sees("ben", "ann"), "upstairs they do")
+	await picture("ann", "upstairs")
+	await picture("ben", "upstairs")
+	await climb("ben", n)
+	await sound("Ben goes down")
+	await until(func() -> bool: return does_not_see("ann", "ben") and does_not_see("ben", "ann"), "and not any more")
+	await picture("ben", "below_the_stairs")
+	await climb("ann", n)
+	await until(func() -> bool: return sees("ann", "ben") and sees("ben", "ann"), "down here they are together again")
+	await climb("ben", top)
+	phones.ann.main.together.stop()
+	await until(func() -> bool: return not away("ben").on(), "Ben gets home from upstairs", 40.0)
+	await sound("the visit ends with Ben upstairs")
+
+
+## Touches the stairs, or the hole they come up through.
+func climb(who: String, to: int) -> void:
+	var main: Node = phones[who].main
+	var place := func() -> int: return together(who).my_place()
+	for go in 5:
+		await calm(who)
+		main.view.recentre()
+		main.view.turn += go * 0.7  # Somebody may stand in front of them.
+		await wait(0.6)
+		var points: Array = main.here_home().door_points() if Loft.is_above(place.call()) else main.here_home().stair_points()
+		for point: Vector3 in points:
+			var at := on_screen(who, main.here_home().to_global(point))
+			if Rect2(20, 120, 350, 590).has_point(at) and company(who).at(at) == "":
+				await tap_at(who, at)
+				break
+		await wait(3.0)
+		if place.call() == to:
+			break
+	await until(func() -> bool: return place.call() == to and settled(who), "%s takes the stairs to room %d" % [who, to], 30.0)
+	await wait(0.6)
 
 
 ## However a visit ends, everybody is where they belong and nothing is lost.
