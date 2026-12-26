@@ -36,7 +36,7 @@
  "idea": "Nell's cove had a clock once. It fell in the sea, so now only the fish are on time."},
 {"id": "cabinet", "name": "Cabinet", "cost": {"driftwood": 6, "stone": 2}, "size": [2, 1], "tags": ["display"], "big": true, "day": 34, "after": [{"made": "keepsake_shelf"}],
  "about": "Eight places, for people who said they'd stop at four.",
- "idea": "The shelf holds four, and we don't seem to be the sort of people who stop at four."}
+ "idea": "The shelf holds six, and we don't seem to be the sort of people who stop at six."}
 ],
 "say": {
 "no_name": "It's waiting for a name.",

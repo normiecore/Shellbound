@@ -185,7 +185,7 @@ static func sweep(sim: Sim) -> bool:
 static func take_stored(sim: Sim, key: String) -> Dictionary:
 	var stored: Array = sim.state.bag.stored_items
 	for i in range(stored.size() - 1, -1, -1):
-		if stored[i].id in WARE and (stored[i].id == key or Sim.look_key(stored[i]) == key):
+		if stored[i].id in Shelf.CLAY and (stored[i].id == key or Sim.look_key(stored[i]) == key):
 			return stored.pop_at(i)
 	return {}
 

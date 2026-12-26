@@ -396,7 +396,7 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 
 
 const RAIL := Vector3(-0.02, 1.37, -0.185)  ## Where a garment hangs on a towel rail, in front of the towel.
-const CARRIES := ["holds", "shows", "spots", "sewn", "skin", "look"]
+const CARRIES := ["holds", "shows", "spots", "pots", "sewn", "skin", "look"]
 
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
@@ -498,7 +498,13 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		var places := ObjectModels.shelf(thing.id)
 		var spots := Shelf.spots(thing)
 		for i in mini(Shelf.shows(thing).size(), places.size()):  # Some things put up their own.
-			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, places[spots[i]]).scale = Vector3.ONE * Shelf.scale_of(thing, FoodModels.keepsake(thing.shows[i]).get_aabb().size)
+			var find := FoodModels.keepsake(thing.shows[i])
+			_look.put_mesh(find, node).transform = Shelf.stand(thing, places[spots[i]], find.get_aabb())
+		if thing.has("pots"):
+			var pots := Shelf.pots(thing)
+			for place: int in pots:
+				var pot := PotteryModels.of(pots[place])
+				_look.put_mesh(pot, node).transform = Shelf.stand(thing, places[place], pot.get_aabb(), true)
 		if thing.get("holds") != null:
 			var held: Dictionary = thing.holds
 			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.PLATE)

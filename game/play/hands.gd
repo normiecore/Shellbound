@@ -11,7 +11,7 @@ const STILL := 12.0  ## Points a finger may move in that time.
 const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
 const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second.
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
-	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
+	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "low_shelf": "wood", "tall_shelf": "wood", "wide_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
 	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
 	"sewing_basket": "cloth", "knitting_basket": "cloth", "mending_tray": "wood", "fire_ring": "stone",
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
@@ -724,6 +724,8 @@ func let_go() -> void:
 	if job.stow or job.tile == null:
 		_put_back(job)
 		return
+	if job.how == "stored" and job.id in Shelf.CLAY and _on_a_shelf(job):
+		return
 	game.on_walls.settle(job)
 	var sim: Sim = game.sim
 	var now: float = game.clock.now()
@@ -782,6 +784,9 @@ func _move(job: Dictionary) -> bool:
 		if not sim.move_thing(job.thing, job.tile, job.turn):
 			job.thing.id = before[0].id
 			return false
+		if Shelf.fit_in(sim, job.thing) > 0:
+			game.hud.say(game.words.home.shelf_smaller, 5.0)
+			game.hud.bump()
 	else:
 		var moves := _moves_to(job, things, job.tile)
 		if not Groups.fits(sim, Groups.in_the_way(sim, things), moves):
@@ -1062,6 +1067,19 @@ func cancel() -> void:
 	_warm_for = 0.0
 	unpress()
 	lay_down()
+
+
+## A pot let go over a shelf with a free place stands there, and not on the ground behind it.
+func _on_a_shelf(job: Dictionary) -> bool:
+	var pot: Dictionary = game.sim.next_stored(job.id)
+	if not Shelf.is_for_show(pot):
+		return false
+	for where: Vector2 in [finger - Vector2(0, ABOVE), finger]:
+		var under := thing_at(where)
+		if under.get("id") in Shelf.POTS_ON and game.uses.lay(under, "stored", Sim.look_key(pot)):
+			job.node.queue_free()
+			return true
+	return false
 
 
 ## The hand is empty again, and what was in it is where it came from.

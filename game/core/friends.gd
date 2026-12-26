@@ -665,6 +665,9 @@ static func tidy_thing(t: Variant, content: Content, room := Rect2i()) -> Dictio
 		out.shows = _list(t.get("shows")).slice(0, Shelf.room(t)).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
 		if t.get("spots") is Array and out.shows.size() == _list(t.get("shows")).size():
 			out.spots = Shelf.spots({"id": t.id, "shows": out.shows, "spots": t.spots})
+		for each: Variant in _list(t.get("pots")).slice(0, Shelf.room(t)):
+			if t.id in Shelf.POTS_ON and Shelf.is_pot(each) and whole(each.at) in range(Shelf.room(t)):
+				out.get_or_add("pots", []).append({"at": whole(each.at), "thing": {"id": each.thing.id, "look": _tidy_look(each.thing)}})
 	return out
 
 

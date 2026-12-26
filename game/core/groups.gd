@@ -212,6 +212,7 @@ static func move(sim: Sim, moves: Array) -> void:
 		if not m.thing.has("stage"):
 			m.thing.turn = m.turn
 			m.thing.id = m.get("id", m.thing.id)
+			Shelf.fit_in(sim, m.thing)
 	for p: Array in plants:
 		p[0].tile = [p[1].x, p[1].y]
 	sim.dirty = true
