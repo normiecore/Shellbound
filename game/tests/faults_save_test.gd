@@ -438,6 +438,7 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "cottage", "from_place": "long_sand", "skin": null, "room": 2, "built": Loft.WALLS, "given": {"driftwood": 2}})
 	h.bag.stored_items.append({"id": "saw_bench", "from_place": "long_sand", "skin": null, "look": {"n": 3, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.stored_items.append({"id": "rope_walk", "from_place": "long_sand", "skin": null, "built": 2, "given": {"reeds": 3, "fibre": 4}, "look": {"n": 2, "walks": 2, "done_utc": now + 100.0}})
+	h.bag.stored_items.append({"id": "water_wheel", "from_place": "long_sand", "skin": null, "built": 4, "look": {"belt": 0}})
 	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1})
 	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
 	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]

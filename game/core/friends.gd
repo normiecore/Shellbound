@@ -447,6 +447,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 		out.merge(Pottery.tidy(look))
 	if Refine.is_machine(str(thing.get("id"))):
 		out.merge(Refine.tidy(thing.id, look))
+	if thing.get("id") == Wheel.ID:
+		out.merge(Wheel.tidy(look))
 	if thing.get("id") == "feeder":
 		out.merge(Workshop.tidy(look))
 		for part: String in ["food", "left"]:
