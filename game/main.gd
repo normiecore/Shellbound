@@ -46,6 +46,7 @@ var chores := Chores.new(self)
 var arrange := Arrange.new(self)
 var on_walls := OnWalls.new(self)
 var dressing := Dressing.new(self)
+var wash_day := WashDay.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
 var furniture := Furniture.new(self)
@@ -163,7 +164,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -604,6 +605,7 @@ func _process(dt: float) -> void:
 	wildlife.step(dt)
 	kin.step(dt)
 	dressing.step(dt)
+	wash_day.step(dt)
 	links.step(dt)
 	beds.step(dt)
 	field.step(dt)

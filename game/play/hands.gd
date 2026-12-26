@@ -1028,6 +1028,8 @@ func _let_go_gift(job: Dictionary) -> void:
 func _use_small(job: Dictionary, at: Vector2) -> bool:
 	if job.how == "garment":
 		return game.dressing.drop_garment(int(job.id), at, finger)
+	if job.how in ["dye", "gift"] and game.wash_day.flower(job.id, at, finger):
+		return true
 	if job.how == "dye":
 		return game.dressing.drop_dye(job.id, at) or game.arrange.dye_at(job.id, [at, finger])
 	if job.how == "gift" and game.crabs.fed(job.id, at, finger):

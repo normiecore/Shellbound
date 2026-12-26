@@ -12,10 +12,10 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "door": "Doorway", "fill": "Fill in",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "door": Color("c9793f"), "fill": Color("c9793f"), "clear": Color("b0763c"), "grow": Color("4f9070"),
-	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in",
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "clear": Color("b0763c"), "grow": Color("4f9070"),
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -172,6 +172,8 @@ func _fill() -> void:
 			want.append({"kind": "dab", "id": id})
 	else:
 		if not thing.has("stage"):
+			if game.wash_day.can_wash(thing):
+				want.append({"kind": "wash"})
 			if game.uses.holds_any(thing):
 				want.append({"kind": "take"})
 			if Inner.is_wall(thing.id):  # It is turned by carrying it to another line.
@@ -524,6 +526,8 @@ func _act(token: Dictionary) -> void:
 			put_back()
 		"stow":
 			put_away([thing])
+		"wash":
+			game.wash_day.go(thing)
 		"take":
 			game.uses.take_off(thing)
 		"dig":
@@ -1239,7 +1243,12 @@ func _picture(kind: String, clear: float) -> void:
 		"back": _back(clear)
 		"dig", "rake": _spade(clear)
 		"take": _up(clear)
-		"stow": _into(clear)
+		"wash": _suds(clear)
+		"stow", "down": _into(clear)
+		"wear": _shirt(Vector2.ZERO, 1.0, clear)
+		"gather":
+			for one: Array in [[Vector2(-7, -5), 0.62], [Vector2(7, 4), 0.62]]:
+				_shirt(one[0], one[1], clear)
 		"door", "fill": _doorway(clear, kind == "door")
 		"rest": _drops(clear)
 		"colour": _flowers(clear)
@@ -1421,6 +1430,24 @@ func _sprout(clear: float) -> void:
 				var k := i / 8.0
 				leaf.append(Vector2(way * 11.0 * k, -1.0 - 8.0 * k + 3.4 * sin(k * PI)) + pass_[0])
 			_layer.draw_colored_polygon(leaf, pass_[1])
+
+
+## A shirt, seen from the front.
+func _shirt(at: Vector2, big: float, clear: float) -> void:
+	var cut := [Vector2(-4, -10), Vector2(0, -7), Vector2(4, -10), Vector2(12, -5), Vector2(9, 1), Vector2(6, -1), Vector2(6, 11), Vector2(-6, 11), Vector2(-6, -1), Vector2(-9, 1), Vector2(-12, -5)]
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_colored_polygon(PackedVector2Array(cut.map(func(p: Vector2) -> Vector2: return at + p * big + pass_[0])), pass_[1])
+
+
+## Bubbles over water.
+func _suds(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for bubble: Array in [[Vector2(-5.5, -1), 5.6], [Vector2(5.5, -4), 4.4], [Vector2(-1, -11), 2.8]]:
+			_layer.draw_arc(bubble[0] + pass_[0], bubble[1], 0.0, TAU, 20, pass_[1], 2.4, true)
+		var wave := PackedVector2Array()
+		for i in 17:
+			wave.append(Vector2(-11.0 + 22.0 * i / 16.0, 9.0 + 1.8 * sin(i * TAU / 8.0)) + pass_[0])
+		_layer.draw_polyline(wave, pass_[1], 3.0, true)
 
 
 ## Three drops of water.

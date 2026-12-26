@@ -489,6 +489,7 @@
   "cup": {"down": "Let it down", "up": "Pull it up", "pull": "Pull!", "tip": "Tip it out"},
   "sea_room": {"out": "Go out"},
   "bucket": {"down": "Let it down", "up": "Pull it up", "again": "Send it down"},
+  "suds": {"swirl": "Swirl it round", "hang": "Hang it up"},
   "string": {"wind": "Wind it in", "out": "Let go"},
   "shell": {"in": "Go in", "go": "Go further in", "out": "Go out"},
   "plug": {"pull": "Pull the plug", "down": "Follow it down", "out": "Put it back"},
@@ -624,6 +625,20 @@
   "right": "It lights. The water had it right all along.",
   "shut": "Shut, and no keyhole. The lamps along here are out. In the water they're lit.",
   "open": "Three up here, and the same three down there. The door has thought it over."
+ },
+ "laundry": {
+  "first": {"earth": "You've got the garden on you. It'll come out in the {tub}, if you like. There's a button beside it when you touch it.", "sand": "You've brought some beach home on you. It'll come out in the {tub}, if you like. There's a button beside it when you touch it."},
+  "bath": "What had earth on it is in the sewing basket, for the wash.",
+  "flower": "It floats. The next wash will smell of it.",
+  "same_flower": "There's one of those in the water already.",
+  "about_flowers": "Clean. A flower let go in the water first would make it smell nice, too.",
+  "scented": "Clean, and it smells of {flower}.",
+  "no_line": "Clean. It dries in the sewing basket by itself. On a washing line it would be quicker.",
+  "next": "Touch another peg for the next one.",
+  "damp": "Still damp. It dries as you go.",
+  "is_damp": "{what}, still damp",
+  "down": "In the sewing basket.",
+  "rail": "On the rail to dry. Quicker with a fire lit near it."
  },
  "bucket": {
   "nipper": "That bucket. The crab keeps looking at it. Let it down over the front and see what happens.",
