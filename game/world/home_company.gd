@@ -2,6 +2,9 @@ class_name HomeCompany
 extends RefCounted
 ## The animals at home: where each perches, basks or drinks. world/home.gd shows the ground and the things.
 
+## Where the bat hangs from other lines: close to a post, clear of the pictures and flags.
+const LINE_ENDS := {"photo_line": Vector3(1.19, 2.08, 0.0), "bunting": Vector3(1.24, 2.07, 0.0)}
+
 var home: Home
 var _basking := -1  ## The flat stone the water dragon has taken.
 var _penguin_out := false  ## Away from here with its neighbours.
@@ -148,8 +151,9 @@ func _bask(node: Node3D, watcher: Vector3) -> void:
 	if not is_basking_on(_basking) or not home.things.has(_basking):
 		var far := -1.0
 		_basking = -1
+		var wanted := "flat_stone" if home.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "flat_stone") else "sand_garden"
 		for item: Dictionary in home.sim.state.home.items:
-			if item.id == "flat_stone" and home.things.has(int(item.uid)) and not home._batch.held.has(int(item.uid)):
+			if item.id == wanted and home.things.has(int(item.uid)) and not home._batch.held.has(int(item.uid)):
 				var gap := home.rest_of(item).origin.distance_to(watcher)
 				if gap > far and gap > 0.62:
 					far = gap
@@ -236,6 +240,11 @@ func _roost() -> Transform3D:
 		if item.id == "arbour" and home.things.has(int(item.uid)):
 			home._sits_on = int(item.uid)
 			return home.things[int(item.uid)].transform * Transform3D(Basis(), Vector3(0.72, 1.93, 0.28))
+	for id: String in LINE_ENDS:
+		for item: Dictionary in home.sim.state.home.items:
+			if item.id == id and home.things.has(int(item.uid)):
+				home._sits_on = int(item.uid)
+				return home.things[int(item.uid)].transform * Transform3D(Basis(), LINE_ENDS[id])
 	return Transform3D(Basis(), Vector3(0, -99, 0))
 
 
