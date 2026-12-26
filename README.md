@@ -100,6 +100,9 @@ first two change, and players see none of them.
   it prints what each one sounds like.
 - What a thing at home sounds like when touched is in `play/touch_sounds.gd`, what an animal answers with in `Sound.answer`, and
   what the place, the ground and everything living nearby add in `play/surroundings.gd`. All three volumes are in `Sound.loudness`.
+- The tune of a home is picked out on the marimba: `core/home_tune.gd` keeps it and says who has a voice to hum with,
+  `ui/tune_page.gd` is the tray and `play/tune_play.gd` says when it is heard. A new animal needs a line in `THROATS`. The
+  humming voices are made by `game/tools/sound/hums.py`.
 - Before a major release `scripts/speed.py` measures the whole game against its limits: every place, the fullest gardens, script
   time, what piles up in a long sitting and the size. `--before OLD.json` sets it beside the last one.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft

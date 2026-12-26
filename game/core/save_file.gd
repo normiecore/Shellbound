@@ -229,7 +229,7 @@ func _thin_out(kind: String, most: int) -> void:
 ## build that goes to testers.
 ##   2  the floor above, and what House.SINCE says
 ##   3  edging indoors, and what is tall or still being built in a room (House.stands_since)
-##   4  what hangs on a wall (Hanging.since), and more squares of garden than Land.PLAIN
+##   4  what hangs on a wall (Hanging.since, which says 6 for the newest), and more squares of garden than Land.PLAIN
 ##   5  a plant that stands in water (Cuttings.IN_WATER), or one of the player's own ashore (Wild.is_own)
 ##   6  a room upstairs in a cottage (Loft.since), or walls of glazed brick (House.SINCE)
 ##   7  a larger garden

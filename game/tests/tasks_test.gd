@@ -82,7 +82,8 @@ func animals() -> void:
 	check("and in the save", again.state.hope == "animal:penguin")
 	sim.state.creatures.penguin = {"step": "passing", "since_utc": t0, "home_uid": null}
 	penguin = by_id(Tasks.open(sim, words)).animal_penguin
-	check("on its way, what isn't there for it still shows", penguin.steps.size() == 2 and not penguin.steps[0].done and not penguin.steps[1].done)
+	check("on its way, it comes whatever has been moved since, so nothing is asked for", penguin.steps.slice(0, -1).all(func(s: Dictionary) -> bool: return s.done))
+	check("and all that is left is to wait for it", penguin.steps.size() == 3 and not penguin.steps[-1].done and penguin.steps[-1].text == words.mind.comes)
 	sim.state.creatures.penguin = {"step": "settled", "since_utc": t0, "home_uid": null}
 	Hopes.step(sim)
 	check("once it lives here it is let go", sim.state.hope == "")
