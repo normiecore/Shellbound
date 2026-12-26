@@ -786,6 +786,7 @@
   "burrow_day": "Somebody in there is asleep. You can hear them being annoyed about it.",
   "burrow_night": "The penguin tells you about its day. None of it went well.",
   "inside": "In you go. The window lights up.",
+  "inside_full": "In you go. Four houses can be furnished, and you have those already. This one is for a quiet sit.",
   "inside_friends": "In you go. With friends here you can only look in. Once they've gone home, you can furnish it.",
   "quiet": "It's quiet in here. Only the light outside changes.",
   "doorstep": "Worn in the middle. Yours will be too, one day.",

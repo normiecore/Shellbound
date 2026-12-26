@@ -86,3 +86,19 @@ func case_undo_beside_a_thing_says_why_not() -> void:
 	await tap_at(undo[0].at)
 	await wait(0.4)
 	check(Sim.tile_of(table) == Vector2i(4, 4) and main.hud.toast_text() == main.words.hints.undo_not, "it stays, and is told why: " + main.hud.toast_text())
+
+
+## Only four huts and cottages have a room of their own. The fifth could only be looked into, and nothing said why.
+func case_a_fifth_house_says_why_it_is_bare() -> void:
+	check(Rooms.MOST == 4 and "Four houses" in main.words.tales.inside_full, "it says how many there can be")
+	var s := garden([["cottage", 1, 2]])
+	s.rooms = {}
+	for i in range(1, 5):
+		s.rooms[str(i)] = {"items": [], "plants": [], "terraces": ["room_hut"], "next_uid": 1, "style": 0}
+		s.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": i})
+	await open_home(s)
+	main.stories.go_in(thing("cottage"))
+	await until(func() -> bool: return main.stories.inside >= 0, "in they go", 15.0)
+	check(not main.rooms.on() and main.hud.toast_text() == main.words.tales.inside_full, "and are told why it is bare: " + main.hud.toast_text())
+	await until(func() -> bool: return main.hud.is_open(), "asked how long to stay", 8.0)
+	await press("Come out")

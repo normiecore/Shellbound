@@ -594,7 +594,7 @@ func go_in(house: Dictionary) -> void:
 		_puff = 1.0
 		_pane = game.look.put_mesh(BuildModels.light(house.id), game.home)
 		_pane.transform = game.home.rest_of(house)
-		say("inside" if game.together.party == null else "inside_friends", 4.5)
+		say("inside_friends" if game.together.party != null else "inside_full" if Rooms.LEVELS.has(house.id) and not Rooms.has_room(house) else "inside", 6.0)
 		await _wait(1.8)
 		if inside == int(house.uid) and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy():
 			var options := [["Come out", _out]]
