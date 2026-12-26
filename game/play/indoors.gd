@@ -39,7 +39,8 @@ func garden() -> Home:
 	return _garden if on() else game.home
 
 
-## Does something at once with the garden for the home, as it is for friends who are out there. Nothing in it may wait.
+## Does something at once with the garden for the home, as it is for friends who are out there. Nothing in it may wait,
+## or put the player outside.
 func as_if_out(f: Callable) -> Variant:
 	return as_if_in(0, f)
 

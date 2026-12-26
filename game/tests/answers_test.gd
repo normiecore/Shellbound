@@ -330,7 +330,7 @@ func leaving() -> void:
 	await until(func() -> bool: return answers("cat").words() == "", "when Dee goes, so do the words")
 	check(answers("dee").words() == "" and not answers("dee")._cloth.visible, "and hers")
 	# The host is down at the beach.
-	phones.cat.main.together.company.people.ann.down = true
+	phones.cat.main.together.company.people.ann.beach = true
 	await says("ben", "Hello!")
 	await offered("cat", "Wave back")
 	answers("cat")._pill = {}
