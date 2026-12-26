@@ -209,6 +209,7 @@ static func for_friends(state: Dictionary) -> Dictionary:
 static func thing_for(thing: Dictionary) -> Dictionary:
 	var out := thing.duplicate(true)
 	out.erase("gift")
+	out.erase("pal")
 	return out
 
 

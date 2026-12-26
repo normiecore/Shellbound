@@ -181,7 +181,7 @@ func test_every_pot() -> void:
 func test_every_plant() -> void:
 	var sim := opening()
 	var food: Array = content.plants.keys().filter(func(id: String) -> bool: return Kitchen.is_edible(content, id))
-	check(food.size() == 9, "nine plants go in the pot: %s" % [food])
+	check(food.size() == 9 + Fruits.ALL.size(), "nine plants go in the pot, and every island's own fruit: %s" % [food])
 	var named := {}
 	for a: String in food:
 		for b: String in food:
@@ -189,7 +189,7 @@ func test_every_plant() -> void:
 			var dish := Kitchen.cook(sim, [a, b] if a != b else [a], START)
 			check(dish not in ["", "pot_luck"], "%s and %s make something of their own" % [a, b])
 			named[dish] = true
-	check(named.size() == 45, "45 different dishes from one or two plants, got %d" % named.size())
+	check(named.size() == 45 + Fruits.ALL.size() + 2, "45 different dishes from one or two plants, one from each fruit and two from fruit with something, got %d" % named.size())
 	var names := {}
 	for id: String in Kitchen.dishes():
 		var d := Kitchen.about(id)
