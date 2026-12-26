@@ -26,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "bundle", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book", "codes_in_words", "invited", "invited_again", "invite_ends", "invite_withdrawn", "two_phones", "stopped_meanwhile", "invite_nonsense"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "bundle", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book", "codes_in_words", "invited", "invited_again", "invite_ends", "invite_withdrawn", "two_phones", "stopped_meanwhile", "invite_nonsense", "words_once"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -1236,3 +1236,12 @@ func test_invite_nonsense() -> void:
 		note.inv = bad
 		Visits.read_note(ann, 0, JSON.stringify(note), NOW)
 		check(Visits.pals(ann).is_empty(), "nobody comes in with %s" % [bad])
+
+
+## JSON keeps only the last of two with one name, so the first would never be said.
+func test_words_once() -> void:
+	var text := FileAccess.get_file_as_string("res://data/friends.json")
+	var from := text.find("\"words\": {")
+	var part := text.substr(from, text.find("\n },", from) - from)
+	for key: String in Friends._data.words:
+		check(part.count("\n  \"%s\":" % key) == 1, "\"%s\" is in the words once" % key)
