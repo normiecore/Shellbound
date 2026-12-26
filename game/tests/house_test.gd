@@ -78,7 +78,11 @@ func test_glazed() -> void:
 	sim.state.bag.materials.bricks = 11
 	var stroke := draw(sim, "wall_glazed_jun+tile", ROOM)
 	check(stroke.tiles.size() == 2 and stroke.short_of() == "bricks" and int(sim.state.bag.materials.bricks) == 3, "two squares, and then the bricks are gone")
-	check(SaveFile.version_of(sim.state) == 5, "older builds would put another wall in its place, so they leave this home alone")
+	check(SaveFile.version_of(sim.state) == 6, "older builds would put another wall in its place, so they leave this home alone")
+	var large: Dictionary = sim.state.duplicate(true)
+	for i in Land.PLAIN + 1:
+		large.home.items.append({"id": Land.BOARDS, "tile": [i, 20], "turn": 0, "uid": 9000 + i})
+	check(SaveFile.version_of(large) == 6, "and a large garden beside it doesn't make it older")
 	var again: Dictionary = JSON.parse_string(JSON.stringify(House.at(sim, ROOM[0])))
 	check(House.mend(again) and again.wall == "glazed_jun", "it is saved as it is")
 	check(Friends.tidy_thing(again, sim.content).get("wall") == "glazed_jun", "and friends see it")

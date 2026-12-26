@@ -17,7 +17,7 @@ const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glazed_nag
 const GLAZED := "glazed_"  ## Walls of bricks out of the kiln, each in the glaze of the ware it is called after (data/wares.json).
 const ROOFS := ["shingle", "tile", "thatch", "turf", "shell", "copper", "glass"]
 const SIDES := ["door", "window", "wall", "open"]
-const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2, "glazed_nagashi": 5, "glazed_longquan": 5, "glazed_jun": 5, "glazed_kashan": 5, "glazed_hares_fur": 5}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
+const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2, "glazed_nagashi": 6, "glazed_longquan": 6, "glazed_jun": 6, "glazed_kashan": 6, "glazed_hares_fur": 6}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
 const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2},
 	"glazed_nagashi": {"bricks": 4}, "glazed_longquan": {"bricks": 4}, "glazed_jun": {"bricks": 4}, "glazed_kashan": {"bricks": 4}, "glazed_hares_fur": {"bricks": 4}}
 const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}, "shell": {"stone": 1, "fibre": 1}, "copper": {"copper": 1}, "glass": {"glass": 1}}
