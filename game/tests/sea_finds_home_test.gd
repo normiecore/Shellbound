@@ -281,8 +281,14 @@ func nothing_lost() -> void:
 		check(look_of(item.id).keys().all(func(part: String) -> bool: return item.look.get(part) == look_of(item.id)[part]), "%s is still made of the same" % item.id)
 
 
+## What each is made of and has in it. The time is kept to the second only.
 func kept() -> String:
-	return str(sim.state.home.items.map(func(i: Dictionary) -> Array: return [i.id, i.get("on"), JSON.stringify(JSON.parse_string(JSON.stringify(i.look)))]))
+	return str(sim.state.home.items.map(func(i: Dictionary) -> Array:
+		var look: Dictionary = JSON.parse_string(JSON.stringify(i.look))
+		for each: Variant in look.get("on", []):
+			if each != null:
+				each.t = floorf(each.t)
+		return [i.id, i.get("on"), JSON.stringify(look)]))
 
 
 func reopen() -> void:
