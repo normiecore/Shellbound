@@ -48,7 +48,7 @@ func case_a_touched_plant_goes_into_the_satchel_and_comes_out_the_same() -> void
 	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "the taro is in the satchel")
 	check("satchel" in main.hud.toast_text() and "taro" in main.hud.toast_text(), "and it says so: %s" % main.hud.toast_text())
 	await wait(1.0)
-	check(main.arrange._out == 0.0, "nothing lies beside where it was")
+	check(main.arrange.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["back"], "only Undo lies where it was")
 	await pick_from_cloth("potted", "taro")
 	await carry_to(Vector2i(6, 2))
 	await let_go()

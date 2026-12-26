@@ -223,7 +223,12 @@ static func giant_for(crab: Dictionary) -> Dictionary:
 
 ## The clothes that can be seen in a home: on a line, on a scarecrow, or on somebody who lives there.
 static func clothes_out(state: Dictionary) -> Array:
-	return state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow", "friend"])
+	var out: Array = state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow", "friend"])
+	return out.map(func(i: Dictionary) -> Dictionary:
+		var one := i.duplicate()
+		for key: String in ["marks", "wet", "wet_utc", "scent", "aired"]:  # They see it clean and dry. Drying would be news every second.
+			one.erase(key)
+		return one)
 
 
 ## The animals that live in a home, with only what is needed to draw them.
@@ -629,9 +634,9 @@ static func _group(value: Variant) -> Dictionary:
 	return value if value is Dictionary else {}
 
 
-## Something in a friend's garden, with only what is needed to show it, or {}. What this phone doesn't know is a covered crate.
-static func tidy_thing(t: Variant, content: Content) -> Dictionary:
-	if not t is Dictionary or not t.get("id") is String or whole(t.get("uid")) < 1 or not _in_garden(tile(t.get("tile"))):
+## Something in a friend's garden, or in a room if that is given, with only what is needed to show it, or {}. What this phone doesn't know is a covered crate.
+static func tidy_thing(t: Variant, content: Content, room := Rect2i()) -> Dictionary:
+	if not t is Dictionary or not t.get("id") is String or whole(t.get("uid")) < 1 or not (_in_garden(tile(t.get("tile"))) if not room.has_area() else room.has_point(tile(t.get("tile")))):
 		return {}
 	var at := tile(t.tile)
 	var out := {"uid": whole(t.uid), "tile": [at.x, at.y]}
@@ -660,6 +665,9 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 		out.shows = _list(t.get("shows")).slice(0, Shelf.room(t)).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
 		if t.get("spots") is Array and out.shows.size() == _list(t.get("shows")).size():
 			out.spots = Shelf.spots({"id": t.id, "shows": out.shows, "spots": t.spots})
+		for each: Variant in _list(t.get("pots")).slice(0, Shelf.room(t)):
+			if t.id in Shelf.POTS_ON and Shelf.is_pot(each) and whole(each.at) in range(Shelf.room(t)):
+				out.get_or_add("pots", []).append({"at": whole(each.at), "thing": {"id": each.thing.id, "look": _tidy_look(each.thing)}})
 	return out
 
 
@@ -796,6 +804,26 @@ static func tidy_news(with: Dictionary, content: Content) -> Dictionary:
 	if not giant.is_empty():
 		parts.crab = giant
 	return {"put": put.filter(func(t: Dictionary) -> bool: return not t.is_empty()), "gone": gone, "parts": parts}
+
+
+## What is in a room of a friend's house, or what has changed there, as Mirror.room_changes says it, or {}.
+static func tidy_inside(with: Dictionary, content: Content) -> Dictionary:
+	var n := whole(with.get("n"))
+	if n < 1 or n > 99:
+		return {}
+	if yes(with.get("gone_room")):
+		return {"n": n, "gone_room": true}
+	var level: Variant = with.get("level")
+	if not level is String or not Content.ROOM_RECTS.has(level) or whole(with.get("house")) < 1:
+		return {}
+	var rect: Rect2i = Content.ROOM_RECTS[level]
+	var look := _group(with.get("look"))
+	var put := _list(with.get("put")).slice(0, MOST_THINGS).map(func(t: Variant) -> Dictionary:
+		return tidy_thing(t, content, rect))
+	return {"n": n, "house": whole(with.house), "level": level, "all": yes(with.get("all")),
+		"look": {"style": clampi(whole(look.get("style")), 0, Rooms.STYLES.size() - 1), "floor": clampi(whole(look.get("floor")), 0, Rooms.STYLES.size() - 1), "curtains": yes(look.get("curtains"))},
+		"put": put.filter(func(t: Dictionary) -> bool: return not t.is_empty()),
+		"gone": _list(with.get("gone")).slice(0, MOST_THINGS * 2).map(func(uid: Variant) -> int: return whole(uid))}
 
 
 static func tidy_site(with: Dictionary) -> Dictionary:

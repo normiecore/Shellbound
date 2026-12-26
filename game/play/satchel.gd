@@ -16,7 +16,7 @@ const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "
 	"Wooden channel": "Wood channel", "Blush moonflower": "Blush flower"}  ## Whatever is wider than one place on the tray at small words. look_over_test measures them all.
 
 const KEPT := {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell", "k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten", "s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}
-const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass"}
+const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass", "wax": "Beeswax", "bark": "Paperbark"}
 const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
 
@@ -278,7 +278,7 @@ func _sort_out(cloth: Cloth) -> void:
 	_counted = now
 	var own := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind != "made")
 	if not _crowded:
-		_crowded = own.size() > CROWDED and Shelves.there(own).size() > 2
+		_crowded = own.size() > CROWDED and Shelves.there(own).size() > 2 or cloth.piles.size() > MOST_COUNTS
 	if _crowded:
 		var made := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "made")
 		cloth.things = own
@@ -828,6 +828,13 @@ func add_keepsake(id: String) -> void:
 	_add("keepsake", id, game.hud.thumbs.get(id), "kept", KEPT.get(id, "Keepsake"))
 
 
+## Something from the wheel that could stand on a shelf. `key` is that of its look.
+func add_pot(key: String, thing: Dictionary) -> void:
+	var dye := FurnitureModels.dye_of(thing)
+	_add("stored", thing.id, picture_of(thing.id, dye), "yours", game.content.name_of(thing.id))
+	game.hud.cloth.things[-1].merge({"key": key, "paint": thing.id if dye == "" else thing.id + ":" + dye})
+
+
 ## The picture and the name of something, as it lies in the satchel.
 func face_of(kind: String, id: String, dye := "") -> Array:
 	var pictures: Dictionary = game.hud.thumbs
@@ -1228,7 +1235,7 @@ func _tell(thing: Dictionary) -> void:
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":
 			var away: bool = game.mode == game.Mode.SHORE or game.together.away.on()
-			game.hud.say(game.words.home.dish_out if away else game.words.home.dish_inside if game.rooms.on() else (game.words.home.dish as String) % game.crab_name(), 5.0)
+			game.hud.say(game.cooking.would_do(thing.id) + ("" if away or game.rooms.on() else " " + (game.words.home.dish as String) % game.crab_name()), 6.0)
 		"gift":
 			game.hud.say(UsesOf.line(game.sim, game.words, thing.id, game.crab_name()), 5.0)
 		"potted":

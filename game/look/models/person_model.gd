@@ -213,12 +213,13 @@ func _put_on(torso: Mesh, hat: Mesh, neck: Mesh, arm: Callable, leg: Mesh, shoe:
 func dress(worn: Dictionary, rosy := false) -> void:
 	var body: Dictionary = worn.get("body", {"id": "", "dye": ""})
 	var skin := HeadModels.skin(looks)
-	_put_on(ClothesModels.on_skin(ClothesModels.torso(body.id, body.dye), skin),
-		ClothesModels.hat(worn.head.id, worn.head.dye) if worn.has("head") else null,
-		ClothesModels.neck(worn.neck.id, worn.neck.dye) if worn.has("neck") else null,
-		func(s: float) -> Mesh: return ClothesModels.on_skin(ClothesModels.arm(body.id, body.dye, s), skin),
-		ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), ClothesModels.shoe(),
-		ClothesModels.boot(worn.feet.id, worn.feet.dye) if worn.has("feet") else null, [], rosy)
+	var cut := ClothesModels.limbs(body.id)  # Bare arms and legs are neither wet nor marked.
+	_put_on(ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.torso(body.id, body.dye), skin), body),
+		ClothesModels.as_it_is(ClothesModels.hat(worn.head.id, worn.head.dye), worn.head) if worn.has("head") else null,
+		ClothesModels.as_it_is(ClothesModels.neck(worn.neck.id, worn.neck.dye), worn.neck) if worn.has("neck") else null,
+		func(s: float) -> Mesh: return ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.arm(body.id, body.dye, s), skin), body if cut[0] != ClothesModels.SKIN else {}, false),
+		ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), body if cut[1] != ClothesModels.SKIN else {}), ClothesModels.shoe(),
+		ClothesModels.as_it_is(ClothesModels.boot(worn.feet.id, worn.feet.dye), worn.feet) if worn.has("feet") else null, [], rosy)
 
 
 ## A moment of brightness, as a thing has when touched.

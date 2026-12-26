@@ -270,6 +270,18 @@
   [
    "goodnight",
    "Goodnight, sleep well"
+  ],
+  [
+   "grew",
+   "Did you grow this?"
+  ],
+  [
+   "what",
+   "What's that one?"
+  ],
+  [
+   "next",
+   "Where to next?"
   ]
  ],
  "builds": [
@@ -314,6 +326,9 @@
   "far": "far away",
   "down": "{name} is down on the beach.",
   "back_up": "{name} is back.",
+  "went_in": "{name} has gone inside.",
+  "came_in": "{name} has come in.",
+  "came_out": "{name} has come out.",
   "over_left": "{host} has said goodnight. Time to walk home.",
   "slipped": "{host} is out of reach for a moment. Wait here, and they may be back.",
   "over_dropped": "You've lost sight of {host}'s home. Here is your own, just as you left it.",
@@ -337,6 +352,7 @@
   "invited": "A friend has asked you over. They'll open the door in a moment.",
   "at_door": "You're at the door. Your friend has been asked to let you in.",
   "send_home": "Send {name} home? They take along what they picked up. They can still look round the copy of your home, but won't walk in on you for now.",
+  "send_home_hour": "Send {name} home? They take along what they picked up. They can still look round the copy of your home, but won't walk in on you for an hour.",
   "send_home_who": "Who should go home?",
   "goodnight": "Say goodnight? Everyone goes home with what they picked up.",
   "go_home": "Go home now?",
@@ -348,6 +364,7 @@
   "no_room": "There's no room to leave anything here just now, so it's back in your satchel.",
   "no_room_there": "{host} has no room for another parcel just now, so it's back in your satchel.",
   "parcel_from": "{name} left you a parcel. Touch it to open it.",
+  "parcel_outside": "{name} left you a parcel. It is out in the garden.",
   "parcel_open": "{thing}, from {name}.",
   "parcel_whose": "From {name}",
   "parcel_take_all": "Take all",
@@ -420,12 +437,16 @@
   "pal_came": "{name} had your invitation, so you can visit each other now. There's half a shell in the satchel, and it glows when {name} is home. You each have a scarf in the same colour, too.",
   "stopped_elsewhere": "Visits have stopped, because you stopped them on your other phone or iPad.",
   "friend_waits": "A friend is at your home. You'll see each other once you're back in the garden.",
+  "friend_went": "Your friend has gone again. You'll see each other another time.",
+  "company_waits": "You have company, so this can wait. It's here when they've gone home.",
   "friend_home_up": "{name} is home. You'll see them up in the garden.",
   "host_home": "{name} is home, and here with you.",
   "host_out": "{host} has gone out. Stay as long as you like.",
   "code_copied": "It's copied, ready to paste into a message.",
   "friend_code": "Has a friend sent you one? Touch the link in it, or paste their message here.",
   "code_wrong": "There isn't quite a code in that. It looks like K7QF 2MWT XHBN, or K7Q F2M WTX on a postcard.",
+  "code_newer": "Your friend's game is newer than yours. Bring yours up to date, and then try again.",
+  "code_old": "That code is from an older version of the game. Ask your friend to update theirs, and then to send you an invitation.",
   "code_mine": "That's your own. A friend can use it on their phone.",
   "code_nobody": "No home has that code just now. Check it with your friend.",
   "no_cloud": "iCloud isn't answering. Everything else works as usual.",
@@ -446,7 +467,6 @@
   "pal_out": "{name}'s home, as they last left it.",
   "pal_fruit": "{fruit} grow there.",
   "pal_stop": "Stop being friends with {name}? Nothing they leave reaches you after that, and they can't look at your home any more. They aren't told. You keep the shell and the scarf.",
-  "closed_inside": "In you go. Your home is closed to friends until you open it again.",
   "away_row": ", back in a moment",
   "here_row": ", here with you",
   "light_on": ", with a light on",
@@ -464,6 +484,8 @@
   "gift_one": "{name} hasn't found your last parcel yet. You can leave another after that.",
   "gift_up_there": "Leave it up in the garden, where {name} will see it.",
   "called_sent": "{name} has sent you a parcel. It's in the garden.",
+  "copy_newer": "{name}'s game is newer than yours. Bring yours up to date, and then you can go over.",
+  "called_newer": "{name} left you something new. It's safe, and comes in once your game is up to date.",
   "called_gift": "{name} came by while you were out. There's a parcel.",
   "called_water": "{name} came by while you were out, and watered {plant}.",
   "called_both": "{name} came by while you were out. There's a parcel, and {plant} got some water.",
@@ -480,6 +502,7 @@
   "not_found": "Nobody answered. Check the code with your friend, and try again while their home is open."
  },
  "answers": {
+  "write": "Answer {name}",
   "wave_to": "Wave to {name}",
   "wave": "Wave back",
   "clap": "Clap too",
@@ -630,5 +653,35 @@
  },
  "touches": {
   "_": ""
+ },
+ "chat": {
+  "hint": "Say something",
+  "say": "Say",
+  "phrases": "Phrases",
+  "keyboard": "Keyboard",
+  "ask": "Write to each other",
+  "about": "Write to each other while you're together? Friends here who turn this on too can read what you write, and you read what they do. It's forgotten when the visit ends. If you're a child, ask a grown-up first.",
+  "turn_on": "Turn it on",
+  "turn_off": "Turn writing off",
+  "is_off": "Writing is off. Phrases still work.",
+  "waits": "It's on. You can write once {names} has turned it on too.",
+  "waits_more": "It's on. You can write once somebody here has turned it on too.",
+  "would_like": "{name} can write to you here. To write back, touch the speech button.",
+  "unfit": "That can't be sent. Links, phone numbers and rude words stay out.",
+  "nobody_now": "Nobody here can read this just now.",
+  "only": "Only {names} can read this.",
+  "said": "What was said",
+  "said_about": "From this visit only. Touch a friend's line to report it.",
+  "mine": "You: {text}",
+  "report": "Report what {name} wrote? This opens an email to us with these words and the name in it, for you to send. You won't see what they write from now on.",
+  "stop": "Only stop reading {name}",
+  "stopped": "You won't see what {name} writes any more. You can change that with the speech button, under More.",
+  "read_again": "Read {name} again"
+ },
+ "rooms": {
+  "shut": "The door is shut just now.",
+  "out": "The door is shut while {host} is out.",
+  "gone": "{host} has packed up the house, so you're back in the garden.",
+  "way_out": "Go outside"
  }
 }

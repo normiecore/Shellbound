@@ -4,6 +4,7 @@ extends Node
 ## The rules are in core/revive.gd, and world/dunes.gd draws it.
 
 const PLACE := "dunes"
+const PICKS := "all"  ## What Pick does here: all six.
 
 var game: Node
 var _spot := ""  ## The hollow that the satchel was opened for.
@@ -73,9 +74,8 @@ func _use(spot: String) -> void:
 		game.hud.say(words.choose, 4.0)
 	elif not game.content.plants.has(p.id):  # From a newer build.
 		game.hud.say(words.growing, 5.0)
-	elif Revive.has_gift(sim, PLACE, spot, now):
-		game.field.gathered(Revive.pick_all(sim, PLACE, now), _middle)
-		_after()
+	elif is_ripe(PLACE, spot):
+		game.sound.play("tap")  # Pick all lies beside it.
 	elif Revive.can_water(sim, PLACE, spot, now):
 		for each: String in Revive.planted(sim, PLACE):
 			Revive.water(sim, PLACE, each, now)
@@ -144,6 +144,15 @@ func plant_at(_place: String, spot: String) -> Array:
 	var p: Dictionary = Revive.planted(game.sim, PLACE).get(spot, {})
 	var now: float = game.clock.now()
 	return [p.id, Revive.stage(game.sim, p, now), Revive.waits(game.sim, PLACE, spot, now)] if game.content.plants.has(p.get("id", "")) else []
+
+
+func is_ripe(_place: String, spot: String) -> bool:
+	return Revive.has_gift(game.sim, PLACE, spot, game.clock.now())
+
+
+func pick_ripe(_place: String, _spot: String) -> void:
+	game.field.gathered(Revive.pick_all(game.sim, PLACE, game.clock.now()), _middle)
+	_after()
 
 
 func dig(_place: String, spot: String) -> Dictionary:

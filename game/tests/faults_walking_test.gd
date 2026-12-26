@@ -154,6 +154,7 @@ func case_something_put_down_on_the_way_is_walked_round() -> void:
 	await wait(1.0)
 	main.hud.show_satchel(false)
 	await tap_at(on_screen(main.home.things[9001].global_position + Vector3(0, 0.1, 0)))
+	await touch_button("pick")
 	await until(main.walker.is_walking, "they set off to pick it")
 	var end: Vector2i = main.walker._path[-1]
 	var at := on_screen(main.home.things[int(sim.state.home.items[0].uid)].global_position + Vector3(0, 0.4, 0))

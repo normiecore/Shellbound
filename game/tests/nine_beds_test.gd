@@ -165,5 +165,7 @@ func case_many_kinds_are_told_in_three_lines() -> void:
 	for i in 6:
 		Revive.plant(sim, HERE, Dunes.PLOTS[i], kinds[i], main.clock.now() - 9.0e6)
 	main.beds._use("plot_2")
-	check(kinds.all(func(id: String) -> bool: return int(sim.state.bag.gifts.get(id, 0)) >= 1), "one touch picks all six")
+	check(sim.state.bag.gifts.is_empty() or kinds.all(func(id: String) -> bool: return int(sim.state.bag.gifts.get(id, 0)) == 0), "a touch alone picks nothing")
+	main.beds.pick_ripe(HERE, "plot_2")
+	check(kinds.all(func(id: String) -> bool: return int(sim.state.bag.gifts.get(id, 0)) >= 1), "Pick all picks all six")
 	check(main.hud._got.text.count("\n") == 2 and main.hud._got.text.ends_with("and 4 other kinds"), "told in three lines: " + main.hud._got.text)
