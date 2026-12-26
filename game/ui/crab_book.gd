@@ -149,6 +149,7 @@ func _foot(here: String, back := Callable(), says := "Back") -> void:
 			back.call()
 			_going_back = false))
 	_ways.add_child(_answer("Close", play.close_book))
+	_shelf.visible = first and _shelf.get_child_count() > 0  # A page about one thing has Back, and needs the room.
 	if _slides and _left_at.get(here, 0) > 0 and (first or _going_back or here == _here_now):
 		_slide_to(_slides, _left_at[here])
 	_here_now = here
