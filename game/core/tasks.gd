@@ -334,7 +334,15 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 	var room := Guide.more_room(sim)
 	if sim.seen("made") and not room.is_empty():
-		_add(out, "terrace", HOME, "make", words.guide.terrace.goal, [_step(words.mind.room, false, "terrace", int(room.have), int(room.need))], {"note": words.mind.terrace})
+		_add(out, "terrace", HOME, "make", words.guide.terrace.goal, [_step(words.mind.room, false, "terrace", int(room.have), int(room.need))], {"note": words.mind.terrace.format({"where": room.where})})
+	var ledge := Ledge.at(sim.state)
+	if ledge != "" and sim.state.ledge.seen:
+		var takes: Dictionary = sim.content.terraces[ledge].opens.wants
+		var laid := []
+		for m: String in takes:
+			var given := mini(int(sim.state.ledge.given.get(m, 0)), int(takes[m]))
+			laid.append(_step(words.cards.stuff[m], given >= int(takes[m]), "", given, int(takes[m])))
+		_add(out, "ledge", HOME, "make", words.ledge.goal, laid, {"note": words.ledge.note.format({"where": sim.content.terraces[ledge].where, "crab": sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"})})
 	var site := Sites.standing(sim)
 	if not site.is_empty():
 		var id := Sites.of(site.id)

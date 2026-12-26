@@ -146,8 +146,8 @@ func tea_at() -> Vector2i:
 func tea_tile() -> Vector2i:
 	var out := Vector2i(-99, 0)
 	var best := INF
-	for x in range(0, 10):
-		for y in range(-12, 6):
+	for x in range(Content.GARDEN.position.x, Content.GARDEN.end.x):
+		for y in range(Content.GARDEN.position.y, Content.GARDEN.end.y):
 			var tile := Vector2i(x, y)
 			if game.open_at_home(tile) and tile != game.walker.tile and tile not in game.walker._path and not _table_by(tile).is_empty():
 				var far := Vector2(tile - Vector2i(3, 5)).length()  # Near the front, where the player comes up.
