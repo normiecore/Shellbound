@@ -87,12 +87,20 @@ func order_rules() -> void:
 		check(s.where_is(made, T0).how == "made_to_make", "then it could be built")
 		var one := lay(s, id)
 		check(s.where_is(made, T0).how == "made_machine", "then it only has to be filled")
+		s.state.bag.materials.fibre = 3
 		Refine.fill(s, one, 1, T0)
 		check(s.where_is(made, T0).how == "made_working" and s.where_is(made, T0 + 9999.0).how == "made_ready", "and then it is waited for")
 
 
 ## The kiln waits until something has been done with planks, and whoever builds nothing of them only has to saw again.
 func saw_first() -> void:
+	var busy := fresh()
+	lay(busy, "storehouse")
+	busy.was_made("storehouse", T0)
+	check(not Deeds.met(busy, busy.content.objects.saw_bench.after), "a storehouse nobody has looked in brings no saw at once")
+	for id: String in busy.content.objects.keys().slice(0, 40):
+		busy.was_made(id, T0)
+	check(Deeds.met(busy, busy.content.objects.saw_bench.after), "but it comes in the end to somebody who never looks")
 	for how: String in ["again", "pergola", "square"]:
 		var s := fresh()
 		s.state.bag.materials = {"driftwood": 40, "planks": 20, "fibre": 9}

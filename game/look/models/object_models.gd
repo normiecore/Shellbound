@@ -127,8 +127,9 @@ static func whole(id: String, dye := "") -> ArrayMesh:
 static func pieces(id: String) -> Array:
 	if not _pieces.has(id):
 		_pieces[id] = _cut(id)
-		for name: String in FurnitureModels.moves(id):  # What moves goes on last.
-			_pieces[id].append_array(_cut(id + "__" + name))
+		var of := id.get_slice("~", 0) if PartBuilt.draws(id) and "~+" not in id else id
+		for name: String in FurnitureModels.moves(of):  # What moves goes on last.
+			_pieces[id].append_array(_cut(PartBuilt.part_of(id, name)))
 	return _pieces[id]
 
 

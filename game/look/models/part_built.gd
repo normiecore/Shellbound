@@ -49,6 +49,12 @@ static func part(thing_id: String, built_: int, name: String) -> String:
 	return thing_id + "__" + name
 
 
+## The same for a drawing: "ID", which is whole, or "ID~2".
+static func part_of(drawn_as: String, name: String) -> String:
+	var id := drawn_as.get_slice("~", 0)
+	return part(id, drawn_as.get_slice("~", 1).to_int() if "~" in drawn_as else many[id], name) if has(id) else drawn_as + "__" + name
+
+
 static func drawing(drawn_as: String) -> Callable:
 	if "__" in drawn_as:
 		var of := drawn_as.get_slice("__", 0)
@@ -69,13 +75,24 @@ static func drawing(drawn_as: String) -> Callable:
 		m.first = 0
 
 
-## The pieces of the next stage that are up already, by how much has been put in. The last goes on when it is finished.
-static func up_so_far(content: Content, thing: Dictionary) -> Array:
+static var _so_far := {}
+
+
+## What is up already of the next stage, by how much has been put in, as one drawing, or null. The last piece goes on when it
+## is finished. It may stand like that for days, so it costs no more to draw than anything else.
+static func up_so_far(content: Content, thing: Dictionary) -> Mesh:
 	var share := Stages.share(content, thing)
 	if share <= 0.0 or not has(thing.id):
-		return []
-	var all := ObjectModels.pieces("%s~+%d" % [thing.id, Stages.built(thing) + 1])
-	return all.slice(0, clampi(floori(share * all.size() + 0.35), 0, all.size() - 1))
+		return null
+	var adds := "%s~+%d" % [thing.id, Stages.built(thing) + 1]
+	var all := ObjectModels.pieces(adds)
+	var many_up := clampi(floori(share * all.size() + 0.35), 0, all.size() - 1)
+	if many_up == 0:
+		return null
+	var key := "%s:%d" % [adds, many_up]
+	if not _so_far.has(key):
+		_so_far[key] = ClothesModels.joined(all.slice(0, many_up).map(func(piece: Dictionary) -> Mesh: return piece.mesh))
+	return _so_far[key]
 
 
 ## Everything there is to draw, for tools/bake.py.
