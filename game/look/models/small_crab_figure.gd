@@ -640,7 +640,7 @@ func _add(what: String, q: float, k: float) -> void:
 			_to[LIDS] = maxf(_to[LIDS], minf(1.0, k * 1.6))
 		"sip":  # Up to its mouth, eyes half shut.
 			var up := smoothstep(0.0, 0.75, k)
-			_claw(0, lerpf(0.10, -0.90, up), lerpf(0.20, 0.13, up), lerpf(-0.10, -1.6, up), lerpf(0.10, 0.45, up), 0.10)
+			_claw(0, lerpf(0.10, 0.0, up), lerpf(0.20, 0.45, up), lerpf(-0.10, -0.4, up), lerpf(0.10, 0.3, up), 0.10)
 			_to[LIDS] = maxf(_to[LIDS], 0.55 * up)
 			_to[TILT] += 0.10 * up
 		"snip": _claw(1, 0.10 * k, 0.45 * k, 0.0, 0.2 * k, _snap(q, 2.4))
