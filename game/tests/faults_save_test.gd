@@ -290,10 +290,13 @@ func case_the_home_before_starting_again_can_be_opened() -> void:
 	await press("More")
 	await press("Homes")
 	var there := buttons().filter(func(b: Button) -> bool: return b.text.begins_with("Biscuit"))
-	check(there.size() == 2, "the old one, and as it was yesterday, are in Settings, under Homes: %s" % [buttons().map(func(b: Button) -> String: return b.text)])
+	check(there.size() == 1, "the old one, once, is in Settings, under Homes: %s" % [buttons().map(func(b: Button) -> String: return b.text)])
 	if there.size():
 		await press(there[0].text)
-		await press(main.words.backup.open_it)
+		await press(main.words.backup.earlier)
+		check(buttons().size() == 3, "as it was yesterday too: %s" % [buttons().map(func(b: Button) -> String: return b.text)])
+		await press("Back")
+		await press("Go to Biscuit's home")
 		sim = main.sim
 		check(main.mode == main.Mode.HOME and sim.state.crab.name == "Biscuit", "and opens from there")
 	_clean(path)
@@ -492,12 +495,13 @@ func _with_friends(now: float) -> Dictionary:
 	var shut := "s".repeat(Visits.SHUT_LONG)
 	var code := Visits.code_for(shut)
 	var others := range(4).map(func(i: int) -> String: return Visits.code_for("t%d" % i))
-	return {"code": code, "lock": {"open": "o", "shut": shut}, "key": Visits.new_code(Visits.KEY_LONG), "door": {"0": {"code": others[0], "n": 4}}, "let_go": [others[3]], "next_uid": 3,
+	return {"code": code, "lock": {"open": "o", "shut": shut}, "key": Visits.new_code(Visits.KEY_LONG), "door": {"0": {"code": others[0], "n": 4, "g": 3}}, "let_go": [others[3]], "next_uid": 3,
 		"invites": [{"code": Visits.new_code(Visits.INVITE_LONG), "until_utc": now - 5.0, "over": true}, {"code": Visits.new_code(Visits.INVITE_LONG), "until_utc": now + 5000.0}],
 		"turn": 3, "own": {"key": "k", "text": "t"}, "kept": true,
 		"pals": [{"uid": 1, "code": others[0], "name": "n_fern", "since_utc": now - 9000.0, "slot": 2, "n": 5, "sent": 5, "tried": 5, "seen_utc": now - 90.0, "visited_utc": now - 80.0,
 				"key": "k", "has": "h", "shut": shut, "inv": "i", "yes": {"key": "a", "text": "b"},
-				"acts": [{"n": 4, "do": "gift", "gift": {"kind": "bundle", "id": "bundle", "holds": [{"kind": "seed", "id": "taro", "many": 3}, {"kind": "stored", "id": "bench"}]}, "tile": [2, 3]}, {"n": 5, "do": "water", "uid": 7, "stage": 1}]},
+				"acts": [{"n": 4, "do": "gift", "gift": {"kind": "bundle", "id": "bundle", "holds": [{"kind": "seed", "id": "taro", "many": 3}, {"kind": "stored", "id": "bench"}]}, "tile": [2, 3],
+					"own": [{"kind": "seed", "id": "taro", "many": 3}, {"kind": "stored", "id": "bench", "item": {"id": "bench", "from_place": "long_sand", "skin": null, "memory": "first_whale"}}]}, {"n": 5, "do": "water", "uid": 7, "stage": 1}]},
 			{"uid": 2, "code": others[1], "name": "n_wren", "since_utc": now - 900.0, "slot": -1, "n": 1, "sent": 0, "tried": 0, "acts": [], "seen_utc": null, "visited_utc": null, "wait": true}],
 		"knocks": [{"code": others[2], "name": "n_pip", "slot": 3, "shut": shut}], "prints": [{"tile": [2, 4], "from": 1, "crab": "", "t": now - 50.0, "until_utc": now + 5000.0}], "paired": [others[0]], "gone": ["door-x-1"],
 		"back": [{"note": "door-y-1", "home": others[3], "to": 9, "slot": 1, "n": 3, "gift": {"kind": "seed", "id": "taro"}, "tile": [2, 4], "saved": now, "asked_utc": now}]}
@@ -623,6 +627,22 @@ func case_presents_outlive_a_damaged_record() -> void:
 
 func _stored(home: Dictionary, id: String) -> int:
 	return home.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id == id).size()
+
+
+## What hung on a wall that is gone lies in the satchel under its own name. Called hung_ it counted as none and stayed there for good.
+func case_what_hung_can_be_put_out_again() -> void:
+	var home := _settled()
+	home.home.items = []
+	home.home.plants = []
+	var one := func(id: String, more := {}) -> Dictionary: return {"id": Hanging.MARK + id, "from_place": "long_sand", "skin": null}.merged(more)
+	home.bag.stored_items = [one.call("mirror")]
+	home.home.items.append(one.call("harbour_clock", {"uid": 900, "tile": [3, 3], "turn": 0}))
+	home.rooms = {"1": {"terraces": ["room"], "items": [one.call("picture_frame", {"uid": 901, "tile": null, "turn": 0})], "plants": [], "style": 0}}
+	Mend.home(home, sim.content, GameClock.time())
+	var rules := Sim.new(sim.content, 3)
+	rules.resume(home, GameClock.time())
+	for id: String in ["mirror", "harbour_clock", "picture_frame"]:
+		check(rules.stored_count(id) == 1, "a %s can be put out again: %s" % [id, rules.state.bag.stored_items])
 
 
 ## A dish on a table that can't be read used to stop the drawing of everything after it.

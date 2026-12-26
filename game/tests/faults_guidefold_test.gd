@@ -257,10 +257,9 @@ func case_the_world_is_there_again_when_the_credits_go_by_themselves() -> void:
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "and is drawn")
 
 
-## With the largest words, two quick touches on "Start again" also answered the question that came up under the finger,
+## With the largest words, two quick touches on what is now "Start a new home" also answered the question that came up under the finger,
 ## and the home was gone.
 func case_two_quick_touches_do_not_start_again() -> void:
-	ProjectSettings.set_setting("shellbound/test_version", false)
 	for size: float in Paper.SIZES:
 		await calm()
 		sim.state.options = {"text": size}
@@ -268,15 +267,16 @@ func case_two_quick_touches_do_not_start_again() -> void:
 		await settings()
 		var home: int = main.homes
 		await press("More")
-		await twice(button("Start again").get_global_rect().get_center())
-		check(main.homes == home and button("Keep this home") != null, "the question waits at size %s" % size)
+		await press("Homes")
+		await twice(button("Start a new home").get_global_rect().get_center())
+		check(main.homes == home and button("Back") != null and button("Backups") == null, "the question waits at size %s" % size)
 		if main.homes != home:
 			await until(func() -> bool: return main.mode == main.Mode.WAKING, "a new home opens")
-	await press("Keep this home")
-	check(not main.hud.is_open(), "it is answered by a touch of its own")
+	await press("Back")
+	check(button("Backups") != null, "and Back is the list of homes")
+	main.hud.close()
 	sim.state.options = {"text": 1.0}
 	main.apply_wishes()
-	ProjectSettings.set_setting("shellbound/test_version", true)
 
 
 ## A dresser with no cup on it yet opened with a fault in the picture of its shelf.

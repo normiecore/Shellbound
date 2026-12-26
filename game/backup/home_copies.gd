@@ -16,6 +16,7 @@ const TOP := 40  ## Names remembered in came_from.
 
 var writer := ""
 var came_from := []
+var came_at := {}  ## For those names, how far each had been played where this home was carried on from it.
 var known := {}  ## Writer to the time of its newest copy that has been dealt with.
 var left := []  ## Writers whose home the player chose not to open. Not asked about again; still in Settings.
 var waiting := {}  ## Writer to time: newer than the home here, and the player has not answered yet. It may still need the update, or be on its way.
@@ -37,7 +38,7 @@ static func played_at(state: Dictionary) -> int:
 
 func wrap(state: Dictionary, on: String) -> Dictionary:
 	SaveFile.stamp(state)
-	return {"writer": writer, "came_from": came_from.duplicate(), "at": played_at(state), "on": on,
+	return {"writer": writer, "came_from": came_from.duplicate(), "came_at": came_at.duplicate(), "at": played_at(state), "on": on,
 		"home": str(state.get("save_id", "")), "crab": str(state.crab.get("name", "")),
 		"things": state.home.items.size() + state.home.plants.size(), "save_version": int(state.save_version),
 		"save": Party.pack(state)}
@@ -140,6 +141,11 @@ func is_broken(copy: Dictionary) -> void:
 func opened(copy: Dictionary) -> void:
 	_all_known()
 	came_from = (copy.came_from + [copy.writer]).slice(-TOP)
+	came_at = copy.came_at.duplicate() if copy.get("came_at") is Dictionary else {}
+	came_at[copy.writer] = copy.at
+	for w: String in came_at.keys():
+		if w not in came_from:
+			came_at.erase(w)
 	left.erase(copy.writer)
 	writer = new_name()
 	fresh = false
@@ -161,8 +167,29 @@ func began_again() -> void:
 		known[w] = last[w].at
 	waiting.clear()
 	came_from = []
+	came_at = {}
 	writer = new_name()
 	fresh = false
+
+
+## The name in the notes is another home's: the game was ended between the notes and the home, or an older home had to be
+## opened. Under that name this one would take the place of the other's copies.
+func not_ours() -> void:
+	known.erase(writer)
+	came_from = []
+	came_at = {}
+	writer = new_name()
+
+
+## Whether `later` is the same home played on from where `copy` ends, so that nothing is only in `copy`. Going by the time
+## is not enough: somebody may have gone back to an earlier day, and a clock may have been wrong.
+static func goes_on(later: Dictionary, copy: Dictionary) -> bool:
+	if later.get("home", later.writer) != copy.get("home", copy.writer):
+		return false
+	if later.writer == copy.writer:
+		return later.at > copy.at
+	var from: Variant = later.came_at.get(copy.writer) if later.get("came_at") is Dictionary else null
+	return copy.writer in later.came_from and (not Mend.is_number(from) or from >= copy.at)
 
 
 ## This phone was set up from another one's backup, name and all. The other may still be in use under that name.
@@ -245,12 +272,13 @@ static func _day(copy: Dictionary) -> String:
 
 
 func to_notes() -> Dictionary:
-	return {"writer": writer, "came_from": came_from, "known": known, "left": left, "waiting": waiting, "fresh": fresh}
+	return {"writer": writer, "came_from": came_from, "came_at": came_at, "known": known, "left": left, "waiting": waiting, "fresh": fresh}
 
 
 func from_notes(notes: Dictionary) -> void:
 	writer = notes.get("writer", "")
 	came_from = notes.get("came_from", [])
+	came_at = notes.get("came_at", {})
 	known = notes.get("known", {})
 	left = notes.get("left", [])
 	waiting = notes.get("waiting", {})

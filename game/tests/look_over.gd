@@ -33,6 +33,10 @@ var PAGES := {
 		main.satchel.open("making"),
 	"sew": func() -> void: main.satchel.open("sewing"),
 	"cook": func() -> void: main.satchel.open("cooking"),
+	"recipes_islands": func() -> void:  # The longest words about what goes in.
+		main.sim.state.kitchen.recipes_utc.island_crumble = main.clock.now()
+		main.cooking.open_page()
+		main.crabs.book.show_one("island_crumble"),
 	"dress": func() -> void: main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c)),
 	"looks": func() -> void: main.dressing.open_looks(),
 	"mind": func() -> void: main.hopes.open_page(),
@@ -69,6 +73,11 @@ var PAGES := {
 	"tides_one": func() -> void:
 		main.tides.open_page()
 		main.tides.page.show_one(Tides.met(main.sim)[0]),
+	"tides_letters": func() -> void:
+		Tides.of(main.sim).letters = 2  # The second can be answered.
+		Tides.of(main.sim).erase("replies")
+		main.tides.open_page()
+		main.tides.page.show_mine(),
 	"cups": func() -> void: main.cups.open_page(),
 	"cups_one": func() -> void: main.cups.open_page(Cups.of(main.sim)[0]),
 	"cups_then_one": func() -> void:
@@ -91,7 +100,17 @@ var PAGES := {
 	"privacy": func() -> void: main._on_settings("privacy"),
 	"moving": func() -> void: main._on_settings("moving"),
 	"homes": func() -> void: main._on_settings("homes"),
-	"again": func() -> void: main._on_settings("reset"),
+	"again": func() -> void: main.backup.ask_new(),
+	"homes_many": func() -> void:
+		main.backup.put_by()
+		for i in 5:
+			var other: Dictionary = main.backup.spares()[0].duplicate(true)
+			other.merge({"home": "other%d" % (i / 2), "writer": "other%d" % (i / 2), "crab": ["Pip", "Juniper", "Marmalade Jones"][i / 2], "at": int(main.clock.now()) - 90000 * (i + 1)}, true)
+			main.backup._put_by(other)
+		main.backup.open_page(false),
+	"homes_go": func() -> void: main.backup._confirm(main.backup.by_home()[-1][0], main.backup.open_page.bind(false)),
+	"homes_days": func() -> void: main.backup.open_days(main.backup._id_of(main.backup.by_home()[-1][0]), 0),
+	"backups": func() -> void: main.backup.open_backups(false),
 	"name_crab": func() -> void: main.ask_name(func() -> void: pass),
 	"name_you": func() -> void: main._on_settings("you"),
 	"friends": func() -> void: main.together.open_page(),
@@ -233,6 +252,7 @@ func _pals(many: int, page: String, with := []) -> void:
 		var pal := Visits._new_pal(sim, Visits.code_for(_shut(i + 1)), ["=Wilhelmina Rose", "Maple", "=Bo"][i % 3], main.clock.now())
 		if i % 3 == 0:
 			pal.seen_utc = main.clock.now()
+			pal.fruit = "mango"
 		if i % 3 == 2:
 			pal.wait = true
 	if many > 0:

@@ -374,7 +374,7 @@ func shells() -> void:
 	await wait(1.0)
 	await close_up("ben", main.home.things[int(half.uid)].global_position, "shell_lit")
 	await tap_thing("ben", int(half.uid))
-	await until(func() -> bool: return toast("ben").contains("was home today"), "the shell says who is home")
+	await until(func() -> bool: return toast("ben").contains("was home not long ago"), "the shell says who is home")
 	var kept: Variant = pal("ben").seen_utc
 	pal("ben").seen_utc = 5.0
 	await wait(2.5)
@@ -476,6 +476,11 @@ func sent_from_home() -> void:
 	var before: int = parcels.call().size()
 	var pages := GuestBook.pages(ben).size()
 	ann.state.bag.gifts["ginger"] = 2
+	var pal: Dictionary = Visits.of(ann).pals[0]
+	pal.fruit = "fig"
+	await press("ann", "Back")
+	await press("ann", "Pip, with a light on")
+	check(read_page("ann").contains("Figs grow there"), "the page says what fruit is at Pip's: " + read_page("ann"))
 	await press("ann", "Send a gift")
 	var page: GiftPage = phones.ann.main.together.giving.page
 	check(page.is_up() and read_page("ann").contains("Pip"), "she chooses what to send him: " + read_page("ann"))

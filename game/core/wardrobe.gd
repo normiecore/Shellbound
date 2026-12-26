@@ -350,9 +350,9 @@ static func sew(sim: Sim, id: String, now: float) -> Dictionary:
 			sim.state.bag.materials[what] = int(sim.state.bag.materials[what]) - int(cost[what])
 			continue
 		while petals.size() < int(cost.flower):
-			# One of each kind while there are different ones.
+			# One of each kind while there are different ones, but never the last of a kind while there are more of another.
 			var from := flowers(sim)
-			var fresh := from.filter(func(f: String) -> bool: return f not in petals)
+			var fresh := from.filter(func(f: String) -> bool: return f not in petals and (int(sim.state.bag.gifts[f]) > 1 or int(sim.state.bag.gifts[from[0]]) < 2))
 			var f: String = fresh[0] if not fresh.is_empty() else from[0]
 			petals.append(f)
 			sim.give_away(f)
