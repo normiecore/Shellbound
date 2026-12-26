@@ -173,23 +173,43 @@ func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
 		return true
 	if why == "pot":
 		return together._into_pot(from, gift)
-	var at := together.company.tile_of(from) if together.company.people.has(from) else Vector2i(4, 4)
+	var at := _outside(from)
 	var parcel := Friends.leave_parcel(game.sim, gift, at, together._card(from).name, game.clock.now(), _in_use())
 	if parcel.is_empty():
 		return false
 	together.guests.did(from, "parcel")
-	game.hands.look_again()
+	if together.my_place() == 0:  # What a hand holds in a room has its places there.
+		game.hands.look_again()
 	game.home.refresh()
 	game.home.pop(int(parcel.uid), 0.25)
-	if game.shore == null:
+	if game.shore == null and together.my_place() == 0:
 		game.hands.thud(Friends.PARCEL, 0.8)
-	together.say("parcel_from", {"name": together.called(from)}, 4.5)
+	together.say("parcel_from" if together.my_place() == 0 else "parcel_outside", {"name": together.called(from)}, 4.5)
 	return true
 
 
-## Tiles where somebody stands or something is being built.
+## Where in the garden somebody is. From a room, that is the doorstep of its house. Parcels always stand in the garden.
+func _outside(id: String) -> Vector2i:
+	if not together.company.people.has(id):
+		return Vector2i(4, 4)
+	var place: int = together.place_of(id)
+	if place == 0:
+		var g: Company.Guest = together.company.people[id]
+		return g.goal if g.down else together.company.tile_of(id)
+	for house: Dictionary in game.sim.state.home.items:
+		if int(house.get("room", 0)) == place:
+			return game.stories.doorstep(house)
+	return Vector2i(4, 4)
+
+
+## Tiles in the garden where somebody stands or something is being built.
 func _in_use() -> Dictionary:
-	var out := together.company.tiles().merged({together.company.tile_of("me"): "me"})
+	var out := {}
+	for id: String in together.company.people:
+		if together.place_of(id) == 0:
+			out[_outside(id)] = id
+	if together.my_place() == 0:
+		out[together.company.tile_of("me")] = "me"
 	for tile in together._site_cells() if not together.site.is_empty() else []:
 		out[tile] = "site"
 	return out

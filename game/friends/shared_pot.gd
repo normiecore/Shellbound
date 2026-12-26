@@ -21,7 +21,7 @@ func sharing_pot() -> bool:
 func _into_pot(from: String, gift: Dictionary) -> bool:
 	var fires: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "fire_ring" and game.sim.is_on(i))
 	var cooking: Cooking = game.cooking
-	if fires.is_empty() or gift.kind != "gift" or not Kitchen.is_edible(game.content, gift.id) or game.shore or cooking.busy() or cooking.pot.size() >= Kitchen.MOST:
+	if fires.is_empty() or gift.kind != "gift" or not Kitchen.is_edible(game.content, gift.id) or game.shore or together.my_place() != 0 or cooking.busy() or cooking.pot.size() >= Kitchen.MOST:
 		return false
 	if cooking.pot.is_empty() or not together._pot_shared and not game.hud.cloth.open:
 		cooking.pot.clear()
@@ -64,6 +64,15 @@ func _serve_now() -> void:
 		served(game.cooking._dish)
 
 
+## The host is about to go into a house. What friends have put in is cooked now, and everybody has their bowl when it is done,
+## wherever they are by then.
+func going_in() -> void:
+	if sharing_pot() and not game.cooking.busy():
+		game.cooking.start(false)
+	together._pot_shared = false
+	together._pot_wait = 0.0
+
+
 ## A pot is ready. Whoever is here gets a bowl.
 func served(dish: String) -> void:
 	together._pot_shared = false
@@ -84,7 +93,7 @@ func open_pot(fire: Dictionary) -> void:
 		var now := together.away.sim.by_uid(int(fire.uid))
 		if now.is_empty() or not together.away.sim.is_on(now):
 			together.say("fire_out")
-		elif not together.company.people.has(together.party.host) or together.company.people[together.party.host].down:
+		elif not together.company.people.has(together.party.host) or together.company.people[together.party.host].down or together.my_place() != 0:
 			together.say("pot_out", {"host": together.called(together.party.host)})
 		elif Kitchen.larder(game.sim).is_empty():
 			together.say("pot_empty")

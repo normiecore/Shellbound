@@ -347,6 +347,7 @@
   "no_room": "There's no room to leave anything here just now, so it's back in your satchel.",
   "no_room_there": "{host} has no room for another parcel just now, so it's back in your satchel.",
   "parcel_from": "{name} left you a parcel. Touch it to open it.",
+  "parcel_outside": "{name} left you a parcel. It is out in the garden.",
   "parcel_open": "{thing}, from {name}.",
   "parcel_whose": "From {name}",
   "parcel_take_all": "Take all",
@@ -586,5 +587,11 @@
  },
  "touches": {
   "_": ""
+ },
+ "rooms": {
+  "shut": "The door is shut. Once {host} has been inside, you can go in too.",
+  "out": "The door is shut while {host} is out.",
+  "gone": "{host} has packed up the house, so you're back in the garden.",
+  "way_out": "Go outside"
  }
 }

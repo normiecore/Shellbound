@@ -66,7 +66,7 @@ func open_page() -> void:
 		if names.size() < Party.MOST - 1:
 			parts.append(hud._answer("Invite a friend", together.door.invite))
 			parts.append(hud._answer("Share your code, " + together.door.code_text(), together.door.share))
-		if not names.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME:
+		if not names.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME and together.my_place() == 0:
 			parts.append(hud._answer("Build something together", _choose_build))
 		if not typed_names().is_empty():
 			parts.append(hud._answer("Report a name", report.bind(typed_names(), open_page), 18))
