@@ -124,6 +124,7 @@ func _furnish(now: float) -> void:
 	Hoard.ensure(self)
 	Layouts.ensure(self)
 	Handy.ensure(self)
+	HomeTune.ensure(self)
 	Recent.ensure(self)
 
 

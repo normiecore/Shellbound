@@ -1276,6 +1276,15 @@
     "bare": "Four huts or cottages can be furnished, and you have four already. One more would stay bare inside.",
     "given_back": "Everything that went into it is in your satchel again."
   },
+  "tune": {
+    "how": "Touch a step, or draw a line across. Higher is higher.",
+    "hear": "Hear it",
+    "undo": "Undo",
+    "clear": "Clear",
+    "empty": "There are no notes in it yet.",
+    "cleared": "All quiet. Nobody hums without a tune.",
+    "tries": "{name} has it already."
+  },
   "stages": {
     "title": "{thing}: {stage}",
     "note": "Touch it, then Build on.",
