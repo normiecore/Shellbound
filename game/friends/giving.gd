@@ -278,9 +278,23 @@ func take_out(item: Dictionary, wanted: Array, elsewhere := false) -> void:
 	var back := _way_back(item, elsewhere) if not _offered.has(int(item.uid)) else Callable()  # Asked once for each parcel, even if it is emptied bit by bit.
 	if back.is_valid():
 		_offered[int(item.uid)] = true
+		var giver := _who_gave(item, elsewhere)
+		if giver != "":  # In company it waits beside the satchel and goes by itself, so that nothing is in the way.
+			game.hud.say(says, 5.0)
+			together.answers.offer(giver, Friends.say("give_back"), back)
+			return
 		game.hud.open_choice(says, [[Friends.say("give_back"), back], ["Close", game.hud.close]])
 	else:
 		game.hud.say(says, 5.0)
+
+
+## Who in this visit a parcel came from, or "".
+func _who_gave(item: Dictionary, elsewhere: bool) -> String:
+	var from := str(item.get("from", ""))
+	if elsewhere:
+		return together.party.host if together.is_together() and together._card(together.party.host).name == from else ""
+	var here := together.others().filter(func(id: String) -> bool: return together._card(id).name == from) if together.hosting() else []
+	return here[0] if here.size() == 1 else ""
 
 
 ## How something could go back to whoever a parcel came from: opens the wrapping for them. Not valid when there is no way
@@ -289,12 +303,11 @@ func _way_back(item: Dictionary, elsewhere: bool) -> Callable:
 	if not Presents.in_satchel(game.sim).any(func(l: Dictionary) -> bool: return l.why == ""):
 		return Callable()
 	var from := str(item.get("from", ""))
+	var here := _who_gave(item, elsewhere)
 	if elsewhere:  # From the host, whose guest the player still is.
-		return page.begin if together.away.on() and together.party and together._card(together.party.host).name == from else Callable()
-	if together.hosting():
-		var here := together.others().filter(func(id: String) -> bool: return together._card(id).name == from)
-		if here.size() == 1:
-			return page._wrap_for.bind(here[0])
+		return page._wrap_for.bind("") if here != "" else Callable()
+	if here != "":
+		return page._wrap_for.bind(here)
 	if not Visits.on() or together.away.on():
 		return Callable()
 	var known := Visits.friends(game.sim).filter(func(p: Dictionary) -> bool: return int(p.uid) == int(item.pal) if item.has("pal") else p.name == from)

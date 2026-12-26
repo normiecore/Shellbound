@@ -352,6 +352,8 @@ func found() -> void:
 	await until(func() -> bool: return button("ann", "Take all") != null, "she sees what is in it")
 	await press("ann", "Take all")
 	await until(func() -> bool: return int(ann.state.bag.gifts.get("ginger", 0)) == had + 1, "she opens it")
+	await until(func() -> bool: return button("ann", "Give something back") != null, "and could give something back to him, who isn't here")
+	await press("ann", "Close")
 	await round_of("ann")
 	await round_of("ben")
 	check(Visits.can_leave_gift(pal("ben")), "Ben can leave another")
