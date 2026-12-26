@@ -209,7 +209,8 @@ func step(dt: float) -> void:
 	if not _is_shown():
 		return
 	if not is_instance_valid(_area) or not _is_here(_area):
-		_forget()
+		if not (is_instance_valid(_area) and game.shore and _area in game.shore.parts() and game.walker.is_walking() and _left > 0.0):
+			_forget()  # Else they are on the way over from the next part of the land.
 		return
 	if _held.is_empty() and not (game.walker.is_walking() and _left > 0.0):  # Not on the way there.
 		_left -= dt
