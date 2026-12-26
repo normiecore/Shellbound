@@ -133,6 +133,10 @@ func step(dt: float) -> void:
 		if not is_changing_hands():
 			leave()
 			return
+	if visit.party and visit.party.is_away(with):  # They have put their phone away, so nobody is there to say yes.
+		_tell("bye")
+		went(with)
+		return
 	if swap == null:
 		_waited += dt
 		_next_ask -= dt
@@ -237,6 +241,8 @@ func told(id: String, what: String, said: Dictionary) -> bool:
 		_:
 			if id == with and n == _n:
 				_heard(said)
+			elif said.get("do") == "table" and visit.party:  # They were away when I gave it up.
+				visit.party.tell("swap", {"do": "bye", "n": n}, id)
 	return true
 
 
@@ -357,6 +363,11 @@ func began() -> void:
 	if visit.away.on() and visit.party:
 		for id: String in visit.others():
 			came(id)
+
+
+## They had put their phone away. What was in doubt when they did can be asked now.
+func back(id: String) -> void:
+	came(id)
 
 
 func went(id: String) -> void:

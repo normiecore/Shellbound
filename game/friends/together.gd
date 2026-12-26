@@ -236,6 +236,7 @@ func _new_party() -> void:
 		if id == party.host and is_together():
 			say("back_up", {"name": called(id)}, 3.0))
 	party.person_back.connect(func(id: String, after: float) -> void:
+		swapping.back(id)
 		if is_together() and after > 20.0:
 			say("back_up", {"name": called(id)}, 3.0))
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))

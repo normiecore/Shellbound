@@ -8,7 +8,7 @@ extends "res://tests/together_test.gd"
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
-	await play([come, asking, not_now, putting_down, a_change_of_mind, small_phone, changes_hands, two_guests, answer_lost, never_arrived])
+	await play([come, asking, not_now, putting_down, a_change_of_mind, small_phone, changes_hands, two_guests, answer_lost, phone_put_away, never_arrived])
 	finish("Swap play test")
 
 
@@ -307,6 +307,27 @@ func answer_lost() -> void:
 	await until(func() -> bool: return phones.ben.sim.stored_count("rug") == 1, "and it is put right by itself", 30.0)
 	check(phones.ben.sim.stored_count("bench") == 0 and everything() == before, "with nothing there twice")
 	await until(func() -> bool: return phones.ann.sim.state.swaps.done.is_empty(), "and it can be forgotten")
+
+
+## Ben answers a message in the middle of it. Ann isn't left waiting, and when he is back his page closes too.
+func phone_put_away() -> void:
+	var before := everything()
+	await wait(4.0)
+	await start("ben", "ann")
+	await accept("ann", "ben")
+	await until(func() -> bool: return both("ann", "ben"), "and another")
+	await touch_card("ben", 0, "lantern")
+	var ben: Node = phones.ben.main
+	ben.together.slept()
+	ben.process_mode = Node.PROCESS_MODE_DISABLED
+	await until(func() -> bool: return not part("ann").is_on(), "Ann's page closes", 10.0)
+	check(phones.ann.main.together.party.is_away("ben"), "because Ben is away, though he is still visiting")
+	check(phones.ann.main.hud.toast_text().begins_with("Pip has gone"), "and she hears why: " + phones.ann.main.hud.toast_text())
+	await wait(6.0)
+	ben.process_mode = Node.PROCESS_MODE_INHERIT
+	ben.together.woke()
+	await until(func() -> bool: return not part("ben").is_on(), "his closes when he is back", 20.0)
+	check(everything() == before, "and nothing has moved")
 
 
 ## Ben's last word never got there, so it didn't happen.
