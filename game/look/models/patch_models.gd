@@ -5,7 +5,7 @@ extends RefCounted
 
 const FINE := 0.016  ## How far a wild plant may be from the one at home, in metres. River Mouth has little to spare.
 
-const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark", "ship_wheel"]
+const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark", "ship_wheel", "ship_window"]
 
 static var _made := {}
 
@@ -20,7 +20,7 @@ static func gift(kind: String) -> Mesh:
 
 ## Where the star goes over it.
 static func high(kind: String) -> float:
-	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05}
+	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05, "ship_window": 0.95}
 	if Favours.is_lost(kind):
 		return 0.55
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
@@ -361,4 +361,15 @@ static func _ship_wheel_stem() -> MeshKit:
 static func _ship_wheel_gift() -> MeshKit:
 	var m := MeshKit.new(93)
 	FurnitureModels.SETS.yard.ship_wheel(m, Transform3D(Basis(Vector3.UP, -0.15) * Basis(Vector3.RIGHT, -0.32), Vector3(0.0, 0.50, 0.12)), 0.40)
+	return m
+
+
+static func _ship_window_stem() -> MeshKit:
+	return MeshKit.new(94)
+
+
+## A round window off a ship, leaning in the old boat with the light in it.
+static func _ship_window_gift() -> MeshKit:
+	var m := MeshKit.new(95)
+	FurnitureModels.SETS.glass.round_window(m, Transform3D(Basis(Vector3.UP, -0.95) * Basis(Vector3.RIGHT, -0.38), Vector3(0.0, 0.40, 0.08)), 0.34)
 	return m

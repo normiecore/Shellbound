@@ -84,6 +84,8 @@ func seen_from(it: Dictionary, zoom: float) -> void:
 ## From stakes and string to the round window, a stage at a time.
 func by_hand() -> void:
 	sim.state.home.terraces = ["terrace_1", "terrace_2"]
+	for place in ["sounding_caves", "washing_cove", "long_sand"]:  # Where copper, sea glass and the window come from.
+		sim.state.places[place] = {"refills_utc": main.clock.now() + 7200.0, "visits": 1, "spots": []}
 	sim.state.bag.stored_items.append({"id": Sites.MARK + UnderGlass.ID, "from_place": "long_sand", "skin": null})
 	var it := sim.place_stored(Sites.MARK + UnderGlass.ID, Vector2i(1, 1), 0, main.clock.now())
 	sim.state.bag.materials = {"stone": 3, "bricks": 8}

@@ -141,25 +141,34 @@ const ROUND := Vector3(-LONG - 0.006, 2.24, 0)
 
 static func _window(m: MeshKit) -> void:
 	m.part(1, "hang")
+	round_window(m, Transform3D(Basis(Vector3.UP, -PI * 0.5), ROUND), 0.235)
+	m.stuff = "wood"
+	for i in 3:  # Little wooden points along the ridge.
+		var x := (i - 1) * 1.28
+		m.part(2 + i, "hang")
+		m.stick(_round(x, 1, 1.0), _round(x, 1, 1.0) + Vector3(0, 0.15, 0), 0.020, PAINT.large_glasshouse.lightened(0.10), 5)
+		m.ball(_round(x, 1, 1.0) + Vector3(0, 0.155, 0), 0.034, HomeKit.BRASS, 6, 4)
+
+
+## Off a ship: a rim of brass with its bolts, and in it four lights, two like the sea and two like a low sun. It faces +z of `where`.
+static func round_window(m: MeshKit, where: Transform3D, radius: float) -> void:
+	var on := func(a: float, out: float, forth: float) -> Vector3: return where * Vector3(cos(a) * out, sin(a) * out, forth)
 	m.stuff = "brass"
-	m.tube(range(17).map(func(i: int) -> Vector3: return ROUND + Vector3(0, sin(i * TAU / 16.0), cos(i * TAU / 16.0)) * 0.235), range(17).map(func(_i: int) -> float: return 0.040), HomeKit.BRASS, 5, 16)
+	m.tube(range(17).map(func(i: int) -> Vector3: return on.call(i * TAU / 16.0, radius, 0.0)), range(17).map(func(_i: int) -> float: return radius * 0.17), HomeKit.BRASS, 5, 16)
 	for i in 6:
-		var a := (i + 0.5) * TAU / 6.0
-		m.ball(ROUND + Vector3(-0.036, sin(a) * 0.235, cos(a) * 0.235), 0.020, HomeKit.BRASS.darkened(0.25), 5, 3)
+		m.ball(on.call((i + 0.5) * TAU / 6.0, radius, radius * 0.15), radius * 0.085, HomeKit.BRASS.darkened(0.25), 5, 3)
+	for i in 2:  # The cross between the lights.
+		m.stick(on.call(i * PI * 0.5, radius, 0.0), on.call(i * PI * 0.5 + PI, radius, 0.0), radius * 0.075, HomeKit.BRASS, 5)
 	m.stuff = "smooth"
 	m.glow = 0.45
 	for face: float in [-1.0, 1.0]:
 		for i in 12:
 			var a := i * TAU / 12.0
 			var b := (i + 1) * TAU / 12.0
-			var rim := func(t: float) -> Vector3: return ROUND + Vector3(0.012 * face, sin(t) * 0.215, cos(t) * 0.215)
-			m.quad(ROUND + Vector3(0.012 * face, 0, 0), rim.call(a), rim.call((a + b) * 0.5), rim.call(b), Color("f2c878") if i % 2 == 0 else Color("e98f5a"), ROUND - Vector3(face, 0, 0))
+			var out := radius * 0.92
+			var forth := radius * 0.05 * face
+			m.quad(where * Vector3(0, 0, forth), on.call(a, out, forth), on.call((a + b) * 0.5, out, forth), on.call(b, out, forth), Color("7fd0c0") if i / 3 % 2 == 0 else Color("fff0c4"), where * Vector3(0, 0, -face))
 	m.glow = 0.0
-	m.stuff = "wood"
-	m.part(2, "hang")
-	for x: float in [-1.28, 0.0, 1.28]:  # Little wooden points along the ridge.
-		m.stick(_round(x, 1, 1.0), _round(x, 1, 1.0) + Vector3(0, 0.15, 0), 0.020, PAINT.large_glasshouse.lightened(0.10), 5)
-		m.ball(_round(x, 1, 1.0) + Vector3(0, 0.155, 0), 0.034, HomeKit.BRASS, 6, 4)
 
 
 static func room(_thing: Dictionary) -> Vector2:
