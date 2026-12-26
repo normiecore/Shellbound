@@ -491,6 +491,9 @@ func _lived_in() -> Dictionary:
 	h.tune = {"notes": [2, -1, 4, 5, 4, -1, 1, -1]}
 	h.sayings = {"a": 1}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
+	for had: Dictionary in h.wardrobe.items.filter(func(i: Dictionary) -> bool: return i.get("who") == "animal:1"):  # Nobody has two of a kind on.
+		had.at = "basket"
+		had.erase("who")
 	h.wardrobe.items.append({"uid": 880, "id": "knit_cowl", "dye": null, "runs": [["ginger", 20], ["silk.moonflower", 16]], "at": "friend", "who": "animal:1", "given_utc": now - 5000.0, "thanked": false, "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	h.wardrobe.loved = ["biscuit"]
 	h.wardrobe.items[-1].first_dye = "sea_daisy"
