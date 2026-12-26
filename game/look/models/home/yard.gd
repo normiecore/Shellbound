@@ -71,7 +71,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 	look.put_mesh(_shelves[key], node, Vector3.ZERO, false)
 
 
-## A little of what is made, for the satchel and for what flies into it.
+## A little of what is made, for the satchel and for what flies into it. And wood tied in a bundle, for whoever carries it.
 static func pile(of: String) -> Mesh:
 	if not _shelves.has(of):
 		var m := MeshKit.new(5)
@@ -79,6 +79,15 @@ static func pile(of: String) -> Mesh:
 			m.stuff = "boards"
 			for i in 5:
 				m.box(Vector3(0.05 * (i % 2) - 0.02, 0.03 + (i / 2) * 0.062, -0.10 + 0.20 * (i % 2)) if i < 4 else Vector3(0.0, 0.158, 0.02), Vector3(0.78, 0.055, 0.185), m.vary(PLANK, 0.07), Vector3(0, 0.05 * (i % 3 - 1) if i < 4 else 0.24, 0), 0.006)
+		elif of == "driftwood":
+			m.stuff = "wood"
+			for i in 6:
+				var at := Vector3(0, 0.075 + [0.0, 0.0, 0.0, 0.125, 0.125, 0.25][i], [-0.15, 0.0, 0.15, -0.075, 0.075, 0.0][i])
+				var out := 0.40 + 0.03 * (i * 5 % 3)
+				m.stick(at - Vector3(out, 0, 0), at + Vector3(0.80 - out, 0, 0), 0.074, m.vary(WOOD, 0.10), 7)
+			m.stuff = "straw"
+			for x: float in [-0.2, 0.2]:
+				m.tube([Vector3(x, 0.0, -0.21), Vector3(x, 0.07, -0.235), Vector3(x, 0.40, -0.03), Vector3(x, 0.40, 0.03), Vector3(x, 0.07, 0.235), Vector3(x, 0.0, 0.21)], [0.022, 0.022, 0.022, 0.022, 0.022, 0.022], HomeKit.CORAL, 5, 10)
 		else:
 			m.stuff = "clay"
 			for i in 5:

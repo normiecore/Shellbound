@@ -98,12 +98,11 @@ func _fill(times: int) -> void:
 	used(machine)
 	_close()
 	gesture("pick", 0.6)
-	game.sound.effect("saw" if machine.id == "saw_bench" else "match", 1.0, 0.9)
-	game.home.pop(int(machine.uid), 0.06, false)
-	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
+	goes_in(machine)
 	game.buzz(0.3)
 	game.home.refresh()
 	say("in_" + about.to, 5.0, _what(about.to, Refine.comes_of(machine)))
+	game.kin.saw("carry")
 	game.save()
 
 
@@ -131,6 +130,7 @@ func _collect(machine: Dictionary) -> void:
 	else:
 		game.sim.mark_seen("made:" + made)
 		say("first_" + made, 6.0)
+	game.kin.saw("carry")
 	game.home.refresh()
 	game.save()
 
@@ -141,7 +141,7 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 	var wooden := material in ["planks", "driftwood"]
 	game.sound.effect("place" if wooden else "place_clay", 1.1, 0.7)
 	var from := node_of(machine).global_position + Vector3(0, 0.75, 0)
-	var mesh: Mesh = Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
+	var mesh := mesh_of(material)
 	for i in clampi(n, 1, 5):
 		var flying := Node3D.new()
 		game.add_child(flying)
@@ -150,6 +150,27 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 		var t := flying.create_tween()
 		t.tween_property(flying, "global_position", from + Vector3(0.16 * (i - 2), 0.25, 0), 0.25 + 0.08 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+
+
+## Whether the player has this one open.
+func is_at(uid: int) -> bool:
+	return page != null and not _of.is_empty() and int(_of.uid) == uid
+
+
+## What it sounds and looks like when something goes in, whoever puts it there.
+func goes_in(machine: Dictionary) -> void:
+	game.sound.effect("saw" if machine.id == "saw_bench" else "match", 1.0, 0.9)
+	game.home.pop(int(machine.uid), 0.06, false)
+	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
+
+
+## As it looks on somebody's head: wood is tied in a bundle, or it might be taken for antlers.
+static func load_of(material: String) -> Mesh:
+	return Models.pile(material) if material == "driftwood" else mesh_of(material)
+
+
+static func mesh_of(material: String) -> Mesh:
+	return Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
 
 
 # --- The storehouse -----------------------------------------------------------------------------------------------
