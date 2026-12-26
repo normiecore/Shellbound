@@ -99,13 +99,11 @@ func _fill(times: int) -> void:
 	used(machine)
 	_close()
 	gesture("pick", 0.6)
-	var heard: String = {"saw_bench": "saw", "kiln": "match"}.get(machine.id, "rope")
-	game.sound.effect(heard, 1.0, 0.9)
-	game.home.pop(int(machine.uid), 0.06, false)
-	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
+	goes_in(machine)
 	game.buzz(0.3)
 	game.home.refresh()
 	say("in_" + about.to, 5.0, _what(about.to, Refine.comes_of(machine)))
+	game.kin.saw("carry")
 	game.save()
 
 
@@ -134,6 +132,7 @@ func _collect(machine: Dictionary) -> void:
 		game.sim.mark_seen("made:" + made)
 		say("first_" + made, 6.0)
 	game.stages.touched(machine)  # The first of what it makes may have opened its next stage.
+	game.kin.saw("carry")
 	game.home.refresh()
 	game.save()
 
@@ -144,7 +143,7 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 	var wooden := material in ["planks", "driftwood"]
 	game.sound.effect("place" if wooden else "place_clay", 1.1, 0.7)
 	var from := node_of(machine).global_position + Vector3(0, 0.75, 0)
-	var mesh := _piece(material)
+	var mesh := mesh_of(material)
 	for i in clampi(n, 1, 5):
 		var flying := Node3D.new()
 		game.add_child(flying)
@@ -155,14 +154,36 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 		t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
 
 
+## Whether the player has this one open.
+func is_at(uid: int) -> bool:
+	return page != null and not _of.is_empty() and int(_of.uid) == uid
+
+
+## What it sounds and looks like when something goes in, whoever puts it there.
+func goes_in(machine: Dictionary) -> void:
+	var heard: String = {"saw_bench": "saw", "kiln": "match"}.get(machine.id, "rope")
+	game.sound.effect(heard, 1.0, 0.9)
+	game.home.pop(int(machine.uid), 0.06, false)
+	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
+
+
+## As it looks on somebody's head: wood is tied in a bundle, or it might be taken for antlers.
+static func load_of(material: String) -> Mesh:
+	return Models.pile(material) if material == "driftwood" else mesh_of(material)
+
+
+static func mesh_of(material: String) -> Mesh:
+	return Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
+
+
 # --- What was carried home ----------------------------------------------------------------------------------------
 
 
 const PIECES := 6  ## No more than this many are seen flying, however much it is.
 
 
-## They are home, at `tile`. Once the view has come round to the garden, everything they carried goes into the storehouse, or onto the pile, by itself. With `quietly`
-## nobody was looking.
+## They are home, at `tile`. Once the view has come round to the garden, everything they carried goes into the storehouse,
+## or onto the pile, by itself. With `quietly` nobody was looking.
 func unload(tile: Vector2i, quietly := false) -> void:
 	var sim: Sim = game.sim
 	var carried := Carry.unload(sim)
@@ -226,7 +247,7 @@ func _move_over(pieces: Array, from: Vector3, to: Dictionary) -> void:
 		var hard: bool = pieces[i] in ["stone", "clay", "bricks", "copper", "sandstone"]
 		var flying := Node3D.new()
 		game.add_child(flying)
-		game.look.put_mesh(_piece(pieces[i]), flying)
+		game.look.put_mesh(mesh_of(pieces[i]), flying)
 		flying.scale = Vector3.ONE * 0.45
 		flying.global_position = from
 		var t := flying.create_tween()
@@ -241,10 +262,6 @@ func _move_over(pieces: Array, from: Vector3, to: Dictionary) -> void:
 			game.buzz(0.1)
 			if not still(to).is_empty():
 				game.home.pop(int(to.uid), 0.04, false))
-
-
-func _piece(material: String) -> Mesh:
-	return Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
 
 
 ## The storehouse is up, and what lay on the pile goes in.
