@@ -229,15 +229,28 @@ static func _lift(from: Array, what: Dictionary) -> void:
 	from.remove_at(from.find_custom(func(i: Dictionary) -> bool: return is_same(i, what)))
 
 
-## As much of it as is there leaves the satchel for good. Returns whether anything did.
+## As much of it as is there leaves the satchel for good. `gift` is as it was sent, and of things and plants only the very ones
+## that were in it go: somebody may have another vase by now, with a shape or names of its own. Returns whether anything did.
 static func let_go(sim: Sim, gift: Dictionary) -> bool:
 	var some := false
 	for line: Dictionary in lines(gift):
 		var n := mini(many(line), held(sim, line))
-		if n > 0:
+		if line.kind in ["stored", "potted"]:
+			var alike := _find(sim, line, MOST_MANY).filter(_is_like.bind(sim.content, line))
+			n = mini(many(line), alike.size())
+			for piece: Dictionary in alike.slice(0, n):
+				_lift(sim.state.bag.stored_items if line.kind == "stored" else sim.state.bag.potted, piece.get("item", piece.get("plant")))
+			sim.dirty = sim.dirty or n > 0
+		elif n > 0:
 			_take_line(sim, line, n)
-			some = true
+		some = some or n > 0
 	return some
+
+
+## Whether a piece in the satchel is what this line of a present says, with all that belongs to it. Both are tidied, because
+## whole numbers come back from a saved home as another type.
+static func _is_like(piece: Dictionary, content: Content, line: Dictionary) -> bool:
+	return _tidy_line(content, piece.merged(piece.get("item", {}))) == _tidy_line(content, line.merged({"many": 1}, true))
 
 
 ## The present to send for pieces that take() gave. What is alike in everything goes together.

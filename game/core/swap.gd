@@ -14,8 +14,8 @@ extends RefCounted
 
 const MOST_IN_BAG := 400  ## Different things one satchel can show.
 const PIECE := 2600  ## Letters of the list in one message.
-const MOST_KEPT := 4  ## Swaps nobody has heard the end of.
-const FORGET := 60.0 * 86400.0
+const MOST_KEPT := 12  ## Swaps nobody has heard the end of. One that is forgotten too soon is somebody's loss, so it is more than one evening of bad signal makes.
+const FORGET := 365.0 * 86400.0  ## Friends may not meet for months. What the keeper gave is nowhere else until they do.
 
 var mine := []  ## Lines from Presents.in_satchel, only those that can be given.
 var theirs := []  ## Lines from their phone, tidied. {} for a thing this game doesn't know.
@@ -248,7 +248,7 @@ func set_off(sim: Sim, now: float) -> Dictionary:
 	var id := new_id()
 	ensure(sim)
 	var waiting: Array = sim.state.swaps.waiting
-	waiting.append({"id": id, "gave": lines_given(), "want": get_back.keys().map(func(i: int) -> Dictionary: return {"kind": theirs[i].kind, "id": theirs[i].id, "many": get_back[i]}), "t_utc": now})
+	waiting.append({"id": id, "gave": Presents.lines(sent.gift), "want": get_back.keys().map(func(i: int) -> Dictionary: return {"kind": theirs[i].kind, "id": theirs[i].id, "many": get_back[i]}), "t_utc": now})
 	_shorten(waiting, now)
 	sim.dirty = true
 	return {"id": id, "sent": sent, "words": {"id": id, "t": [turn, their_turn], "gift": sent.gift}}
@@ -333,6 +333,7 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	for part: String in ["waiting", "done"]:
 		if not state.swaps.get(part) is Array:
 			state.swaps[part] = []
+			said.append("swaps." + part)
 		var kept: Array = state.swaps[part].filter(func(e: Variant) -> bool:
 			return e is Dictionary and is_id(e.get("id")) and Friends.is_number(e.get("t_utc")) and (e.get("gift") is Dictionary if part == "done" else e.get("gave") is Array and e.get("want") is Array and (e.gave + e.want).all(func(l: Variant) -> bool: return l is Dictionary and l.get("kind") is String and l.get("id") is String)))
 		if kept.size() < state.swaps[part].size():
