@@ -1072,6 +1072,7 @@
     "keep": "Keep this at the top",
     "at": "That one's at {place}. It'll wait for us.",
     "look": "It's somewhere here. Have a look round.",
+    "from_home": "That one's done from the garden, once we're back up.",
     "going": "We're on our way somewhere. Ask me again when {crab} stops.",
     "on": "Done on {date}",
     "for": "For {who}, at {place}",

@@ -94,3 +94,79 @@ func case_olive_is_at_the_pool() -> void:
 	await until(func() -> bool: return main.close.is_on() and main.close.talks_to == "Olive", "and it ends in a talk", 90.0)
 	main.close.finish()
 	main.hud.close()
+
+
+# --- What the page says can be done ---------------------------------------------------------------------------------
+
+
+func _at_river(ashore := true, edit := Callable()) -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		for place: String in ["river_mouth", "green_pool", "grass_shoulder"]:
+			s.places[place] = {"spots": [], "visits": 2, "refills_utc": 0.0}
+		s.secrets = s.secrets.filter(func(id: String) -> bool: return id not in ["s_steps", "s_hook"])
+		s.people["bartle"] = {"talks": 2}
+		if edit.is_valid():
+			edit.call(s))
+	if ashore:
+		await down()
+		await wait(1.0)
+	main.arrivals.know_all()
+
+
+## The pool is behind this very beach, and the page said that it would wait for us.
+func case_what_is_up_the_path_is_walked_to() -> void:
+	await _at_river()
+	var pool := _task("pool")
+	var way: Dictionary = main.hopes.way_to(pool)
+	check(way.answer == main.words.mind.go.format({"place": main.content.place_in("green_pool")}), "it can be gone to: %s" % way)
+	way.go.call()
+	await until(func() -> bool: return sim.walked_in == "green_pool", "up the river", 90.0)
+	await until(func() -> bool: return main.nipper.idea.get("id", "") == "fern", "and he shows what it was about", 30.0)
+	var landing: Dictionary = main.hopes.way_to(_task("landing"))
+	check(landing.answer != "", "what is on the beach can be gone back to: %s" % landing)
+	landing.go.call()
+	await until(func() -> bool: return sim.walked_in == "", "and down again", 90.0)
+	check(main.shore != null, "still on the ground")
+
+
+## Everything they want is there, so there is nothing to be shown and nowhere to go for it.
+func case_an_animal_on_its_way_sends_nobody_anywhere() -> void:
+	for ashore: bool in [false, true]:
+		await _at_river(ashore, func(s: Dictionary) -> void: s.creatures["honeyeater"] = {"step": "visiting", "since_utc": GameClock.time() - 60.0, "home_uid": null})
+		var task := {"id": "animal_honeyeater", "place": "grass_shoulder", "pin": "", "note": "", "steps": [{"text": "", "done": false, "idea": "rest"}]}
+		var way: Dictionary = main.hopes.way_to(task)
+		check(way.answer == "" and way.says == "", "ashore %s: %s" % [ashore, way])
+
+
+## The tall tree is reached from the garden. On the beach the page said to have a look round there.
+func case_the_lamp_is_hung_from_home() -> void:
+	await _at_river()
+	var hook := _task("hook")
+	check(not hook.is_empty() and main.hopes.way_to(hook).says == main.words.mind.from_home, "it says from where: %s" % main.hopes.way_to(hook))
+	await main.ashore.go_up()
+	await wait(1.0)
+	check(main.hopes.way_to(_task("hook")).answer == main.words.mind.show, "and up there it can be shown: %s" % main.hopes.way_to(hook))
+
+
+## Somebody in the garden with something to tell had no way to them on the page.
+func case_news_at_home_is_gone_to() -> void:
+	await _at_river(false, func(s: Dictionary) -> void:
+		Homes.know_the_four(s)
+		s.creatures["crablets"] = {"step": "settled", "since_utc": GameClock.time() - 9.0 * 86400.0, "home_uid": null}
+		for id: String in Residents.LINE:
+			s.get_or_add("neighbours", {})[id] = Named.NEW.duplicate(true).merged({"told": {Named.chapters(id)[0].id: GameClock.time() - 9.0 * 86400.0}}, true))
+	var found := ""
+	for id: String in Residents.LINE:
+		for c: Dictionary in Named.chapters(id):  # On with the story, until one of them has something to tell just now.
+			if found == "" and not _task("news_" + id).is_empty() and Named.place_of(sim, id) == Tasks.HOME:
+				found = id
+			if found == "":
+				Named._kept(sim, id).told[c.id] = main.clock.now() - 5.0 * 86400.0
+	var way: Dictionary = main.hopes.way_to(_task("news_" + found)) if found != "" else {}
+	check(way.get("answer", "") != "", "%s has news, and can be gone to: %s" % [found, way])
+	if way.get("answer", "") == "":
+		return
+	way.go.call()
+	await until(func() -> bool: return main.close.is_on(), "it ends in a talk", 40.0)
+	main.close.finish()
+	main.hud.close()
