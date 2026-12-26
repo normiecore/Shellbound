@@ -387,6 +387,7 @@ func _a_larger_one() -> void:
 func _open_sea() -> void:
 	light("day")
 	var sea := pastime("open_sea")
+	SeaLife.who(sim).erase("sailfish")
 	var bucket := pastime("fish_bucket")
 	Fishing.take_along(sim)
 	Fishing.of(sim).merge({"pail": true, "far": true, "net": true, "tub": false, "strong": false, "bucket": []}, true)
@@ -423,6 +424,7 @@ func _open_sea() -> void:
 			await picture("sea_out")
 		sea._who = {"id": id, "cm": Wildlife.all()[id].caught.cm[0] + 12.0}
 		await until(func() -> bool: return sea._hooked, "somebody pulling", 60.0)
+		sea._bite._since = 9.0  # Not a quick one, which may turn out to be somebody else.
 		sea._pull()
 		await until(func() -> bool: return sea._shown_up, "%s coming out of the water" % id, 10.0)
 		await picture("sea_%s" % id)
