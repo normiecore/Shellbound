@@ -346,6 +346,9 @@ func case_each_material_says_what_it_is() -> void:
 		var said: String = main.hud.toast_text()
 		check(thing.under == "7" and thing.name.length() > 3, "%s has a name and a number: %s, %s" % [m, thing.name, thing.under])
 		var where: String = main.where_from(m)
+		if Materials.SPECIAL.has(m):  # There is only ever one, so nothing sends anybody out for more once it is found.
+			check(said.begins_with(main.words.home.stuff[m]) and where == "", "%s says what it is for, and no more: %s" % [m, said])
+			continue
 		check(said.begins_with(main.words.home.stuff[m]) and where.length() > 12 and where in said, "%s says what it is for and where it is found: %s" % [m, said])
 
 

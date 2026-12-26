@@ -178,7 +178,7 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 ## With a full satchel nobody is sent to pick up what won't go in.
 static func _leave_the_rest(out: Array) -> void:
 	for i in range(out.size() - 1, -1, -1):
-		if out[i].id in ["gather", "gather_in"] or out[i].get("kind", "") in Materials.ALL and (out[i].at == "pickup" or out[i].at.begins_with("spot:")):
+		if out[i].id in ["gather", "gather_in"] or Carry.counts(out[i].get("kind", "")) and (out[i].at == "pickup" or out[i].at.begins_with("spot:")):
 			out.remove_at(i)
 
 

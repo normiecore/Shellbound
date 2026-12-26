@@ -49,7 +49,7 @@ func _show_patches(growing: Dictionary) -> void:
 	shore.add_child(shore._stands_there)
 	for id: String in growing:
 		var kind: String = growing[id][0]
-		var turn := 0.25 if kind in Materials.FOUND else hash(shore.place + id) % 7 * 0.9  # Those have a front.
+		var turn := 0.25 if kind in Materials.FOUND or kind in Materials.SPECIAL else hash(shore.place + id) % 7 * 0.9  # Those have a front.
 		var own: bool = growing[id].size() > 2 and growing[id][2]
 		var stem := shore._look.put_mesh(PatchModels.stem(kind) if not own else PlantModels.body(kind, 2), shore._stands_there, shore.at(shore.spot(id)), false) if id != "patch_boat" else FarSand.hold(shore._look, shore._stands_there)
 		stem.rotation.y = turn
@@ -99,7 +99,7 @@ func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
 		if star == null:
 			continue
 		var t := fposmod(time - i * 0.8, 3.6) / 0.85
-		star.visible = (still or t < 1.0) and (idle > GLIMMER_AFTER or idle > 0.0 and node.get_meta("kind", "") in wanted) and not (shore.full and node.get_meta("kind", "") in Materials.ALL)
+		star.visible = (still or t < 1.0) and (idle > GLIMMER_AFTER or idle > 0.0 and node.get_meta("kind", "") in wanted) and not (shore.full and Carry.counts(node.get_meta("kind", "")))
 		if star.visible:
 			star.scale = Vector3.ONE * (0.7 if still else maxf(0.01, sin(t * PI)))
 

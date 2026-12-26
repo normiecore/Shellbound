@@ -26,6 +26,9 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	for kind: String in Materials.FOUND:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
+	for kind: String in Materials.SPECIAL:  # Whatever shape it has, all of it is in the picture.
+		var high := PatchModels.gift(kind).get_aabb().end.y
+		jobs[kind] = [[PatchModels.gift(kind)], maxf(1.0, high * 1.25), high]
 	for kind: String in Materials.MADE:
 		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
 	for basket: bool in [false, true]:

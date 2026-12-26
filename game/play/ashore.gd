@@ -1296,7 +1296,7 @@ func _take(area: Shore, index: int) -> void:
 	if game.sim.state.places[area.place].spots[index].get("stew") == true:
 		named = (game.words.meal.find as String).format({"what": named})
 	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) if many > 1 else named))
-	if kind in Materials.ALL:
+	if Carry.counts(kind):
 		_went_in()
 
 
@@ -1327,6 +1327,9 @@ func _take_patch(area: Shore, id: String) -> void:
 	elif game.content.plants.has(got.kind):
 		var gift_name: String = game.content.plants[got.kind].gift
 		game.hud.got("%s%s" % [Sayings.capital(gift_name), ", and a seed" if got.seed else ""])
+	elif got.kind in Materials.SPECIAL:
+		game.hud.say(game.words.home.stuff[got.kind], 6.0)
+		game.save()
 	else:
 		game.hud.got(Satchel.list({got.kind: got.n}))
 		_went_in()

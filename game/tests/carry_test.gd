@@ -60,7 +60,7 @@ func never_refused() -> void:
 	for i in 20:
 		s.take("long_sand", i, T0)
 	check(Carry.is_refused(s, "stone") and Carry.is_refused(s, "clay"), "nothing more to build with")
-	for kind: String in ["seed:taro", "taro", "f_letter", ""]:
+	for kind: String in ["seed:taro", "taro", "f_letter", "ship_wheel", ""]:
 		check(not Carry.is_refused(s, kind), "%s still goes in" % kind)
 	s.state.places.long_sand.spots.append({"kind": "seed:pigface", "taken": false})
 	check(s.take("long_sand", 40, T0) == "seed:pigface", "a seed always does")

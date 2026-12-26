@@ -44,13 +44,18 @@ static func is_full(sim: Sim) -> bool:
 	return sim.ashore and carrying(sim) >= most(sim)
 
 
+## Whether something is counted. One of a kind isn't: nobody should have to leave that behind.
+static func counts(kind: String) -> bool:
+	return kind in Materials.ALL and not Materials.SPECIAL.has(kind)
+
+
 ## Whether this has to stay where it is for now. `kind` is written as it lies ashore: "stone", "seed:taro", or a plant.
 static func is_refused(sim: Sim, kind: String) -> bool:
-	return kind in Materials.ALL and is_full(sim)
+	return counts(kind) and is_full(sim)
 
 
 static func add(sim: Sim, kind: String, n: int) -> void:
-	if sim.ashore and kind in Materials.ALL:
+	if sim.ashore and counts(kind):
 		sim.carried[kind] = int(sim.carried.get(kind, 0)) + n
 
 

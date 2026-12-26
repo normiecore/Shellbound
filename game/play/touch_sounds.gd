@@ -18,7 +18,7 @@ const TOUCHED := {
 	"loom": ["weave", 1.0, 0.8],
 	# Cloth, rope and paper.
 	"bed": ["cloth", 0.9, 0.7], "scarecrow": ["cloth", 1.05, 0.7], "parasol": ["flap", 0.95, 0.8], "tarp_shelter": ["flap", 0.85, 0.8], "bunting": ["flap", 1.15, 0.7],
-	"flag": ["flap", 1.0, 0.8], "pinwheel": ["flap", 1.35, 0.6], "rope_swing": ["rope", 1.0, 0.6], "drying_rack": ["rope", 1.15, 0.5], "hammock": ["rope", 0.92, 0.6],
+	"flag": ["flap", 1.0, 0.8], "pinwheel": ["flap", 1.35, 0.6], "rope_swing": ["rope", 1.0, 0.6], "swing_bench": ["rope", 0.94, 0.6], "rope_walk": ["rope", 0.86, 0.7], "net_bed": ["rope", 0.8, 0.6], "hanging_bridge": ["rope", 1.1, 0.6], "awning": ["flap", 0.8, 0.8], "drying_rack": ["rope", 1.15, 0.5], "hammock": ["rope", 0.92, 0.6],
 	"hanging_chair": ["rope", 1.05, 0.6], "bookcase": ["page", 0.95, 0.9], "map_table": ["page", 0.9, 0.9],
 	# Workshop and garden.
 	"workbench": ["sand_wood", 1.0, 0.9], "storehouse": ["knock", 0.9, 0.5], "loose_pile": ["knock", 1.05, 0.5], "saw_bench": ["creak", 1.1, 0.6], "kiln": ["place_clay", 0.8, 0.5], "pergola": ["rustle", 1.0, 0.9], "easel": ["brush", 1.0, 0.9], "beehive": ["hum", 1.0, 1.0], "barrow": ["creak", 0.9, 0.8], "bark_hollow": ["knock", 0.8, 0.6],
@@ -29,7 +29,7 @@ const TOUCHED := {
 ## Sitting or lying down, once the player has got there.
 const SAT := {"wood": ["creak", 1.0, 0.7], "cloth": ["cloth", 0.9, 0.7]}
 const SAT_IN := {
-	"rocking_chair": ["creak", 0.85, 1.0], "little_boat": ["creak", 0.8, 0.9], "rope_swing": ["rope", 0.9, 0.7], "hanging_chair": ["rope", 0.95, 0.7],
+	"rocking_chair": ["creak", 0.85, 1.0], "little_boat": ["creak", 0.8, 0.9], "rope_swing": ["rope", 0.9, 0.7], "swing_bench": ["rope", 0.84, 0.7], "net_bed": ["rope", 0.78, 0.7], "hanging_bridge": ["rope", 0.96, 0.7], "hanging_chair": ["rope", 0.95, 0.7],
 	"hammock": ["rope", 0.85, 0.7], "deck_chair": ["cloth", 1.05, 0.7], "bed": ["cloth", 0.85, 0.8],
 }
 
