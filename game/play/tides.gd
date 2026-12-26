@@ -365,6 +365,18 @@ func _say_what_came(got: Dictionary) -> void:
 		game.hud.got(Satchel.list(got.materials))
 
 
+## Whether a letter can still be answered: until the next one comes.
+func can_reply(letter: int) -> bool:
+	return letter + 1 == int(Tides.of(game.sim).letters) and not Tides.replies(letter).is_empty() and Tides.answer_to(game.sim, letter).is_empty()
+
+
+## From the page of letters, for whoever closed the question or thought of something later.
+func write_back(letter: int) -> void:
+	game.crabs.close_book()
+	if can_reply(letter):
+		_offer_reply(letter)
+
+
 ## The bottle can go back with a note in it. P. answers in the next one.
 func _offer_reply(letter: int) -> void:
 	var options := []

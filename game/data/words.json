@@ -1309,7 +1309,7 @@
   "pelican": {"first": ["A pelican has landed in the garden. It looks at you along the whole length of its face."], "again": ["The pelican is back, and has brought nothing, again.", "The pelican looks round to see what you've changed."], "nipper": "We've a visitor. A large one.", "touch": ["It opens its beak to say something, and thinks better of it.", "You could post a letter in there.", "It lets you stand next to it, which is an honour."], "gone": "The pelican has somewhere to be."},
   "find": "There's something on the sand that the last tide left.",
   "book": ["What the tide has brought so far. All of it comes round again.", "Nothing yet. The tide brings something most days, and it keeps what you miss for another time."],
-  "letters_title": "Letters from P.",
+  "letters_title": "Letters from P.", "write_back": "Write back",
   "nipper": "The tide brings something most days. If we miss one it comes round again, so there's no hurry. I've started a page for it in your satchel."
  },
  "keepsakes": {
