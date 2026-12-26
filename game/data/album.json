@@ -1,0 +1,171 @@
+{
+ "words": {
+  "button": "Picture",
+  "caught": "Caught",
+  "not_yet": "Not yet",
+  "kept": "Kept on {who}'s page.",
+  "kept_both": "Kept on their pages.",
+  "ready": "{who} will stay like that until you've taken it.",
+  "ready_many": "They'll stay like that until you've taken it.",
+  "off": "Take it off this page",
+  "off_said": "Off the page.",
+  "undo": "Put it back",
+  "again": "Drawn again from what this home remembers.",
+  "drawing": "One moment",
+  "card": "Send a postcard",
+  "stroke": "Stroke"
+ },
+ "moments": {
+  "ride": {
+   "words": [
+    "The best seat",
+    "Going up",
+    "A lift home"
+   ],
+   "hint": "Somebody always wants to be higher up."
+  },
+  "carry": {
+   "words": [
+    "Being helpful",
+    "All under control"
+   ],
+   "hint": "It would carry something, if there was a machine to feed."
+  },
+  "chair": {
+   "words": [
+    "In your chair",
+    "This was free"
+   ],
+   "hint": "It's had its eye on a chair indoors."
+  },
+  "bed": {
+   "words": [
+    "In your bed",
+    "Quite comfortable, thanks"
+   ],
+   "hint": "It would like a bed. Not its own."
+  },
+  "rug": {
+   "words": [
+    "Rug, occupied",
+    "As far as it got"
+   ],
+   "hint": "A rug would do nicely."
+  },
+  "nest": {
+   "words": [
+    "Fast asleep",
+    "One foot running"
+   ],
+   "hint": "It sleeps well in something made for it."
+  },
+  "table": {
+   "words": [
+    "A guest for dinner",
+    "Good manners, mostly"
+   ],
+   "hint": "Lay something at a second chair."
+  },
+  "habit": {
+   "words": [],
+   "hint": "Leave it in peace for a while, and watch."
+  }
+ },
+ "habits": {
+  "biscuit": "Any crumbs?",
+  "pebble": "You can't see me",
+  "dapple": "Found the sun",
+  "button": "One, two, three",
+  "reed": "A better view",
+  "mudpie": "Today's hole",
+  "moss": "Overseeing",
+  "straw": "Holding on",
+  "barnacle": "After you",
+  "teacup": "How do you do",
+  "berry": "Under the fruit",
+  "bottle": "Every side done",
+  "thimble": "Minding the pegs",
+  "fernlet": "A slow dance",
+  "thistle": "Sorry",
+  "bell": "Ding",
+  "garden": "Much the same as yours",
+  "ember": "The warm spot",
+  "frost": "Quite cool enough",
+  "musicbox": "The first bar",
+  "moonmilk": "Up late too",
+  "stargazer": "That one",
+  "lantern_keeper": "This one's lit",
+  "little_giant": "One second late",
+  "quokka": "A very good leaf",
+  "kangaroo": "Not getting up",
+  "wombat": "That's the place",
+  "echidna": "Something down here",
+  "tree_roo": "Thinking, possibly",
+  "possum": "Behind the ears",
+  "glider": "Tail day",
+  "cassowary": "All at once",
+  "lyrebird": "The big number",
+  "bowerbird": "It's blue",
+  "bluetongue": "Very blue",
+  "goanna": "Standing for a look",
+  "water_dragon": "Hello, slowly",
+  "gecko": "Something in its eye",
+  "tree_frog": "All throat",
+  "kingfisher": "Got one",
+  "lorikeet": "Dinner upside down",
+  "galah": "Look, no feet",
+  "black_cockatoo": "Taking it apart",
+  "bee_eater": "Lunch, tossed",
+  "fairy_wren": "His better side",
+  "wagtail": "That fly",
+  "honeyeater": "Nose first",
+  "frogmouth": "Being a post",
+  "owl": "All the way round",
+  "bat": "Wash and fold",
+  "flying_fox": "Too warm for this",
+  "oystercatcher": "Deeper",
+  "plover": "Stop. Look. Peck",
+  "tern": "For you",
+  "turnstone": "Under this one",
+  "gull": "Rain dance",
+  "egret": "Wait for it",
+  "spoonbill": "Left, right, left",
+  "swan": "Bottoms up",
+  "pelican": "A good stretch",
+  "cormorant": "Hung out to dry",
+  "swamphen": "The pale end",
+  "platypus": "Both cheeks full",
+  "water_rat": "Nice table manners",
+  "pool_turtle": "Legs out",
+  "mudskipper": "For reasons",
+  "sea_lion": "Nearly got it",
+  "little_penguin": "Shake it all off",
+  "adelie": "This pebble",
+  "octopus": "Nobody in",
+  "sea_turtle": "One breath",
+  "cuttlefish": "Two arms up",
+  "seahorse": "On second thoughts",
+  "sea_slug": "Front end up",
+  "sea_dragon": "Just some weed",
+  "puffer": "Quite round",
+  "reef_fish": "Side-on",
+  "groper": "A mouthful of sand",
+  "ray": "Only eyes",
+  "manta": "The spotty side",
+  "whale_shark": "Open wide",
+  "dugong": "And over",
+  "sunfish": "One fin waving",
+  "sea_eagle": "Round again",
+  "gannet": "Going down",
+  "albatross": "One wing tip",
+  "kookaburra": "It was very funny",
+  "swallow": "And another thing",
+  "butterfly": "One more drop",
+  "dragonfly": "On watch",
+  "blue_bee": "Head down",
+  "hawk_moth": "Through a long straw",
+  "christmas_beetle": "Third time",
+  "peacock_spider": "Fan up",
+  "stick_insect": "A twig"
+ }
+}

@@ -76,8 +76,11 @@ static func ensure_first(sim: Sim) -> void:
 ## That home, as rules of its own, for drawing. Null if no plan was kept.
 static func home_at(sim: Sim, at: float) -> Sim:
 	var plan := plan_near(sim, at)
-	if plan.is_empty():
-		return null
+	return null if plan.is_empty() else home_of(sim, plan)
+
+
+## A home of its own from any plan.
+static func home_of(sim: Sim, plan: Dictionary) -> Sim:
 	var out := Sim.new(sim.content, 1)
 	out.start_new(plan.t)
 	var room := Rooms.step_out(sim)  # It is the garden that is looked back on, also from the dresser in a room.

@@ -90,6 +90,9 @@ class Pal:
 	var watch_point := Vector3.ZERO
 	var watch_for := 0.0
 	var held := false  ## Somebody else is moving it: a hand, or a scene.
+	var posing := false  ## Its picture is being taken, so it goes on with what it is doing (play/album.gd).
+	var scene := ""  ## The silly thing it is in the middle of, one of `moments` in data/album.json, or "".
+	var scene_with := []  ## Who else is in it, as keys (Kin.key, CrabPlay.key).
 	var stay := false  ## Keeps where it is, as when it is about to be petted.
 	var turn := 0  ## Counts the things it has gone to, so that it goes round them all.
 	var offset := Vector3.ZERO  ## Out of the way of somebody's feet.
@@ -278,7 +281,10 @@ func step(time: float, dt: float, now: Dictionary) -> void:
 		games.step(dt)
 	var eye := _look.stage.get_camera_3d()
 	for p in pals:
-		if p.rides:
+		if p.posing and p.hop.is_empty():
+			if p.rides:
+				p.node.position = p.rides.node.transform * p.rides.whole.top().origin
+		elif p.rides:
 			_ride(p, dt)
 		elif not p.held:
 			if not p.hop.is_empty():
