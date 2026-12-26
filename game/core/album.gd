@@ -186,6 +186,10 @@ static func read(line: String) -> Dictionary:
 		return {}
 	r.cast = r.cast.filter(func(one: Variant) -> bool:
 		return one is Dictionary and one.get("id") is String and _numbers(one.get("at"), 4) and one.get("act") is String and Mend.is_number(one.get("for")) and Mend.is_number(one.get("n")))
+	if r.has("me") and not (r.me is Dictionary and _numbers(r.me.get("at"), 4) and r.me.get("act") is String):
+		r.erase("me")
+	if r.has("room") and not _numbers(r.room, 2):
+		r.erase("room")
 	for key: String in ["near", "land"]:
 		if not r.get(key) is String:
 			r[key] = ""

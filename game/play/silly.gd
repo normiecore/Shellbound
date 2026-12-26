@@ -130,7 +130,7 @@ func _tag() -> void:
 
 
 func _start_any() -> bool:
-	var can := CRAB.keys() + ["hat", "rug", "pillow"]
+	var can := CRAB.keys() + ["hat", "share", "pillow"]
 	can.erase(_last)
 	while not can.is_empty():
 		var what: String = can.pop_at(_r.randi() % can.size())
@@ -145,7 +145,7 @@ func start(what: String) -> bool:
 	var begun := false
 	match what:
 		"hat": begun = _start_hat()
-		"rug": begun = _start_rug()
+		"share": begun = _start_rug()
 		"pillow": begun = _start_pillow()
 		_: begun = _start_crab(what)
 	if begun:
@@ -169,7 +169,7 @@ func stop() -> void:
 			var one: Critters.One = was[who]
 			one.scene = ""
 			one.scene_with = []
-			if was.what == "rug" and one.seat.get("cosy", false):
+			if was.what == "share" and one.seat.get("cosy", false):
 				one.seat.stay = 0.0
 
 
@@ -191,7 +191,7 @@ func _let_crab_be(was: Dictionary) -> void:
 func again(who: String) -> bool:
 	if not now.is_empty() and who in _keys(now):
 		return now.part == 1
-	if _before.is_empty() or who not in _keys(_before) or _clock - _before.ended > BACK_TO_IT or not _is_there(_before) or _before.what in ["rug", "pillow"]:
+	if _before.is_empty() or who not in _keys(_before) or _clock - _before.ended > BACK_TO_IT or not _is_there(_before) or _before.what in ["share", "pillow"]:
 		return false
 	var it := _before
 	_before = {}
@@ -244,7 +244,7 @@ func _go_on(dt: float) -> void:
 		return
 	match now.what:
 		"hat": _hat(dt)
-		"rug": _rug(dt)
+		"share": _rug(dt)
 		_: _crab(dt)
 
 

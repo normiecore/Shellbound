@@ -11,15 +11,22 @@ static func keep(sim: Sim, now: float) -> void:
 	var line := ""
 	var home := Rooms.garden(sim)
 	for thing: Dictionary in home.items:
-		line += "%s,%d,%d,%d;" % [House.ID + ":%s:%s" % [thing.wall, thing.roof] if House.is_house(thing) else thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)]
+		line += line_of(thing)
 	for plant: Dictionary in home.plants:
-		line += "%s,%d,%d,0,%d;" % [plant.id, plant.tile[0], plant.tile[1], plant.stage]
+		line += line_of(plant)
 	var plans: Array = sim.state.home_snapshots
 	if not plans.is_empty() and plans[-1].layout is String and plans[-1].layout == line and plans[-1].terraces.size() == home.terraces.size():
 		if now - float(plans[-1].t) < 3600.0:
 			return  # Nothing has moved since.
 	plans.append({"t": now, "terraces": home.terraces.duplicate(), "layout": line})
 	sim.dirty = true
+
+
+## One thing or plant of a plan.
+static func line_of(thing: Dictionary) -> String:
+	if thing.has("stage"):
+		return "%s,%d,%d,0,%d;" % [thing.id, thing.tile[0], thing.tile[1], thing.stage]
+	return "%s,%d,%d,%d;" % [House.ID + ":%s:%s" % [thing.wall, thing.roof] if House.is_house(thing) else thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)]
 
 
 ## A plan as [id, x, y, turn] for each thing, with a fifth number for a plant whose growth was written down.

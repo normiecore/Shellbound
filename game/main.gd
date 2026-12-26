@@ -298,6 +298,7 @@ func _start(begin_again := false) -> void:
 	kin.begin()
 	housemates.begin()
 	silly.begin()
+	album.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -819,6 +820,7 @@ func _come_back(now: float) -> void:
 	kin.begin()
 	housemates.begin()
 	silly.begin()
+	album.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)

@@ -13,9 +13,9 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "uses": "Uses"}
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "uses": "Uses", "photo": "Picture", "stroke": "Stroke"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
-	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "sow": Color("4f9070"), "uses": Color("7d6a9c")}
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "photo": Color("4f93a8"), "stroke": Color("c9587c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -159,7 +159,10 @@ func clear() -> void:
 func _fill() -> void:
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	var want := []
-	if _uid == AWAY:
+	if _uid == AWAY and _away.has("offers"):
+		for offer: Array in _away.offers:
+			want.append({"kind": offer[0], "do": offer[2]})
+	elif _uid == AWAY:
 		want.append({"kind": "back"})
 	elif thing.is_empty():
 		pass
@@ -496,6 +499,11 @@ func tapped(at: Vector2) -> bool:
 
 
 func _act(token: Dictionary) -> void:
+	if _uid == AWAY and token.do.is_valid():
+		game.hud.hush()
+		_away = {}
+		token.do.call()
+		return
 	if _uid == AWAY:
 		_bring_out()
 		return
@@ -709,6 +717,11 @@ func put_away(things: Array) -> void:
 ## place in the world, and `back` undoes it.
 func offer_undo(where: Callable, back: Callable) -> void:
 	_away = {"where": where, "back": back, "left": AWAY_FOR, "home": game.home}
+
+
+## What can be done with somebody, beside them: [kind, words, what it does]. As play/wild.gd does it away from home.
+func offer(where: Callable, offers: Array) -> void:
+	_away = {"where": where, "offers": offers, "left": AWAY_FOR, "home": game.home}
 
 
 func _bring_out() -> void:
@@ -1346,6 +1359,27 @@ func _picture(kind: String, clear: float) -> void:
 		"mend", "build": _hammer(clear)
 		"uses": _asks(clear)
 		"belt": _loop(clear)
+		"photo": _card(clear)
+		"stroke": _hand(clear)
+
+
+## A postcard with a hill and a sun on it.
+func _card(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_rect(Rect2(Vector2(-9.5, -12) + pass_[0], Vector2(19, 23)), pass_[1], false, 2.6, true)
+		_layer.draw_circle(Vector2(3.5, -5.5) + pass_[0], 2.6, pass_[1], true, -1.0, true)
+		_layer.draw_colored_polygon(PackedVector2Array([Vector2(-8, 4), Vector2(-3, -3), Vector2(2, 2), Vector2(4, 0), Vector2(8, 4)].map(func(v: Vector2) -> Vector2: return v + pass_[0])), pass_[1])
+
+
+## A back that is stroked: two lines the way a hand goes.
+func _hand(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for i in 3:
+			var points := PackedVector2Array()
+			for k in 13:
+				var x := -11.0 + 22.0 * k / 12.0
+				points.append(Vector2(x, -6.0 + 6.5 * i - 4.0 * sin(PI * k / 12.0)) + pass_[0])
+			_layer.draw_polyline(points, pass_[1], 2.8, true)
 
 
 ## A question mark, as beside a name in the guide.

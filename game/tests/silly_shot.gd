@@ -14,7 +14,7 @@ func shoot(name: String) -> void:
 
 ## From close by, a little above and in front, in a window of its own on the same world.
 func look_at_it(name: String, at: Vector3, yaw := 0.0) -> void:
-	var far := 1.7 if name.get_slice("_", 0) in ["mirror", "statue", "rug", "pillow"] else 1.0
+	var far := 1.7 if name.get_slice("_", 0) in ["mirror", "statue", "share", "pillow"] else 1.0
 	var v := SubViewport.new()
 	v.size = Vector2i(640, 640)
 	v.world_3d = root.find_world_3d()
@@ -37,9 +37,9 @@ func case_pictures() -> void:
 	await until(func() -> bool: return main.mode == main.Mode.WAKING, "the game opens", 60.0)
 	await wait(3.0)
 	root.size = Vector2i(780, 1688)
-	var which := OS.get_environment("WHAT").split(",") if OS.get_environment("WHAT") else PackedStringArray(THINGS.keys() + ["hat", "rug", "pillow"])
+	var which := OS.get_environment("WHAT").split(",") if OS.get_environment("WHAT") else PackedStringArray(THINGS.keys() + ["hat", "share", "pillow"])
 	for what in which:
-		if what == "rug":
+		if what == "share":
 			await cottage([["rug", 2, 2]])
 		else:
 			await yard({"hat": "", "pillow": "rug"}.get(what, OS.get_environment("OF") if OS.get_environment("OF") else THINGS.get(what, "")))

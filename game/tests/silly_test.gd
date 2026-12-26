@@ -134,15 +134,15 @@ func case_a_hat() -> void:
 
 func case_a_rug_for_two() -> void:
 	await cottage([["rug", 2, 2]])
-	if await begin("rug", 90.0):
+	if await begin("share", 90.0):
 		var a: Critters.One = main.silly.now.one
 		var b: Critters.One = main.silly.now.other
-		check(a.scene == "rug" and b.scene == "rug" and a.scene_with == [Kin.key(b.own)] and b.scene_with == [Kin.key(a.own)], "both are in it, and each says with whom")
+		check(a.scene == "share" and b.scene == "share" and a.scene_with == [Kin.key(b.own)] and b.scene_with == [Kin.key(a.own)], "both are in it, and each says with whom")
 		check(a.asleep and b.asleep, "both asleep")
 		var gap := a.node.position.distance_to(b.node.position)
 		check(gap > 0.1 and gap < 0.7, "close together (%.2f)" % gap)
 		await wait(12.0)
-		check(a.scene == "rug", "for a while")
+		check(a.scene == "share", "for a while")
 		sim.put_away(main.silly.now.thing)
 		main.home.refresh()
 		await wait(0.3)
@@ -188,7 +188,7 @@ func case_never_at_a_bad_time() -> void:
 	stand(Vector2i(4, 5))
 	sim.state.home.items = []
 	main.home.refresh()
-	for what: String in SillyPlay.CRAB.keys() + ["hat", "rug", "pillow"]:
+	for what: String in SillyPlay.CRAB.keys() + ["hat", "share", "pillow"]:
 		check(not silly.start(what) and silly.now.is_empty(), "nothing to be silly with: %s" % what)
 
 
@@ -250,7 +250,7 @@ func case_what_they_always_did() -> void:
 func case_words_for_all() -> void:
 	await quiet_home([])
 	var moments: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/album.json")).moments
-	for what: String in SillyPlay.CRAB.keys() + ["hat", "rug", "pillow", "try", "bath"]:
+	for what: String in SillyPlay.CRAB.keys() + ["hat", "share", "pillow", "try", "bath"]:
 		check(moments.has(what) and moments[what].words.size() >= 2 and moments[what].hint != "", "there are words for %s" % what)
 	for of: Dictionary in SillyPlay.CRAB.values():
 		for id: String in of.of:
