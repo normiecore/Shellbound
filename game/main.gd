@@ -679,6 +679,8 @@ func turn_light() -> void:
 
 
 func light_says() -> String:
+	if pastimes.now and pastimes.now.hour() >= 0.0:  # Down there it is always the same hour.
+		return words.lights[light_now()] + words.lights.inside
 	var own := GameClock.light_at(clock.light_hour())
 	return words.lights[light_now()] + (words.lights.own if light_now() == own else words.lights.other)
 
@@ -721,7 +723,7 @@ func coming_in_for() -> float:
 
 func _tick() -> void:
 	var now := clock.now()
-	if now - sim.state.last_seen_utc > 120.0:
+	if is_behind():
 		_come_back(now)
 		return
 	_set_dark()
@@ -730,6 +732,11 @@ func _tick() -> void:
 	cooking.tick()
 	chill.place()
 	dressing.refresh()  # Rosy cheeks fade when the meal has worn off.
+
+
+## Whether the game was away for so long that the home has to catch up.
+func is_behind() -> bool:
+	return clock.now() - sim.state.last_seen_utc > 120.0
 
 
 ## The phone was put away with the game still open.
@@ -1037,11 +1044,12 @@ func can_stand_at_home(tile: Vector2i) -> bool:
 
 
 func free_tile_near(tile: Vector2i) -> Vector2i:
-	for r in 7:
-		for x in range(-r, r + 1):
-			for y in range(-r, r + 1):
-				if open_at_home(tile + Vector2i(x, y)):
-					return tile + Vector2i(x, y)
+	for allowed: Callable in [open_at_home, can_stand_at_home]:  # In a garden with something on every square, among the plants.
+		for r in 7:
+			for x in range(-r, r + 1):
+				for y in range(-r, r + 1):
+					if allowed.call(tile + Vector2i(x, y)):
+						return tile + Vector2i(x, y)
 	return free_tile_near(House.down(tile)) if House.is_up(tile) else tile  # The floor has gone.
 
 
@@ -1093,6 +1101,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		travel.touched()
+		if event is InputEventScreenTouch and event.pressed:
+			hands.hand_over()
 		if not hands.busy():
 			_holder = event.index
 		if event.index == _holder:
@@ -1329,7 +1339,8 @@ func _tap(at: Vector2) -> void:
 			return
 		_:
 			if mode == Mode.HOME:
-				travel.go()
+				if label != crab_name() or not travel.offer_present():
+					travel.go()
 				return
 	match mode:
 		Mode.WAKING:
@@ -1457,7 +1468,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if thing.is_empty() and pastimes.tap_home(at, origin, ray):
 		return
 	if travel.eye_gap(at) < minf(Travel.EYE_REACH if thing.is_empty() else 36.0, on_me if on_me < 24.0 else INF) and not hands.hides(crab.eyes_position()):
-		if is_sure():
+		if is_sure() and not travel.offer_present():
 			travel.go()
 		return
 	if thing.is_empty() and ashore.touch_hook(at):
@@ -1775,6 +1786,8 @@ func _touch_thing(thing: Dictionary) -> void:
 		lines = [_when_ready(thing), words.plants.get(thing.id, ""), "%s from %s, planted on %s." % [content.name_of(thing.id), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":
 			lines[2] = "Somebody planted it here before you came."
+		elif Fruits.is_one(thing.id):  # No beach has one, so it isn't from where the crab happened to stand.
+			lines[2] = "%s, planted on %s." % [content.name_of(thing.id), date]
 	elif content.objects.has(thing.id):
 		var cost: Dictionary = content.objects[thing.id].cost
 		var stuff: String = "it came" if cost.is_empty() else words.home.stuff_where.what[cost.keys()[0]]
@@ -1842,7 +1855,7 @@ func _lie_down(item: Dictionary) -> void:
 		var options := [["Just lie here", lie_back]]
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])
-		options.append(["Now", _get_up.bind("")])
+		options.append(["Now", _get_up.bind(light_override)])  # As light or dark as it is, whatever the clock says.
 		hud.open_choice("When would you like to get up? Some animals are only about at one time of day.", options)
 		quiet.lies_down())
 

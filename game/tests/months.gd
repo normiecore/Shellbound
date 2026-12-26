@@ -125,7 +125,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	else:
 		sim.state = SaveFile.decode(FileAccess.get_file_as_string(file))
 		began = float(sim.state.last_seen_utc) + DAY
-		var said := Mend.home(sim.state.duplicate(true), content, began)
+		var said := Mend.home(sim.state, content, began)  # As the game does when it opens one.
 		if Array(said).any(func(line: String) -> bool: return line.ends_with(".tile") or line.ends_with(".uid")):  # A part from a later build that is filled in is no fault.
 			fault("a kept home needs mending: %s" % [said], file)
 	var who := "%s, seed %d%s" % [name, seed_value, "" if file == "" else ", " + file.get_file()]
@@ -879,6 +879,8 @@ func place(home: Sim, id: String, now: float, luck: RandomNumberGenerator, store
 			return false
 		var most := {}
 		for item: Dictionary in stands:
+			if item.id == Friends.PARCEL:  # Nobody can put one away before it is opened.
+				continue
 			if item.id in STAYS and here_count(home, item.id) <= (2 if item.id == "clay_nest" else 1):  # One to sleep in, one to lay in.
 				continue
 			if most.is_empty() or here_count(home, item.id) > here_count(home, most.id):
@@ -1079,12 +1081,12 @@ func ledger() -> Dictionary:
 			add.call("thing", Land.BOARDS)
 			add.call("thing", Land.SEED)
 		else:
-			add.call("thing", item.id)
+			add.call("thing", Hanging.of(item.id))  # The same on the wall and off it.
 		for id: String in Shelf.shows(item):
 			add.call("find", id)
 		for held: Variant in [item.get("holds")] + Holds.on(item):
 			if held != null:
-				add.call({"keepsake": "find", "dish": "bowl", "gift": "gift"}[held.kind], held.id)
+				add.call({"keepsake": "find", "dish": "bowl", "gift": "gift", "thing": "thing"}[held.kind], held.id)
 	for plant: Dictionary in Rooms.plants(sim) + sim.state.bag.get("potted", []):
 		add.call("plant", plant.id)
 	for id: String in sim.state.bag.keepsakes:
@@ -1123,6 +1125,8 @@ func turn_out(when: String) -> void:
 	sim.state = SaveFile.decode(SaveFile.encode(kept))
 	for item: Dictionary in Rooms.items(sim):
 		Refine.clear(sim, item)  # What lies in a saw or a kiln, made or not.
+	for feeder: Dictionary in Workshop.feeders(sim):
+		Workshop.collect(sim, feeder)  # And what guests have left in a feeder.
 	var had := ledger()
 	for n: String in Rooms.all(sim).keys():
 		Rooms.enter(sim, int(n))

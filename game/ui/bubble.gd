@@ -145,10 +145,16 @@ func _paper(box: Rect2, color: Color, off: Vector2) -> void:
 	var x := clampf(tip.x, 14.0, maxf(14.0, size.x - 14.0))
 	tip = Vector2(x, 0) + Vector2(clampf(tip.x - x, -26.0, 26.0), minf(tip.y, size.y + PAD.y + TAIL + off.y) + grown)
 	var y := box.end.y - 1.5
-	var lean := signf(size.x * 0.5 - x) * 5.0
+	draw_colored_polygon(tail(x, y, tip, signf(size.x * 0.5 - x) * 5.0, grown), color)
+
+
+## From under the bubble at `x` down to `tip` and up again. A short one bends less, or its two sides would cross and none of
+## it could be drawn.
+static func tail(x: float, y: float, tip: Vector2, lean: float, grown: float) -> PackedVector2Array:
+	var up := minf(9.0, (tip.y - y) * 0.5)
 	var line := PackedVector2Array()
 	for i in 9:
-		line.append(Vector2(x - 11.0 - grown + lean, y).bezier_interpolate(Vector2(x - 5.0 + lean, y + 4.0), tip + Vector2(-3, -9), tip, i / 8.0))
+		line.append(Vector2(x - 11.0 - grown + lean, y).bezier_interpolate(Vector2(x - 5.0 + lean, y + 4.0), tip + Vector2(-3, -up), tip, i / 8.0))
 	for i in range(1, 9):
-		line.append(tip.bezier_interpolate(tip + Vector2(2, -9), Vector2(x + 7.0 + lean, y + 4.0), Vector2(x + 11.0 + grown + lean, y), i / 8.0))
-	draw_colored_polygon(line, color)
+		line.append(tip.bezier_interpolate(tip + Vector2(2, -up), Vector2(x + 7.0 + lean, y + 4.0), Vector2(x + 11.0 + grown + lean, y), i / 8.0))
+	return line

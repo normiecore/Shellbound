@@ -27,11 +27,11 @@ extends RefCounted
 ##           `shut` is their half of a lock, and `yes` my key locked with it: {key, text}. `inv` is what shows them that
 ##           I had an invitation.
 ##   knocks  people who would like to be let in: {code, name, slot, shut}
-##   door    what has been read at each place by my own door: {"0": {code, n}}
+##   door    what has been read at each place by my own door: {"0": {code, n, g}}, where `g` is the last present that was taken in
 ##   let_go  codes of people who are friends no longer
 ##   prints  tracks left by visitors: {tile, from, crab, t, until_utc}
 ##   gone    records of mine in iCloud that are to be taken away
-##   back    presents of mine that were taken away from a door again: {note, home, to, slot, n, gift, tile}, and once their
+##   back    presents of mine that were taken away from a door again: {note, home, to, slot, n, gift, tile, own}, and once their
 ##           home was looked at, `saved` for when it was kept and `asked_utc`. See `can_tell`.
 ##   given_up  codes and keys of mine that count no more, and "mine>theirs" for people let go. An older copy of the home
 ##           doesn't know, and is told when it is opened. See `keep_to`.
@@ -278,7 +278,7 @@ static func _new_pal(sim: Sim, code: String, name: String, now: float) -> Dictio
 		pal.slot = int(b.slot)
 		pal.n = maxi(int(pal.n), int(b.n))
 		pal.tried = pal.n
-		pal.acts.append({"n": int(b.n), "do": "gift", "gift": b.gift, "tile": b.tile})
+		pal.acts.append({"n": int(b.n), "do": "gift", "gift": b.gift, "tile": b.tile, "own": b.get("own", [])})
 		d.back.erase(b)
 	sim.dirty = true
 	return pal
@@ -474,11 +474,19 @@ static func _take_back(sim: Sim, pal: Dictionary) -> void:
 		if act.do != "gift":
 			continue
 		if int(pal.slot) < 0 or int(act.n) > int(pal.get("tried", pal.n)):
-			Friends.receive(sim, act.gift)
+			_have_again(sim, act)
 		else:
-			d.back.append({"note": door_record(pal.code, int(pal.slot)), "home": pal.code, "to": _mark(d.code, pal.code), "slot": int(pal.slot), "n": int(act.n), "gift": act.gift, "tile": act.tile})
+			d.back.append({"note": door_record(pal.code, int(pal.slot)), "home": pal.code, "to": _mark(d.code, pal.code), "slot": int(pal.slot), "n": int(act.n), "gift": act.gift, "tile": act.tile, "own": act.get("own", [])})
 	pal.acts = []
 	sim.dirty = true
+
+
+## A present of mine that nobody found. `own` is what was in it as it lay in the satchel: where it was from, and what it has
+## seen. That stays on this phone. A present from before that was kept has only what the friend would have got.
+static func _have_again(sim: Sim, present: Dictionary) -> void:
+	var own: Array = present.get("own", [])
+	for piece: Dictionary in own if not own.is_empty() else [present.gift]:
+		Friends.receive(sim, piece)
 
 
 ## The note is gone from their door. Whether their home can say yet if the present was found. When it says no, that may be
@@ -496,7 +504,13 @@ static func can_tell(sim: Sim, b: Dictionary, read: Dictionary, saved: float, no
 
 static func _was_found(b: Dictionary, read: Dictionary) -> bool:
 	var place: Dictionary = read.get(str(int(b.slot)), {})
-	return place.get("to") == int(b.to) and int(place.n) >= int(b.n)
+	return place.get("to") == int(b.to) and _took(place, b)
+
+
+## Whether a present was found, by what their gate says of my place. A note from my other phone may have taken the place of
+## the one it was in, and then more has been read than that, but the present never was. A gate from before `g` can't tell.
+static func _took(place: Dictionary, present: Dictionary) -> bool:
+	return int(place.n) >= int(present.n) and int(place.get("g", present.n)) >= int(present.n)
 
 
 ## `read` is what their home says it has read, or nothing if there is no home. Returns whether the present is mine again.
@@ -505,7 +519,7 @@ static func bring_back(sim: Sim, b: Dictionary, read: Dictionary) -> bool:
 	sim.dirty = true
 	if _was_found(b, read):
 		return false
-	Friends.receive(sim, b.gift)
+	_have_again(sim, b)
 	return true
 
 
@@ -555,6 +569,11 @@ static func invite(sim: Sim, now: float) -> Dictionary:
 			d.invites = d.invites.slice(-MOST_INVITES)
 		sim.dirty = true
 	return d.invites[-1]
+
+
+## Whether somebody I don't know yet may come by an invitation.
+static func is_inviting(sim: Sim) -> bool:
+	return of(sim).invites.any(func(i: Dictionary) -> bool: return not i.has("over"))
 
 
 ## Those that have run out are taken away. Who came by one is still let in, however long their note has waited.
@@ -636,6 +655,8 @@ static func gate_of(sim: Sim) -> String:
 	var read := {}
 	for slot: String in d.door:
 		read[slot] = {"n": int(d.door[slot].n), "to": _mark(d.door[slot].code, d.code)}
+		if d.door[slot].has("g"):
+			read[slot].g = _whole(d.door[slot].g)
 	var yes := {}
 	for pal: Dictionary in friends(sim):
 		if pal.get("has") != _seal(d.key) and pal.get("yes", {}).get("key") == _seal(d.key):
@@ -722,6 +743,8 @@ static func _read_places(data: Dictionary) -> Dictionary:
 		var place: Variant = Friends._group(data.get("read")).get(str(slot))
 		if place is Dictionary:
 			read[str(slot)] = {"n": _whole(place.get("n")), "to": _whole(place.get("to"), -1)}
+			if place.has("g"):
+				read[str(slot)].g = _whole(place.g)
 	return read
 
 
@@ -892,6 +915,12 @@ static func take_read(sim: Sim, pal: Dictionary, gate: Dictionary) -> void:
 			sim.dirty = true
 		if int(slot) == int(pal.slot):
 			var left: Array = pal.acts.filter(func(a: Dictionary) -> bool: return int(a.n) > int(place.n))
+			for act: Dictionary in pal.acts:
+				if act.do == "gift" and int(act.n) <= int(place.n) and not _took(place, act):  # They never saw it, so it is said again.
+					pal.n = int(pal.n) + 1
+					act.n = pal.n
+					sim.dirty = true
+					left.append(act)
 			if left.size() != pal.acts.size():
 				pal.acts = left
 				sim.dirty = true
@@ -941,7 +970,7 @@ static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector
 	Fruits.sent(sim, Presents.lines(wrapped))
 	gift.clear()
 	gift.merge(wrapped)  # Whoever called shows the very same.
-	pal.acts.append({"n": _next_n(pal, now), "do": "gift", "gift": gift, "tile": [tile.x, tile.y]})
+	pal.acts.append({"n": _next_n(pal, now), "do": "gift", "gift": gift, "tile": [tile.x, tile.y], "own": pieces})
 	if from_home:
 		pal.acts[-1].sent = true
 	return true
@@ -977,7 +1006,11 @@ static func greet(pal: Dictionary, now: float) -> void:
 
 ## My note at a friend's door. `crab` is who walks with me.
 static func note(sim: Sim, pal: Dictionary, crab: Dictionary) -> String:
-	return JSON.stringify({"v": 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "inv": pal.get("inv", ""), "acts": pal.acts})
+	var acts: Array = pal.acts.map(func(a: Dictionary) -> Dictionary:
+		var out := a.duplicate()
+		out.erase("own")
+		return out)
+	return JSON.stringify({"v": 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "inv": pal.get("inv", ""), "acts": acts})
 
 
 static func is_from(text: String, code: String) -> bool:
@@ -1012,7 +1045,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		return {}  # Somebody else has put their code on it.
 	var place: Dictionary = d.door.get(str(slot), {})
 	if place.get("code") != code:
-		place = {"code": code, "n": 0}
+		place = {"code": code, "n": 0, "g": 0}
 		d.door[str(slot)] = place
 		sim.dirty = true
 	if invited:
@@ -1046,6 +1079,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 						break
 					parcel.pal = int(pal.uid)  # Two friends can have the same name.
 					out.gifts = 1
+					place.g = _whole(act.n)
 					if act.get("sent") == true:
 						out.sent = true  # They weren't here, so it isn't a visit for the guest book.
 					else:

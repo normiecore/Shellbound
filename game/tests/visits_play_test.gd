@@ -276,6 +276,8 @@ func going_over() -> void:
 	await press("ben", "Give")
 	check(int(phones.ben.sim.state.bag.gifts.ginger) == 2 and int(phones.ben.sim.state.bag.materials.driftwood) == 4, "he leaves a present of two things")
 	check(away("ben").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "and it stands there")
+	var uids: Array = (away("ben").sim.state.home.items + away("ben").sim.state.home.plants).map(func(t: Dictionary) -> int: return int(t.uid))
+	check(uids.all(func(n: int) -> bool: return uids.count(n) == 1) and away("ben").home.things.size() == uids.size(), "beside all that stood there before: %s" % [uids])
 	await wait(1.0)
 	await picture("ben", "left_gift")
 	await pull_out("ben", "gift", "ginger")
@@ -293,7 +295,11 @@ func their_beach() -> void:
 	await friends_page("ben")
 	await picture("ben", "out_page")
 	await fits("ben", "a friend's home")
-	await press("ben", "Down to the beach")
+	check(button("ben", "Down to the beach") != null, "the way down is on the page")
+	await quiet("ben")
+	main.view.recentre()
+	await wait(1.5)
+	away("ben").tap(on_screen("ben", away("ben").home.global_transform * (Home.LADDER + Vector3(0, 0.3, 0.4))), Vector3(0, 60, 0), Vector3.UP)
 	await until(func() -> bool: return main.shore != null and main.mode == main.Mode.VISITING, "Ben is on Ann's beach")
 	await wait(2.0)
 	await picture("ben", "beach")
@@ -374,7 +380,7 @@ func shells() -> void:
 	await wait(1.0)
 	await close_up("ben", main.home.things[int(half.uid)].global_position, "shell_lit")
 	await tap_thing("ben", int(half.uid))
-	await until(func() -> bool: return toast("ben").contains("was home today"), "the shell says who is home")
+	await until(func() -> bool: return toast("ben").contains("was home not long ago"), "the shell says who is home")
 	var kept: Variant = pal("ben").seen_utc
 	pal("ben").seen_utc = 5.0
 	await wait(2.5)
@@ -476,6 +482,11 @@ func sent_from_home() -> void:
 	var before: int = parcels.call().size()
 	var pages := GuestBook.pages(ben).size()
 	ann.state.bag.gifts["ginger"] = 2
+	var pal: Dictionary = Visits.of(ann).pals[0]
+	pal.fruit = "fig"
+	await press("ann", "Back")
+	await press("ann", "Pip, with a light on")
+	check(read_page("ann").contains("Figs grow there"), "the page says what fruit is at Pip's: " + read_page("ann"))
 	await press("ann", "Send a gift")
 	var page: GiftPage = phones.ann.main.together.giving.page
 	check(page.is_up() and read_page("ann").contains("Pip"), "she chooses what to send him: " + read_page("ann"))

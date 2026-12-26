@@ -125,6 +125,12 @@ func raising() -> void:
 	check("then it is put down", idea_of(sim, now) == "kin_put")
 	in_mind(sim, now)
 	sim.state.bag.stored_items.clear()
+	var stands := {"id": "clay_bowl", "uid": 902, "tile": [3, 3], "turn": 0, "look": {}}
+	sim.state.home.items.append(stands)
+	check("once it stands there, nobody asks for another", not idea_of(sim, now).begins_with("kin_") and Kin.wants_made(sim) == "")
+	var page: Array = Tasks.open(sim, words).filter(func(t: Dictionary) -> bool: return t.id == "kin_%d" % int(c.uid))
+	check("and In mind has the bowl ticked", page.size() == 1 and page[0].steps.all(func(s: Dictionary) -> bool: return s.done == (s.text != Kin.data.tasks.find_bowl)))
+	sim.state.home.items.erase(stands)
 	check("the first drink is the first", Kin.use(sim, c, "bowl", {}, now) and not Kin.use(sim, c, "bowl", {}, now))
 	check("then a name, which is for Nipper to say", Kin.wish(sim, c) == "name" and Kin.is_somebody(c) and Kin.own_name(c) != "")
 	Kin.give_name(sim, c, "Dot", now)

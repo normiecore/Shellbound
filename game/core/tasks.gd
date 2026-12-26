@@ -144,7 +144,7 @@ static func _kin(sim: Sim, out: Array) -> void:
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[Kin.line(said, wish, c)], false, "kin_" + wish))
 		elif c.met:
-			var has_wheel: bool = c.made.has("bowl") or sim.stored_count(Kin.HOUSE.bowl) > 0 or not Rooms.house_with(sim, Kin.HOUSE.bowl).is_empty() or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
+			var has_wheel: bool = c.made.has("bowl") or Kin.stands(sim, "bowl") or sim.stored_count(Kin.HOUSE.bowl) > 0 or not Rooms.house_with(sim, Kin.HOUSE.bowl).is_empty() or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 			var parts := Kin.wheel_parts(sim)
 			steps.append(_step(said.wheel, has_wheel, "kin_wheel" if sim.can_make(Kin.WHEEL) or sim.stored_count(Kin.WHEEL) > 0 else "kin_stuff", parts[1] if has_wheel else parts[0], parts[1]))
 			for what: String in ["bowl", "nest"]:
@@ -153,9 +153,13 @@ static func _kin(sim: Sim, out: Array) -> void:
 					if what == "nest" or has_wheel:
 						var packed: bool = sim.stored_count(Kin.HOUSE[what]) > 0
 						var high := not packed and not Kin.upstairs(sim, Kin.HOUSE[what]).is_empty()
-						var house := {} if packed or high else Rooms.house_with(sim, Kin.HOUSE[what])
-						steps.append(_step(said[what], there or packed or high or not house.is_empty(), _at_wheel(sim, "kin_" + what)))
-						if not there and (packed or high or not house.is_empty()):
+						var out_there := not there and Kin.stands(sim, what)
+						var house := {} if packed or high or out_there else Rooms.house_with(sim, Kin.HOUSE[what])
+						steps.append(_step(said[what], there or out_there or packed or high or not house.is_empty(), _at_wheel(sim, "kin_" + what)))
+						if out_there:
+							steps.append(_step(said["put_" + what], true, ""))
+							steps.append(_step(said["find_" + what], false, ""))
+						elif not there and (packed or high or not house.is_empty()):
 							steps.append(_step(said["put_" + what], false, "kin_down" if high else Guide.leads_to(house, "kin_inside", "kin_put")))
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
@@ -306,11 +310,11 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 			continue
 		var about: Dictionary = Favours.all()[id]
 		var done: bool = f.done.has(id)
-		var from := Folk.name_of(about.who, sim)
+		var from := Folk.called(about.who, sim)
 		var steps := []
 		if about.has("to"):
 			steps.append(_step(words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
-			steps.append(_step(words.mind.give.format({"who": Folk.name_of(about.to, sim)}), done, "hope_favour"))
+			steps.append(_step(words.mind.give.format({"who": Folk.called(about.to, sim)}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
 			var need := Deeds.need(want) if not want.is_empty() else 0
@@ -394,6 +398,8 @@ static func _fields(sim: Sim, words: Dictionary, out: Array) -> void:
 ## The home's own fruit, until it stands somewhere.
 static func _fruits(sim: Sim, words: Dictionary, out: Array) -> void:
 	for id: String in Fruits.own(sim):
+		if not Fruits.is_planted(sim, id) and int(sim.state.bag.seeds.get(id, 0)) < 1:  # Given away. Another turns up on a later visit.
+			continue
 		var line: String = words.fruits.plant.format({"tree": sim.content.name_of(id).to_lower()})
 		_add(out, "fruit_" + id, HOME, "grow", line, [_step(line, Fruits.is_planted(sim, id))])
 

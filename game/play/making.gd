@@ -29,6 +29,7 @@ var materials: Array:
 var counts := Callable()  ## A material to how many there are.
 var picture := Callable()  ## A material to its picture.
 var colours := []
+var _all_colours := []
 var help := ""
 var place := Callable()  ## Where the thing on the bench is on the screen.
 var closing := false
@@ -48,6 +49,7 @@ func _init(with: Dictionary, of: Dictionary, paints: Array, safe: Vector2) -> vo
 	look = with
 	offers = of
 	jobs = of.keys()
+	_all_colours = paints
 	colours = paints
 	_safe = safe
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -179,6 +181,10 @@ func choose(what: String) -> void:
 	job = what
 	if look.of not in materials:
 		look.of = materials[0]
+	colours = _all_colours if job == "feeder" else _all_colours.filter(func(c: String) -> bool: return c != Pottery.WHITE)  # The rest are dyed with flowers, and no flower is white.
+	if look.paint not in colours:
+		look.paint = ""
+	_slide = clampf(_slide, 0.0, maxf(0.0, colours.size() * DROP + 24.0 - size.x)) if size.x > 0.0 else _slide
 	var at := jobs.find(job)
 	if size.x > 0.0:  # The one after it shows as well, so that it is seen that there are more.
 		_along = clampf(_along, minf((at + 1.6) * EACH, jobs.size() * EACH) - jobs_box().size.x, maxf(0.0, (at - 0.6) * EACH)) if jobs.size() * EACH > jobs_box().size.x else 0.0

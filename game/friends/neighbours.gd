@@ -7,6 +7,7 @@ extends Node
 const FIRST_ROUND := 6.0  ## Seconds after the game opens.
 const EVERY := 900.0  ## Between rounds after that.
 const KEEP_AFTER := 300.0  ## Seconds before the copy of this home is made again. Always when the game is put away.
+const DOOR_EVERY := 60.0  ## Between looks by the door while an invitation is out. Whoever used it may be here now, and I don't know them yet.
 const SEND_AFTER := 3.0  ## Seconds after I have done something at a friend's before my note goes, so that it goes once.
 const SEND_AGAIN := 30.0  ## And before it is tried again.
 const FAR := 96.0  ## Metres to a friend's home.
@@ -16,6 +17,7 @@ var game: Node
 var letters := Letters.new()
 var copies := {}  ## A friend's number to {name, tide, crabs, state}.
 var _next := FIRST_ROUND
+var _next_door := DOOR_EVERY
 var _busy := false
 var _kept_at := -INF
 var _kept := 0  ## What the last copy said, as a hash.
@@ -35,6 +37,8 @@ var _knocking := -1  ## Whose door I am knocking at, while the page waits to hea
 var _full := {}  ## Friends' numbers with no place left by their door.
 var _page: Control  ## The page with my code, by one of its lines, and what trouble there was when it was opened.
 var _page_trouble := 0
+var _page_apart := ""
+var _here := {}  ## Id on this visit to the friend it turned out to be. They may change their name meanwhile.
 var _over := {}  ## The copy that is being walked round.
 var _time := 0.0
 var _far: MeshInstance3D
@@ -85,6 +89,11 @@ func step(dt: float) -> void:
 	if _next <= 0.0 and not _busy and (game.together.party == null or game.together.meeting.is_on()) and game.mode not in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING]:
 		_next = EVERY
 		make_round()
+	_next_door -= dt
+	if _next_door <= 0.0 and not _busy and game.mode not in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING]:
+		_next_door = DOOR_EVERY
+		if is_open() and not game.together.away.on() and Visits.is_inviting(game.sim):
+			look_at_door()
 	_send_what_i_did(dt)
 	_tick -= dt
 	if _tick <= 0.0:
@@ -158,7 +167,7 @@ func _every_second() -> void:
 		game.home.refresh()
 	if not game.rooms.on():
 		_show_prints(now)
-	if letters.trouble != _page_trouble and is_instance_valid(_page) and game.hud._sheet != null and game.hud._sheet.is_ancestor_of(_page):
+	if (letters.trouble != _page_trouble or _why_apart() != _page_apart) and is_instance_valid(_page) and game.hud._sheet != null and game.hud._sheet.is_ancestor_of(_page):
 		open_page()
 
 
@@ -773,6 +782,7 @@ func leave_gift(gift: Dictionary, index: int) -> void:
 		return
 	game.hud.cloth.open = false
 	game.sound.effect("page", 1.2, 0.7)
+	away.count_on()
 	var parcel := Friends.leave_parcel(away.sim, gift, tile, Friends.shown(game.sim), game.clock.now(), {tile: true})
 	away.home.refresh()
 	if not parcel.is_empty():
@@ -849,6 +859,7 @@ func open_page() -> void:
 		_ask_first(open_page)
 		return
 	_page_trouble = letters.trouble
+	_page_apart = _why_apart()
 	var here := _who_is_here()
 	var rows := Visits.knocks(game.sim).map(func(knock: Dictionary) -> Control:
 		return hud._answer(together._start_name(Friends.say("knock_row", {"name": Friends.name_of(knock.name)})), _open_knock.bind(knock.code), 20))
@@ -860,10 +871,12 @@ func open_page() -> void:
 			continue
 		var more := "knocked_row" if pal.has("wait") else ("light_on" if Visits.is_home(pal, now) else "")
 		rows.append(hud._answer(together._start_name(called(pal)) + (Friends.say(more) if more != "" else ""), _open_pal.bind(pal), 20))
-	_page = hud._line(Friends.say("my_friends" if not rows.is_empty() else "no_friends"), 19)
+	_page = hud._line(Friends.say("my_friends" if not rows.is_empty() else "invited_some" if Visits.is_inviting(game.sim) else "no_friends"), 19)
 	var parts := [_page]
 	if _page_trouble != 0:
 		parts.append(hud._line(_why_not(), 16))
+	elif _page_apart != "":
+		parts.append(hud._line(Friends.say(_page_apart), 16))
 	if rows.size() > 4:
 		parts.append(hud.many(rows, 1, 210.0))
 	else:
@@ -880,11 +893,24 @@ func _who_is_here() -> Dictionary:
 	var out := {}
 	if not game.together.hosting():
 		return out
-	for id: String in game.together.others():
-		var name: String = game.together._card(id).name
-		var known := Visits.friends(game.sim).filter(func(p: Dictionary) -> bool: return p.name == name and not out.values().any(func(o: Dictionary) -> bool: return is_same(o, p)))
-		out[id] = known[0] if not known.is_empty() else {}
+	var friends := Visits.friends(game.sim)
+	var free := func(p: Dictionary) -> bool: return not out.values().any(func(o: Dictionary) -> bool: return is_same(o, p))
+	var others: Array = game.together.others()
+	for id: String in others:
+		if _here.has(id) and friends.any(func(p: Dictionary) -> bool: return is_same(p, _here[id])):
+			out[id] = _here[id]
+	for id: String in others:
+		if not out.has(id):
+			var name: String = game.together._card(id).name
+			var known := friends.filter(func(p: Dictionary) -> bool: return p.name == name and free.call(p))
+			out[id] = known[0] if not known.is_empty() else {}
+	_here = out.duplicate()
 	return out
+
+
+## Only somebody with friends has anybody to meet.
+func _why_apart() -> String:
+	return "" if Visits.friends(game.sim).is_empty() else game.together.door.why_apart()
 
 
 ## What is seldom needed.
@@ -987,7 +1013,11 @@ func _open_pal(pal: Dictionary) -> void:
 			_next = minf(_next, 1.0)
 			open_page()], ["Back", open_page]])
 		return
-	hud.open_parts([hud._line(Friends.say("pal_home" if Visits.is_home(pal, game.clock.now()) else "pal_out", {"name": name})), hud._answer("Visit", go.bind(pal)), hud._answer("Send a gift", _send_gift.bind(pal)),
+	var about := Friends.say("pal_home" if Visits.is_home(pal, game.clock.now()) else "pal_out", {"name": name})
+	var fruit := Fruits.of_friend(pal)
+	if fruit != "":
+		about += " " + Friends.say("pal_fruit", {"fruit": str(game.content.plants[fruit].gift).capitalize()})
+	hud.open_parts([hud._line(about), hud._answer("Visit", go.bind(pal)), hud._answer("Send a gift", _send_gift.bind(pal)),
 		hud._side_by_side([hud._answer("More", _open_pal_more.bind(pal), 18), hud._answer("Back", open_page, 18)], 2)], hud.close)
 
 
@@ -997,6 +1027,9 @@ func _open_pal_more(pal: Dictionary, back := _open_pal.bind(pal)) -> void:
 	hud.open_choice(game.together._start_name(name), [["Stop being friends", func() -> void:
 		hud.open_choice(Friends.say("pal_stop", {"name": name}), [["Stop being friends", func() -> void:
 			copies.erase(int(pal.uid))
+			var here := _who_is_here()
+			for id: String in here.keys().filter(func(who: String) -> bool: return is_same(here[who], pal)):
+				game.together.pages.send_home(id)
 			Visits.let_go(game.sim, pal)
 			_next = minf(_next, 1.0)
 			open_page()], ["Keep them", open_page]])]] + ([["Report this name", func() -> void: game.together.report([pal.name], open_page)]] if Friends.is_typed(pal.name) else []) + [["Back", back]])
@@ -1073,6 +1106,8 @@ func _add_friend(words := "friend_code", typed := "") -> void:
 ## open, but not before a story or a visit.
 func _look_at_link(dt: float) -> void:
 	if game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING] or game.keeper.holding or game.stories.is_showing() or game.postcards.is_open():
+		return
+	if not game.together.away.on() and game.is_behind():  # The home is about to catch up with the time away, which closes every page.
 		return
 	var free: bool = game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.rooms.on() and not game.hands.busy() and not game.travel.busy and not game.build.on \
 			and not game.together._turning and (game.together.party == null or game.together.meeting.is_on())

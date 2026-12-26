@@ -6,6 +6,7 @@ extends Node
 var game: Node
 var page: HopePage
 var _meant := {}  ## What they chose to go to a beach for, until they are on one.
+var _kept_below := false
 
 
 func _init(main: Node) -> void:
@@ -55,10 +56,22 @@ func open_page(offers := false) -> void:
 ## {answer, go, says}: what the answer under its steps is called and does, or a line to read where there is none.
 func way_to(task: Dictionary) -> Dictionary:
 	var sim: Sim = game.sim
+	if task.pin != "" and not game.ideas_on:  # There is no line at the top to keep it in.
+		return _way() if not task.pin.begins_with("favour:") else _way_to_whoever(Hopes.id_of(task.pin))
 	if task.pin != "":
-		return _way(game.words.hopes.let_go, let_go) if sim.state.hope == task.pin else _way(game.words.mind.keep, keep.bind(task.pin))
+		return _way(game.words.hopes.let_go, let_go) if sim.state.hope == task.pin else _way(game.words.mind.keep if game.ideas_on else game.words.mind.keep_quietly, keep.bind(task.pin))
 	if task.get("id", "").begins_with("news_") and task.note == "" and game.neighbours.manner(task.id.trim_prefix("news_")) == "talks":
 		return _way("", Callable(), game.words.mind.named.later)  # They were asked to keep it for another day.
+	if task.get("id", "").begins_with("news_") and task.steps.size() == 1:  # As from their page in Who's who, which knows where they are at this hour.
+		var one: Dictionary = game.known.seek.one_of(task.id.trim_prefix("news_"))
+		if not one.is_empty():
+			var way: Dictionary = game.known.seek.way_to(one)
+			return _way(way.answer, game.known.seek.go_to.bind(one), way.says if way.answer == "" else "")
+	var idea: String = Tasks.next_step(task).get("idea", "") if not task.has("to") else ""
+	if idea == "rest":  # All of it is there, and they come by themselves.
+		return _way()
+	if idea == "hook" and sim.ashore and sim.state.crab.place == task.place:
+		return _way("", Callable(), game.words.mind.from_home)
 	var place: String = task.get("to", task.place)
 	var named: String = game.content.place_in(place) if game.content.places.has(place) else ""
 	var stop := Tasks.landing(game.content, task)
@@ -66,6 +79,8 @@ func way_to(task: Dictionary) -> Dictionary:
 		return _way(game.words.mind.show, _show.bind(task))
 	if stop == "":
 		return _way()
+	if sim.ashore and stop == sim.state.crab.place and not _tiles_of(place).is_empty():
+		return _way(game.words.mind.go.format({"place": named}), _walk_over.bind(place, task))
 	if sim.ashore:
 		return _way("", Callable(), game.words.mind.at.format({"place": named}))
 	if game.crab_is_moving():
@@ -73,13 +88,42 @@ func way_to(task: Dictionary) -> Dictionary:
 	return _way(game.words.mind.go.format({"place": named}), _go.bind(stop, task))
 
 
+## To whoever is waiting for this, once it is done or in the satchel.
+func _way_to_whoever(favour: String) -> Dictionary:
+	var f := Hopes.favour(game.sim, favour)
+	var one: Dictionary = game.known.seek.one_of(f.who) if not f.is_empty() and (Favours.all()[favour].has("to") or Favours.is_met(game.sim, favour)) else {}
+	if one.is_empty():
+		return _way()
+	var way: Dictionary = game.known.seek.way_to(one)
+	return _way(way.answer, game.known.seek.go_to.bind(one), way.says if way.answer == "" else "")
+
+
 func _way(answer := "", go := Callable(), says := "") -> Dictionary:
 	return {"answer": answer, "go": go, "says": says}
 
 
+## It shows at once. If it can't be done where they are, that is said, or it would look as if nothing had come of it.
 func keep(hope: String) -> void:
 	Hopes.pick(game.sim, hope)
+	if not game.ideas_on and is_instance_valid(page):  # There is no line at the top then, so it is seen to be kept here.
+		page.show_kinds()
+		return
+	if game.hud.note.tucked:  # They asked for it there, so the line comes out again.
+		game.hud.note.tucked = false
+		game._keep_option("tucked", false)
 	game.crabs.close_book()
+	_kept_below = false
+	if game.nipper.put_first(Hopes.now(game.sim)):
+		return
+	_kept_below = game.sim.ashore
+	game.hud.say(game.words.mind.kept_below if game.sim.ashore else game.words.mind.kept_later, 5.0)
+
+
+## Whether something was kept while they were down on a beach. It is only asked once, back at home.
+func kept_below() -> bool:
+	var was := _kept_below
+	_kept_below = false
+	return was
 
 
 func let_go() -> void:
@@ -125,3 +169,25 @@ func _go(stop: String, task := {}) -> void:
 		game.travel.go_and_show(stop)
 	elif not game.travel.busy:
 		game.travel._show(stop)
+
+
+## Where to stand in a place that can be reached on foot from this beach, a step or more in from its edge.
+func _tiles_of(place: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var from: Vector2i = Shore.ORIGIN.get(place, Vector2i.ZERO)
+	for x in Shore.SIZE:
+		for y in range(1, Shore.SIZE - 1):
+			var tile := from + Vector2i(x, y)
+			if game.shore and game.shore.can_walk(tile):
+				out.append(tile)
+	return out
+
+
+## Up behind the beach, or back down to it, and then to what they came for.
+func _walk_over(place: String, task: Dictionary) -> void:
+	game.crabs.close_book()
+	game.sound.play("step")
+	game.walker.go(_tiles_of(place), false, func() -> void:
+		await get_tree().create_timer(0.6).timeout  # Until Nipper has seen where they are.
+		if game.sim.ashore and game.sim.here() == place and not game.hud.is_open() and not game.walker.is_walking() and _idea_for(task) != "":
+			_show(task))

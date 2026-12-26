@@ -280,6 +280,12 @@ func _go_to_face(dt: float) -> void:
 	if carrying.by_itself > 0.3 and not game.view.is_position_behind(game.crab.face()):
 		finger = finger.lerp(game.view.unproject_position(game.crab.face()) + Vector2(0, ABOVE * 0.6), 1.0 - exp(-dt * 7.0))
 	if carrying.by_itself > 1.15:
+		hand_over()
+
+
+## Something on its way to the crab by itself is given now. Nothing else can be touched while it is in the hand.
+func hand_over() -> void:
+	if carrying.has("by_itself"):
 		carrying.face = true
 		carrying.stow = false
 		let_go()
@@ -990,13 +996,15 @@ func _let_go_gift(job: Dictionary) -> void:
 	game.hud.bump()
 	game.sound.effect("pick", 1.0, 0.7)
 	if not job.stow and job.how == "dye":
-		game.hud.say(game.words.home.dye_missed, 3.0)
+		game.hud.say(game.dressing.why_not_dyed(job.id, at), 3.0)
 	elif not job.stow and job.how == "keepsake":
 		game.hud.say(game.words.home.table_first, 4.0)
 	elif not job.stow:
 		var reach := 44.0 if thing_at(at).is_empty() else minf(44.0, gap_to_thing)  # Not for whoever is only standing beside what was meant.
 		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < reach
-		if game.nipper.body.visible and small.call(game.nipper.head()):
+		if job.how == "gift" and game.mode == game.Mode.HOME and game.dressing.is_for_dyeing(job.id, at):
+			game.hud.say(Wardrobe.words().dye_there, 5.0)
+		elif game.nipper.body.visible and small.call(game.nipper.head()):
 			game.nipper.say(game.words.nipper.not_me)
 		elif game.home.animals.keys().any(func(id: String) -> bool: return game.home.animals[id].visible and small.call(game.home.animal_middle(id))):
 			game.nipper.say(game.words.nipper.not_them)

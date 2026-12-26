@@ -351,7 +351,7 @@ func loom() -> void:
 	await back_to_normal("after weaving")
 	await tap_thing("loom", Vector3(-0.4, 0.8, 0))
 	await tap_on_cloth("stripe", "taro")
-	check(main.hud.cloth.things[0].get("short", "") == "1 more fibre", "it says what is missing")
+	check(main.hud.cloth.things[0].get("short", "") == "1 grass more", "it says what is missing")
 	await close_cloth()
 	await back_to_normal("after closing the cloth")
 	var rug := sim.place_stored("woven_rug", Vector2i(2, 4), 0, main.clock.now())
