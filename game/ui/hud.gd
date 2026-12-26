@@ -879,7 +879,14 @@ func open_choice(question: String, options: Array, outside := Callable(), note :
 		var answer := _answer(o[0], o[1])
 		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		parts.append(answer)
-	_open(parts, outside)
+	_open(parts, outside if outside.is_valid() else _way_out(options))
+
+
+## One way to close everywhere: where an answer only closes, or goes back to another page, the world, a pull and the round
+## button close as well. Where every answer does something, one has to be chosen, and a stray touch doesn't end a wait.
+func _way_out(options: Array) -> Callable:
+	var waits: bool = options.size() == 1 and options[0][0] not in ["Back", "Close"]
+	return close if not waits and options.any(func(o: Array) -> bool: return o[1] == close or o[0] == "Back") else Callable()
 
 
 ## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same. While a name is
@@ -1008,7 +1015,7 @@ func open_testing(options: Dictionary, act: Callable) -> void:
 func open_note(text: String, answers: Array) -> void:
 	var words := _line(text, 17)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_open([words] + answers.map(func(a: Array) -> Control: return _answer(a[0], a[1])))
+	_open([words] + answers.map(func(a: Array) -> Control: return _answer(a[0], a[1])), _way_out(answers))
 
 
 func open_credits(done: Callable, pieces := []) -> void:
