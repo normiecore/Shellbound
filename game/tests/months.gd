@@ -480,7 +480,7 @@ func by_hand(place: String) -> void:
 
 ## The little one that turns up in the garden: a wheel, a bowl and a nest for it, and something kind each day.
 func raise() -> void:
-	if Kin.is_due(sim):
+	if Kin.is_due(sim, t):
 		Kin.arrive(sim, t)
 		return
 	for c: Dictionary in Kin.about(sim):
@@ -1085,7 +1085,7 @@ func ledger() -> Dictionary:
 		for id: String in Shelf.shows(item):
 			add.call("find", id)
 		for held: Variant in [item.get("holds")] + Holds.on(item):
-			if held != null:
+			if held != null and not held.has("done"):  # What was eaten at the table is gone, and only its plate is left.
 				add.call({"keepsake": "find", "dish": "bowl", "gift": "gift", "thing": "thing"}[held.kind], held.id)
 	for plant: Dictionary in Rooms.plants(sim) + sim.state.bag.get("potted", []):
 		add.call("plant", plant.id)

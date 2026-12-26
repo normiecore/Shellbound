@@ -170,7 +170,7 @@ func _shelves(store: Dictionary) -> void:
 		return
 	var known := Patterns.knows(game.sim, id)
 	var waits := Refine.waits_for(game.sim, id).filter(func(w: Array) -> bool: return not w[1])
-	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known or waits.is_empty() else waits[0][0])}
+	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known else "wait_turn" if waits.is_empty() else waits[0][0])}
 
 
 # --- The page -----------------------------------------------------------------------------------------------------
