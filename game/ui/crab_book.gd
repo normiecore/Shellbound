@@ -340,6 +340,17 @@ func _dress_button(who: String) -> Button:
 		play.game.dressing.dress_up(who))
 
 
+## The way to one that lives here, or a line on where it is.
+func _add_way(body: Control, under: Control, c: Dictionary) -> void:
+	var way: Dictionary = play.game.known.find.way_to(c)
+	if way.says != "":
+		body.add_child(_words(way.says, 17, Color(CREAM, 0.85)))
+	if way.answer != "":
+		var go := _answer(way.answer, play.game.known.find.go_to.bind(c))
+		Tray.dress(go, true)
+		under.add_child(go)
+
+
 func _date(at: float) -> String:
 	var d := Time.get_date_dict_from_unix_time(int(at + GameClock.zone()))
 	return "%d %s %d" % [d.day, MONTHS[d.month], d.year]
@@ -606,7 +617,7 @@ func _tell(text: String) -> void:
 
 func show_crab(uid: int) -> void:
 	_clear()
-	var body := _scroll()  # There is more to do here than fits under the picture.
+	var body := _body()  # There is more to do here than fits under the picture.
 	var c := play.rules.by_uid(uid)
 	var kind: Dictionary = play.rules.kinds[c.kind]
 	body.add_child(_large(_own_job(c), 220))
@@ -617,6 +628,7 @@ func show_crab(uid: int) -> void:
 		body.add_child(_words(play.say(("wants" if c.out else "wants_out") if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
 	_add_clothes(body, CrabPlay.key(c), c.kind)
 	var under: Control = _column if Paper.text < 1.1 else body  # With large words they would leave no room to say who this is.
+	_add_way(body, under, c)
 	var name_it := _answer("Change its name", _name_it.bind(uid))
 	if c.out and play.game.shore == null and not play.game.together.away.on():
 		under.add_child(play.game.hud._side_by_side([name_it, _dress_button(CrabPlay.key(c))], 2 if Paper.text < 1.3 else 1))

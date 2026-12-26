@@ -227,7 +227,7 @@ func _steps(task: Dictionary) -> Control:
 	var way: Dictionary = play.game.hopes.way_to(task) if not task.done else {}
 	for i in task.steps.size():
 		var row := _step(task.steps[i], i > 0, i < task.steps.size() - 1)
-		if not task.steps[i].done and way.get("answer", "") != "" and task.pin == "":  # As the button under them.
+		if not task.steps[i].done and way.get("answer", "") != "" and (task.pin == "" or way.has("beside")):  # As the button under them.
 			for part: Control in [row] + row.get_children():
 				part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row = _whole(row, task.steps[i].text, way.go)
@@ -235,12 +235,13 @@ func _steps(task: Dictionary) -> Control:
 	if task.note != "" and not task.done:
 		column.add_child(_words(task.note, 16, Cloth.SOFT, false))
 	if not task.done:
+		if way.says != "":
+			column.add_child(_words(way.says, 16, Cloth.SOFT, false))
 		if way.answer != "":
 			var b := _answer(way.answer, way.go)
-			Tray.dress(b, task.pin == "")
-			column.add_child(b)
-		elif way.says != "":
-			column.add_child(_words(way.says, 16, Cloth.SOFT, false))
+			Tray.dress(b, task.pin == "" or way.has("beside"))
+			var top: Dictionary = way.get("beside", {})
+			column.add_child(b if top.is_empty() else play.game.hud._side_by_side([b, _answer(top.answer, top.go)], 2 if Paper.text < 1.1 else 1))
 	return out
 
 

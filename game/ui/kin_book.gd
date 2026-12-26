@@ -163,6 +163,7 @@ func show_one(uid: int) -> void:
 	var misses := Kin.misses(play.game.sim, c)
 	if misses != "":
 		body.add_child(_words(_said.misses.format({"who": "them" if many else "it" if c.name == "" else c.name, "seat": _said.seats[misses]}), 18))
+	_add_way(body, _column if Paper.text < 1.1 else body, c)  # With large words the page needs the room to say who this is.
 	if c.knows:
 		body.add_child(_words(_said.favourite.format({"gift": Kin.thing_name(play.game.sim, c.favourite)}), 18))
 	else:
