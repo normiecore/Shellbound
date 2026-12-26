@@ -1,6 +1,8 @@
 class_name Cloth
 extends Control
 ## What the satchel holds, laid out on the tray. Slide sideways to look along it, pull a thing up to lift it out.
+## When there is more than fits in one row, the tray can be pulled up. Then everything lies in rows that slide up and down,
+## and a full satchel has the kinds of things along the top (core/shelves.gd).
 
 const DYE := Color("1f4a55")
 const DYE_DARK := Color("173a45")
@@ -8,6 +10,9 @@ const THREAD := Color("e7c98c")
 const CREAM := Color("fff4dc")
 const SOFT := Color("b4d3ce")
 const PICTURE := 74.0
+const LOW := 62.0  ## A picture where there are many rows.
+const HIGHEST := 0.70  ## Of the screen, pulled up. The world can still be seen above it, and touched to close the tray.
+const PULLER := 44.0  ## The button that pulls it up.
 
 var open := false
 var out := 0.0  ## 0 is rolled up, 1 is laid out.
@@ -27,6 +32,17 @@ var more_held := ""
 var pages := []  ## The same, for the books and Settings. They keep their place along the top while everything else slides.
 var page_held := -1
 var page_slide := 0.0  ## How far the pages are slid along, when there are more of them than fit.
+var chips := Chips.new()  ## The kinds of things there are, in place of the counts of wood and stone.
+var spread := false  ## Pulled up, with everything in rows.
+var rise := 0.0  ## How far it has come up.
+var still := false
+var down := 0.0  ## How far the rows are slid.
+var most := 0  ## How many things there are of all kinds, so that it stays as high while one kind is looked at.
+var puller_held := false
+var screen := 844.0
+var foot := 10.0  ## What is kept clear under it for the home bar.
+var _lap := Control.new()  ## What the things are drawn on, so that rows end under the counts.
+var _names := Control.new()  ## And the kinds of things.
 var _bold: Font
 var _small: Font
 var _nudge := 0.0
@@ -48,19 +64,106 @@ func row() -> float:
 	return Tray.LIP + 48.0 + 16.0 * Paper.text if not pages.is_empty() else Tray.LIP
 
 
-## Height of the counts of wood, stone and grass.
+## Height of the counts of wood, stone and grass, or of the kinds of things in their place.
 func purse() -> float:
-	return 14.0 + 16.0 * Paper.text
+	return 14.0 + 16.0 * Paper.text if chips.all.is_empty() else Chips.high()
 
 
 func height() -> float:
-	return tall() + row()
+	return lerpf(tall() + row(), _full(), rise)
+
+
+## Height when it is pulled up: all the rows, if they fit.
+func _full() -> float:
+	return maxf(tall() + row(), minf(screen * HIGHEST - foot, _head() + ceilf(maxi(most, things.size()) / float(columns())) * cell().y + 8.0))
+
+
+## Where the things begin.
+func _head() -> float:
+	return row() + purse() + 5.0
+
+
+func columns() -> int:
+	return maxi(3, floori((size.x - 12.0) / each()))
+
+
+## Room for one thing in the rows.
+func cell() -> Vector2:
+	return Vector2((size.x - 12.0) / columns(), LOW + 16.0 + 35.0 * Paper.text)
+
+
+func widest_down() -> float:
+	return maxf(0.0, ceilf(things.size() / float(columns())) * cell().y + 8.0 - (_full() - _head()))
+
+
+## Whether there is more than one row shows.
+func can_spread() -> bool:
+	return spread or not chips.all.is_empty() or widest() > 0.0
+
+
+func pull_up(yes: bool) -> void:
+	spread = yes and can_spread()
+	down = 0.0
+	glide = 0.0
+	if not spread and chosen >= 0:  # What was chosen is still in sight.
+		slide = clampf((chosen - 1) * each(), 0.0, widest())
+
+
+## The button at the end of the counts, on the side of the thumb.
+func puller() -> Rect2:
+	if not can_spread():
+		return Rect2()
+	return Rect2(Tray.PAD - 4.0 if Tray.left else size.x - Tray.PAD + 4.0 - PULLER, row() + purse() * 0.5 - 15.0, PULLER, 34.0)
+
+
+func puller_has(p: Vector2) -> bool:
+	return can_spread() and Rect2(puller().position.x - 4.0, row(), PULLER + 12.0, maxf(44.0, purse() + 5.0)).has_point(p - position)
+
+
+## The width the counts or the kinds have, and where they begin.
+func _band() -> Vector2:
+	var takes := PULLER + 2.0 if can_spread() else 0.0
+	return Vector2(Tray.PAD + (takes if Tray.left else 0.0), size.x - Tray.PAD * 2.0 - takes)
+
+
+## The kind of things under a finger, or -1.
+func chip_at(p: Vector2) -> int:
+	_lay_chips()
+	return chips.at(p - position - _names.position)
+
+
+func middle_of_chip(id: String) -> Vector2:
+	_lay_chips()
+	return position + _names.position + chips.box_of(chips.all.find_custom(func(c: Dictionary) -> bool: return c.id == id)).get_center()
+
+
+func _lay_chips() -> void:
+	_names.position = Vector2(_band().x, row() + 2.0)
+	_names.size = Vector2(_band().y, purse())
+	chips.box = Rect2(Vector2.ZERO, _names.size)
+
+
+## Slides the kinds so that the chosen one can be seen.
+func show_chip() -> void:
+	_lay_chips()
+	chips.show()
+
+
+## Whether a touch is on the things, and not on what lies above them.
+func on_things(p: Vector2) -> bool:
+	return p.y - position.y >= _head()
 
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_bold = Paper.font("Alegreya", 700)
 	_small = Paper.font("Nunito", 750)
+	for child: Control in [_lap, _names]:
+		child.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(child)
+	_names.clip_contents = true
+	_lap.draw.connect(_draw_things)
+	_names.draw.connect(func() -> void: chips.draw(_names, -_names.position.y))
 
 
 func widest() -> float:
@@ -71,25 +174,35 @@ func at_point(p: Vector2) -> int:
 	var q := p - position
 	if q.y < row() + purse() + 6.0:
 		return -1
+	if spread:
+		var across := floori((q.x - 6.0) / cell().x)
+		var at := floori((q.y - _head() + down) / cell().y) * columns() + across
+		return at if across >= 0 and across < columns() and at < things.size() else -1
 	var i := floori((q.x + slide - 10.0) / each())
 	return i if i >= 0 and i < things.size() else -1
 
 
 ## Middle of one thing on the cloth, on the screen.
 func middle_of(i: int) -> Vector2:
+	if spread:
+		return position + _corner(i) + Vector2(cell().x * 0.5, LOW * 0.5 + 6.0)
 	return position + Vector2(10.0 + (i + 0.5) * each() - slide, row() + purse() + 6.0 + PICTURE * 0.5)
+
+
+func _corner(i: int) -> Vector2:
+	return Vector2(6.0 + i % columns() * cell().x, _head() + floorf(i / float(columns())) * cell().y - down)
 
 
 ## Which of the counts of wood, stone and grass is under a touch, or -1.
 func pile_at(p: Vector2) -> int:
 	var q := p - position
-	var i := floori((q.x - Tray.PAD) / pile_room())
+	var i := floori((q.x - _band().x) / pile_room())
 	return i if q.y >= row() - 4.0 and q.y < row() + purse() + 6.0 and i >= 0 and i < piles.size() else -1
 
 
 ## The room one count has. They move together once other materials have been found.
 func pile_room() -> float:
-	return minf(38.0 + 24.0 * Paper.text, (size.x - Tray.PAD * 2.0) / maxi(1, piles.size()))
+	return minf(38.0 + 24.0 * Paper.text, _band().y / maxi(1, piles.size()))
 
 
 ## The room one page has. They share the width until they would be too narrow to read, and slide from there on. The five of
@@ -170,12 +283,18 @@ func refuse(i: int) -> void:
 func _process(dt: float) -> void:
 	_nudge = move_toward(_nudge, 0.0, dt * 2.5)
 	if absf(glide) > 10.0:
-		slide = clampf(slide - glide * dt, 0.0, widest())
+		if spread:
+			down = clampf(down - glide * dt, 0.0, widest_down())
+		else:
+			slide = clampf(slide - glide * dt, 0.0, widest())
 		glide *= exp(-dt * 2.6)
 	else:
 		glide = 0.0
+	rise = float(spread) if still or not open else lerpf(rise, float(spread), 1.0 - exp(-dt * 12.0))
 	if visible:
 		queue_redraw()
+		_lap.queue_redraw()
+		_names.queue_redraw()
 
 
 func _draw() -> void:
@@ -197,29 +316,66 @@ func _draw() -> void:
 		var box := more_box(what)
 		Tray.well(self, box, false, more_held == what)
 		draw_string(_bold, Vector2(box.position.x, box.get_center().y + more_points() * 0.33), more[what], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, more_points(), CREAM)
-	var px := Tray.PAD - 3.0
-	var side := minf(34.0, pile_room() * 0.55)
-	var y := row() + purse() * 0.5 + 3.0
-	for pile: Array in piles:
-		var tall := side * (Tray.size_of("fibre") if pile[0] == stuff.get("fibre") else 1.0)
-		if pile[0]:
-			draw_texture_rect(pile[0], Rect2(px + (side - tall) * 0.5, y - tall * 0.5, tall, tall), false)
-		var points := _fit(_small, str(pile[1]), 15, pile_room() - side)
-		draw_string(_small, Vector2(px + side + 1.0, y + points * 0.35), str(pile[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, points, CREAM)
-		px += pile_room()
+	_lay_chips()
+	_lap.clip_contents = spread  # In one row, a thing that is held stands out over the counts.
+	_lap.position = Vector2(0, _head()) if spread else Vector2.ZERO
+	_lap.size = Vector2(w, size.y - _lap.position.y)
+	_names.visible = not chips.all.is_empty()
+	if can_spread():
+		var box := puller()
+		Tray.well(self, box, false, puller_held)
+		for x in 3:  # A picture of what it changes to: many rows, or one. An arrow would look like the button that closes the tray.
+			for y: float in ([0.0] if spread else [-5.0, 5.0]):
+				draw_rect(Rect2(box.get_center() + Vector2(x * 10.0 - 13.5, y - 3.5), Vector2(7, 7)), CREAM)
+	if chips.all.is_empty():
+		var px := _band().x - 3.0
+		var side := minf(34.0, pile_room() * 0.55)
+		var y := row() + purse() * 0.5 + 3.0
+		for pile: Array in piles:
+			var high := side * (Tray.size_of("fibre") if pile[0] == stuff.get("fibre") else 1.0)
+			if pile[0]:
+				draw_texture_rect(pile[0], Rect2(px + (side - high) * 0.5, y - high * 0.5, high, high), false)
+			var points := _fit(_small, str(pile[1]), 15, pile_room() - side)
+			draw_string(_small, Vector2(px + side + 1.0, y + points * 0.35), str(pile[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, points, CREAM)
+			px += pile_room()
+	if spread and down > 1.0:
+		Tray.line(self, _head() - 1.0, w)
+
+
+## What lies on the tray. First everything they stand on, then the pictures, then the words: the phone draws many of the same
+## sort together, and a full satchel would cost twice as much the other way round.
+func _draw_things() -> void:
+	var w := size.x
+	var shake := 6.0 * sin(_nudge * 18.0) * _nudge
+	var seen := []  # [thing, middle, top, how far it is lifted]
+	if spread:
+		down = clampf(down, 0.0, widest_down())
 	for i in things.size():
-		var cx := 10.0 + i * each() - slide + each() * 0.5
-		if cx > -each() and cx < w + each():
-			if i == chosen:
-				Tray.well(self, Rect2(cx - each() * 0.5 + 2.0, row() + purse() + 1.0, each() - 4.0, tall() - purse() - 4.0), true)
-			_draw_thing(things[i], cx + (6.0 * sin(_nudge * 18.0) * _nudge if i == _nudged else 0.0), 10.0 if held == i else 0.0)
+		var room := cell() if spread else Vector2(each(), tall() - purse())
+		var corner := _corner(i) - Vector2(0, _head()) if spread else Vector2(10.0 + i * each() - slide, row() + purse() + 1.0)
+		if corner.y <= -room.y or corner.y >= _lap.size.y or corner.x <= -room.x or corner.x >= w:
+			continue
+		if i == chosen:
+			Tray.well(_lap, Rect2(corner + Vector2(2, 0), room - Vector2(4, 4)), true)
+		seen.append([things[i], corner.x + room.x * 0.5 + (shake if i == _nudged else 0.0), corner.y + 5.0, 10.0 if held == i and not spread else 0.0])
+	var high := LOW if spread else PICTURE
+	_draw_under(seen, high)
+	var sizes := {}
+	for one: Array in seen:
+		sizes[one] = _fit(_bold, one[0].name, 16)
+	var by_size := seen.duplicate()
+	by_size.sort_custom(func(a: Array, b: Array) -> bool: return sizes[a] < sizes[b])
+	for layer: Callable in [_draw_picture, _draw_name, _draw_about]:
+		for one: Array in (by_size if layer == _draw_name else seen):
+			layer.call(one[0], one[1], one[2], high, one[3])
+	if not spread:
+		Tray.fade(_lap, 0.0, row() + purse() + 2.0, size.y, w, slide > 1.0, slide < widest() - 1.0)
 	if things.is_empty() and note != "":
-		draw_string(_bold, Vector2(12.0, row() + purse() + PICTURE * 0.6), note, HORIZONTAL_ALIGNMENT_CENTER, w - 24.0, _fit(_bold, note, 18, w - 24.0), CREAM)
-	Tray.fade(self, 0.0, row() + purse() + 2.0, size.y, w, slide > 1.0, slide < widest() - 1.0)
+		_lap.draw_string(_bold, Vector2(12.0, row() + purse() + PICTURE * 0.6 - _lap.position.y), note, HORIZONTAL_ALIGNMENT_CENTER, w - 24.0, _fit(_bold, note, 18, w - 24.0), CREAM)
 
 
 ## The largest size, up to the one asked for, at which these words fit in one thing's room.
-func _fit(font: Font, words: String, wanted: float, room := each()) -> int:
+func _fit(font: Font, words: String, wanted: float, room := minf(each(), cell().x)) -> int:
 	var points := Paper.pt(wanted)
 	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room - 4.0:
 		points -= 1
@@ -240,37 +396,57 @@ func _draw_page(t: Dictionary, cx: float, room: float, down: bool) -> void:
 	draw_string(_bold, Vector2(cx - room * 0.5, Tray.LIP + 43.0 + 13.0 * Paper.text), t.name, HORIZONTAL_ALIGNMENT_CENTER, room, _fit(_bold, t.name, 15, room - 6.0), CREAM)
 
 
-func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
-	var faint := 0.45 if t.get("short", "") != "" else 1.0
-	var top := row() + purse() + 6.0
-	draw_set_transform(Vector2(cx, top + PICTURE - 5.0), 0.0, Vector2(1.0, 0.26))  # What it stands on.
-	draw_circle(Vector2.ZERO, 32.0 - up * 0.5, Color(Tray.WELL, 0.75 * faint), true, -1.0, true)
-	draw_set_transform(Vector2.ZERO)
-	var s := PICTURE + up
-	var y := top - up * 1.4
-	if t.kind == "pouch":  # Two of what is in it, one behind the other.
-		if t.behind:
-			draw_texture_rect(t.behind, Rect2(cx - 38.0, y + 6.0, 50.0, 50.0), false, Color(0.78, 0.84, 0.86))
-		if t.picture:
-			draw_texture_rect(t.picture, Rect2(cx - 18.0, y + 16.0, 56.0, 56.0), false)
-	elif t.picture:
-		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, y - up * 0.5, s, s), false, Color(1, 1, 1, faint))
+static func _faint(t: Dictionary) -> float:
+	return 0.45 if t.get("short", "") != "" else 1.0
+
+
+## The shade that things stand on, all in one piece, because each round by itself costs as much as a picture.
+func _draw_under(seen: Array, high: float) -> void:
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var corners := PackedInt32Array()
+	for one: Array in seen:
+		var color := Color(Tray.WELL, 0.75 * _faint(one[0]))
+		var first := points.size()
+		points.append(Vector2(one[1], one[2] + high - 5.0))
+		colors.append(color)
+		for i in 24:
+			var way := Vector2.from_angle(i * TAU / 24.0) * Vector2(1.0, 0.26)
+			points.append_array([points[first] + way * (30.0 - one[3] * 0.5), points[first] + way * (34.0 - one[3] * 0.5)])
+			colors.append_array([color, Color(color, 0.0)])
+			var a := first + 1 + i * 2
+			var b := first + 1 + (i + 1) % 24 * 2
+			corners.append_array([first, a, b, a, a + 1, b + 1, a, b + 1, b])
+	if not points.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_lap.get_canvas_item(), corners, points, colors)
+
+
+func _draw_picture(t: Dictionary, cx: float, top: float, high: float, up: float) -> void:
+	var s := high + up
+	if t.picture:
+		_lap.draw_texture_rect(t.picture, Rect2(cx - s * 0.5, top - up * 1.9, s, s), false, Color(1, 1, 1, _faint(t)))
 	if t.get("new", false):
-		daisy(self, Vector2(cx + 30.0, top + 8.0))
-	var line := top + PICTURE + 13.0 * Paper.text
-	draw_string(_bold, Vector2(cx - each() * 0.5, line), t.name, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, t.name, 16), Color(CREAM, lerpf(0.6, 1.0, faint)))
-	line += 17.0 * Paper.text
+		daisy(_lap, Vector2(cx + 30.0, top + 8.0))
+
+
+func _draw_name(t: Dictionary, cx: float, top: float, high: float, _up: float) -> void:
+	var line := top + high + 13.0 * Paper.text
+	_lap.draw_string(_bold, Vector2(cx - each() * 0.5, line), t.name, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, t.name, 16), Color(CREAM, lerpf(0.6, 1.0, _faint(t))))
+
+
+func _draw_about(t: Dictionary, cx: float, top: float, high: float, _up: float) -> void:
+	var line := top + high + 30.0 * Paper.text
 	if t.has("cost"):
-		Tray.cost(self, _small, Vector2(cx, line - 4.5 * Paper.text), each() - 5.0, t.cost, stuff, purse_of)
+		Tray.cost(_lap, _small, Vector2(cx, line - 4.5 * Paper.text), each() - 5.0, t.cost, stuff, purse_of)
 		return
 	var lines := [t.under]
-	var size := _fit(_small, t.under, 13)
-	if ", " in t.under and _small.get_string_size(t.under, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > each() - 4.0:  # Three kinds of things take two lines.
+	var size_ := _fit(_small, t.under, 13)
+	if ", " in t.under and _small.get_string_size(t.under, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > each() - 4.0:  # Three kinds of things take two lines.
 		var cut: int = t.under.rfind(", ") + 1
 		lines = [t.under.left(cut), t.under.substr(cut + 1)]
-		size = _fit(_small, lines[0], 13)
+		size_ = _fit(_small, lines[0], 13)
 	for i in lines.size():
-		draw_string(_small, Vector2(cx - each() * 0.5, line + i * (size + 1)), lines[i], HORIZONTAL_ALIGNMENT_CENTER, each(), size, SOFT)
+		_lap.draw_string(_small, Vector2(cx - each() * 0.5, line + i * (size_ + 1)), lines[i], HORIZONTAL_ALIGNMENT_CENTER, each(), size_, SOFT)
 
 
 ## A small daisy pinned to whatever has only just been learnt.

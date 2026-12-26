@@ -225,6 +225,8 @@ func _layout() -> void:
 	if notch != Vector2.ZERO:
 		_safe = notch
 	satchel.position = Vector2(12.0 if left_hand else size.x - 104, size.y - _safe.y - 100)
+	cloth.screen = size.y
+	cloth.foot = _safe.y
 	cloth.size = Vector2(size.x, cloth.height() + _safe.y)
 	_fps.position = Vector2(size.x - 62 if left_hand else 12.0, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
@@ -329,6 +331,7 @@ func _process(dt: float) -> void:
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
 	satchel.scale = satchel.scale.lerp(Vector2(s, 2.0 - s if _bump > 0.0 else s), 1.0 - exp(-dt * 18.0))
 	cloth.out = lerpf(cloth.out, float(cloth.open), 1.0 - exp(-dt * 11.0))
+	cloth.still = still
 	cloth.size.y = cloth.height() + _safe.y
 	cloth.position = Vector2(0, size.y - cloth.size.y * cloth.out + 8.0 * (1.0 - cloth.out))
 	cloth.visible = cloth.out > 0.01

@@ -20,18 +20,20 @@ const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about 
 var game: Node
 const LASTING := ["dish", "stored", "potted", "keepsake", "seed"]  ## What gets a daisy when it is new in the satchel.
 const SUGGESTED := 6  ## At most this many things to make lie in the satchel itself. All of them are behind "Make".
-const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
-const POUCHES := {"dish": "Food", "seed": "Seeds", "potted": "Plants", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
+const CROWDED := 6  ## With more than this in the satchel, and more than one kind, the kinds of things lie along its top.
+const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "field", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
-var only := ""  ## The one kind that is laid out, once a pouch has been opened. Goes with mode "".
+var only := ""  ## The one kind of thing that is laid out (core/shelves.gd), or "" for all of them. Not where things are made, which has pockets.
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
 var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
 var _read := "book"  ## The book that was read last.
 var _finger := -1  ## The one that is on the cloth. Another may be resting somewhere, and what it does is nothing to do with this.
 var _flick := 0.0
+var _spent := false  ## It has pulled the tray up or down, and does nothing more until it is lifted.
+var _slid := false  ## The finger is sliding the rows up and down.
 var _from := Vector2.ZERO
 var _moved := false
 var _opened := -9.0  ## When the cloth was last laid out.
@@ -42,6 +44,11 @@ var _chosen_at := INF  ## Or never, if it was chosen for the player.
 var _had := {}  ## What lay in the satchel when it was last rolled up. Anything else has come in since.
 var _seen_once := false
 var _new_here := {}  ## What has a daisy for that.
+var _crowded := false  ## Whether the kinds lie along the top. They stay while the satchel is open.
+var _counted := {}  ## How much there was of everything when it was last counted. See core/recent.gd.
+var _counted_in := {}
+var _on_chip := -1  ## The kind of thing under the finger.
+var _on_puller := false  ## The finger is on the button that pulls the tray up.
 var many := 1  ## How many of it are made or cooked at once.
 var _on_act := false  ## The finger is on that button.
 var _on_more := ""  ## Or on one of the small ones beside it: "see" or "many".
@@ -74,6 +81,9 @@ func takes(event: InputEvent) -> bool:
 ## The view comes in close while something is being sewn or cooked, and goes back out after.
 func _process(dt: float) -> void:
 	_paint_some()
+	if game.mode != game.Mode.LOADING and not is_same(game.sim.state, _counted_in):  # Another home. What is in its satchel has been there a while.
+		_counted_in = game.sim.state
+		_counted = Recent.count(game.sim)
 	if _zoom < 0.0 or game.mode != game.Mode.HOME:
 		_zoom = -1.0
 		return
@@ -110,12 +120,13 @@ func open(what_for := "", show := "") -> void:
 	cloth.slide = 0.0
 	cloth.glide = 0.0
 	cloth.page_slide = 0.0
+	cloth.spread = false
+	cloth.rise = 0.0
+	cloth.down = 0.0
+	cloth.most = 0
+	cloth.chips.slide = 0.0
+	_crowded = false
 	fill()
-	if show != "" and not cloth.things.any(func(t: Dictionary) -> bool: return t.id == show):
-		for pouch: Dictionary in cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "pouch" and show in t.holds):
-			only = pouch.id
-			fill()
-			break
 	if mode == "making":  # The pocket that is open can be seen.
 		cloth.show_page(cloth.pages.find_custom(func(p: Dictionary) -> bool: return p.id == pocket))
 	if mode == "" and show == "" and game.ideas_on and game.nipper.idea.get("id", "") in FIRSTS:  # The first time, what he is on about lies in sight.
@@ -153,6 +164,7 @@ func _lay_out() -> void:
 	cloth.note = ""
 	cloth.piles = []
 	cloth.pages = []
+	cloth.chips.all = []
 	cloth.stuff = pictures
 	cloth.purse_of = bag.materials
 	for m: String in Materials.shown(game.sim):
@@ -169,6 +181,9 @@ func _lay_out() -> void:
 			"field": game.field.fill(cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
+		cloth.most = maxi(cloth.most, cloth.things.size())
+		if mode != "making":  # Its pockets are kinds already.
+			_kinds_for_a_job(cloth)
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
 	for id: String in Favours.parcels(game.sim):
@@ -195,9 +210,7 @@ func _lay_out() -> void:
 			if FurnitureModels.dye_of(one) != "":
 				cloth.things[-1].paint = one.id + ":" + FurnitureModels.dye_of(one)
 	if game.together.away.on():  # Nothing is made at somebody else's home, and the books are on the shelf at one's own.
-		_gather(cloth)
-		if only != "":
-			_back_page()
+		_sort_out(cloth)
 		_page("wrap", "Wrap")
 		_page("friends", "Friends")
 		_page("postcard", "Postcard")
@@ -212,11 +225,9 @@ func _lay_out() -> void:
 			_add_begun(id)
 	_mark_new(cloth)
 	var handy := _take_handy(cloth)
-	_gather(cloth)
 	for i in handy.size():
 		cloth.things.insert(i + cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "carry").size(), handy[i])
-	if only != "":
-		_back_page()
+	_sort_out(cloth)
 	if game.sim.seen("made"):
 		_page("make", "Make")
 	var in_mind: Dictionary = game.hopes.about()
@@ -234,35 +245,70 @@ func _lay_out() -> void:
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 
 
-## A full satchel would take many slides of the thumb to look through. The newest of each kind lies there, and the others
-## are in a pouch beside it that a touch opens.
-func _gather(cloth: Cloth) -> void:
+## Once there is more than a row of things, the kinds they are of lie along the top in place of the counts of wood and
+## stone, which are then a kind of their own. A touch on one leaves only those.
+func _sort_out(cloth: Cloth) -> void:
+	var now := Recent.count(game.sim)
+	Recent.compare(game.sim, _counted, now)
+	_counted = now
+	var own := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind != "made")
+	if not _crowded:
+		_crowded = own.size() > CROWDED and Shelves.there(own).size() > 2
+	if _crowded:
+		var made := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "made")
+		cloth.things = own
+		for m: String in Materials.shown(game.sim):
+			var count := int(game.sim.state.bag.materials.get(m, 0))
+			if count > 0:
+				_add("material", m, game.hud.thumbs.get(m), str(count), STUFF.get(m, Sayings.capital(m)))
+		own = cloth.things.duplicate()
+		cloth.things.append_array(made)  # They aren't in it yet, so they come last.
+		cloth.piles = []
+		var last := Recent.among(game.sim, own)
+		cloth.chips.all = Shelves.there(own)
+		if last.size() >= FEW:
+			cloth.chips.all.insert(1, {"id": Shelves.RECENT, "name": "Recent"})
+		if not cloth.chips.all.any(func(c: Dictionary) -> bool: return c.id == only):  # The last of its kind is gone.
+			only = ""
+		cloth.chips.on = only if only != "" else Shelves.ALL
+		cloth.most = maxi(cloth.most, cloth.things.size())
+		if only != "":
+			cloth.things = last if only == Shelves.RECENT else Shelves.on(only, own)
+	else:
+		only = ""
+	cloth.most = maxi(cloth.most, cloth.things.size())
+
+
+## The same along the top of a tray laid out for cooking, sewing or filling a shelf. What isn't a thing, such as the way to
+## put the fire out, stays with every kind.
+func _kinds_for_a_job(cloth: Cloth) -> void:
+	var there := Shelves.there(cloth.things)
+	if not _crowded:
+		_crowded = cloth.things.size() > CROWDED and there.size() > 2
+	if not _crowded:
+		return
+	cloth.piles = []
+	cloth.chips.all = there
+	if not there.any(func(c: Dictionary) -> bool: return c.id == only):
+		only = ""
+	cloth.chips.on = only if only != "" else Shelves.ALL
 	if only != "":
-		cloth.things = cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == only)
-		return
-	if cloth.things.size() <= CROWDED:
-		return
-	var out := []
-	for kind: String in ["carry"] + POUCHES.keys() + ["made"]:
-		var of_kind := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == kind)
-		if kind in ["carry", "made"] or of_kind.size() <= 3:
-			out.append_array(of_kind)
-			continue
-		var newest: Dictionary = of_kind.pop_back()
-		out.append(newest)
-		out.append({"kind": "pouch", "id": kind, "name": POUCHES[kind], "under": "%d more" % of_kind.size(), "picture": of_kind[-1].picture,
-			"behind": of_kind[-2].picture, "holds": of_kind.map(func(t: Dictionary) -> String: return t.id)})
-	cloth.things = out
+		cloth.things = cloth.things.filter(func(t: Dictionary) -> bool: return Shelves.of(t.kind) in ["", only])
 
 
-## What is used most is taken out from among the rest, and is not hidden in a pouch.
+## Only one kind of thing, or all of them.
+func show_shelf(id: String) -> void:
+	only = "" if id == Shelves.ALL else id
+	_lay_out_pocket()
+	game.hud.cloth.show_chip()
+
+
+## What is used most is taken out from among the rest, and lies first.
 func _take_handy(cloth: Cloth) -> Array:
 	var out := []
 	for key: String in Handy.first(game.sim):
 		var kind := key.get_slice(":", 0)
 		var id := key.trim_prefix(kind + ":")
-		if only not in ["", kind]:
-			continue
 		var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == id)
 		if at < 0 and kind == "made" and id in _known():
 			_add_one_made(id)
@@ -475,6 +521,8 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 	var says: Dictionary = game.words.satchel
 	if thing.kind == "dish":
 		return {"says": says.eat}
+	if thing.kind == "material":  # Nothing is done with it by itself.
+		return {}
 	if game.together.away.on():
 		return {"says": says.leave} if Friends.can_be_given(game.content, {"kind": thing.kind, "id": thing.id}) else {}
 	if game.mode == game.Mode.SHORE:  # Everything else is for the garden.
@@ -515,7 +563,7 @@ func _do() -> void:
 		else:
 			game.dressing.act(thing)
 		return
-	Handy.used(game.sim, thing.kind, thing.id)
+	_used(thing)
 	if thing.kind == "dish":
 		_touching = false
 		game.cooking.eat(thing.id)
@@ -547,6 +595,12 @@ func _do() -> void:
 			game.hud.say(game.words.satchel.others % others, 5.0)
 
 
+func _used(thing: Dictionary) -> void:
+	Handy.used(game.sim, thing.kind, thing.id)
+	if thing.kind != "made":
+		Recent.note(game.sim, thing.kind, thing.id)
+
+
 ## A find goes on the nearest shelf or table with room, and which place on it is chosen there.
 func _show_off() -> void:
 	var best := {}
@@ -575,6 +629,7 @@ func _lay_out_pocket() -> void:
 	_chosen = ""
 	var cloth: Cloth = game.hud.cloth
 	cloth.slide = 0.0
+	cloth.down = 0.0
 	cloth.glide = 0.0
 	fill()
 
@@ -749,6 +804,8 @@ func _touch(event: InputEvent) -> void:
 		_touching = true
 		_finger = event.index
 		_from = event.position
+		_spent = false
+		_slid = false
 		_page_on = cloth.page_at(event.position)
 		_moved = absf(cloth.glide) > 120.0 and _page_on < 0  # A touch that stops a sliding cloth only stops it.
 		if game.time() - _opened < 0.25 and game.hud.satchel.get_global_rect().has_point(event.position):  # The second of two quick ones on the satchel.
@@ -759,28 +816,50 @@ func _touch(event: InputEvent) -> void:
 		_on_act = cloth.act_has(event.position)
 		cloth.act_held = _on_act
 		_on_more = cloth.more_at(event.position) if not _on_act else ""
+		_on_puller = cloth.puller_has(event.position)
+		cloth.puller_held = _on_puller
+		_on_chip = cloth.chip_at(event.position) if not _on_puller else -1
+		cloth.chips.held = _on_chip
 		cloth.more_held = _on_more
 		cloth.held = _pull
 		cloth.page_held = _page_on
-		if _pull >= 0 or _page_on >= 0:
+		if _pull >= 0 or _page_on >= 0 or _on_chip >= 0 or _on_puller:
 			game.sound.effect("tap", 1.0, 0.5)
 	elif event.index != _finger:
+		return
+	elif event is InputEventScreenDrag and _spent:
 		return
 	elif event is InputEventScreenDrag:
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
 			cloth.page_held = -1
+			cloth.chips.held = -1
+			cloth.puller_held = false
 			if not (_on_act and cloth.act_has(event.position) or _on_more != "" and cloth.more_at(event.position) == _on_more):  # A thumb rolls a little on a button.
 				_moved = true
 				cloth.act_held = false
 				cloth.more_held = ""
-		if by.y > Tray.PULLED and by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y:  # Pulled down out of the way.
+		var in_rows: bool = cloth.spread and cloth.on_things(_from)
+		if in_rows and (cloth.down > 0.0 or _slid):  # Rows slide back to their beginning first.
+			_slid = true
+			cloth.down = clampf(cloth.down - event.relative.y, 0.0, cloth.widest_down())
+			_flick = event.velocity.y
+		elif by.y > Tray.PULLED and by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y and cloth.spread:  # Down to one row again.
+			_pull_up(false)
+		elif not cloth.spread and by.y < -PULL and -by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y and not cloth.on_things(_from) and cloth.can_spread():
+			_pull_up(true)
+		elif by.y > Tray.PULLED and by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y:  # Pulled down out of the way.
 			lose_finger()
 			_touching = true
 			_moved = true
 			_roll_up()
 			return
-		if _pull >= 0 and by.y < -PULL and -by.y > absf(by.x) * 0.8:
+		elif in_rows:
+			if by.length() > 8.0:
+				_slid = by.y < 0.0
+				cloth.down = clampf(cloth.down - event.relative.y, 0.0, cloth.widest_down())
+				_flick = event.velocity.y
+		elif _pull >= 0 and by.y < -PULL and -by.y > absf(by.x) * 0.8:
 			var thing: Dictionary = cloth.things[_pull]
 			var index := _pull
 			_pull = -1
@@ -788,23 +867,27 @@ func _touch(event: InputEvent) -> void:
 			_pull_out(thing, index)
 		elif _page_on >= 0:
 			cloth.page_slide = clampf(cloth.page_slide - event.relative.x, 0.0, cloth.widest_pages())
-		elif _from.y > cloth.position.y:
+		elif _on_chip >= 0:
+			cloth.chips.by(-event.relative.x)
+		elif _from.y > cloth.position.y and not cloth.spread:
 			cloth.slide = clampf(cloth.slide - event.relative.x, 0.0, cloth.widest())
 			_flick = event.velocity.x
 	elif event is InputEventScreenTouch:
 		if _moved and _pull >= 0 and cloth.open:
 			cloth.glide = clampf(_flick, -3000.0, 3000.0)
-		cloth.held = -1
-		cloth.page_held = -1
-		cloth.act_held = false
-		cloth.more_held = ""
+		_hold_nothing()
 		if not _moved and cloth.out > 0.6:
 			if _on_act:
 				_do()
 			elif _on_more != "":
 				_do_more(_on_more)
+			elif _on_puller:
+				_pull_up(not cloth.spread)
 			elif _page_on >= 0:
 				_tell(cloth.pages[_page_on])
+			elif _on_chip >= 0:
+				game.sound.effect("page", 1.15, 0.5)
+				show_shelf(cloth.chips.all[_on_chip].id)
 			elif _from.y < cloth.position.y:
 				if mode == "cooking" and not game.cooking.pot.is_empty() and game.hands.thing_at(_from).get("id", "") in ["fire_ring", "stove", "bread_oven"]:
 					game.cooking.start()
@@ -816,13 +899,17 @@ func _touch(event: InputEvent) -> void:
 				_choose(cloth.things[_pull], _pull)
 			elif cloth.pile_at(_from) >= 0:
 				game.sound.effect("tap", 1.0, 0.5)
-				var kind: String = Materials.shown(game.sim)[cloth.pile_at(_from)]
-				game.hud.say("%s %s" % [game.words.home.stuff[kind], "" if game.together.away.on() else game.where_from(kind)], 7.0)
-		_touching = false
-		_pull = -1
-		_page_on = -1
-		_on_act = false
-		_on_more = ""
+				_tell_stuff(Materials.shown(game.sim)[cloth.pile_at(_from)])
+		_let_go()
+
+
+## Everything in rows, or one row again.
+func _pull_up(yes: bool) -> void:
+	game.sound.effect("page", 1.1 if yes else 0.95, 0.6)
+	_moved = true
+	_spent = true
+	_pull = -1
+	game.hud.cloth.pull_up(yes)
 
 
 func _roll_up() -> void:
@@ -834,13 +921,27 @@ func _roll_up() -> void:
 
 ## The finger on the cloth is gone without having let go.
 func lose_finger() -> void:
+	_hold_nothing()
+	_let_go()
+
+
+func _hold_nothing() -> void:
 	var cloth: Cloth = game.hud.cloth
 	cloth.held = -1
 	cloth.page_held = -1
 	cloth.act_held = false
 	cloth.more_held = ""
+	cloth.puller_held = false
+	cloth.chips.held = -1
+
+
+func _let_go() -> void:
 	_on_act = false
 	_on_more = ""
+	_on_puller = false
+	_on_chip = -1
+	_slid = false
+	_spent = false
 	_touching = false
 	_pull = -1
 	_page_on = -1
@@ -850,9 +951,7 @@ func lose_finger() -> void:
 ## it says what it is, and the button over the tray does something with it. So does touching it again.
 func _choose(thing: Dictionary, index: int) -> void:
 	if mode in ["", "making"] or thing.kind == "sew":  # Sewing uses things up, so it asks first too.
-		if thing.kind == "pouch":
-			_tell(thing)
-		elif _chosen == _key(thing) and game.time() - _chosen_at > 0.35 and not game.hud.cloth.act.is_empty():
+		if _chosen == _key(thing) and game.time() - _chosen_at > 0.35 and not game.hud.cloth.act.is_empty():
 			_do()
 		else:
 			_chosen = _key(thing)
@@ -894,10 +993,10 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
 		return
-	if mode not in ["", "making"] and thing.kind != "dye" and not (thing.kind == "garment" and mode == "sewing") or thing.kind == "pouch":
+	if mode not in ["", "making"] and thing.kind != "dye" and not (thing.kind == "garment" and mode == "sewing"):
 		_choose(thing, index)
 		return
-	if thing.kind == "carry":  # Somebody's parcel. It goes by itself when they are met.
+	if thing.kind in ["carry", "material"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
 		_tell(thing)
 		return
 	if game.together.away.on():
@@ -915,16 +1014,19 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if thing.has("key"):
 		game.sim.pick_stored(thing.key)
 	if game.hands.take_out(thing.kind, thing.id):
-		Handy.used(game.sim, thing.kind, thing.id)
+		_used(thing)
 		_touching = false
 		game.hud.cloth.open = false
 
 
+## What wood or stone is for, and where there is more.
+func _tell_stuff(kind: String) -> void:
+	game.hud.say("%s %s" % [game.words.home.stuff[kind], "" if game.together.away.on() else game.where_from(kind)], 7.0)
+
+
 func _tell(thing: Dictionary) -> void:
-	if thing.kind == "pouch":
-		game.sound.effect("page", 1.15, 0.5)
-		only = thing.id
-		_lay_out_pocket()
+	if thing.kind == "material":
+		_tell_stuff(thing.id)
 		return
 	if game.together.away.on() and thing.kind in ["gift", "seed", "potted", "stored"]:
 		game.hud.say(Friends.say("satchel"), 4.0)
