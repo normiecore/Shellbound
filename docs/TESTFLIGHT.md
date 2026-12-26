@@ -80,6 +80,8 @@ exactly the code a tester has. The run ends with how often the last builds crash
 build has no numbers yet, so start [Tester crashes](https://github.com/normiecore/teacuptide/actions/workflows/tester-crashes.yml)
 by hand a day later. Apple counts every crash, but the place in the code is known only when a tester chose to send a report.
 
+To see whether Apple signs something new, such as an iCloud container, tick "Build and sign, and stop before the upload". Nobody gets that build.
+
 Builds are limited to internal testers, and one uploaded that way can never go to friends outside the team or the App Store.
 
 ## Friends outside the team

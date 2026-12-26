@@ -18,6 +18,10 @@ on:
         description: Friends outside the team can have it. It still goes to nobody but the team until the Friends beta workflow sends it.
         type: boolean
         default: false
+      rehearse:
+        description: Build and sign, and stop before the upload. Nobody gets anything. For a change in what Apple has to sign.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,6 +66,7 @@ jobs:
       SHELLBOUND_CLOUDKIT: 1  # The copies of homes that friends visit. docs/TESTFLIGHT.md has what Apple needs for it.
       SHELLBOUND_STORE: ${{ inputs.store_version }}
       SHELLBOUND_OUTSIDE: ${{ inputs.outside }}
+      SHELLBOUND_REHEARSE: ${{ inputs.rehearse }}
     outputs:
       build: ${{ steps.number.outputs.build }}
     concurrency:
@@ -116,6 +121,7 @@ jobs:
     # A job of its own, so the one that may write here never sees Apple's keys.
     name: Label the code with the build number
     needs: upload
+    if: ${{ !inputs.rehearse }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -131,6 +137,7 @@ jobs:
     # Waits for Apple on Linux, so no Mac stands idle. When it is green, testers can install the build.
     name: Put the release notes in TestFlight
     needs: upload
+    if: ${{ !inputs.rehearse }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -148,6 +155,7 @@ jobs:
     # A new build is the moment to look at how the last ones went. Trouble here never spoils the build.
     name: How earlier builds went
     needs: upload
+    if: ${{ !inputs.rehearse }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
