@@ -53,6 +53,7 @@ func show_one(dish: String) -> void:
 	body.add_child(_words(cooking.made_from(dish), 19, THREAD))
 	if about.get("say", "") != "":
 		body.add_child(_words(about.say, 18))
+	body.add_child(_words(cooking.would_do(dish), 17, Color(CREAM, 0.88)))
 	var left := Kitchen.bowls(sim, dish)
 	body.add_child(_words(_said().first % _date(float(sim.state.kitchen.recipes_utc[dish])) + ("" if left == 0 else " " + (_said().bowl if left == 1 else _said().bowls % left)), 16, Color(CREAM, 0.8)))
 	var why := cooking.why_not(dish)

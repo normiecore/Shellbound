@@ -889,7 +889,7 @@ func _aim_view(dt: float) -> void:
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
-	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, 1.0 - exp(-dt * 6.0))
 	if quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
@@ -1161,7 +1161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_for = 0.0
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or arrivals.has(event.position) \
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or hud.meal.has(event.position) or arrivals.has(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
@@ -1326,6 +1326,9 @@ func _tap(at: Vector2) -> void:
 		return
 	if crab_button.has(at):
 		crab_button.tap()
+		return
+	if hud.meal.has(at):
+		cooking.tell()
 		return
 	if turn_button.has(at):
 		turn_button.tap()
@@ -1744,6 +1747,8 @@ func _water(plant: Dictionary) -> void:
 		home.pop(int(plant.uid), 0.22)
 		sound.play("grow")
 		buzz(0.15)
+		if Kitchen.is_fed(sim, clock.now()):
+			hud.meal.pop()
 		kin.saw("water")
 
 

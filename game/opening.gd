@@ -107,6 +107,7 @@ const TOGETHER := [
 	preload("res://friends/away.gd"),
 	preload("res://friends/building_site.gd"),
 	preload("res://friends/building_together.gd"),
+	preload("res://friends/chat.gd"),
 	preload("res://friends/company.gd"),
 	preload("res://friends/door.gd"),
 	preload("res://friends/gate.gd"),
