@@ -126,6 +126,8 @@ func _stop(uid: int, down := true) -> void:
 				node.queue_free()
 	for all: Dictionary in [_boil, _walk, _turning]:
 		if all.get("uid", -1) == uid:
+			if is_instance_valid(all.shade):
+				all.shade.queue_free()
 			all.clear()
 			if down and game.home.things.has(uid) and not game.hands.holds(uid):
 				var rest: Transform3D = game.home.rest_of(game.sim.by_uid(uid))
@@ -137,6 +139,17 @@ func _stop(uid: int, down := true) -> void:
 		all.erase(uid)
 	if _tune.get("uid", -1) == uid:
 		_tune.clear()
+
+
+## Takes a thing in hand for a while. It keeps the shade it stands in, which goes along with it.
+func _take(uid: int) -> Contact:
+	game.home.hold(uid, true)
+	var shade := Contact.new()
+	shade.add_thing(Transform3D.IDENTITY, game.sim.by_uid(uid).id, -1)
+	shade.finish()
+	game.home.add_child(shade)
+	shade.transform = game.home.rest_of(game.sim.by_uid(uid))
+	return shade
 
 
 # --- Every frame ------------------------------------------------------------------------------------------------------
@@ -190,7 +203,11 @@ func _animate(thing: Dictionary, dt: float) -> void:
 			var hall := part_of(thing, "frog")
 			if hall:
 				var frog: Animal = hall.get_child(0)
-				Regulars.live(frog, dt, hall.global_transform.affine_inverse() * game.person.global_position)
+				frog.glad = maxf(0.0, frog.glad - dt)
+				frog.play("habit" if frog.glad > 0.0 or fmod(frog.clock, 26.0) > 19.0 else "rest")  # It has no room to climb, as it does elsewhere when it is pleased.
+				var person: Vector3 = hall.global_transform.affine_inverse() * game.person.global_position
+				frog.near = person + Vector3(0, 1.1, 0) if person.length() < 7.0 else Vector3.INF
+				frog.step(dt)
 		"weather_glass":
 			var hand := part_of(thing, "hand")
 			if hand:
@@ -257,8 +274,7 @@ func _put_on(kettle: Dictionary) -> void:
 		return
 	gesture("water", 0.6)
 	game.sound.play("water")
-	game.home.hold(int(kettle.uid), true)
-	_boil = {"uid": int(kettle.uid), "t": 0.0, "poured": false, "puffs": [], "cup": null}
+	_boil = {"uid": int(kettle.uid), "shade": _take(int(kettle.uid)), "t": 0.0, "poured": false, "puffs": [], "cup": null}
 	for i in PUFFS:
 		_boil.puffs.append(game.look.put_mesh(Kept.puff(), game.home, Vector3.ZERO, false))
 		_boil.puffs[i].visible = false
@@ -336,8 +352,7 @@ func _wind(toy: Dictionary) -> void:
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]:
 		ring.append(tile + way + d)
 	_walk = {"uid": uid, "t": -0.75, "middle": rest + Vector3(way.x, 0, way.y) * WIDE, "from": atan2(-way.y, -way.x), "wide": WIDE if way != Vector2i.ZERO else 0.0,
-		"pals": _small_ones(toy), "ring": ring, "ask": 0.0, "turn": 0, "tick": 0.0}
-	game.home.hold(uid, true)
+		"pals": _small_ones(toy), "ring": ring, "ask": 0.0, "turn": 0, "tick": 0.0, "shade": _take(uid)}
 	_once("toy")
 
 
@@ -355,6 +370,8 @@ func _step_walk(dt: float) -> void:
 	var a: float = _walk.from + gone
 	var rest: Transform3D = game.home.rest_of(game.sim.by_uid(uid))
 	node.position = _walk.middle + Vector3(cos(a), 0, sin(a)) * _walk.wide + Vector3(0, 0.012 * absf(sin(gone * 9.0)), 0)
+	if is_instance_valid(_walk.shade):
+		_walk.shade.position = Vector3(node.position.x, rest.origin.y, node.position.z)
 	# It looks at the middle of its ring, so that it goes sideways, as it should.
 	var ends := smoothstep(0.88, 1.0, k)
 	var home_yaw := rest.basis.get_euler().y
@@ -412,8 +429,7 @@ func _turn_over(globe: Dictionary) -> void:
 		return
 	gesture("pick", 0.6)
 	game.sound.effect("clink", 0.9, 0.5)
-	game.home.hold(uid, true)
-	_turning = {"uid": uid, "t": 0.0}
+	_turning = {"uid": uid, "t": 0.0, "shade": _take(uid)}
 	_once("globe")
 
 

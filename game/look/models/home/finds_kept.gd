@@ -88,7 +88,8 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			if own.get("water", false) and own.get("frog", false):
 				var home := Node3D.new()
 				home.name = "frog"
-				home.position = Finds.FROG_AT.diver_helmet
+				home.position = Finds.FROG_AT.diver_helmet + Vector3(0, 0, 0.012)
+				home.scale = Vector3.ONE * 0.74  # A small one, or the frame would hide its eyes from above.
 				home.set_meta("stays", true)
 				node.add_child(home)
 				var frog := Animal.make(look, "tree_frog", 0)
@@ -112,7 +113,7 @@ static func candle() -> ArrayMesh:
 static func puff() -> ArrayMesh:
 	return _once("puff", func(m: MeshKit) -> void:
 		m.glow = -2.85
-		m.ball(Vector3.ZERO, 0.07, Color("ffffff"), 7, 5))
+		m.ball(Vector3.ZERO, 0.055, Color("ffffff"), 12, 8))
 
 
 ## Flakes going down under the dome, from all of them at 1 to none at 0.

@@ -7,7 +7,7 @@ const AT := Vector2i(3, 3)
 
 func play() -> void:
 	main.light_override = "day"
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["flowers", "tin", "lights", "helmet", "kettle", "toy", "globe", "tunes", "readings", "shelves", "nothing_lost"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["flowers", "tin", "lights", "helmet", "kettle", "toy", "followed", "globe", "tunes", "readings", "shelves", "moved", "nothing_lost"]:
 		await call(part)
 
 
@@ -40,6 +40,11 @@ func stand(id: String, tile := AT) -> Dictionary:
 	main.home.refresh()
 	await wait(0.3)
 	return item
+
+
+func standing(id: String) -> Dictionary:
+	var all: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)
+	return {} if all.is_empty() else all[0]
 
 
 func said(key: String) -> bool:
@@ -172,6 +177,63 @@ func toy() -> void:
 	main.home.refresh()
 	check(set_()._walk.is_empty() and where == AT and sim.stored_count("clockwork_crab") == 1, "put away on the go")
 	await wait(0.5)
+
+
+## Small crabs that are near go along behind it, and stop to look when it has run down.
+func followed() -> void:
+	await clear()
+	var it := await stand("clockwork_crab")
+	for i in 2:
+		sim.state.crabs.mine.append({"uid": 900 + i, "kind": ["biscuit", "berry"][i], "glaze": 0, "name": "", "met_utc": main.clock.now(), "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "", "extra_day": "",
+			"out": true, "ready_utc": null, "for_uid": -1, "keeps": []})
+	main.crabs._show_home()
+	await until(func() -> bool: return main.crabs.at_home.pals.size() >= 2, "two small crabs live here")
+	for p: SmallCrabs.Pal in main.crabs.at_home.pals:
+		p.path.clear()
+		p.perch = {}
+		p.hop = {}
+		main.crabs.at_home.set_pose(p, "peer", 1.0)
+	set_()._wind(it)
+	var pals: Array = set_()._walk.pals
+	check(pals.size() >= 1, "somebody comes along: %d" % pals.size())
+	if pals.is_empty():
+		return
+	var gone := [0.0, pals[0].node.position]
+	await until(func() -> bool:
+		gone[0] += gone[1].distance_to(pals[0].node.position)
+		gone[1] = pals[0].node.position
+		return set_()._walk.is_empty(), "it runs down with them behind it", 25.0)
+	await picture("followed")
+	check(gone[0] > 1.0, "and they went round after it (%.1f m)" % gone[0])
+	check(pals[0].node.position.distance_to(main.home.things[int(it.uid)].position) < 2.5, "and are near where it stopped")
+	sim.state.crabs.mine = sim.state.crabs.mine.filter(func(c: Dictionary) -> bool: return int(c.uid) < 900)
+	main.crabs._show_home()
+
+
+## Moved with something in it, put away by its button and brought back by Undo, each is as it was.
+func moved() -> void:
+	for id: String in ["washed_bottle", "diver_boots", "washed_tin", "washed_jar", "diver_helmet"]:
+		await clear()
+		sim.state.bag.keepsakes = ["k_button"]
+		var it := await stand(id)
+		match id:
+			"washed_tin": set_().given(it, "keepsake", "k_button")
+			"washed_jar": sim.switch(it)
+			"diver_helmet": it.look.merge({"water": true, "since": 1, "frog": true})
+			_: set_().given(it, "gift", "pigface")
+		var had := JSON.stringify([it.look, it.get("on"), sim.state.bag.gifts, sim.state.bag.keepsakes], "", true)
+		check(Placing.move_thing(sim, it, AT + Vector2i(0, 1), 1), "%s can be moved" % id)
+		main.home.refresh()
+		await wait(0.5)
+		check(JSON.stringify([it.look, it.get("on"), sim.state.bag.gifts, sim.state.bag.keepsakes], "", true) == had, "%s keeps what is in it" % id)
+		main.arrange.put_away([it])
+		await wait(0.6)
+		check(standing(id).is_empty() and sim.stored_count(id) == 1, "%s goes into the satchel" % id)
+		main.arrange._bring_out()
+		await wait(0.6)
+		var back := standing(id)
+		check(not back.is_empty() and sim.stored_count(id) == 0, "Undo brings %s back" % id)
+		check(not back.is_empty() and JSON.stringify([back.look, back.get("on"), sim.state.bag.gifts, sim.state.bag.keepsakes], "", true) == had, "%s is as it was: %s, %s" % [id, had, back])
 
 
 func globe() -> void:
