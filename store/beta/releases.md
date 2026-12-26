@@ -24,6 +24,7 @@ New
 Fixed
 - Friends look the same on your phone as they do on their own.
 - Pages have more room, and your homes are in one plain list.
+- Things do what your finger meant more often, and there's Undo in more places.
 - Many smaller faults.
 
 Please try
