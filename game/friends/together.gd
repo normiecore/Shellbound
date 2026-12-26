@@ -1213,7 +1213,7 @@ func _keep_seat() -> void:
 			game.walker.stop()
 			game.uses.sit(item)
 			return
-	if item.id in ["bench", "tarp_shelter"] and not others().is_empty():
+	if Sizes.kind(item.id) in ["bench", "tarp_shelter"] and not others().is_empty():
 		var node: Node3D = game.here_home().things[int(item.uid)]
 		var seat := free_seat(item, true)
 		if not seat.is_empty() and (node.position + game.here_home().way_out(item) * (ObjectModels.seat(item.id)[0] as Vector3)).distance_to(here) < 0.3:
