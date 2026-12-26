@@ -124,7 +124,7 @@ func asking() -> void:
 		await fits(who, "the question")
 		check(shelf.records.is_empty() or who == "ben", "still nothing")
 		await press(who, "Let friends visit")
-		check(read_page(who).contains(Visits.written(code(who))), "the code is there to read out")
+		check(button(who, "Add a friend") != null, "the next thing is to add somebody")
 		await picture(who, "my_code")
 		await fits(who, "my code")
 		await until(func() -> bool: return shelf.records.has(Visits.home_record(code(who))), who + "'s home is kept")
@@ -138,7 +138,7 @@ func asking() -> void:
 
 func a_code() -> void:
 	await friends_page("ben")
-	await press("ben", "I have an invitation")
+	await press("ben", "Add a friend")
 	await picture("ben", "type")
 	await fits("ben", "typing a code")
 	type("ben", "K7Q F2M")
@@ -170,7 +170,7 @@ func a_code() -> void:
 	await press("ben", listed + ", where you knocked")
 	await picture("ben", "waiting")
 	await fits("ben", "waiting")
-	check(button("ben", "Go over") == null, "or go there")
+	check(button("ben", "Visit") == null, "or go there")
 	await press("ben", "Back")
 	await press("ben", "Close")
 
@@ -247,14 +247,14 @@ func going_over() -> void:
 				break
 		main.view.turn += 0.25
 		await wait(0.4)
-	check(button("ben", "Go over") != null, "a touch on it asks whether to go")
+	check(button("ben", "Visit") != null, "a touch on it asks whether to go")
 	await picture("ben", "far")
 	await fits("ben", "going over")
 	await press("ben", "Not now")
 	await picture("ben", "horizon")
 	await calm("ben")
 	await tap_at("ben", on_screen("ben", near("ben").far_middle()))
-	await press("ben", "Go over")
+	await press("ben", "Visit")
 	await until(func() -> bool: return main.mode == main.Mode.VISITING, "Ben is at Ann's")
 	check(away("ben").home.things.size() == phones.ann.main.home.things.size() and not main.home.visible, "with her things about")
 	check(toast("ben").contains("Fern"), "whose home it is: " + toast("ben"))
@@ -352,6 +352,8 @@ func found() -> void:
 	await until(func() -> bool: return button("ann", "Take all") != null, "she sees what is in it")
 	await press("ann", "Take all")
 	await until(func() -> bool: return int(ann.state.bag.gifts.get("ginger", 0)) == had + 1, "she opens it")
+	await until(func() -> bool: return button("ann", "Give something back") != null, "and could give something back to him, who isn't here")
+	await press("ann", "Close")
 	await round_of("ann")
 	await round_of("ben")
 	check(Visits.can_leave_gift(pal("ben")), "Ben can leave another")
@@ -393,7 +395,7 @@ func no_signal() -> void:
 	await round_of("ben")
 	check(not near("ben").copies.is_empty(), "Ann's home is still remembered")
 	await friends_page("ben")
-	await press("ben", "I have an invitation")
+	await press("ben", "Add a friend")
 	type("ben", Visits.new_code())
 	await press("ben", "Go")
 	await until(func() -> bool: return button("ben", "Try again") != null, "the code page gives up")
@@ -401,7 +403,7 @@ func no_signal() -> void:
 	await press("ben", "Close")
 	await friends_page("ben")
 	await press("ben", "Fern, with a light on")
-	await press("ben", "Go over")
+	await press("ben", "Visit")
 	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.VISITING, "he can still go over")
 	await friends_page("ben")
 	await press("ben", "Walk home")
@@ -454,13 +456,47 @@ func both() -> void:
 	Friends.switched_on = true
 	await friends_page("ann")
 	await picture("ann", "both")
-	check(read_page("ann").contains(Visits.written(code("ann"))) and button("ann", "Open my home") == null and button("ann", "Invite a friend") != null, "and nothing on it needs a friend to be playing now")
+	check(button("ann", "Open my home") == null and button("ann", "Add a friend") != null, "and nothing on it needs a friend to be playing now")
 	await fits("ann", "the page for both")
 	await press("ann", "Pip, with a light on")
 	await fits("ann", "a friend")
+	await picture("ann", "friend")
+	await press("ann", "More")
+	await fits("ann", "more about a friend")
+	await press("ann", "Back")
+	await sent_from_home()
+	Friends.switched_on = false
+
+
+## Ann wraps something for Ben without going over. It isn't a visit, so his guest book says nothing of it.
+func sent_from_home() -> void:
+	var ann: Sim = phones.ann.sim
+	var ben: Sim = phones.ben.sim
+	var parcels := func() -> Array: return ben.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Friends.PARCEL)
+	var before: int = parcels.call().size()
+	var pages := GuestBook.pages(ben).size()
+	ann.state.bag.gifts["ginger"] = 2
+	await press("ann", "Send a gift")
+	var page: GiftPage = phones.ann.main.together.giving.page
+	check(page.is_up() and read_page("ann").contains("Pip"), "she chooses what to send him: " + read_page("ann"))
+	await picture("ann", "send_gift")
+	await fits("ann", "sending a gift")
+	for t: GiftPage.Tile in page._tiles:
+		if t.line.kind == "gift" and t.line.id == "ginger":
+			t.pressed.emit()
+	await press("ann", "Give")
+	check(int(ann.state.bag.gifts.ginger) == 1 and toast("ann").contains("on its way to Pip"), "it has left her satchel: " + toast("ann"))
+	await friends_page("ann")
+	await press("ann", "Pip, with a light on")
+	await press("ann", "Send a gift")
+	check(read_page("ann").contains("hasn't found your last parcel"), "the next one waits")
+	await press("ann", "Back")
 	await press("ann", "Back")
 	await press("ann", "Close")
-	Friends.switched_on = false
+	await round_of("ann")
+	await round_of("ben")
+	check(parcels.call().size() == before + 1, "it stands in his garden")
+	check(GuestBook.pages(ben).size() == pages, "and nobody has been to visit")
 
 
 ## Somebody else knocks, whom Ann doesn't know. Then she lets a friend go, and the copy moves to where only Ben finds it.
@@ -524,6 +560,9 @@ func new_home() -> void:
 func stopping() -> void:
 	await quiet("ann")
 	await friends_page("ann")
+	await press("ann", "More")
+	check(read_page("ann").contains(Visits.written(code("ann"))), "her code is under More")
+	await fits("ann", "more")
 	await press("ann", "Stop visits")
 	await picture("ann", "stop")
 	await fits("ann", "stopping")

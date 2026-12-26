@@ -12,7 +12,6 @@ const SOFT := Color("b4d3ce")
 const PICTURE := 74.0
 const LOW := 62.0  ## A picture where there are many rows.
 const HIGHEST := 0.70  ## Of the screen, pulled up. The world can still be seen above it, and touched to close the tray.
-const PULLER := 44.0  ## The button that pulls it up.
 
 var open := false
 var out := 0.0  ## 0 is rolled up, 1 is laid out.
@@ -33,12 +32,15 @@ var pages := []  ## The same, for the books and Settings. They keep their place 
 var page_held := -1
 var page_slide := 0.0  ## How far the pages are slid along, when there are more of them than fit.
 var chips := Chips.new()  ## The kinds of things there are, in place of the counts of wood and stone.
-var spread := false  ## Pulled up, with everything in rows.
-var rise := 0.0  ## How far it has come up.
+var pull := Pull.new()  ## How high it is pulled up. The player can leave it at any number of rows.
+var spread: bool:  ## Pulled up, with everything in rows.
+	get: return pull.up
 var still := false
+var touched := false  ## A finger is on it. Once it is gone, the rows come to rest with none cut in half.
 var down := 0.0  ## How far the rows are slid.
 var most := 0  ## How many things there are of all kinds, so that it stays as high while one kind is looked at.
 var puller_held := false
+var lifted := false  ## The thing that is held has come loose, and goes along with the finger.
 var screen := 844.0
 var foot := 10.0  ## What is kept clear under it for the home bar.
 var _lap := Control.new()  ## What the things are drawn on, so that rows end under the counts.
@@ -70,15 +72,43 @@ func purse() -> float:
 
 
 func height() -> float:
-	return lerpf(tall() + row(), _full(), rise)
+	return _sized().high
 
 
-## Height when it is pulled up: all the rows, if they fit.
-func _full() -> float:
-	return maxf(tall() + row(), minf(screen * HIGHEST - foot, _head() + ceilf(maxi(most, things.size()) / float(columns())) * cell().y + 8.0))
+## Height with one row of things.
+func low() -> float:
+	return tall() + row()
 
 
-## Where the things begin.
+## It holds more things or larger words than a moment ago, so this is asked each time.
+func _sized() -> Pull:
+	pull.fit(_head(), cell().y, ceili(maxi(most, things.size()) / float(columns())), low(), screen * HIGHEST - foot)
+	return pull
+
+
+## Follows a finger, up is more than 0.
+func drag(points: float) -> void:
+	var was := spread
+	_sized().drag(points)
+	if spread != was:
+		_turn()
+	down = clampf(down, 0.0, widest_down())
+
+
+## The finger has let go of its height.
+func settle(speed := 0.0) -> void:
+	var was := spread
+	_sized().let_go(speed)
+	if spread != was:
+		_turn()
+
+
+## With this many rows from the start.
+func begin(rows: int) -> void:
+	_sized().begin(rows if can_spread() else 0)
+	down = 0.0
+
+
 func _head() -> float:
 	return row() + purse() + 5.0
 
@@ -93,7 +123,7 @@ func cell() -> Vector2:
 
 
 func widest_down() -> float:
-	return maxf(0.0, ceilf(things.size() / float(columns())) * cell().y + 8.0 - (_full() - _head()))
+	return _sized().widest(ceili(things.size() / float(columns())))
 
 
 ## Whether there is more than one row shows.
@@ -102,7 +132,12 @@ func can_spread() -> bool:
 
 
 func pull_up(yes: bool) -> void:
-	spread = yes and can_spread()
+	_sized().go(yes and can_spread())
+	_turn()
+
+
+## From one row to many, or back.
+func _turn() -> void:
 	down = 0.0
 	glide = 0.0
 	if not spread and chosen >= 0:  # What was chosen is still in sight.
@@ -113,16 +148,16 @@ func pull_up(yes: bool) -> void:
 func puller() -> Rect2:
 	if not can_spread():
 		return Rect2()
-	return Rect2(Tray.PAD - 4.0 if Tray.left else size.x - Tray.PAD + 4.0 - PULLER, row() + purse() * 0.5 - 15.0, PULLER, 34.0)
+	return Rect2(Tray.PAD - 4.0 if Tray.left else size.x - Tray.PAD + 4.0 - Pull.MARK, row() + purse() * 0.5 - 15.0, Pull.MARK, 34.0)
 
 
 func puller_has(p: Vector2) -> bool:
-	return can_spread() and Rect2(puller().position.x - 4.0, row(), PULLER + 12.0, maxf(44.0, purse() + 5.0)).has_point(p - position)
+	return can_spread() and Rect2(puller().position.x - 4.0, row(), Pull.MARK + 12.0, maxf(44.0, purse() + 5.0)).has_point(p - position)
 
 
 ## The width the counts or the kinds have, and where they begin.
 func _band() -> Vector2:
-	var takes := PULLER + 2.0 if can_spread() else 0.0
+	var takes := Pull.MARK + 2.0 if can_spread() else 0.0
 	return Vector2(Tray.PAD + (takes if Tray.left else 0.0), size.x - Tray.PAD * 2.0 - takes)
 
 
@@ -141,6 +176,11 @@ func _lay_chips() -> void:
 	_names.position = Vector2(_band().x, row() + 2.0)
 	_names.size = Vector2(_band().y, purse())
 	chips.box = Rect2(Vector2.ZERO, _names.size)
+
+
+## Slides the rows so that one thing can be seen.
+func show_thing(i: int) -> void:
+	down = clampf((floori(i / float(columns())) - 1) * cell().y, 0.0, widest_down())
 
 
 ## Slides the kinds so that the chosen one can be seen.
@@ -226,32 +266,52 @@ func middle_of_page(i: int) -> Vector2:
 	return position + Vector2(6.0 + page_room() * (i + 0.5) - page_slide, 4.0 + row() * 0.5)
 
 
-## The button that does something with what has been chosen. It stands in the row of the one that closes the tray, away from
-## it, and in the middle if the small ones leave it there.
+## Where the buttons for what has been chosen stand: {"act" or one of `more`: box}. They lie over the rim, always in the
+## same place, beside the one that closes the tray. What doesn't fit there stands in a second row above.
+func _buttons() -> Dictionary:
+	var out := {}
+	if act.is_empty() and more.is_empty():
+		return out
+	var high := Tray.CLOSER * 2.0
+	var edge := Tray.PAD + high + 10.0
+	var from := edge if Tray.left else Tray.PAD
+	var to := size.x - Tray.PAD if Tray.left else size.x - edge
+	var lines := [[]]
+	var used := 0.0
+	for what: String in ["see", "act", "many"] + more.keys().filter(func(m: String) -> bool: return m not in ["see", "many"]):
+		if what == "act" and act.is_empty() or what != "act" and not more.has(what):
+			continue
+		var wide := maxf(118.0, _bold.get_string_size(act.says, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(19)).x + 40.0) if what == "act" else maxf(high, _bold.get_string_size(more[what], HORIZONTAL_ALIGNMENT_LEFT, -1, more_points()).x + 22.0)
+		if used > 0.0 and used + wide > to - from:
+			lines.append([])
+			used = 0.0
+		lines[-1].append([what, minf(wide, to - from)])
+		used += wide + 8.0
+	for i in lines.size():
+		var all: float = lines[i].reduce(func(sum: float, one: Array) -> float: return sum + one[1] + 8.0, -8.0)
+		var x := (from + to - all) * 0.5
+		for one: Array in lines[i]:
+			out[one[0]] = Rect2(x, -10.0 - high - i * (high + 8.0), one[1], high)
+			x += one[1] + 8.0
+	return out
+
+
+## The button that does what is most wanted with it.
 func act_box() -> Rect2:
-	if act.is_empty():
-		return Rect2()
-	var edge := Tray.PAD + Tray.CLOSER * 2.0 + 10.0
-	var from := more_box("see").end.x + 8.0 if more.has("see") and not Tray.left else edge
-	var to := size.x - edge
-	if Tray.left and more.has("see"):
-		to = more_box("see").position.x - 8.0
-	if more.has("many"):
-		if Tray.left:
-			from = more_box("many").end.x + 8.0
-		else:
-			to = more_box("many").position.x - 8.0
-	var wide := clampf(_bold.get_string_size(act.says, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(19)).x + 48.0, minf(118.0, to - from), to - from)
-	return Rect2(clampf((size.x - wide) * 0.5, from, to - wide), -10.0 - Tray.CLOSER * 2.0, wide, Tray.CLOSER * 2.0)
+	return _buttons().get("act", Rect2())
 
 
-## The small ones beside it: how many, next to the one that closes, and to see a thing at home first, on the other side.
+## The small ones beside it: how many, to see a thing at home first, and what else can be done with it.
 func more_box(what: String) -> Rect2:
-	if not more.has(what):
-		return Rect2()
-	var wide := maxf(Tray.CLOSER * 2.0, _bold.get_string_size(more[what], HORIZONTAL_ALIGNMENT_LEFT, -1, more_points()).x + 18.0)
-	var in_by := Tray.PAD if what == "see" else Tray.PAD + Tray.CLOSER * 2.0 + 10.0
-	return Rect2(in_by if (what == "see") != Tray.left else size.x - in_by - wide, -10.0 - Tray.CLOSER * 2.0, wide, Tray.CLOSER * 2.0)
+	return _buttons().get(what, Rect2())
+
+
+## How much higher they reach than the button that closes the tray. Words are said above them.
+func over() -> float:
+	var top := 0.0
+	for box: Rect2 in _buttons().values():
+		top = maxf(top, -box.position.y - 10.0 - Tray.CLOSER * 2.0)
+	return top
 
 
 func more_points() -> int:
@@ -290,7 +350,9 @@ func _process(dt: float) -> void:
 		glide *= exp(-dt * 2.6)
 	else:
 		glide = 0.0
-	rise = float(spread) if still or not open else lerpf(rise, float(spread), 1.0 - exp(-dt * 12.0))
+		if spread and not touched:
+			down = Pull.rest(down, cell().y, widest_down(), dt, still)
+	_sized().step(dt, still or not open)
 	if visible:
 		queue_redraw()
 		_lap.queue_redraw()
@@ -319,14 +381,10 @@ func _draw() -> void:
 	_lay_chips()
 	_lap.clip_contents = spread  # In one row, a thing that is held stands out over the counts.
 	_lap.position = Vector2(0, _head()) if spread else Vector2.ZERO
-	_lap.size = Vector2(w, size.y - _lap.position.y)
+	_lap.size = Vector2(w, size.y - _lap.position.y - (foot if spread else 0.0))  # Whole rows end above the home bar.
 	_names.visible = not chips.all.is_empty()
 	if can_spread():
-		var box := puller()
-		Tray.well(self, box, false, puller_held)
-		for x in 3:  # A picture of what it changes to: many rows, or one. An arrow would look like the button that closes the tray.
-			for y: float in ([0.0] if spread else [-5.0, 5.0]):
-				draw_rect(Rect2(box.get_center() + Vector2(x * 10.0 - 13.5, y - 3.5), Vector2(7, 7)), CREAM)
+		Pull.mark(self, puller(), puller_held, spread and pull.want > 0.9)
 	if chips.all.is_empty():
 		var px := _band().x - 3.0
 		var side := minf(34.0, pile_room() * 0.55)
@@ -340,6 +398,10 @@ func _draw() -> void:
 			px += pile_room()
 	if spread and down > 1.0:
 		Tray.line(self, _head() - 1.0, w)
+	if spread and widest_down() > 1.0:  # No row is cut in half, so this is what tells that there are more.
+		var room := size.y - _head() - foot - 12.0
+		var long := room * room / (room + widest_down())
+		draw_rect(Rect2(w - 5.0, _head() + 4.0 + (room - long) * down / widest_down(), 3.0, long), SOFT)
 
 
 ## What lies on the tray. First everything they stand on, then the pictures, then the words: the phone draws many of the same
@@ -357,7 +419,7 @@ func _draw_things() -> void:
 			continue
 		if i == chosen:
 			Tray.well(_lap, Rect2(corner + Vector2(2, 0), room - Vector2(4, 4)), true)
-		seen.append([things[i], corner.x + room.x * 0.5 + (shake if i == _nudged else 0.0), corner.y + 5.0, 10.0 if held == i and not spread else 0.0])
+		seen.append([things[i], corner.x + room.x * 0.5 + (shake if i == _nudged else 0.0), corner.y + 5.0, 10.0 if held == i and (lifted or not spread) else 0.0])
 	var high := LOW if spread else PICTURE
 	_draw_under(seen, high)
 	var sizes := {}

@@ -11,6 +11,7 @@ extends RefCounted
 
 const PARTS := {
 	"field": {"after": [{"been": "long_sand"}, {"grown": "any", "n": 2}], "turn": 10},
+	"own_fruit": {"after": [{"grown": "any", "n": 3}, {"cooked": "any"}], "turn": 35},
 	"creek": {"after": [{"revived": "dunes:2"}], "turn": 45},
 }
 const LANDED := 5.0 * 60.0  ## Seconds between two, if the crab has walked somewhere since.

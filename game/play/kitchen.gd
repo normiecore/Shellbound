@@ -91,6 +91,35 @@ func touch_fire(fire: Dictionary) -> void:
 			_switch(fire))
 
 
+## Somewhere at home to cook, a lit one first, or {}.
+func a_fire() -> Dictionary:
+	var fires: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["fire_ring", "stove", "bread_oven"] and game.home.things.has(int(i.uid)))
+	for fire: Dictionary in fires:
+		if game.sim.is_on(fire):
+			return fire
+	return fires[0] if not fires.is_empty() else {}
+
+
+## Goes to the fire with one thing out of the satchel, lights it if need be, and puts that in the pot.
+func start_with(id: String) -> void:
+	var fire := a_fire()
+	if fire.is_empty() or busy():
+		return
+	var uid := int(fire.uid)
+	game.walker.go(game.sim.cells(fire.id, Sim.tile_of(fire), int(fire.turn)), true, func() -> void:
+		var there: Dictionary = game.sim.by_uid(uid)
+		if there.is_empty() or busy():
+			return
+		if not game.sim.is_on(there):
+			_switch(there)
+		_fire = uid
+		pot.clear()
+		game.satchel.open("cooking")
+		if game.hud.cloth.open and id in Kitchen.larder(game.sim):
+			pot.append(id)
+			game.satchel.fill())
+
+
 func _switch(fire: Dictionary) -> void:
 	var on: bool = game.sim.switch(fire)
 	game.home.refresh()
@@ -172,6 +201,81 @@ func _paint(dish: String) -> void:
 	await Thumbs.add_dish(game.hud.thumbs, game.look, self, dish)
 	if game.hud.cloth.open and (game.satchel.mode in ["", "cooking", "shelf"] or game.satchel.mode.begins_with("home:")):
 		game.satchel.fill()
+
+
+# --- The recipes ------------------------------------------------------------------------------------------------------
+
+
+func open_page() -> void:
+	game.hud.close()
+	game.sound.effect("page", 1.0, 0.8)
+	var page := RecipePage.new(game.crabs, game.hud._safe)
+	game.crabs.book = page
+	game.hud.show_page(page)
+	page.stand_among(game.satchel.shelf(), "recipes")
+
+
+func is_baked(dish: String) -> bool:
+	return Kitchen.about(dish).get("oven", false)
+
+
+## What goes in it, and where.
+func made_from(dish: String) -> String:
+	var from: Array = Kitchen.about(dish).from
+	if from.is_empty():
+		return game.words.recipes.any
+	return Sayings.capital(game.words.recipes["oven" if is_baked(dish) else "pot"].format({"what": Content.listed(from.map(_word))}))
+
+
+## The nearest fire here that makes this dish, lit ones first, or {}.
+func _fire_for(dish: String) -> Dictionary:
+	var best := {}
+	var least := INF
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id not in ["fire_ring", "stove", "bread_oven"] or not game.home.things.has(int(item.uid)) \
+				or Kitchen.dish_from(Kitchen.about(dish).from, item.id == "bread_oven") != dish:
+			continue
+		var gap: float = game.home.things[int(item.uid)].position.distance_to(game.person.position) + (0.0 if game.sim.is_on(item) else 100.0)
+		if gap < least:
+			least = gap
+			best = item
+	return best
+
+
+## Why it can't be made again from here now, and what would help, or "" if it can.
+func why_not(dish: String) -> String:
+	var says: Dictionary = game.words.recipes
+	var from: Array = Kitchen.about(dish).from
+	if from.is_empty():
+		return says.any + "."
+	if game.shore or game.together.away.on() or game.travel.seated:
+		return says.home
+	if busy() or game.together.sharing_pot():
+		return says.busy
+	var missing := from.filter(func(id: String) -> bool: return int(game.sim.state.bag.gifts.get(id, 0)) < 1)
+	if not missing.is_empty():
+		return says.short.format({"what": Content.listed(missing.map(_word))})
+	if _fire_for(dish).is_empty():
+		var outside: bool = game.rooms.on() and Rooms.garden(game.sim).items.any(func(i: Dictionary) -> bool: return i.id in (["bread_oven"] if is_baked(dish) else ["fire_ring", "stove"]))
+		return says.elsewhere if outside else says.needs_oven if is_baked(dish) else says.fire
+	return ""
+
+
+## Goes to the fire, lights it if it is out, and makes the dish.
+func again(dish: String) -> void:
+	if why_not(dish) != "":
+		return
+	var fire := _fire_for(dish)
+	game.walker.go(game.sim.cells(fire.id, Sim.tile_of(fire), int(fire.turn)), true, func() -> void:
+		if game.sim.by_uid(int(fire.uid)).is_empty() or busy():
+			return
+		_fire = int(fire.uid)
+		if not game.sim.is_on(fire):
+			_switch(fire)
+		pot.assign(Kitchen.about(dish).from)
+		for i in pot.size():
+			_toss(pot[i], i)
+		start())
 
 
 ## What picking a plant gives, in one word.

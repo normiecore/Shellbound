@@ -105,6 +105,8 @@ func case_six_are_out_is_said_once() -> void:
 	main.crabs.open_book("mine")
 	await wait(0.5)
 	var resting := buttons(main.crabs.book).filter(func(b: Button) -> bool: return b.text == "Resting")
+	main.crabs.book._slides.ensure_control_visible(resting[0])  # With five books or more along the top it begins below the edge.
+	await wait(0.2)
 	for i in 4:
 		await tap_at(resting[0].get_global_rect().get_center())
 		await wait(0.2)

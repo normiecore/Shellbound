@@ -682,7 +682,7 @@ func signed_out() -> void:
 	await wait(3.0)
 	check("isn't signed in" in page_of("ben"), "his page says that nobody can find his code yet, and why")
 	await fits("ben", "a page with trouble on it")
-	near("ben")._ask_code()
+	near("ben")._add_friend()
 	near("ben").use_code(code("ann"))
 	await until(func() -> bool: return button("ben", "Try again") != null, "his knock can't go")
 	check("isn't signed in" in page_of("ben") and Visits.pals(phones.ben.sim).is_empty(), "he hears why, and waits for nobody")

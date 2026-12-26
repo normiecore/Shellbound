@@ -51,6 +51,8 @@ const LETTERS := "23456789BCDFGHJKLMNPQRSTVWXYZ"  ## No vowels, so no code is a 
 const LONG := 9  ## The last letter is worked out from the others, so a slip of the thumb is noticed.
 const PLACES := 12  ## The most friends.
 const SLOTS := 24  ## Places by each door. More than friends, as whoever was let go or turned away may leave their note standing.
+const PAGE := "https://normiecore.github.io/teacuptide/visit.html"
+const OPENS := "teacuptide://visit/"
 const INVITE_LONG := 12
 const INVITE_FOR := 14.0 * 86400.0
 const INVITE_LEFT := 7.0 * 86400.0  ## One with less time than this isn't sent any more.
@@ -166,6 +168,17 @@ static func find_code(typed: String) -> String:
 static func written(code: String) -> String:
 	var n := code.length() / 3
 	return "%s %s %s" % [code.substr(0, n), code.substr(n, n), code.substr(2 * n)] if code != "" else ""
+
+
+## An invitation as a link. It opens a page of ours with a button that opens the game (scripts/public_pages.py). The code is
+## after a #, which stays on the phone: whoever keeps that page never gets it.
+static func link_to(code: String) -> String:
+	return PAGE + "#" + code
+
+
+## The code in a link that opened the game, or "". Only an invitation: a friend code is for knocking, which people do themselves.
+static func code_in_link(url: String) -> String:
+	return read_code(url.trim_prefix(OPENS), INVITE_LONG) if url.begins_with(OPENS) else ""
 
 
 ## The gate.
@@ -914,7 +927,7 @@ static func can_leave_gift(pal: Dictionary) -> bool:
 	return not pal.acts.any(func(a: Dictionary) -> bool: return a.do == "gift")
 
 
-static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector2i, now: float) -> bool:
+static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector2i, now: float, from_home := false) -> bool:
 	if not can_leave_gift(pal) or not Friends.can_be_given(sim.content, gift):
 		return false
 	var pieces := Presents.take(sim, Presents.lines(gift))
@@ -925,9 +938,12 @@ static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector
 		for piece: Dictionary in pieces:
 			Friends.receive(sim, piece)
 		return false
+	Fruits.sent(sim, Presents.lines(wrapped))
 	gift.clear()
 	gift.merge(wrapped)  # Whoever called shows the very same.
 	pal.acts.append({"n": _next_n(pal, now), "do": "gift", "gift": gift, "tile": [tile.x, tile.y]})
+	if from_home:
+		pal.acts[-1].sent = true
 	return true
 
 
@@ -1015,7 +1031,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		pal.has = has
 		sim.dirty = true
 	var crab: String = json.data.crab if sim.crabs.kinds.has(json.data.get("crab")) else ""
-	var out := {"pal": pal, "new": fresh, "invited": invited, "gifts": 0, "watered": [], "printed": false, "wrote": false}
+	var out := {"pal": pal, "new": fresh, "invited": invited, "gifts": 0, "sent": false, "watered": [], "printed": false, "wrote": false}
 	var acts := Friends._list(json.data.get("acts")).slice(0, 50)
 	acts = acts.filter(func(a: Variant) -> bool: return a is Dictionary and _whole(a.get("n"), -1) > int(place.n) and _whole(a.n) <= LATEST)
 	acts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _whole(a.n) < _whole(b.n))
@@ -1025,10 +1041,15 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 			"gift":
 				# Without room it stays unread, and comes in when there is some. So does something only a newer game knows.
 				if out.gifts == 0:
-					if not Friends.can_be_given(sim.content, act.get("gift")) or Friends.leave_parcel(sim, act.gift, _tile(act), name, now).is_empty():
+					var parcel := Friends.leave_parcel(sim, act.gift, _tile(act), name, now) if Friends.can_be_given(sim.content, act.get("gift")) else {}
+					if parcel.is_empty():
 						break
+					parcel.pal = int(pal.uid)  # Two friends can have the same name.
 					out.gifts = 1
-					page = _page(sim, page, name, crab, now, "parcel")
+					if act.get("sent") == true:
+						out.sent = true  # They weren't here, so it isn't a visit for the guest book.
+					else:
+						page = _page(sim, page, name, crab, now, "parcel")
 			"water":
 				var plant := sim.by_uid(_whole(act.get("uid"), -1))
 				if plant.has("stage") and int(plant.stage) == _whole(act.get("stage"), -1) and sim.care(plant, now):

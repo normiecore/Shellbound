@@ -149,6 +149,7 @@ func show_kind(id: String, kind := -1) -> void:
 		body.add_child(_words(a.hint, 19))
 		if _likes(a) != "":
 			body.add_child(_words(_likes(a), 17, Color(CREAM, 0.88)))
+		_offer_light(a, body)
 		_foot("kind:" + id, show_kinds)
 		return
 	_animal = _turning.get_child(0) as Animal
@@ -171,6 +172,7 @@ func show_kind(id: String, kind := -1) -> void:
 	body.add_child(_words("%s. %s Met on %s." % [HOW_OFTEN[a.often], _where(a), _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
 	if a.kinds.size() > 1:
 		body.add_child(_kinds_row(id, kind))
+	_offer_light(a, body)
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard([id, kind], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))
 	_foot("kind:" + id, show_kinds)
@@ -196,6 +198,35 @@ func _kinds_row(id: String, now: int) -> Control:
 		b.add_child(p)
 		row.add_child(b)
 	return row
+
+
+## When it is about, as {time of day: true}.
+static func _lights(a: Dictionary) -> Dictionary:
+	var out := {}
+	for one: Dictionary in a.where + ([a.passes] if a.has("passes") else []):
+		for light: String in one.get("light", TIMES.keys()):
+			out[light] = true
+	return out
+
+
+## Somebody who only plays in the evening would never meet the ones that go to bed. So at the wrong time of day, the next
+## right one is offered here. It is the same as choosing it in Settings.
+func _offer_light(a: Dictionary, body: Control) -> void:
+	var game: Node = play.game
+	var lights := _lights(a)
+	if lights.is_empty() or lights.has(game.light_now()):
+		return
+	var at := SkyDial.LIGHTS.find(game.light_now())
+	for i in 3:
+		var next: String = SkyDial.LIGHTS[(at + 1 + i) % 4]
+		if lights.has(next):
+			var times := TIMES.keys().filter(func(t: String) -> bool: return lights.has(t)).map(func(t: String) -> String: return TIMES[t])
+			body.add_child(_words(game.words.lights.about.format({"when": _list(times)}), 17, Color(CREAM, 0.88)))
+			_column.add_child(_answer(game.words.lights.go[next], func() -> void:
+				play.close_book()
+				game.set_light(next)
+				game.hud.say(game.light_says() + ".", 3.5)))
+			return
 
 
 ## Where and when it is to be seen, in words: "Long Sand and River Mouth, by day and at dusk."

@@ -10,6 +10,7 @@ const KEEP_AFTER := 300.0  ## Seconds before the copy of this home is made again
 const SEND_AFTER := 3.0  ## Seconds after I have done something at a friend's before my note goes, so that it goes once.
 const SEND_AGAIN := 30.0  ## And before it is tried again.
 const FAR := 96.0  ## Metres to a friend's home.
+const BY_THE_GATE := Vector2i(2, 4)  ## Where a parcel goes that was sent from home. If something stands there it lands beside it.
 
 var game: Node
 var letters := Letters.new()
@@ -42,6 +43,7 @@ var _prints := []  ## Nodes of the tracks at home, beside what each says: [node,
 var _shown_prints := ""
 var _shells_lit := false
 var _tick := 0.0
+var _link_waits := 0.0  ## Seconds that a link has been waiting for the player to be free.
 
 
 func _init(main: Node) -> void:
@@ -89,6 +91,8 @@ func step(dt: float) -> void:
 		_tick = 1.0
 		_every_second()
 	_show_far()
+	if game.backup.link != "":
+		_look_at_link(dt)
 
 
 func woke() -> void:
@@ -323,7 +327,7 @@ func _tell(news: Dictionary) -> void:
 	if news.gifts > 0 and not news.watered.is_empty():
 		lines.append(Friends.say("called_both", {"name": name, "plant": _watered(news.watered)}))
 	elif news.gifts > 0:
-		lines.append(Friends.say("called_gift", {"name": name}))
+		lines.append(Friends.say("called_sent" if news.sent else "called_gift", {"name": name}))
 	elif not news.watered.is_empty():
 		lines.append(Friends.say("called_water", {"name": name, "plant": _watered(news.watered)}))
 	elif news.printed:
@@ -658,7 +662,7 @@ func tap_far(at: Vector2) -> bool:
 		return false
 	var pal := Visits.by_uid(game.sim, _whose)
 	game.sound.play("tap")
-	game.hud.open_choice(Friends.say("far_home", {"name": called(pal)}), [["Go over", go.bind(pal)], ["Not now", game.hud.close]])
+	game.hud.open_choice(Friends.say("far_home", {"name": called(pal)}), [["Visit", go.bind(pal)], ["Not now", game.hud.close]])
 	return true
 
 
@@ -834,36 +838,60 @@ static func _midnight(t: float) -> float:
 # --- Pages ----------------------------------------------------------------------------------------------------------------------
 
 
+## All about friends in one place: who they are, how to add one, and the rest behind More.
 func open_page() -> void:
 	var hud: Hud = game.hud
+	var together: Together = game.together
 	if Friends.shown(game.sim) == "":
-		game.together._choose_name(open_page)
+		together._choose_name(open_page)
 		return
 	if not is_open():
 		_ask_first(open_page)
 		return
 	_page_trouble = letters.trouble
-	_page = hud._line(Friends.say("my_friends" if not Visits.pals(game.sim).is_empty() else "no_friends"), 19)
+	var here := _who_is_here()
+	var rows := Visits.knocks(game.sim).map(func(knock: Dictionary) -> Control:
+		return hud._answer(together._start_name(Friends.say("knock_row", {"name": Friends.name_of(knock.name)})), _open_knock.bind(knock.code), 20))
+	for id: String in here:
+		rows.append(hud._answer(together._start_name(together.called(id)) + Friends.say("here_row"), _open_guest.bind(id), 20))
+	var now: float = game.clock.now()
+	for pal: Dictionary in Visits.pals(game.sim):
+		if here.values().any(func(p: Dictionary) -> bool: return is_same(p, pal)):
+			continue
+		var more := "knocked_row" if pal.has("wait") else ("light_on" if Visits.is_home(pal, now) else "")
+		rows.append(hud._answer(together._start_name(called(pal)) + (Friends.say(more) if more != "" else ""), _open_pal.bind(pal), 20))
+	_page = hud._line(Friends.say("my_friends" if not rows.is_empty() else "no_friends"), 19)
 	var parts := [_page]
 	if _page_trouble != 0:
 		parts.append(hud._line(_why_not(), 16))
-	var now: float = game.clock.now()
-	var pals := Visits.knocks(game.sim).map(func(knock: Dictionary) -> Control:
-		return hud._answer(game.together._start_name(Friends.say("knock_row", {"name": Friends.name_of(knock.name)})), _open_knock.bind(knock.code), 20))
-	pals.append_array(Visits.pals(game.sim).map(func(pal: Dictionary) -> Control:
-		var more := "knocked_row" if pal.has("wait") else ("light_on" if Visits.is_home(pal, now) else "")
-		return hud._answer(game.together._start_name(called(pal)) + (Friends.say(more) if more != "" else ""), _open_pal.bind(pal), 20)))
-	if pals.size() > 4:
-		parts.append(hud.many(pals, 1, 210.0))
+	if rows.size() > 4:
+		parts.append(hud.many(rows, 1, 210.0))
 	else:
-		parts.append_array(pals)
-	parts.append(hud._answer("Invite a friend", invite))
-	parts.append(hud._answer("I have an invitation", _ask_code))
-	parts.append(hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), game.together._choose_name.bind(open_page), 18))
-	parts.append(hud._line(Friends.say("my_code", {"code": code_text()}), 15))
-	parts.append(hud._answer("Stop visits", _ask_stop, 18))
-	parts.append(hud._answer("Back", game.together.open_page, 18) if game.together.party else hud._answer("Close", hud.close, 18))
+		parts.append_array(rows)
+	if not here.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME:
+		parts.append(hud._answer("Build something together", together.pages._choose_build))
+	parts.append(hud._answer("Add a friend", _add_friend))
+	parts.append(hud._side_by_side([hud._answer("More", _open_more, 18), hud._answer("Close", hud.close, 18)], 2))
 	hud.open_parts(parts, hud.close)
+
+
+## Who is in my garden now: their id for this visit, and which friend that is, or {} for somebody I can't tell.
+func _who_is_here() -> Dictionary:
+	var out := {}
+	if not game.together.hosting():
+		return out
+	for id: String in game.together.others():
+		var name: String = game.together._card(id).name
+		var known := Visits.friends(game.sim).filter(func(p: Dictionary) -> bool: return p.name == name and not out.values().any(func(o: Dictionary) -> bool: return is_same(o, p)))
+		out[id] = known[0] if not known.is_empty() else {}
+	return out
+
+
+## What is seldom needed.
+func _open_more() -> void:
+	var hud: Hud = game.hud
+	hud.open_parts([hud._line(Friends.say("my_code", {"code": code_text()}), 17), hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), game.together._choose_name.bind(_open_more), 20),
+		hud._answer("Stop visits", _ask_stop, 20), hud._answer("Back", open_page, 18)], hud.close)
 
 
 ## One message, which works whenever the friend opens it. It goes out once what it leads to is really there.
@@ -888,7 +916,7 @@ func invite() -> void:
 		hud.open_choice(_why_not(), [["Try again", invite], ["Close", hud.close]])
 		return
 	open_page()
-	send(Friends.say("invitation", {"code": Visits.written(one.code)}))
+	send(Friends.say("invitation", {"link": Visits.link_to(one.code)}))
 
 
 ## What to say when something couldn't go.
@@ -959,12 +987,48 @@ func _open_pal(pal: Dictionary) -> void:
 			_next = minf(_next, 1.0)
 			open_page()], ["Back", open_page]])
 		return
-	hud.open_choice(Friends.say("pal_home" if Visits.is_home(pal, game.clock.now()) else "pal_out", {"name": name}), [["Go over", go.bind(pal)], ["Stop being friends", func() -> void:
+	hud.open_parts([hud._line(Friends.say("pal_home" if Visits.is_home(pal, game.clock.now()) else "pal_out", {"name": name})), hud._answer("Visit", go.bind(pal)), hud._answer("Send a gift", _send_gift.bind(pal)),
+		hud._side_by_side([hud._answer("More", _open_pal_more.bind(pal), 18), hud._answer("Back", open_page, 18)], 2)], hud.close)
+
+
+func _open_pal_more(pal: Dictionary, back := _open_pal.bind(pal)) -> void:
+	var name := called(pal)
+	var hud: Hud = game.hud
+	hud.open_choice(game.together._start_name(name), [["Stop being friends", func() -> void:
 		hud.open_choice(Friends.say("pal_stop", {"name": name}), [["Stop being friends", func() -> void:
 			copies.erase(int(pal.uid))
 			Visits.let_go(game.sim, pal)
 			_next = minf(_next, 1.0)
-			open_page()], ["Keep them", open_page]])]] + ([["Report this name", func() -> void: game.together.report([pal.name], open_page)]] if Friends.is_typed(pal.name) else []) + [["Back", open_page]])
+			open_page()], ["Keep them", open_page]])]] + ([["Report this name", func() -> void: game.together.report([pal.name], open_page)]] if Friends.is_typed(pal.name) else []) + [["Back", back]])
+
+
+## A friend who is standing in my garden.
+func _open_guest(id: String) -> void:
+	var together: Together = game.together
+	var here := _who_is_here()
+	if not here.has(id):  # They have gone meanwhile.
+		open_page()
+		return
+	var name: String = together._card(id).name
+	game.hud.open_choice(together._start_name(Friends.say("with", {"names": together.called(id) + " is"})), [["Give a gift", together.giving.page._wrap_for.bind(id)], ["Send them home", together.pages._ask_to_go.bind(id)]]
+		+ ([["More", func() -> void: _open_pal_more(here[id], _open_guest.bind(id))]] if not here[id].is_empty() else ([["Report this name", func() -> void: together.report([name], open_page)]] if Friends.is_typed(name) else [])) + [["Back", open_page]])
+
+
+## A parcel for a friend's garden, wrapped here. It goes with my next note to them.
+func _send_gift(pal: Dictionary) -> void:
+	if Visits.can_leave_gift(pal):
+		game.together.giving.page.begin_for(pal)
+	else:
+		game.hud.open_choice(Friends.say("gift_waits", {"name": called(pal)}), [["Back", _open_pal.bind(pal)]])
+
+
+func send_parcel(pal: Dictionary, gift: Dictionary) -> void:
+	if not Visits.knows(game.sim, pal) or not Visits.leave_gift(game.sim, pal, gift, BY_THE_GATE, game.clock.now(), true):
+		return
+	game.sound.effect("page", 1.2, 0.7)
+	_next = minf(_next, 1.0)
+	say("gift_sent", {"name": called(pal)})
+	game.save()
 
 
 func _ask_stop() -> void:
@@ -977,30 +1041,70 @@ func _ask_stop() -> void:
 		say("visits_stopped")], ["Keep them", open_page]])
 
 
-func _ask_code(words := "friend_code", typed := "") -> void:
+## Sending an invitation and using one, on one page. `words` say what was wrong with what was typed.
+func _add_friend(words := "friend_code", typed := "") -> void:
 	var hud: Hud = game.hud
 	var field := LineEdit.new()
-	field.placeholder_text = "The code in it"
+	field.placeholder_text = "Their message, or a code"
 	field.text = typed
 	field.max_length = 600  # The whole message can be pasted, and the code is found in it.
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	field.custom_minimum_size.y = 54
 	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
 	field.add_theme_font_size_override("font_size", Paper.pt(24))
+	field.add_theme_color_override("font_placeholder_color", Color(Paper.INK, 0.62))
 	var use := func() -> void:
 		var code := Visits.find_code(field.text)
 		var d := Visits.of(game.sim)
 		var mine: bool = code != "" and (code == d.code or d.invites.any(func(i: Dictionary) -> bool: return i.code == code))
 		if code == "" or mine:
-			_ask_code("code_mine" if mine else "code_wrong", field.text)
+			_add_friend("code_mine" if mine else "code_wrong", field.text)
 			return
 		DisplayServer.virtual_keyboard_hide()
 		use_code(code)
-	var paste := hud._answer("Paste it", func() -> void:
+	var paste := hud._answer("Paste", func() -> void:
 		field.text = DisplayServer.clipboard_get().replace("\n", " ").left(field.max_length)
 		if Visits.find_code(field.text) != "":
-			use.call())
-	hud.open_parts([hud._line(Friends.say(words)), field, paste, hud._answer("Go", use), hud._answer("Back", open_page, 18)], hud.close)
+			use.call(), 20)
+	hud.open_parts([hud._answer("Send an invitation", invite), hud._line(Friends.say(words), 18), field, hud._side_by_side([paste, hud._answer("Go", use, 20)], 2), hud._answer("Back", open_page, 18)], hud.close)
+
+
+## The game was opened by the link in an invitation. The player touched it a moment ago, so it goes before any page that is
+## open, but not before a story or a visit.
+func _look_at_link(dt: float) -> void:
+	if game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING] or game.keeper.holding or game.stories.is_showing() or game.postcards.is_open():
+		return
+	var free: bool = game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.rooms.on() and not game.hands.busy() and not game.travel.busy and not game.build.on \
+			and not game.together._turning and (game.together.party == null or game.together.meeting.is_on())
+	if not free:
+		if _link_waits == 0.0:
+			say("link_waits", {}, 6.0)
+		_link_waits += dt
+		return
+	_link_waits = 0.0
+	var code := Visits.code_in_link(game.backup.link)
+	game.backup.link = ""
+	if code != "":
+		_open_link(code)
+
+
+## Any page on the web could open the game like this, so nobody becomes a friend before the player has said so.
+func _open_link(code: String) -> void:
+	var hud: Hud = game.hud
+	if Visits.of(game.sim).invites.any(func(i: Dictionary) -> bool: return i.code == code):
+		hud.open_choice(Friends.say("code_mine"), [["Close", hud.close]])
+		return
+	hud.open_choice(Friends.say("link_ask"), [["Say yes", _say_yes.bind(code)], ["Not now", hud.close]])
+
+
+## Whatever has to be asked before the first visit is asked on the way.
+func _say_yes(code: String) -> void:
+	if Friends.shown(game.sim) == "":
+		game.together._choose_name(_say_yes.bind(code))
+	elif not is_open():
+		_ask_first(_say_yes.bind(code))
+	else:
+		use_code(code)
 
 
 ## An invitation takes me there. A friend code, as on a postcard, is a knock.
@@ -1027,7 +1131,7 @@ func use_code(code: String) -> void:
 		return
 	var gate := Visits.read_gate(got.text, sim, code) if got.get("found", false) else {}
 	if gate.is_empty() or Visits.code_for(gate.shut) != code:
-		hud.open_choice(Friends.say("no_cloud" if got.is_empty() else "code_nobody"), [["Try again", _ask_code], ["Close", hud.close]])
+		hud.open_choice(Friends.say("no_cloud" if got.is_empty() else "code_nobody"), [["Try again", _add_friend], ["Close", hud.close]])
 		return
 	var pal := Visits.knock(sim, code, gate, game.clock.now())
 	if pal.is_empty():
@@ -1046,7 +1150,7 @@ func use_code(code: String) -> void:
 		if hud._sheet == sheet and full:
 			hud.open_choice(Friends.say("door_full", {"name": called(pal)}), [["Back", open_page]])
 		elif hud._sheet == sheet:
-			hud.open_choice(_why_not(), [["Try again", _ask_code.bind("friend_code", Visits.written(code))], ["Close", hud.close]])
+			hud.open_choice(_why_not(), [["Try again", _add_friend.bind("friend_code", Visits.written(code))], ["Close", hud.close]])
 		game.save()
 		return
 	game.save()
@@ -1062,7 +1166,7 @@ func _use_invite(code: String) -> void:
 	var sim: Sim = game.sim
 	hud.open_choice(Friends.say("looking"), [["Stop looking", hud.close]])
 	var sheet := hud._sheet
-	var again := _ask_code.bind("friend_code", Visits.written(code))
+	var again := _add_friend.bind("friend_code", Visits.written(code))
 	var got := await letters.read(Visits.invite_record(code))
 	var says := Visits.read_invite(got.text, game.clock.now()) if got.get("found", false) else {}
 	var there := await letters.read(Visits.home_record(says.code)) if not says.is_empty() and is_open() else {}
@@ -1092,4 +1196,4 @@ func _use_invite(code: String) -> void:
 	if was_new:
 		hud.bump()
 		game.crabs.tune([0, 4, 7, 12, 16], 0.11, 0.5)
-	hud.open_choice(game.together._start_name(Friends.say("invite_in" if was_new else "invite_known", {"name": called(pal)})), [["Go over", go.bind(pal)], ["Later", hud.close]])
+	hud.open_choice(game.together._start_name(Friends.say("invite_in" if was_new else "invite_known", {"name": called(pal)})), [["Visit", go.bind(pal)], ["Later", hud.close]])

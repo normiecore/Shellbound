@@ -33,6 +33,14 @@ static func is_edible(content: Content, id: String) -> bool:
 	return id in _data.edible or "food" in content.plants.get(id, {}).get("tags", [])
 
 
+## Every dish made here, the newest first. Not one that this version doesn't know.
+static func known(sim: Sim) -> Array:
+	var made: Dictionary = sim.state.kitchen.recipes_utc
+	var out := made.keys().filter(func(id: String) -> bool: return dishes().has(id))
+	out.sort_custom(func(a: String, b: String) -> bool: return float(made[a]) > float(made[b]))
+	return out
+
+
 ## What the player holds that could go in the pot.
 static func larder(sim: Sim) -> Array:
 	return sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return int(sim.state.bag.gifts[id]) > 0 and is_edible(sim.content, id))
@@ -48,7 +56,13 @@ static func dish_from(what: Array, oven := false) -> String:
 	for id: String in dishes():
 		if dishes()[id].from == in_pot and dishes()[id].get("oven", false) == oven:
 			return id
-	return dish_from(what) if oven else "pot_luck"
+	if oven:
+		return dish_from(what)
+	var islands := in_pot.filter(Fruits.is_one).size()
+	for id: String in dishes():
+		if islands > 0 and dishes()[id].get("islands", 0) == islands:
+			return id
+	return "pot_luck"
 
 
 ## Something they hold the makings of and have never made: one thing first, then two, then the threes that have a name.
@@ -69,6 +83,10 @@ static func untried(sim: Sim, oven := false) -> Array:
 		if worth > score:
 			score = worth
 			best = from
+	var fruits := have.filter(Fruits.is_one)
+	for n: int in [2, 3]:  # Better than any other, since some of it came from a friend.
+		if fruits.size() >= n and not known.has(dish_from(fruits.slice(0, n))):
+			return fruits.slice(0, n)
 	return best
 
 

@@ -519,7 +519,10 @@ func show_mine() -> void:
 	else:
 		var out := play.rules.out().size()
 		list.add_child(_words(play.say("choose", {"count": out if out else "nobody"}) + (" " + play.say("resting") if out < mine.size() else ""), 16, Color(CREAM, 0.8)))
-		mine.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.out and not b.out or a.out == b.out and int(a.uid) < int(b.uid))
+		mine.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: 
+			if is_favourite(a) != is_favourite(b):
+				return is_favourite(a)
+			return a.out and not b.out or a.out == b.out and int(a.uid) < int(b.uid))
 		# Each look is painted once. A picture as tall as hundreds of crabs is more than a phone can hold.
 		var looks := {}
 		for c: Dictionary in mine:
@@ -540,6 +543,11 @@ func show_mine() -> void:
 	_foot("mine")
 
 
+## Those come first in the list, so that one can be found among a hundred. Saved with the crab as `favourite`.
+static func is_favourite(c: Dictionary) -> bool:
+	return c.get("favourite") is bool and c.favourite
+
+
 func _row(c: Dictionary, texture: Texture2D) -> Control:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -553,7 +561,7 @@ func _row(c: Dictionary, texture: Texture2D) -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inside.add_child(p)
 	var kind: String = play.rules.kinds[c.kind].name
-	var l := _words(play.rules.name_of(c) + ("\n" + kind if c.name != "" else ""), 19, CREAM, false)
+	var l := _words(play.rules.name_of(c) + ("\n" + kind if c.name != "" else "") + ("\nA favourite" if is_favourite(c) else ""), 19, CREAM, false)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -609,6 +617,10 @@ func show_crab(uid: int) -> void:
 		under.add_child(play.game.hud._side_by_side([name_it, _dress_button(CrabPlay.key(c))], 2 if Paper.text < 1.3 else 1))
 	else:
 		under.add_child(name_it)
+	under.add_child(_answer("No longer a favourite" if is_favourite(c) else "Make it a favourite", func() -> void:
+		c.favourite = not is_favourite(c)
+		play.game.sim.dirty = true
+		show_crab(uid)))
 	under.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
 	if c.out:
 		var with: bool = int(play.rules.companion().get("uid", -1)) == uid
