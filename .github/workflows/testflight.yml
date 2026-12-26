@@ -59,6 +59,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
+      SHELLBOUND_CLOUDKIT: 1  # The copies of homes that friends visit. docs/TESTFLIGHT.md has what Apple needs for it.
       SHELLBOUND_STORE: ${{ inputs.store_version }}
       SHELLBOUND_OUTSIDE: ${{ inputs.outside }}
     outputs:

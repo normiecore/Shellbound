@@ -171,6 +171,8 @@ func _initialize() -> void:
 func set_up(names: Array) -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
+	if Visits.switched_on == null:
+		Visits.switched_on = false  # Opening a home with a code is what these play. With visits on, friends meet by themselves: meet_anytime_test.gd.
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	wire.rng.seed = 11
 	await process_frame

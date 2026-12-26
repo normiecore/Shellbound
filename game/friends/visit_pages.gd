@@ -57,11 +57,13 @@ func open_page() -> void:
 		_choose_name(open_page)
 		return
 	var names := together.others().map(together.called)
-	if together.hosting():
+	if together.hosting() and together.meeting.is_on():  # They came by themselves, so they are on the one page for all friends.
+		together.neighbours.open_page()
+	elif together.hosting():
 		together._page_waits = false
 		together.door.page_gone()
 		var parts := [hud._line(together._start_name(Friends.say("with", {"names": Friends.listed(names) + (" is" if names.size() == 1 else " are")})) if not names.is_empty() else Friends.say("unheard" if together.door.is_unheard() else "alone"))]
-		if names.size() < Party.MOST - 1 and not together.meeting.is_on():
+		if names.size() < Party.MOST - 1:
 			parts.append(hud._answer("Invite a friend", together.door.invite))
 			parts.append(hud._answer("Share your code, " + together.door.code_text(), together.door.share))
 		if not names.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME:
@@ -70,12 +72,9 @@ func open_page() -> void:
 			parts.append(hud._answer("Report a name", report.bind(typed_names(), open_page), 18))
 		if not names.is_empty():
 			parts.append(hud._answer("Send somebody home", _choose_who_goes, 18))
-		if together.meeting.is_on():  # They came by themselves, and my home is never closed to them.
-			parts.append(hud._answer("My friends", together.neighbours.open_page))
-		else:
-			parts.append(hud._answer("Say goodnight", _ask_goodnight if not names.is_empty() else func() -> void:
-				hud.close()
-				together.goodnight()))
+		parts.append(hud._answer("Say goodnight", _ask_goodnight if not names.is_empty() else func() -> void:
+			hud.close()
+			together.goodnight()))
 		parts.append(hud._answer("Close", hud.close, 18))
 		together._home_page = parts[0]
 		hud.open_parts(parts, hud.close)
