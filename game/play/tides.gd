@@ -240,7 +240,9 @@ func _reach() -> void:
 	if _busy or not is_instance_valid(_find) or game.shore == null:
 		return
 	if Tides.waiting(game.sim, "find") == "":  # Looked at already, and still nice.
-		game.hud.say(_said(_find_id).first[0], 5.0)
+		var times := int(Tides.of(game.sim).times.get(_find_id, 1))
+		var again: Array = _said(_find_id).again
+		game.hud.say(_said(_find_id).first[0] if times < 2 else again[(times - 2) % again.size()], 5.0)  # As it lies there now.
 		return
 	_busy = true
 	var looks_only := _find_id in ["footprints", "hatchlings", "starfish", "picnic", "fleet", "jar", "drawing"]
@@ -345,14 +347,34 @@ func _tell(got: Dictionary) -> void:
 			return
 		game.hud.open_talk(Tides.all()[got.id].name, lines, func() -> void:
 			game.hud.close()
+			_say_what_came(got)
 			if got.has("garment") or got.has("keepsake") or got.has("letter"):
 				game.hud.bump()
 			if got.has("letter") and not Tides.replies(int(got.letter)).is_empty() and int(got.letter) < game.words.tides.letters.size():
 				_offer_reply(int(got.letter)))
 	else:
 		game.hud.say(line, 5.5)
+		_say_what_came(got)
 	if first_ever:
 		game.nipper.later(game.words.tides.nipper)
+
+
+## What went into the satchel, by the names it has there, as with everything else that is picked up.
+func _say_what_came(got: Dictionary) -> void:
+	if got.has("materials"):
+		game.hud.got(Satchel.list(got.materials))
+
+
+## Whether a letter can still be answered: until the next one comes.
+func can_reply(letter: int) -> bool:
+	return letter + 1 == int(Tides.of(game.sim).letters) and not Tides.replies(letter).is_empty() and Tides.answer_to(game.sim, letter).is_empty()
+
+
+## From the page of letters, for whoever closed the question or thought of something later.
+func write_back(letter: int) -> void:
+	game.crabs.close_book()
+	if can_reply(letter):
+		_offer_reply(letter)
 
 
 ## The bottle can go back with a note in it. P. answers in the next one.

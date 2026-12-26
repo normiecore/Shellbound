@@ -679,6 +679,8 @@ func turn_light() -> void:
 
 
 func light_says() -> String:
+	if pastimes.now and pastimes.now.hour() >= 0.0:  # Down there it is always the same hour.
+		return words.lights[light_now()] + words.lights.inside
 	var own := GameClock.light_at(clock.light_hour())
 	return words.lights[light_now()] + (words.lights.own if light_now() == own else words.lights.other)
 
