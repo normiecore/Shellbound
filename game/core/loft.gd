@@ -209,5 +209,5 @@ static func since(state: Dictionary) -> int:
 	if state.get("rooms") is Dictionary:
 		for n: Variant in state.rooms:
 			if str(n).is_valid_int() and is_above(int(str(n))):
-				return 5
+				return 6
 	return 1

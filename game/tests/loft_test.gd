@@ -99,7 +99,7 @@ func each_stage() -> void:
 	check(look[2] > look[1] and look[5] > look[1] + 1.5, "it grows taller: %s" % [look])
 	check(Stages.lying(sim, "grass_shoulder").is_empty(), "there is no second copper crab")
 	check(get_nodes_in_group("wind_vanes").size() == 1, "and a vane turns on its roof")
-	check(SaveFile.version_of(sim.state) == 5, "older builds leave this home alone")
+	check(SaveFile.version_of(sim.state) == 6, "older builds leave this home alone")
 	check(ObjectModels.height_of(house()) > ObjectModels.height("cottage") + 1.0, "its name stands over the new roof")
 
 
