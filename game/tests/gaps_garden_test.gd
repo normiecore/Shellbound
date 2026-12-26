@@ -123,3 +123,13 @@ func case_the_creek_waters_every_bed() -> void:
 	sim.state.fields.at.dunes.creek = true
 	Fields.look_after(sim, now)
 	check(not Revive.can_water(sim, "dunes", "plot_1", now), "and with it, by itself")
+
+
+## A touch works the lid and nothing else, so nobody was ever told that something can grow in it.
+func case_the_cold_frame_has_soil() -> void:
+	await quiet_home([["glasshouse_frame", 2, 2]])
+	await calm_down()
+	for i in 2:
+		main.hud.hush()
+		main.furniture.sets.garden._lid(thing("glasshouse_frame"))
+		check((main.hud.toast_text() == main.furniture.sets.garden.line("frame_soil")) == (i == 0), "it is said once: " + main.hud.toast_text())

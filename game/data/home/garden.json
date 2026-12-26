@@ -26,6 +26,7 @@
  "hive_new": "The bees have moved in. There'll be a jar of honey tomorrow.",
  "hive_done": "They're hard at it. There'll be a jar of honey tomorrow.",
  "honey": "Honey. It goes on bread, and the bread is in there too.",
+ "frame_soil": "There's soil under the glass. A seed or a plant from the satchel can go in it.",
  "too_tall": "The {plant} has grown out of the top. The lid stays up."
 }
 }
