@@ -1146,6 +1146,7 @@
     "wants": "Still to go in: {wants}.",
     "more": "It's coming along. Still to go in: {wants}.",
     "done": "That's the last of it. The {thing} is up.",
+    "bare": "Four huts or cottages can be furnished, and you have four already. One more would stay bare inside.",
     "given_back": "Everything that went into it is in your satchel again."
   },
   "cups": {

@@ -486,8 +486,11 @@ func _act(token: Dictionary) -> void:
 				game.sound.effect("tap", 0.7, 0.7)
 				game.hud.say("Another needs %s more." % Satchel.list(game.satchel._short_of(Land.more(thing.id))), 3.0)
 			else:
+				var bare: bool = game.sim.stored_count(thing.id) == 0 and Rooms.too_many(game.sim, thing.id)
 				_one_more(thing)
 				_put_beside(thing)
+				if bare:  # Put back lies beside it.
+					game.hud.say(game.words.sites.bare, 7.0)
 		"back":
 			put_back()
 		"stow":
