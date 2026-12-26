@@ -88,7 +88,7 @@ var PAGES := {
 		main.backup.put_by()
 		for i in 5:
 			var other: Dictionary = main.backup.spares()[0].duplicate(true)
-			other.merge({"home": "other%d" % (i / 2), "crab": ["Pip", "Juniper", "Marmalade Jones"][i / 2], "at": int(main.clock.now()) - 90000 * (i + 1)}, true)
+			other.merge({"home": "other%d" % (i / 2), "writer": "other%d" % (i / 2), "crab": ["Pip", "Juniper", "Marmalade Jones"][i / 2], "at": int(main.clock.now()) - 90000 * (i + 1)}, true)
 			main.backup._put_by(other)
 		main.backup.open_page(false),
 	"homes_go": func() -> void: main.backup._confirm(main.backup.by_home()[-1][0], main.backup.open_page.bind(false)),

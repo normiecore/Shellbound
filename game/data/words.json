@@ -1223,7 +1223,7 @@
   "as_it_was": "Last played %s %s, with %d things in it.",
   "stays_so": "%s stays in the list, so you can come back to it.",
   "go_back_sure": "Go back to %s?",
-  "go_back": "Go back",
+  "go_back": "Go back to %s",
   "now_kept": "Your home as it is now is kept too.",
   "welcome_back": "Welcome back. %s's home is in your iCloud, as you left it %s, with %d things in it. Would you like it?",
   "which": "There is another home in your iCloud: %s's, played %s %s, with %d things in it. The one here was last played %s. Which would you like?",

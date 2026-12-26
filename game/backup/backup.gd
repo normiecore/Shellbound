@@ -502,7 +502,7 @@ func _confirm(copy: Dictionary, back: Callable) -> void:
 	var name: String = words.home_of % _name_of(copy)
 	var says: String = words.as_it_was % [_date(copy.at), _phrase(copy.on), copy.things]
 	if _is_here(copy):
-		game.hud.open_rows(words.go_back_sure % _date(copy.at), says + " " + words.now_kept, [], [[[words.go_back, take.bind(copy)]], [[words.back, back]]])
+		game.hud.open_rows(words.go_back_sure % _date(copy.at), says + " " + words.now_kept, [], [[[words.go_back % _date(copy.at), take.bind(copy)]], [[words.back, back]]])
 		return
 	var under := [[words.back, back]]
 	if by_home().any(func(days: Array) -> bool: return days.size() > 1 and days[0] == copy):

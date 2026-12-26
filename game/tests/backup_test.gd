@@ -357,7 +357,7 @@ func phones() -> void:
 	var pick: Dictionary = one.backup.homes().filter(func(h: Dictionary) -> bool: return h.at == older)[0]
 	one.backup._confirm(pick, one.backup.open_page.bind(false))
 	await _picture("confirm")
-	await _press(one, "Go back")
+	await _press(one, "Go back to " + Backup._date(older))
 	check(int(one.sim.state.bag.materials.get("stone", 0)) != 77, "the first home is back")
 	check(one.backup.spares().size() == 2, "and the one it replaced is kept too")
 	check(cloud.values().any(func(t: String) -> bool: return int(HomeCopies.open(HomeCopies.read(t)).bag.materials.get("stone", 0)) == 77), "iCloud still has the newer one")
