@@ -142,10 +142,19 @@ static func now(sim: Sim) -> Dictionary:
 		"favour":
 			var f := favour(sim, id)
 			if Favours.is_met(sim, id):  # Done, and whoever asked hasn't heard.
-				out.merge({"id": "hope_tell", "words": {"who": Folk.name_of(f.who, sim)}}, true)
+				out.merge({"id": "hope_tell", "words": {"who": Folk.called(f.who, sim)}}, true)
 				return out
 			out.merge({"id": "hope_favour", "words": {"line": f.line}, "have": int(f.get("have", 0)), "need": int(f.get("need", 0))}, true)
 	return out
+
+
+## Whether what is kept at the top is for somebody who is on this very beach: what they asked for is done, or carried to them.
+static func waits_here(sim: Sim) -> bool:
+	var f := favour(sim, id_of(sim.state.hope)) if kind_of(sim.state.hope) == "favour" else {}
+	if f.is_empty() or not (Favours.all()[f.id].has("to") or Favours.is_met(sim, f.id)):
+		return false
+	var at := Folk.look_for(sim, f.who)
+	return f.who in Folk.guests_at(sim, sim.state.crab.place) or at != "" and at == Folk.about(f.who).get("at", "") and at in [sim.state.crab.place, sim.here()]
 
 
 ## Puts it before everything the game would have picked by itself, except what is only true just now.

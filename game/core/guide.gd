@@ -19,6 +19,8 @@ static func ideas(sim: Sim, now: float) -> Array:
 	var room := Rooms.step_out(sim)  # They are about the garden, also while the player is in a room.
 	if sim.ashore:
 		_ashore(sim, now, out)
+		if Hopes.waits_here(sim):
+			Hopes.into(sim, out)
 	else:
 		var settled := int(sim.state.visit.number) > WAVED
 		if not settled:
