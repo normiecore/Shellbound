@@ -9,8 +9,8 @@ extends RefCounted
 const AT := {
 	"washed_trumpet": {"place": "sounding_caves", "foot": Vector2(5.14, 1.30), "yaw": -1.1, "size": 1.15, "tile": Vector2i(12, 10), "up": 0.62},
 	"washed_board": {"place": "sounding_caves", "foot": Vector2(-4.50, 6.30), "yaw": 0.35, "size": 1.15, "tile": Vector2i(4, 13)},
-	"washed_bell": {"place": "washing_cove", "foot": Vector2.ZERO, "yaw": 0.35, "size": 1.3, "tile": Vector2i(3, 7)},
-	"washed_lamp": {"place": "river_mouth", "foot": Vector2.ZERO, "yaw": 0.70, "size": 0.8, "tile": PoolStage.FRONT},
+	"washed_bell": {"place": "washing_cove", "foot": Vector2.ZERO, "yaw": 0.35, "size": 1.3, "tile": Vector2i(4, 7)},
+	"washed_lamp": {"place": "river_mouth", "foot": Vector2.ZERO, "yaw": 0.70, "size": 0.8, "tile": Vector2i(5, -2)},
 }
 const DOOR_OF := Vector2i(2, 5)  ## The hut with the bell. It and its door are where CoveModels.hut has them.
 const OVER_DOOR := Vector3(0.45, 1.68, 1.30)  ## The top of the bell's bracket, in the hut's own space. It stands straight out from the boards, under the edge of the roof.
