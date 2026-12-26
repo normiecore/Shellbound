@@ -1,11 +1,12 @@
 class_name ScarfSide
 extends Control
-## Beside the knitting: the whole scarf in small, from its first row at the bottom up to the length it is to have, with the
+## Beside the knitting: the whole piece, a garment in its own shape (ui/garment_shape.gd) or the scarf in small, from its first row at the bottom up to the length it is to have, with the
 ## rows still to come pale and in the wool that is on the needles now, small patterns and all. Under it stands how much is
 ## left. Across from the way out are Undo, a row at a time, and Redo for as long as there is anything to put back.
 ## play/pastimes/knitting.gd gives it what it shows, and asks it what a touch is on.
 
-const WIDE := 26.0  ## Of the scarf.
+const WIDE := 26.0  ## Of the scarf,
+const GARMENT := 84.0  ## and of anything else, which is as high as it is wide.
 const ROW := 1.9  ## Height of a row, where they all fit at that.
 const EDGE := 6.0  ## Glaze round it.
 const ROUND := 50.0
@@ -20,6 +21,8 @@ var low := Vector2.ZERO  ## The middle of the way out. Undo is across from it.
 var number := ""  ## How many rows, what of, and how long that takes.
 var says := ""
 var time := ""
+var tags := []  ## How many rows each ball has left: [where, how many, whether it is in use].
+var _shape := ""  ## The pattern of a garment, or "" for a scarf.
 var _yarn: ImageTexture
 var _made := 0
 var _all := 1
@@ -36,8 +39,9 @@ func _init() -> void:
 ## What is knitted of it, and what it will be if they go on with this wool.
 func show_piece(piece: Dictionary, wool: String) -> void:
 	_made = Scarves.rows(piece)
+	_shape = piece.get("what", "")
 	_all = maxi(_made, Scarves.goal(piece)) if Scarves.goal(piece) > 0 else _made + OPEN_END
-	var image := picture(piece.get("runs", []), _made, _all, mini(_all, 512), wool)
+	var image := picture(piece.get("runs", []), _made, _all, mini(_all, 512), wool) if _shape == "" else GarmentShape.picture(_shape, piece.get("runs", []), _made, _all, 168, wool)
 	if _yarn and Vector2i(_yarn.get_size()) == image.get_size():
 		_yarn.update(image)
 	else:
@@ -100,6 +104,8 @@ static func folded(piece: Dictionary) -> ImageTexture:
 
 
 func strip() -> Rect2:
+	if _shape != "":
+		return Rect2(12.0, top + EDGE, GARMENT, GARMENT)
 	var room := low.y - top - 330.0  ## Down to where the basket begins on the smallest phone.
 	return Rect2(18.0, top + EDGE, WIDE, clampf(_all * ROW, 40.0, clampf(room, 120.0, 330.0)))
 
@@ -107,7 +113,7 @@ func strip() -> Rect2:
 ## With the words under it, all of it one thing to touch.
 func plate() -> Rect2:
 	var s := strip()
-	return Rect2(6.0, s.position.y - EDGE, 66.0, s.size.y + EDGE * 2.0 + 50.0 * maxf(1.0, Paper.text))
+	return Rect2(6.0, s.position.y - EDGE, maxf(66.0, s.size.x + 12.0), s.size.y + EDGE * 2.0 + 50.0 * maxf(1.0, Paper.text))
 
 
 func undo_at() -> Vector2:
@@ -138,7 +144,11 @@ func _draw() -> void:
 		draw_style_box(Tray._plain(Tray.RIM, 12), frame.grow(1.5))
 		draw_style_box(Tray._plain(Glyphs.GLAZE.darkened(0.42) if pressed != "whole" else Glyphs.GLAZE.darkened(0.2), 11), frame)
 		draw_texture_rect(_yarn, s, false)
-		var y := s.end.y - s.size.y * _made / _all  # A needle where they are now.
+		var done := float(_made) / _all
+		if _shape != "":
+			var reach: Array = GarmentShape.REACH.get(_shape, GarmentShape.REACH.knit_jumper)
+			done = lerpf(reach[0], reach[1], done)
+		var y := s.end.y - s.size.y * done  # A needle where they are now.
 		if _made < _all:
 			draw_line(Vector2(s.position.x - 5.0, y), Vector2(s.end.x + 5.0, y), Color("8a5a3c"), 4.0, true)
 			draw_line(Vector2(s.position.x - 5.0, y - 0.5), Vector2(s.end.x + 5.0, y - 0.5), Color("e8c48c"), 2.4, true)
@@ -148,11 +158,13 @@ func _draw() -> void:
 			if one[1] == "":
 				continue
 			var points := Paper.pt(one[2])
-			while points > 11 and (one[0] as Font).get_string_size(one[1], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > 74.0:
+			while points > 11 and (one[0] as Font).get_string_size(one[1], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > maxf(74.0, s.size.x + 10.0):
 				points -= 1
 			line += points * 0.92
 			_word(one[0], one[1], points, Vector2(s.get_center().x, line))
 			line += points * 0.22
+	for tag: Array in tags:
+		_word(_bold, str(tag[1]), Paper.pt(17 if tag[2] else 14), tag[0])
 	if undo_on:
 		_round("undo", undo_at(), true)
 	if redo_on:

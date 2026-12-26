@@ -60,6 +60,7 @@ var _counted_in := {}
 var _on_chip := -1  ## The kind of thing under the finger.
 var _on_puller := false  ## The finger is on the button that pulls the tray up.
 var many := 1  ## How many of it are made or cooked at once.
+var _on_help := false  ## Or on the question mark.
 var _on_act := false  ## The finger is on that button.
 var _on_more := ""  ## Or on one of the small ones beside it: "see" or "many".
 var _to_paint := []  ## Pictures of things nobody has looked at yet: [id, dye, key].
@@ -187,6 +188,7 @@ func _lay_out() -> void:
 	cloth.piles = []
 	cloth.pages = []
 	cloth.chips.all = []
+	cloth.help = ""
 	cloth.stuff = pictures
 	cloth.purse_of = bag.materials
 	for m: String in Materials.shown(game.sim):
@@ -789,6 +791,22 @@ func _scarves() -> ScarfTray:
 	return game.pastimes.named("knitting").tray
 
 
+## Another tray in place of this one, for the same job, with something on it chosen: its kind and id, or "" for the first.
+func turn_to(show: String) -> void:
+	only = ""
+	_crowded = false
+	game.hud.cloth.most = 0
+	game.hud.cloth.chips.slide = 0.0
+	_lay_out_pocket()
+	var things: Array = game.hud.cloth.things
+	var at := maxi(0, things.find_custom(func(t: Dictionary) -> bool: return _key(t) == show))
+	if not things.is_empty():
+		_chosen = _key(things[at])
+		_chosen_at = INF
+		_offer()
+		game.hud.cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, game.hud.cloth.widest())
+
+
 func _lay_out_pocket() -> void:
 	_chosen = ""
 	var cloth: Cloth = game.hud.cloth
@@ -1000,12 +1018,14 @@ func _touch(event: InputEvent) -> void:
 		_on_more = cloth.more_at(event.position) if not _on_act else ""
 		_on_puller = cloth.puller_has(event.position)
 		cloth.puller_held = _on_puller
-		_on_chip = cloth.chip_at(event.position) if not _on_puller else -1
+		_on_help = not _on_puller and cloth.help_has(event.position)
+		cloth.help_held = _on_help
+		_on_chip = cloth.chip_at(event.position) if not _on_puller and not _on_help else -1
 		cloth.chips.held = _on_chip
 		cloth.more_held = _on_more
 		cloth.held = _pull
 		cloth.page_held = _page_on
-		if _pull >= 0 or _page_on >= 0 or _on_chip >= 0 or _on_puller:
+		if _pull >= 0 or _page_on >= 0 or _on_chip >= 0 or _on_puller or _on_help:
 			game.sound.effect("tap", 1.0, 0.5)
 	elif event.index != _finger:
 		return
@@ -1018,6 +1038,7 @@ func _touch(event: InputEvent) -> void:
 			cloth.page_held = -1
 			cloth.chips.held = -1
 			cloth.puller_held = false
+			cloth.help_held = false
 			if not (_on_act and cloth.act_has(event.position) or _on_more != "" and cloth.more_at(event.position) == _on_more):  # A thumb rolls a little on a button.
 				_moved = true
 				cloth.act_held = false
@@ -1078,6 +1099,8 @@ func _touch(event: InputEvent) -> void:
 				_do_more(_on_more)
 			elif _on_puller:
 				_pull_up(not cloth.spread or cloth.pull.want < 0.9)
+			elif _on_help:
+				game.hud.say(cloth.help, 14.0)
 			elif _page_on >= 0:
 				_tell(cloth.pages[_page_on])
 			elif _on_chip >= 0 and _on_chip < cloth.chips.all.size():  # A friend may have filled the pot meanwhile, and then there are none.
@@ -1145,6 +1168,7 @@ func _hold_nothing() -> void:
 	cloth.act_held = false
 	cloth.more_held = ""
 	cloth.puller_held = false
+	cloth.help_held = false
 	cloth.chips.held = -1
 	cloth.lifted = false
 	cloth.touched = false
@@ -1154,6 +1178,7 @@ func _let_go() -> void:
 	_on_act = false
 	_on_more = ""
 	_on_puller = false
+	_on_help = false
 	_on_chip = -1
 	_slid = false
 	_spent = false
@@ -1263,6 +1288,9 @@ func _not_here(thing: Dictionary) -> String:
 
 
 func _tell(thing: Dictionary) -> void:
+	if mode == "scarves":
+		_scarves().tell(thing)
+		return
 	if thing.kind == "material":
 		_tell_stuff(thing.id)
 		return
@@ -1273,8 +1301,6 @@ func _tell(thing: Dictionary) -> void:
 		game.hud.say(game.words.keepsakes.get(thing.id, "") if thing.kind == "keepsake" else _not_here(thing), 4.0)
 		return
 	match thing.kind:
-		"scarf":
-			_scarves().tell(thing)
 		"back":
 			game.sound.effect("page", 1.0, 0.5)
 			mode = ""

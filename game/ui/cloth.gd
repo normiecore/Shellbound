@@ -11,6 +11,7 @@ const CREAM := Color("fff4dc")
 const SOFT := Color("b4d3ce")
 const PICTURE := 74.0
 const LOW := 62.0  ## A picture where there are many rows.
+const HELP := 30.0  ## The question mark. More than that answers a touch.
 const HIGHEST := 0.70  ## Of the screen, pulled up. The world can still be seen above it, and touched to close the tray.
 
 var open := false
@@ -40,6 +41,8 @@ var touched := false  ## A finger is on it. Once it is gone, the rows come to re
 var down := 0.0  ## How far the rows are slid.
 var most := 0  ## How many things there are of all kinds, so that it stays as high while one kind is looked at.
 var puller_held := false
+var help := ""  ## What the question mark at the top says, on a tray that has one.
+var help_held := false
 var lifted := false  ## The thing that is held has come loose, and goes along with the finger.
 var screen := 844.0
 var foot := 10.0  ## What is kept clear under it for the home bar.
@@ -160,9 +163,19 @@ func puller_has(p: Vector2) -> bool:
 	return can_spread() and Rect2(puller().position.x - 4.0, row(), Pull.MARK + 12.0, maxf(44.0, purse() + 5.0)).has_point(p - position)
 
 
+## Beside that button, or in its place.
+func help_at() -> Vector2:
+	var x := Tray.PAD - 2.0 + (Pull.MARK + 2.0 if can_spread() else 0.0) + HELP * 0.5
+	return Vector2(x if Tray.left else size.x - x, row() + purse() * 0.5 + 2.0)
+
+
+func help_has(p: Vector2) -> bool:
+	return help != "" and Rect2(help_at() - Vector2(22.0, 24.0), Vector2(HELP * 0.5 + 24.0, 46.0)).has_point(p - position)
+
+
 ## The width the counts or the kinds have, and where they begin.
 func _band() -> Vector2:
-	var takes := Pull.MARK + 2.0 if can_spread() else 0.0
+	var takes := (Pull.MARK + 2.0 if can_spread() else 0.0) + (HELP + 6.0 if help != "" else 0.0)
 	return Vector2(Tray.PAD + (takes if Tray.left else 0.0), size.x - Tray.PAD * 2.0 - takes)
 
 
@@ -390,6 +403,10 @@ func _draw() -> void:
 	_names.visible = not chips.all.is_empty()
 	if can_spread():
 		Pull.mark(self, puller(), puller_held, spread and pull.want > 0.9)
+	if help != "":
+		Tray.well(self, Rect2(help_at() - Vector2.ONE * HELP * 0.5, Vector2.ONE * HELP), false, help_held)
+		var points := mini(Paper.pt(19), 22)
+		draw_string(_bold, help_at() + Vector2(-HELP * 0.5, points * 0.33), "?", HORIZONTAL_ALIGNMENT_CENTER, HELP, points, CREAM)
 	if chips.all.is_empty():
 		var px := _band().x - 3.0
 		var side := minf(34.0, pile_room() * 0.55)

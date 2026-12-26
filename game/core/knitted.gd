@@ -220,6 +220,15 @@ static func begin(sim: Sim, k: Dictionary, id: String) -> String:
 	return ""
 
 
+## The ball to go on with when the one in use has run out: as near to it as there is. Or "".
+static func next_ball(k: Dictionary, after: String) -> String:
+	var there := balls(k)
+	for key: String in there:
+		if dye_of(key) == dye_of(after):
+			return key
+	return there[0] if not there.is_empty() else ""
+
+
 ## One row of the piece on the needles, if there is wool for it.
 static func knit_row(k: Dictionary, key: String) -> bool:
 	if ball(k, key) <= 0:

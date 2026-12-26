@@ -1,7 +1,12 @@
 class_name ScarfTray
 extends RefCounted
-## The scarves on the satchel's tray: which to knit on with, a new one, and which the crab wears. It opens from the knitting
-## basket, and from a touch on the scarf the crab has on, wherever that is. The rules are in core/scarves.gd.
+## Knitting on the satchel's tray: what is begun, the patterns there are and the shadows of those to come, the wool, and what
+## is finished. It opens from the knitting basket, and from a touch on the scarf the crab has on, wherever that is, and then
+## only has the scarves. The rules are in core/knitted.gd and core/scarves.gd.
+##
+## Two smaller trays lie behind it: what to spin a ball with, and whom to give something to. Each has Back.
+## Things on it are {kind, id}: "pattern" (id of the garment, or NEW for a scarf), "shadow", "raw" (a material), "ball" (a key),
+## "begun" and "scarf" (the number of the piece), "garment" (its uid), "flower" (a dye, or "" for none) and "who" (their key).
 
 const NEW := "new"
 
@@ -9,6 +14,10 @@ var game: Node
 var _knit: Pastime
 var _uid := -1  ## The basket that was touched, or -1.
 var _from_crab := false
+var _spinning := ""  ## The material that is being spun, while that tray is out.
+var _giving := -1  ## The garment that is being given away, by its uid.
+var _spun := {}  ## The last ball: {of, key, rows, flower}. It can be undone while the tray is out.
+var _new_here := []  ## What has just been opened, which has a daisy.
 
 
 func _init(main: Node, knitting: Pastime) -> void:
@@ -16,14 +25,33 @@ func _init(main: Node, knitting: Pastime) -> void:
 	_knit = knitting
 
 
-## `show` is the number of the scarf to begin at. Without, it is the one on the needles, or a new one if that is finished.
-func open(basket := -1, show := -1) -> void:
+## `show` is the number of the piece to begin at, or the kind and id of anything on the tray. Without, it is what is on the needles,
+## or the scarf's pattern if nothing is.
+func open(basket := -1, show: Variant = -1) -> void:
 	_uid = basket
 	_from_crab = basket < 0
+	_spinning = ""
+	_giving = -1
+	_spun = {}
 	var k: Dictionary = _knit.kept()
-	if show < 0 and Scarves.rows(k) > 0 and not k.get("done", false):
-		show = Scarves.id_of(k)
-	game.satchel.open("scarves", str(show) if show >= 0 else NEW)
+	var at := str(show)
+	if show is int and show < 0:
+		at = "begun:%d" % Scarves.id_of(k) if Scarves.is_begun(k) and not k.get("done", false) else "pattern:" + NEW
+	elif show is int:
+		at = "%s:%d" % ["scarf" if _from_crab or Scarves.by_id(k, show).get("done", false) else "begun", show]
+	game.satchel.open("scarves", at)
+
+
+## After something is finished: the tray again, at the new thing, and with a daisy on whatever that has opened.
+func open_at(show: String, opened: Array) -> void:
+	_new_here = opened.map(func(s: Dictionary) -> String: return s.id)
+	open(int(_knit.basket().get("uid", -1)), show)
+
+
+## One tray in place of another, with something on it chosen.
+func _turn_to(show: String) -> void:
+	game.sound.effect("page", 1.1, 0.5)
+	game.satchel.turn_to(show)
 
 
 ## Knitting is done sitting at the basket, at one's own home.
@@ -31,39 +59,162 @@ func _can_knit() -> bool:
 	return game.mode == game.Mode.HOME and game.shore == null and not _knit.basket().is_empty()
 
 
+# --- What lies on it --------------------------------------------------------------------------------------------------
+
+
 func fill(cloth: Cloth) -> void:
 	var k: Dictionary = _knit.kept()
 	var says: Dictionary = game.words.scarves
 	cloth.piles = []
-	if _can_knit() and not _from_crab:
-		cloth.things.append({"kind": "scarf", "id": NEW, "picture": game.hud.thumbs.get("knitting_basket"), "under": "", "name": says.new})
+	if _giving >= 0:
+		_fill_who(cloth)
+		return
+	if _spinning != "":
+		_fill_flowers(cloth)
+		return
+	if _from_crab or not _can_knit():
+		for piece: Dictionary in Scarves.all(k).filter(Scarves.is_scarf):
+			_add_scarf(cloth, k, piece)
+		return
+	cloth.help = says.help
 	for piece: Dictionary in Scarves.all(k):
-		var under: String = says.done if piece.get("done", false) else says.of if Scarves.goal(piece) > 0 else says.some
-		if Scarves.is_worn(k, piece):
-			under = says.worn
-		cloth.things.append({"kind": "scarf", "id": str(Scarves.id_of(piece)), "picture": ScarfSide.folded(piece), "name": _name_of(piece),
-			"under": under.format({"crab": game.crab_name(), "rows": Scarves.rows(piece), "goal": Scarves.goal(piece)})})
+		if not piece.get("done", false):
+			_add_begun(cloth, k, piece)
+	_add(cloth, "pattern", NEW, game.hud.thumbs.get("knitting_basket"), says.new, "")
+	for id: String in Knitted.open_patterns(k):
+		_add(cloth, "pattern", id, GarmentShape.pattern(id), _short(id), says.rows.format({"n": Knitted.rows_of(id)}))
+		cloth.things[-1].new = id in _new_here
+	CraftSteps.lay(cloth, Knitted.ladder(), Knitted.total(k), _shadow, says.until)
+	for of: String in Knitted.open_materials(k):
+		if Knitted.raw(k, of) > 0:
+			_add(cloth, "raw", of, GarmentShape.ball(Knitted.NATURAL, false), Knitted.material(of).name, says.to_spin.format({"n": Knitted.raw(k, of)}))
+	for key: String in Knitted.balls(k):
+		_add(cloth, "ball", key, GarmentShape.ball(key, true), _wool_name(key, true), says.rows.format({"n": Knitted.ball(k, key)}))
+	for piece: Dictionary in Scarves.all(k):
+		if piece.get("done", false):
+			_add_scarf(cloth, k, piece)
+	for item: Dictionary in Wardrobe.items(game.sim):
+		if Knitted.is_knitted(item.id):
+			_add(cloth, "garment", str(int(item.uid)), tile_of(item), _short(item.id), _whereabouts(item))
 
 
-## By its colours, since that is how people know their scarves.
+func _add(cloth: Cloth, kind: String, id: String, picture: Texture2D, called: String, under: String) -> void:
+	cloth.things.append({"kind": kind, "id": id, "picture": picture, "name": Sayings.capital(called), "under": under})
+
+
+func _add_scarf(cloth: Cloth, k: Dictionary, piece: Dictionary) -> void:
+	var says: Dictionary = game.words.scarves
+	var under: String = says.done if piece.get("done", false) else says.of if Scarves.goal(piece) > 0 else says.some
+	if Scarves.is_worn(k, piece):
+		under = says.worn
+	_add(cloth, "scarf", str(Scarves.id_of(piece)), ScarfSide.folded(piece), _name_of(piece), under.format({"crab": game.crab_name(), "rows": Scarves.rows(piece), "goal": Scarves.goal(piece)}))
+
+
+func _add_begun(cloth: Cloth, k: Dictionary, piece: Dictionary) -> void:
+	if Scarves.is_scarf(piece):
+		_add_scarf(cloth, k, piece)
+		cloth.things[-1].kind = "begun"
+		return
+	_add(cloth, "begun", str(Scarves.id_of(piece)), GarmentShape.tile(piece.what, piece.get("runs", []), Scarves.rows(piece), Scarves.goal(piece)), _short(piece.what),
+		(game.words.scarves.of as String).format({"rows": Scarves.rows(piece), "goal": Scarves.goal(piece)}))
+
+
+func _shadow(step: Dictionary) -> Texture2D:
+	return GarmentShape.shadow(step.id) if step.kind == "pattern" else GarmentShape.shadow_of_ball()
+
+
+## A finished garment in its own colours.
+static func tile_of(item: Dictionary) -> Texture2D:
+	var rows := Scarves.rows(item)
+	return GarmentShape.tile(item.id, item.get("runs", []), rows, maxi(1, rows))
+
+
+func _short(id: String) -> String:
+	return Dressing.short_name(Wardrobe.about(id).name)
+
+
+func _whereabouts(item: Dictionary) -> String:
+	match item.at:
+		"worn": return "wearing"
+		"line": return "on the line"
+		"friend": return "on " + game.dressing.name_of(item.who)
+		"basket": return "in the basket"
+	return "in the garden"
+
+
+## A scarf is called by its colours, since that is how people know their own.
 func _name_of(piece: Dictionary) -> String:
 	var says: Dictionary = game.words.scarves
-	var wools := Scarves.wools(piece).map(func(w: String) -> String: return says.wools.get(w, "wool"))
+	var wools := Scarves.wools(piece).map(func(w: String) -> String: return _wool_name(w, false))
+	if wools.is_empty():
+		return says.scarf
 	return Sayings.capital((says.two as String).format({"a": wools[0], "b": wools[1]})) if wools.size() > 1 else (says.one as String).format({"a": wools[0]})
 
 
+## "red", or "red silk". With `whole`, plain wool says so too.
+func _wool_name(key: String, whole: bool) -> String:
+	var dye := Knitted.dye_of(key)
+	var colour: String = game.words.scarves.wools.get(dye, game.words.scarves.like.format({"flower": game.content.plants.get(dye, {}).get("gift", "flower")}))
+	var of := Knitted.spun_of(key)
+	return "%s %s" % [colour, (Knitted.material(of).name as String).to_lower()] if whole or of != Knitted.WOOL else colour
+
+
+# --- What can be done -------------------------------------------------------------------------------------------------
+
+
 func _piece(thing: Dictionary) -> Dictionary:
-	return Scarves.by_id(_knit.kept(), int(thing.id)) if thing.id != NEW else {}
+	return Scarves.by_id(_knit.kept(), int(thing.id)) if thing.kind in ["scarf", "begun"] else {}
 
 
 ## The buttons over the tray. From the basket the knitting comes first, and from the crab what it wears.
 func offer(thing: Dictionary, cloth: Cloth) -> void:
 	var says: Dictionary = game.words.scarves
-	if thing.id == NEW:
-		cloth.act = {"says": says.begin}
+	var k: Dictionary = _knit.kept()
+	match thing.kind:
+		"pattern":
+			cloth.act = {"says": says.begin}
+			if thing.id != NEW and Knitted.have(k) < Knitted.rows_of(thing.id):
+				cloth.more.wish = says.unwish if k.get("wish", "") == thing.id else says.wish
+		"raw":
+			cloth.act = {"says": says.spin}
+		"ball":
+			if Scarves.is_begun(k) and not Scarves.is_full(k) and not k.get("done", false):
+				cloth.act = {"says": says.knit_with, "does": "with"}
+		"flower":
+			var n := Knitted.ball_of(k, _spinning)
+			if n > 0:
+				cloth.act = {"says": says.spin_n.format({"n": n})}
+				if _all_of(thing.id) > 1:
+					cloth.more.all = says.spin_all.format({"n": mini(Knitted.raw(k, _spinning), _all_of(thing.id) * Knitted.BALL)})
+			if not _spun.is_empty():
+				cloth.more.undo = says.undo
+			cloth.more.back = says.back
+		"who":
+			cloth.act = {"says": says.give_to.format({"name": thing.name})} if thing.get("short", "") == "" else {"says": thing.short, "short": true}
+			cloth.more.back = says.back
+		"garment":
+			_offer_garment(Wardrobe.by_uid(game.sim, int(thing.id)), cloth)
+		"scarf", "begun":
+			_offer_piece(_piece(thing), cloth)
+
+
+func _offer_garment(item: Dictionary, cloth: Cloth) -> void:
+	var says: Dictionary = game.words.scarves
+	if item.get("at") == "friend":  # It stays where it was given, until something else goes there.
 		return
-	var piece := _piece(thing)
+	cloth.act = {"says": says.give, "does": "give"}
+	cloth.more.wear = says.off if item.get("at") == "worn" else says.wear
+	if item.get("at") == "basket":
+		cloth.more.unravel = says.unravel
+
+
+func _offer_piece(piece: Dictionary, cloth: Cloth) -> void:
 	if piece.is_empty():
+		return
+	var says: Dictionary = game.words.scarves
+	if not Scarves.is_scarf(piece):
+		cloth.act = {"says": says.knit, "does": "knit"}
+		cloth.more.unravel = says.unravel
 		return
 	var done: bool = piece.get("done", false)
 	var puts: String = says.off if Scarves.is_worn(_knit.kept(), piece) else says.wear
@@ -73,34 +224,111 @@ func offer(thing: Dictionary, cloth: Cloth) -> void:
 			cloth.more.knit = says.longer if done else says.knit
 	else:
 		cloth.act = {"says": says.knit, "does": "knit"}
-		cloth.more.wear = puts
+		if Scarves.rows(piece) > 0:
+			cloth.more.wear = puts
 	if not _from_crab:
 		cloth.more.unravel = says.unravel
 
 
 func tell(thing: Dictionary) -> void:
-	var piece := _piece(thing)
-	game.hud.say(game.words.scarves.new_says if piece.is_empty() else _knit.tell(piece), 5.0)
+	var says: Dictionary = game.words.scarves
+	var k: Dictionary = _knit.kept()
+	var line := ""
+	match thing.kind:
+		"pattern":
+			line = says.new_says
+			if thing.id != NEW:
+				line = (says.pattern if Knitted.have(k) >= Knitted.rows_of(thing.id) else says.pattern_short).format({"what": Wardrobe.about(thing.id).name, "rows": Knitted.rows_of(thing.id), "have": Knitted.have(k)})
+		"shadow": line = CraftSteps.tell(Knitted.ladder(), Knitted.total(k), thing.id, says.shadow)
+		"raw": line = says.raw.format({"what": Knitted.material(thing.id).name, "n": Knitted.raw(k, thing.id)}) + " " + Knitted.material(thing.id).says
+		"ball": line = Sayings.capital(says.ball.format({"what": _wool_name(thing.id, true), "n": Knitted.ball(k, thing.id)}))
+		"flower": line = says.plain if thing.id == "" else says.flower.format({"flower": thing.name.to_lower(), "colour": _wool_name(thing.id, false)})
+		"who": line = thing.get("says", "")
+		"garment": line = _about_garment(Wardrobe.by_uid(game.sim, int(thing.id)))
+		_:
+			var piece := _piece(thing)
+			line = _knit.tell(piece) if not piece.is_empty() else ""
+	if line != "":
+		game.hud.say(line, 6.0)
+
+
+func _about_garment(item: Dictionary) -> String:
+	if item.is_empty():
+		return ""
+	var says: Dictionary = game.words.scarves
+	if item.at != "friend":
+		return says.made.format({"what": Wardrobe.about(item.id).name, "rows": Scarves.rows(item)})
+	var until := Knitted.ready_utc(item, game.clock.now())
+	var name: String = game.dressing.name_of(item.who)
+	return Sayings.capital((says.wears_until if until > 0.0 else says.wears).format({"name": name, "day": game.dressing.day_name(until)}))
 
 
 func press(thing: Dictionary, what: String) -> void:
 	var k: Dictionary = _knit.kept()
 	var says: Dictionary = game.words.scarves
-	if thing.id == NEW:
-		if not Scarves.has_room(k):
+	if what == "act":
+		what = game.hud.cloth.act.get("does", "act")
+	if what == "back":
+		var to := "raw:" + _spinning if _spinning != "" else "garment:%d" % _giving
+		_spinning = ""
+		_giving = -1
+		_turn_to(to)
+		return
+	match thing.kind:
+		"pattern": _press_pattern(thing, what)
+		"raw":
+			_spinning = thing.id
+			_spun = {}
+			_turn_to("flower:")
+		"flower":
+			if what == "undo":
+				_unspin()
+			else:
+				_spin(thing.id, _all_of(thing.id) if what == "all" else 1)
+		"ball":
+			k.wool = thing.id
+			_close()
+			_sit()
+		"who": _give_to(thing)
+		"garment": _press_garment(Wardrobe.by_uid(game.sim, int(thing.id)), what)
+		"scarf", "begun":
+			var piece := _piece(thing)
+			if not piece.is_empty():
+				_press_piece(piece, what)
+
+
+func _press_pattern(thing: Dictionary, what: String) -> void:
+	var k: Dictionary = _knit.kept()
+	var says: Dictionary = game.words.scarves
+	if what == "wish":
+		if k.get("wish", "") == thing.id:
+			k.erase("wish")
+		else:
+			k.wish = thing.id
+			game.hud.say(says.wished.format({"what": Wardrobe.about(thing.id).name, "rows": Knitted.rows_of(thing.id), "have": Knitted.have(k)}), 6.0)
+		game.sim.dirty = true
+		game.satchel._offer()
+		return
+	if not Scarves.has_room(k):
+		game.hud.say(says.full, 5.0)
+		return
+	if thing.id != NEW:
+		if Knitted.begin(game.sim, k, thing.id) == "full":
 			game.hud.say(says.full, 5.0)
 			return
 		_close()
-		_knit.ask_length(func(goal: int) -> void:
-			Scarves.begin_new(k, goal)
-			_sit(), 0)
+		_sit()
 		return
-	var piece := _piece(thing)
-	if piece.is_empty():
-		return
+	_close()
+	_knit.ask_length(func(goal: int) -> void:
+		Scarves.begin_new(k, goal)
+		_sit(), 0)
+
+
+func _press_piece(piece: Dictionary, what: String) -> void:
+	var k: Dictionary = _knit.kept()
+	var says: Dictionary = game.words.scarves
 	var id := Scarves.id_of(piece)
-	if what == "act":
-		what = game.hud.cloth.act.get("does", "wear")
 	match what:
 		"wear":
 			_close()
@@ -122,15 +350,20 @@ func press(thing: Dictionary, what: String) -> void:
 				Scarves.take_up(k, id)
 				_sit()
 		"unravel":
-			_close()
-			game.hud.open_choice(says.sure, [[says.unravel, func() -> void:
-				game.hud.close()
-				Scarves.unravel(k, id)
-				_knit._put_on()
-				_knit.sound("cloth", 0.5, 0.9)
-				game.sim.dirty = true
-				if not Scarves.all(k).is_empty():
-					open(_uid)], [says.keep_it, game.hud.close]])
+			_ask_unravel(func() -> void:
+				Knitted.unravel(game.sim, k, id)
+				_knit._put_on())
+
+
+## The same question for everything, because it is a lot of work gone.
+func _ask_unravel(then: Callable) -> void:
+	var says: Dictionary = game.words.scarves
+	_close()
+	game.hud.open_choice(says.sure, [[says.unravel, func() -> void:
+		game.hud.close()
+		then.call()
+		_knit.sound("cloth", 0.5, 0.9)
+		open(_uid)], [says.keep_it, game.hud.close]])
 
 
 func _close() -> void:
@@ -147,3 +380,126 @@ func _sit() -> void:
 		basket = _knit.basket()
 	if not basket.is_empty():
 		_knit.sit_down(basket)
+
+
+# --- Spinning ---------------------------------------------------------------------------------------------------------
+
+
+## As it is, or with a flower that is in the satchel. One flower colours one ball.
+func _fill_flowers(cloth: Cloth) -> void:
+	var says: Dictionary = game.words.scarves
+	var k: Dictionary = _knit.kept()
+	_add(cloth, "flower", "", GarmentShape.ball(Knitted.key_of(_spinning, Knitted.NATURAL), true), says.as_it_is, says.left.format({"n": Knitted.raw(k, _spinning)}))
+	var gifts: Dictionary = game.sim.state.bag.gifts
+	for id: String in gifts:
+		if Wardrobe.dyes().has(id) and int(gifts[id]) > 0:
+			_add(cloth, "flower", id, game.hud.thumbs.get("gift:" + id), game.content.plants.get(id, {}).get("gift", "flower"), "%d" % int(gifts[id]))
+
+
+## How many balls there could be in this colour.
+func _all_of(flower: String) -> int:
+	var balls := ceili(Knitted.raw(_knit.kept(), _spinning) / float(Knitted.BALL))
+	return balls if flower == "" else mini(balls, int(game.sim.state.bag.gifts.get(flower, 0)))
+
+
+func _spin(flower: String, times: int) -> void:
+	var k: Dictionary = _knit.kept()
+	var before := Knitted.raw(k, _spinning)
+	var key := ""
+	var used := 0
+	for i in times:
+		var one := Knitted.spin(game.sim, k, _spinning, flower)
+		if one != "":
+			key = one
+			used += 1
+	if key == "":
+		return
+	_spun = {"of": _spinning, "key": key, "rows": before - Knitted.raw(k, _spinning), "flower": flower, "used": used}
+	game.sound.effect("cloth", 1.3, 0.8)
+	if flower != "":
+		game.sound.effect("water", 1.2, 0.5)
+	game.buzz(0.25)
+	game.hud.say(Sayings.capital((game.words.scarves.spun as String).format({"what": _wool_name(key, true), "n": _spun.rows, "all": Knitted.ball(k, key)})), 5.0)
+	game.satchel.turn_to("flower:" + (flower if int(game.sim.state.bag.gifts.get(flower, 0)) > 0 else ""))
+
+
+## The last of it loose again, and the flowers back in the satchel.
+func _unspin() -> void:
+	var k: Dictionary = _knit.kept()
+	if _spun.is_empty() or Knitted.ball(k, _spun.key) < int(_spun.rows):
+		return
+	Knitted.wind(k, _spun.key, -int(_spun.rows))
+	Knitted.collect(game.sim, k, _spun.of, int(_spun.rows))
+	if _spun.flower != "":
+		var gifts: Dictionary = game.sim.state.bag.gifts
+		gifts[_spun.flower] = int(gifts.get(_spun.flower, 0)) + int(_spun.used)
+	var to: String = "flower:" + _spun.flower
+	_spun = {}
+	game.sound.effect("cloth", 0.9, 0.7)
+	game.satchel.turn_to(to)
+
+
+# --- A finished garment -----------------------------------------------------------------------------------------------
+
+
+func _press_garment(item: Dictionary, what: String) -> void:
+	if item.is_empty():
+		return
+	var uid := int(item.uid)
+	match what:
+		"give":
+			if _whom(item).is_empty():
+				game.hud.say(game.words.scarves.nobody, 6.0)
+				return
+			_giving = uid
+			_turn_to("")
+		"wear":
+			_close()
+			if item.at == "worn":
+				Wardrobe.take_off(game.sim, uid)
+			else:
+				Wardrobe.wear(game.sim, uid, game.clock.now())
+			game.home.refresh()
+			game.dressing.show_off()
+		"unravel":
+			_ask_unravel(func() -> void: Knitted.unravel_item(game.sim, _knit.kept(), uid))
+
+
+## Everybody at home it would fit: [what Dressing knows of them]. Those who are ready for it come first.
+func _whom(item: Dictionary) -> Array:
+	var now: float = game.clock.now()
+	var out: Array = game.dressing.everybody().filter(func(who: Dictionary) -> bool:
+		return Wardrobe.fits(item.id, who.slots) and not Wardrobe.taste(who.who, who.kind).get("bare", false))
+	var ready := out.filter(func(who: Dictionary) -> bool: return Knitted.in_the_way(game.sim, who.who, item.id, now).is_empty())
+	return ready + out.filter(func(who: Dictionary) -> bool: return who not in ready)
+
+
+func _fill_who(cloth: Cloth) -> void:
+	var says: Dictionary = game.words.scarves
+	var item := Wardrobe.by_uid(game.sim, _giving)
+	if item.is_empty():
+		return
+	var slot: String = Wardrobe.about(item.id).slot
+	for who: Dictionary in _whom(item):
+		var new_to_them := Knitted.in_the_way(game.sim, who.who, item.id, game.clock.now())
+		var has: Dictionary = Wardrobe.on(game.sim, who.who).get(slot, {})
+		_add(cloth, "who", who.who, game.dressing.face_of(who), who.name, "")
+		var thing: Dictionary = cloth.things[-1]
+		if not new_to_them.is_empty():
+			var day: String = game.dressing.day_name(Knitted.ready_utc(new_to_them, game.clock.now()))
+			thing.under = says.day.format({"day": day})
+			thing.short = says.ready_on.format({"day": day})
+			thing.says = says.still_new.format({"name": thing.name, "thing": str(Wardrobe.about(new_to_them.id).name).to_lower(), "day": day})
+		elif not has.is_empty():
+			thing.under = says.has_on.format({"thing": _short(has.id).to_lower()})
+			thing.says = says.swaps.format({"name": thing.name, "thing": str(Wardrobe.about(has.id).name).to_lower()})
+
+
+func _give_to(thing: Dictionary) -> void:
+	if thing.get("short", "") != "":
+		game.hud.say(thing.says, 6.0)
+		return
+	var uid := _giving
+	_giving = -1
+	_close()
+	game.dressing.give_from_tray(thing.id, uid)

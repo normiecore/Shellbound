@@ -1,8 +1,9 @@
 extends Pastime
-## Knitting a scarf for the crab. A thumb held down anywhere knits, row after row; let go and the needles rest. Two quick
+## Knitting: a scarf for the crab, or a garment for anybody. A thumb held down anywhere knits, row after row; let go and the needles rest. Two quick
 ## touches, or a long hold, and they go on by themselves until the next one. A ball of wool changes the colour. Whatever
 ## has been knitted is on the crab afterwards, every stripe where it was made. A scarf has the length that was chosen for it,
-## which can be changed, and rows can be taken back one by one. There can be several: play/scarf_tray.gd shows them.
+## which can be changed; a garment has as many rows as its pattern. Rows can be taken back one by one. There can be several
+## pieces: play/scarf_tray.gd shows them. There is only the wool that was collected (core/knitted.gd), and the needles rest when a ball is empty.
 ## Kept: what core/scarves.gd says, and {wool: the ball in use, shown: whether the crab has had its first look at itself}.
 
 const BASKET := "knitting_basket"
@@ -52,6 +53,7 @@ var _glad := false
 # Only while it is being done.
 var _work: Node3D  ## The basket with its balls apart.
 var _balls: Array[MeshInstance3D] = []
+var _in_basket := []  ## The wool of each.
 var _lap: Node3D  ## Needles and knitting, on the person.
 var _piece: MultiMeshInstance3D
 var _shade: MeshInstance3D
@@ -117,7 +119,17 @@ func is_full() -> bool:
 
 func wool() -> String:
 	var now: String = str(kept().get("wool", "ginger"))
-	return now if now in KnittingModels.WOOL else "ginger"
+	return now if Wardrobe.dyes().has(Knitted.dye_of(now)) and Knitted.is_material(Knitted.spun_of(now)) else "ginger"
+
+
+## Rows left on the ball in use.
+func on_ball() -> int:
+	return Knitted.ball(kept(), wool())
+
+
+## Whether the piece on the needles is a scarf for the crab.
+func is_scarf() -> bool:
+	return Scarves.is_scarf(kept())
 
 
 # --- In the garden ----------------------------------------------------------------------------------------------------
@@ -252,6 +264,10 @@ func began() -> void:
 		return
 	_undone.clear()
 	_shown_side = []
+	if on_ball() <= 0:
+		var there := Knitted.next_ball(kept(), wool())
+		if there != "":
+			kept().wool = there
 	_down = false
 	_own = false
 	_held = 0.0
@@ -292,9 +308,7 @@ func _set_out(at: Vector3, from_yaw: float, to_yaw: float) -> void:
 		_work.create_tween().tween_property(_work, "rotation:y", from_yaw + wrapf(to_yaw - from_yaw, -PI, PI), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	look.put_mesh(KnittingModels.get_mesh("basket"), _work)
 	_balls.clear()
-	for i in KnittingModels.WOOL.size():
-		var ball := look.put_mesh(KnittingModels.get_mesh("ball%d" % i), _work, KnittingModels.LIES[i], false)
-		_balls.append(ball)
+	_lay_balls()
 	_lap = Node3D.new()
 	game.person.add_child(_lap)
 	_needles.clear()
@@ -319,6 +333,27 @@ func _set_out(at: Vector3, from_yaw: float, to_yaw: float) -> void:
 	_laid = false
 	_x = _meets()
 	_lay_stitches()
+
+
+## The wool there is, as much of it as the basket holds, with the ball in use among it. The rest is on the tray.
+func _lay_balls() -> void:
+	for ball in _balls:
+		ball.queue_free()
+	_balls.clear()
+	var there := Knitted.balls(kept())
+	if there.size() > KnittingModels.LIES.size() and there.find(wool()) >= KnittingModels.LIES.size():
+		there.erase(wool())
+		there.push_front(wool())
+	_in_basket = there.slice(0, KnittingModels.LIES.size())
+	for i in _in_basket.size():
+		var ball: MeshInstance3D = game.look.put_mesh(KnittingModels.ball_of(_in_basket[i], i), _work, KnittingModels.LIES[i], false)
+		ball.scale = Vector3.ONE * _size_of(_in_basket[i])
+		_balls.append(ball)
+
+
+## A ball gets smaller as it is used up.
+func _size_of(key: String) -> float:
+	return clampf(0.55 + 0.45 * pow(Knitted.ball(kept(), key) / 60.0, 0.5), 0.55, 1.05)
 
 
 ## Whatever tall stands between is taken out of the picture for a while.
@@ -367,9 +402,10 @@ func ended() -> void:
 	_work = null
 	_lap = null
 	_balls.clear()
+	_in_basket.clear()
 	_needles.clear()
 	game.walker.stop()
-	if _new_rows > 0 or _cut_off:
+	if (_new_rows > 0 or _cut_off) and is_scarf():
 		if worn() and not kept().get("shown", false):
 			_wear_due = true  # It is put round it in step(), if somebody is there to see.
 		else:
@@ -393,7 +429,25 @@ func next_step() -> Dictionary:
 		return {}
 	if is_full():
 		return step_of("finish", finish, {"calls": true})
+	if on_ball() <= 0:
+		return _next_wool()
 	return step_of("rest", func() -> void: _own = false) if _own else step_of("knit", func() -> void: _own = true)
+
+
+## The ball is empty: another, or more to be spun, or a word about where wool is.
+func _next_wool() -> Dictionary:
+	var there := Knitted.next_ball(kept(), wool())
+	if there != "":
+		return step_of("ball", func() -> void: _take(there))
+	for of: String in Knitted.open_materials(kept()):
+		if Knitted.raw(kept(), of) > 0:
+			return step_of("spin", func() -> void:
+				var basket_uid := _uid
+				leave()
+				tray.open(basket_uid, "raw:" + of))
+	return step_of("lay_by", func() -> void:
+		leave()
+		game.hud.say(game.words.scarves.find_wool, 7.0))
 
 
 ## After a look at it on the crab, back to the needles.
@@ -432,7 +486,7 @@ func touched(event: InputEvent) -> void:
 			pass
 		elif ball >= 0:
 			_began_on = "wool"
-			_take(ball)
+			_take(_in_basket[ball])
 		elif _end_gap(event.position) < 30.0:
 			_began_on = "end"
 		if _began_on == "":
@@ -474,13 +528,14 @@ func _end_gap(at: Vector2) -> float:
 
 
 ## Another ball of wool, from this stitch on.
-func _take(i: int) -> void:
-	var to: String = KnittingModels.WOOL[i]
+func _take(to: String) -> void:
 	if to == wool():
 		return
 	if _stitches() > 0 and not _mixed.has(rows()):
 		_mixed[rows()] = [wool(), _stitches()]
 	kept().wool = to
+	if to not in _in_basket and _work != null:
+		_lay_balls()
 	_laid = false
 	game.sim.dirty = true
 	sound("cloth", 0.35, 1.25)
@@ -493,19 +548,21 @@ func _take(i: int) -> void:
 func _step_back(what: String) -> void:
 	var mine := kept()
 	if what == "redo":
-		if _undone.is_empty():
+		if _undone.is_empty() or not Knitted.knit_row(mine, _undone[-1]):
 			return
 		mine.stitches = 0
-		Scarves.add_row(_runs(), _undone.pop_back())
+		_undone.pop_back()
 		_new_rows += 1
 		_drop = -1.0
 	elif _stitches() > 0:  # First what there is of this row.
 		mine.stitches = 0
 		_mixed.erase(rows())
 	else:
-		var of := Scarves.take_row(_runs())
+		var of := Knitted.take_back(mine)
 		if of == "":
 			return
+		if of not in _in_basket and _in_basket.size() < KnittingModels.LIES.size():
+			_lay_balls()
 		_undone.append(of)
 		_mixed.erase(rows())
 		_drop = 0.6
@@ -521,6 +578,10 @@ func _step_back(what: String) -> void:
 ## Everything that can be done with the scarf on the needles, in one place.
 func _ask() -> void:
 	_own = false
+	if not is_scarf():  # It has as many rows as its pattern, and is finished once they are all there.
+		game.sound.play("tap")
+		say(tell(kept()), 5.0)
+		return
 	var says: Dictionary = game.words.scarves
 	var crab: String = game.crab_name()
 	var hud: Hud = game.hud
@@ -566,7 +627,7 @@ func ask_length(then: Callable, least := -1) -> void:
 	var options := []
 	for size_: Array in Scarves.SIZES:
 		if int(size_[1]) > (rows() if least < 0 else least):
-			options.append([says[size_[0]].format({"n": Scarves.minutes(size_[1])}), func() -> void:
+			options.append([says[size_[0]].format({"rows": size_[1], "n": Scarves.minutes(size_[1])}), func() -> void:
 				hud.close()
 				then.call(int(size_[1]))])
 	options.append([says.open, func() -> void:
@@ -580,10 +641,43 @@ func finish() -> void:
 	if rows() == 0:
 		return
 	var mine := kept()
+	if not is_scarf():
+		_finish_garment()
+		return
+	var opened := Knitted.count(mine, mine)
 	mine.done = true
 	mine.stitches = 0
 	leave()
 	dress(Scarves.id_of(mine))
+	if not opened.is_empty():
+		game.nipper.later(tell_opened(opened))
+
+
+## Off the needles and onto the tray, where it can be put on or given to somebody.
+func _finish_garment() -> void:
+	var made := Knitted.finish(game.sim, kept(), game.clock.now())
+	if made.is_empty():
+		return
+	leave()
+	game.sound.shimmer(1.4)
+	game.buzz(0.4)
+	var item: Dictionary = made.item
+	tray.open_at("garment:%d" % int(item.uid), made.opened)
+	var line: String = game.words.scarves.is_made.format({"what": Wardrobe.about(item.id).name, "rows": Scarves.rows(item)})
+	say((line + " " + tell_opened(made.opened)).strip_edges(), 8.0)
+	game.save()
+
+
+## What a finished piece has opened, and for a new wool where it turns up.
+func tell_opened(opened: Array) -> String:
+	var says: Dictionary = game.words.scarves
+	var out := PackedStringArray()
+	for step: Dictionary in opened:
+		if step.kind == "pattern":
+			out.append(says.opens.format({"what": Wardrobe.about(step.id).name}))
+		else:
+			out.append(says.opens_wool.format({"what": Knitted.material(step.id).name, "where": Knitted.material(step.id).where}))
+	return " ".join(out)
 
 
 ## This one goes on the crab, with a look at it if there is time for that.
@@ -638,7 +732,7 @@ func step(dt: float) -> void:
 	_since_tap += dt
 	if not game.walker.is_seated() or _lap == null:
 		return
-	var knits: bool = (_down and (_began_on in ["", "wool"] and _held > 0.10 or _began_on == "whole" and _held > SHORT) or _own) and not is_full() and not game.hud.is_open() and game.person.action == "floor"
+	var knits: bool = (_down and (_began_on in ["", "wool"] and _held > 0.10 or _began_on == "whole" and _held > SHORT) or _own) and not is_full() and on_ball() > 0 and not game.hud.is_open() and game.person.action == "floor"
 	_going = move_toward(_going, float(knits), dt * 3.0)
 	if _going > 0.0:
 		_beat += dt * Scarves.PACE * smoothstep(0.0, 1.0, _going)
@@ -654,7 +748,8 @@ func step(dt: float) -> void:
 		_lay_stitches()
 	_draw_thread()
 	for i in _balls.size():
-		var chosen: bool = KnittingModels.WOOL[i] == wool()
+		var chosen: bool = _in_basket[i] == wool()
+		_balls[i].visible = Knitted.ball(kept(), _in_basket[i]) > 0
 		var up: float = KnittingModels.LIES[i].y + (0.055 if chosen else 0.0)
 		_balls[i].position.y = lerpf(_balls[i].position.y, up, 1.0 - exp(-dt * 6.0))
 		if chosen and not game.view.still:
@@ -678,10 +773,19 @@ func _stitch() -> void:
 		mine.stitches = done
 		return
 	mine.stitches = 0
-	Scarves.add_row(_runs(), wool())
+	if not Knitted.knit_row(mine, wool()):
+		_own = false
+		return
+	var ball := _in_basket.find(wool())
+	if ball >= 0:
+		_balls[ball].scale = Vector3.ONE * _size_of(wool())
 	if is_full():
 		_own = false
-		say(game.words.scarves.told_full, 6.0, "Nipper")
+		say(game.words.scarves.told_full if is_scarf() else game.words.scarves.told_all, 6.0, "Nipper")
+	elif on_ball() <= 0:
+		_own = false
+		game.sound.effect("cloth", 1.4, 0.5)
+		say(game.words.scarves.ball_empty if Knitted.next_ball(mine, wool()) != "" else game.words.scarves.all_empty.format({"n": Scarves.left(mine)}) if Scarves.left(mine) > 0 else game.words.scarves.ball_empty, 5.0)
 	_new_rows += 1
 	_laid = false
 	_drop = -1.0
@@ -694,7 +798,7 @@ func _show_side() -> void:
 	var says: Dictionary = game.words.scarves
 	var out: Control = game.pastimes._button
 	_side_view.visible = not game.hud.is_open()
-	var now := [rows(), Scarves.goal(kept()), wool(), _stitches() > 0 or rows() > 0, not _undone.is_empty(), Paper.text, _side_view.pressed, out.position, _side_view.size, _runs().size()]
+	var now := [rows(), Scarves.goal(kept()), wool(), _stitches() > 0 or rows() > 0, not _undone.is_empty(), Paper.text, _side_view.pressed, out.position, _side_view.size, _runs().size(), kept().get("what", ""), _tags()]
 	if now == _shown_side:
 		return
 	_shown_side = now
@@ -704,10 +808,21 @@ func _show_side() -> void:
 	_side_view.undo_on = now[3]
 	_side_view.redo_on = now[4]
 	_side_view.words = says
+	_side_view.tags = now[-1]
 	_side_view.number = str(left if left > 0 else rows())
 	_side_view.says = says.to_go if left > 0 else says.is_full if left == 0 else says.so_far
 	_side_view.time = says["min"].format({"n": Scarves.minutes(left)}) if left > 0 else ""
 	_side_view.show_piece(kept(), wool())
+
+
+## How many rows are left on each ball, over it.
+func _tags() -> Array:
+	var out := []
+	for i in _balls.size():
+		var at: Vector3 = _balls[i].global_position + Vector3(0, 0.02, 0)
+		if _balls[i].visible and not game.view.is_position_behind(at):
+			out.append([(game.view.unproject_position(at) + Vector2(0, 5)).round(), Knitted.ball(kept(), _in_basket[i]), _in_basket[i] == wool()])
+	return out
 
 
 ## Rows go there and back, so every other one is made from the other side.
@@ -745,7 +860,7 @@ func _wool_at(row: int, i: int, of: String) -> String:
 		var first: Array = _mixed[row]
 		if (i if row % 2 == 0 else KnittingModels.ACROSS - 1 - i) < int(first[1]):
 			of = first[0]
-	return KnittingModels.at_stitch(row, i, of)
+	return KnittingModels.at_stitch(row, i, of) if is_scarf() else of
 
 
 ## Puts every stitch where it is now: the row on the needles, and those below it down the way into the basket.
@@ -760,8 +875,10 @@ func _lay_stitches() -> void:
 	var run := runs.size() - 1
 	var left := int(runs[run][1]) if run >= 0 else 0
 	var paints := {}
-	for each: String in KnittingModels.WOOL:
+	for each: String in KnittingModels.WOOL + [wool()]:
 		paints[each] = KnittingModels.colour(each)
+	for each: Array in _mixed.values():
+		paints[each[0]] = KnittingModels.colour(each[0])
 	for each: Array in runs:  # One this build doesn't know.
 		if not paints.has(each[0]):
 			paints[each[0]] = KnittingModels.colour(each[0])
@@ -873,7 +990,10 @@ func _hold_needles() -> void:
 
 ## The wool from its ball over the rim to the needles.
 func _draw_thread() -> void:
-	var i := KnittingModels.WOOL.find(wool())
+	var i := _in_basket.find(wool())
+	_thread.visible = i >= 0 and _balls[i].visible
+	if not _thread.visible:
+		return
 	var from: Vector3 = _lap.global_transform.affine_inverse() * (_balls[i].global_transform.origin + Vector3(0, 0.07, 0))
 	var to: Vector3 = _needles[1].transform * Vector3(0, KnittingModels.NEEDLE - 0.05, 0.012)
 	var out := 0.09 if from.x >= -0.05 else 0.05
