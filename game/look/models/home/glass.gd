@@ -30,11 +30,6 @@ static func _round(x: float, side: float, k: float, off := 0.0) -> Vector3:
 	return Vector3(x, EAVE + (RISE + off) * sin(k * PI * 0.5), side * (DEEP + off) * cos(k * PI * 0.5))
 
 
-static func _large_glasshouse(m: MeshKit) -> void:
-	for n in 4:
-		_large_glasshouse_up(m, n + 1, 4)
-
-
 ## What one stage adds.
 static func _large_glasshouse_up(m: MeshKit, n: int, _of: int) -> void:
 	match n:
@@ -52,7 +47,7 @@ static func _beds(m: MeshKit) -> void:
 		m.stuff = "clay"
 		for row in 2:  # Two courses of bricks, the joints of one over the middle of the other, and a ledge of stone on top.
 			var long := 9 if row == 0 else 10
-			for wall: float in [0.55, 1.43]:
+			for wall: float in [0.55, 1.42]:
 				for i in long:
 					var wide := 2.0 * LONG / long
 					m.box(Vector3(-LONG + (i + 0.5) * wide, 0.060 + 0.118 * row, side * wall), Vector3(wide - 0.020, 0.108, 0.115), m.vary(BRICK, 0.07), Vector3.ZERO, 0.008)
@@ -60,7 +55,7 @@ static func _beds(m: MeshKit) -> void:
 				for i in 2:
 					m.box(Vector3(end * (LONG - 0.055), 0.060 + 0.118 * row, side * (0.80 + 0.38 * i)), Vector3(0.115, 0.108, 0.360), m.vary(BRICK, 0.07), Vector3.ZERO, 0.008)
 		m.stuff = "stone"
-		for wall: float in [0.55, 1.43]:
+		for wall: float in [0.55, 1.42]:
 			for i in 3:
 				m.box(Vector3((i - 1) * 1.293, 0.262, side * wall), Vector3(1.275, 0.052, 0.150), m.vary(CAP, 0.03), Vector3.ZERO, 0.008)
 		for end: float in [-1.0, 1.0]:
@@ -85,7 +80,7 @@ static func _frame(m: MeshKit) -> void:
 	for x: float in RIBS:
 		for side: float in [-1.0, 1.0]:
 			m.tube(range(7).map(func(i: int) -> Vector3: return _round(x, side, i / 6.0)), [0.036, 0.036, 0.034, 0.034, 0.032, 0.032, 0.032], paint, 5, 7)
-	m.stick(_round(-LONG - 0.05, 1, 1.0), _round(LONG + 0.05, 1, 1.0), 0.046, paint.lightened(0.10), 7)
+	m.stick(_round(-LONG - 0.02, 1, 1.0), _round(LONG + 0.02, 1, 1.0), 0.046, paint.lightened(0.10), 7)
 	for side: float in [-1.0, 1.0]:
 		m.stick(_round(-LONG, side, 0.55), _round(LONG, side, 0.55), 0.020, paint.lightened(0.08), 5)
 	m.part(3, "post")
@@ -97,7 +92,7 @@ static func _frame(m: MeshKit) -> void:
 	m.part(4, "hang")
 	m.stuff = "brass"
 	for side: float in [-1.0, 1.0]:  # The gutters, and what they lead down into each bed.
-		m.tube([Vector3(-LONG - 0.02, EAVE + 0.03, side * (DEEP + 0.035)), Vector3(LONG + 0.02, EAVE - 0.01, side * (DEEP + 0.035))], [0.044, 0.044], func(u: float, _v: float, p: Vector3) -> Color: return COPPER.lerp(GREENED, 0.35 * smoothstep(0.2, 0.9, absf(sin(p.x * 3.1 + u)))), 6, 5)
+		m.tube([Vector3(-LONG - 0.02, EAVE + 0.03, side * (DEEP + 0.012)), Vector3(LONG + 0.02, EAVE - 0.01, side * (DEEP + 0.012))], [0.044, 0.044], func(u: float, _v: float, p: Vector3) -> Color: return COPPER.lerp(GREENED, 0.35 * smoothstep(0.2, 0.9, absf(sin(p.x * 3.1 + u)))), 6, 5)
 		m.tube([Vector3(LONG - 0.10, EAVE - 0.03, side * (DEEP + 0.02)), Vector3(LONG - 0.10, 0.62, side * (DEEP - 0.05)), Vector3(LONG - 0.14, 0.42, side * (DEEP - 0.14))], [0.028, 0.028, 0.028], COPPER, 5, 4)
 		m.tube([Vector3(LONG - 0.14, 0.42, side * (DEEP - 0.14)), Vector3(-LONG + 0.16, 0.40, side * (DEEP - 0.14))], [0.020, 0.020], COPPER, 4, 1)
 
@@ -141,7 +136,7 @@ static func _panes(m: MeshKit) -> void:
 
 
 ## Where the round window sits: over the way in, at the end that is seen when the game opens.
-const ROUND := Vector3(-LONG - 0.03, 2.24, 0)
+const ROUND := Vector3(-LONG - 0.006, 2.24, 0)
 
 
 static func _window(m: MeshKit) -> void:

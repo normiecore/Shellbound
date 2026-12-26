@@ -15,7 +15,7 @@ const WINDOW := 4
 
 
 static func built(house: Dictionary) -> int:
-	return int(house.get("built", 1)) if house.get("id", "") == ID else 0
+	return Stages.built(house) if house.get("id", "") == ID else 0
 
 
 ## Whether one of the tiles a thing stands on has earth in it. Some have a walk down the middle.
