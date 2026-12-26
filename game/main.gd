@@ -72,6 +72,7 @@ var turn_button := CrabButton.new(self, true)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
+var ledge := LedgePlay.new(self)
 var stages := StagePlay.new(self)
 var tunes := TunePlay.new(self)
 var hopes := HopePlay.new(self)
@@ -122,6 +123,7 @@ var _stepped := false  ## This pinch has already changed the scene. It must end 
 var _pinched := 0.0
 var _page := 0.0
 var _page_to := 0.0
+var _set_out := -1  ## See _wide_shell().
 var _approach := 0.0  ## Metres left of the first walk in to Long Sand.
 var _whale: MeshInstance3D
 var _whale_t := -1.0
@@ -167,7 +169,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -449,7 +451,7 @@ func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionar
 	nipper.news.clear()
 	for id: String in sim.state.home.terraces:
 		if id not in had:
-			nipper.news.append(words.nipper.news.terrace)
+			nipper.news.append(words.nipper.news.terrace.replace("{where}", content.terraces[id].where))
 			first = {"terrace": id}
 	for id: String in sim.state.creatures:
 		if content.creatures.has(id) and sim.state.creatures[id].step != steps.get(id, "") and id != Residents.CRABLETS:  # Those say who they are themselves.
@@ -828,7 +830,14 @@ func crab_pose() -> Array:
 	if _approach > 0.0:
 		var a := Island.angle_of("long_sand") - _approach / Island.DOCK_AT
 		return [Vector3(sin(a), 0, cos(a)) * Island.DOCK_AT, a + PI * 0.5]
-	return Island.crab_pose(c.place, c.next_place if sim.is_walking() else "", sim.walk_progress(clock.now()))
+	return Island.crab_pose(c.place, c.next_place if sim.is_walking() else "", sim.walk_progress(clock.now()), _wide_shell())
+
+
+## How large its shell was when it last stood still. One that grows on the way goes on as it set out, or it would leap.
+func _wide_shell() -> int:
+	if _set_out < 0 or not sim.is_walking():
+		_set_out = Grown.of(Rooms.garden(sim).terraces, sim.state)
+	return _set_out
 
 
 func _move_crab(dt: float) -> void:
@@ -863,9 +872,17 @@ func _move_crab(dt: float) -> void:
 	crab.keep_clear(view.global_position, -view.global_basis.z, person.global_position + Vector3(0, 0.8, 0), mode == Mode.SHORE and crab.offer <= 0.0)
 	if pastimes.now and pastimes.now.has_method("pose_crab"):  # It may have something of its own to look at.
 		pastimes.now.pose_crab(crab)
+	fit_shell(here_sim(), here_home(), together.away.now() if here_sim() != sim else now)
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
+
+
+## The shell is as large as the garden on it, at home and at a friend's.
+func fit_shell(whose: Sim, garden: Home, now: float) -> void:
+	crab.grow(Grown.amount(Rooms.garden(whose).terraces, whose.state, now))
+	view.grown = ceili(crab.grown)
+	garden.show_ledge(now)
 
 
 ## Height of the ground in the world, for the camera.
@@ -896,7 +913,7 @@ func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
 	if walker.is_walking() and not hands.busy():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
-	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
+	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5 + crab.grown) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
 	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, 1.0 - exp(-dt * 6.0))
@@ -984,6 +1001,10 @@ func _lamps() -> Array[Vector4]:
 		for part: Shore in shore.parts().slice(1):
 			out.append_array(part.lamps())
 	if shore:
+		for part: Shore in shore.parts():
+			for l: Vector4 in part.own_lamps:
+				var there := part.global_transform * Vector3(l.x, l.y, l.z)
+				out.append(Vector4(there.x, there.y, there.z, l.w))
 		out.append_array(stories.lamps())
 		out.append_array(pastimes.named("lamps").lights())
 	if shore and shore.place == "washing_cove":
@@ -1625,6 +1646,9 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 	var id: String = home.crust_under(origin, ray)
 	if id == "":
 		return false
+	if id in Grown.GROUND:
+		ledge.touch(id)
+		return true
 	home.rattle(id)
 	sound.play("knock")
 	var wants := Guide.more_room(sim)
@@ -2046,9 +2070,12 @@ func _on_happened(kind: String, id: String) -> void:
 			home.open_terrace(id)
 			if _catching_up:
 				return
-			shake(1.5)
-			sound.play("rumble")
-			hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
+			if id in Grown.GROUND:  # The player has just laid it (core/ledge.gd).
+				hud.say(words.ledge.done.format({"where": content.terraces[id].where}), 6.0)
+			else:
+				shake(1.5)
+				sound.play("rumble")
+				hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
 		"wonder":
 			if id == "rising_rain":
 				ashore.rain()
