@@ -1232,7 +1232,7 @@
     "from": "Seen at {place}",
     "animal": "They come by themselves once these are in the garden. First for a look round, and some days later to stay.",
     "heard_of": {"tree_frog": "Nipper has heard one calling by the river, and it would like a home.", "hawk_moths": "Nipper has seen them by the river, after dark."},
-    "comes": "Give it a few days to settle in",
+    "comes": "It settles in when it's ready",
     "favour": "{who} asked for this.",
     "tell": "Tell {who}",
     "took": "Take it from {who}",
@@ -1284,6 +1284,15 @@
     "done": "That's the last of it. The {thing} is up.",
     "bare": "Four huts or cottages can be furnished, and you have four already. One more would stay bare inside.",
     "given_back": "Everything that went into it is in your satchel again."
+  },
+  "tune": {
+    "how": "Touch a step, or draw a line across. Higher is higher.",
+    "hear": "Hear it",
+    "undo": "Undo",
+    "clear": "Clear",
+    "empty": "There are no notes in it yet.",
+    "cleared": "All quiet. Nobody hums without a tune.",
+    "tries": "{name} has it already."
   },
   "stages": {
     "title": "{thing}: {stage}",

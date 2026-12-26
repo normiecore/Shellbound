@@ -293,6 +293,7 @@ func _new_party() -> void:
 			say("back_up", {"name": called(id)}, 3.0))
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
 	party.person_changed.connect(_person_changed)
+	party.person_differs.connect(meeting.guest_differs, CONNECT_DEFERRED)  # Not while the party still reads what they said.
 	party.told.connect(_told)
 	party.present_answered.connect(_answered)
 	party.arrived_after_all.connect(_arrived_after_all.bind(game.sim.state))
@@ -453,10 +454,15 @@ var _names_of := {}  ## And the ids of their names.
 func _over(why: String) -> void:
 	if not away.pal.is_empty():  # We never got as far as seeing each other.
 		_end_party()
-		meeting.gone_again(host_name())
+		if why == "version":
+			meeting.host_differs()
+		else:
+			meeting.gone_again(host_name())
 		return
 	if meeting.can_stay(why):
 		_stay()
+		if why == "version":  # They brought their game up to date while I was there.
+			meeting.host_differs()
 		return
 	var host := str(_last_names.get(party.host, "your friend"))
 	_last_code = door.gate.code if why == "dropped" else ""
