@@ -519,6 +519,8 @@ func _do_more(what: String) -> void:
 		many = next[0] if not next.is_empty() else 1
 		game.sound.effect("tap", 1.0 + 0.06 * many, 0.6)
 		_offer()
+	elif what == "cook" and game.cooking.busy():
+		game.hud.say(game.words.recipes.busy, 4.0)
 	elif what == "cook":
 		_leave_with("gift", func(id: String) -> void: game.cooking.start_with(id))
 	elif what == "table":
