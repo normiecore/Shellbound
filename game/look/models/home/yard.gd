@@ -3,7 +3,7 @@ extends RefCounted
 ## for what these constants mean.
 
 const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055,
-	"rope_walk": 2.03, "awning": 2.30, "net_bed": 1.0, "hanging_bridge": 1.36}
+	"rope_walk": 2.03, "water_wheel": 2.31, "awning": 2.30, "net_bed": 1.0, "hanging_bridge": 1.36}
 const SEATS := {
 	"pergola": [[Vector3(-0.85, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.85, 0.18, 0.0), -PI * 0.5, "sit"]],
 	"tiled_pool": [[Vector3(0, 0.17, 0.74), PI, "sit"], [Vector3(0, 0.17, -0.74), 0.0, "sit"]],
@@ -14,7 +14,7 @@ const SEATS := {
 const UNDER := {"storehouse": [1.10, 0.94, 0.80], "saw_bench": [0.96, 0.44, 0.62], "kiln": [0.62, 0.60, 0.85],
 	"pergola": [[0.0, 0.0, 1.45, 0.95, 0.34], [-1.10, 0.0, 0.34, 0.72, 0.66], [1.10, 0.0, 0.34, 0.72, 0.66]],
 	"brick_arch": [[-1.05, 0.0, 0.46, 0.42, 0.82], [1.05, 0.0, 0.46, 0.42, 0.82]], "tiled_pool": [1.06, 1.06, 0.80], "brick_path": [0.62, 0.62, 0.35],
-	"rope_walk": [1.45, 0.50, 0.62], "awning": [1.35, 0.95, 0.36], "net_bed": [1.25, 0.80, 0.50], "hanging_bridge": [[-1.25, 0.0, 0.30, 0.45, 0.8], [1.25, 0.0, 0.30, 0.45, 0.8], [0.0, 0.0, 1.0, 0.36, 0.45]]}
+	"rope_walk": [1.45, 0.50, 0.62], "water_wheel": [1.04, 1.04, 0.85], "awning": [1.35, 0.95, 0.36], "net_bed": [1.25, 0.80, 0.50], "hanging_bridge": [[-1.25, 0.0, 0.30, 0.45, 0.8], [1.25, 0.0, 0.30, 0.45, 0.8], [0.0, 0.0, 1.0, 0.36, 0.45]]}
 const TOUCH := {
 	"storehouse": [Vector3(-0.6, 0.5, 0.2), Vector3(0.6, 0.5, 0.2), Vector3(-0.6, 1.3, 0), Vector3(0.6, 1.3, 0), Vector3(0, 1.8, 0), Vector3(0, 0.9, 0)],
 	"saw_bench": [Vector3(-0.6, 0.5, 0), Vector3(0.6, 0.5, 0), Vector3(0, 0.9, 0), Vector3(0, 1.5, 0)],
@@ -23,13 +23,14 @@ const TOUCH := {
 	"brick_arch": [Vector3(-1.05, 0.5, 0), Vector3(1.05, 0.5, 0), Vector3(-0.95, 1.3, 0), Vector3(0.95, 1.3, 0), Vector3(0, 1.75, 0)],
 	"tiled_pool": [Vector3(0, 0.3, 0), Vector3(0, 0.3, 0.85), Vector3(0, 0.3, -0.85), Vector3(0.85, 0.3, 0), Vector3(-0.85, 0.3, 0)],
 	"rope_walk": [Vector3(-1.2, 0.8, 0), Vector3(-0.5, 0.8, 0), Vector3(0.3, 0.8, 0), Vector3(1.1, 0.6, 0), Vector3(-0.7, 1.7, 0), Vector3(0.7, 1.7, 0)],
+	"water_wheel": [Vector3(0, 0.25, 0.7), Vector3(0, 0.95, 0.2), Vector3(-0.55, 0.95, 0.2), Vector3(0.55, 0.95, 0.2), Vector3(0, 1.6, 0.2)],
 	"awning": [Vector3(-0.7, 1.8, 0), Vector3(0.7, 1.8, 0), Vector3(0, 1.8, 0.4), Vector3(-0.4, 0.2, 0.3), Vector3(0.5, 0.2, 0.3)],
 	"net_bed": [Vector3(-0.8, 0.5, 0), Vector3(0, 0.4, 0), Vector3(0.8, 0.5, 0)],
 	"hanging_bridge": [Vector3(-1.2, 0.7, 0), Vector3(-0.5, 0.45, 0), Vector3(0.5, 0.45, 0), Vector3(1.2, 0.7, 0)]}
 const PAINT := {"storehouse": ROOF, "saw_bench": HomeKit.CORAL, "kiln": Color("e6c49a"), "pergola": Color("6fa58f"), "brick_arch": Color("3f8f98"), "tiled_pool": Color("3f8f98"), "awning": HomeKit.CORAL, "net_bed": HomeKit.CORAL}
 const MATTER := {"storehouse": "wood", "saw_bench": "wood", "kiln": "stone", "pergola": "wood", "brick_arch": "stone", "tiled_pool": "stone", "brick_path": "stone",
-	"rope_walk": "wood", "awning": "cloth", "net_bed": "cloth", "hanging_bridge": "wood"}
-const MOVES := {"saw_bench": {"saw": Vector3(0, 1.70, 0)}, "rope_walk": {"wheel": WHEEL}}
+	"rope_walk": "wood", "water_wheel": "wood", "awning": "cloth", "net_bed": "cloth", "hanging_bridge": "wood"}
+const MOVES := {"saw_bench": {"saw": Vector3(0, 1.70, 0)}, "rope_walk": {"wheel": WHEEL}, "water_wheel": {"wheel": AXLE}}
 const LAMPS := {"brick_arch": [Vector3(0, 1.50, 0.0), 0.85]}
 const WATER := {"tiled_pool": 0.33}
 
@@ -41,6 +42,10 @@ const BRICK := Color("c9714f")
 const MORTAR := Color("e2cfb0")
 const STRAW := Color("dcb765")
 const WHEEL := Vector3(-1.40, 0.92, 0)  ## The middle of the rope walk's wheel, and of its hooks.
+const AXLE := Vector3(0, 0.98, 0)  ## Of the water wheel.
+const MAST := Vector3(-0.84, 2.08, -0.84)  ## Where the buckets start from, for other terraces,
+const LONG := Vector3(0.84, 2.08, -0.84)  ## and for pots.
+const TURNS := Vector3(0.80, 1.52, 0.60)  ## Where the belt leaves for the saw.
 const FULL := 4  ## How many heights each pile on the shelves has.
 const PILES := ["driftwood", "stone", "fibre", "planks", "bricks", "clay", "rope"]  ## What is seen on them, in the order state() has it.
 const STEPS := [1, 12, 40, 100]  ## So much of it makes the first, second, third and fourth height.
@@ -638,6 +643,146 @@ static func _on_the_walk(m: MeshKit, size: int, done: bool) -> void:
 			return meet.lerp(Vector3(0.97, 0.835, 0), k / 30.0) + Vector3(0, cos(a), sin(a)) * thick * 0.95), range(31).map(func(_k: int) -> float: return thick), m.vary(HomeKit.ROPE, 0.04), 5, 30)
 	m.stuff = "wood"
 	m.tube([meet + Vector3(-0.10, 0, 0), meet + Vector3(-0.02, 0, 0), meet + Vector3(0.09, 0, 0)], [0.075, 0.085, 0.030], HomeKit.CORAL, 12, 6)
+	m.stuff = ""
+
+
+# --- The water wheel --------------------------------------------------------------------------------------------------
+
+
+static func _water_wheel_up(m: MeshKit, n: int, _of: int) -> void:
+	match n:
+		1: _wheel_basin(m)
+		2: _wheel_mast(m)
+		3: _wheel_tank(m)
+		4: _wheel_belt(m)
+
+
+## A pool of bricks, and two trestles that carry the axle over it.
+static func _wheel_basin(m: MeshKit) -> void:
+	for side in 4:
+		m.xf = Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3.ZERO)
+		m.part(1, "set")
+		_bricks(m, Vector3(-0.10, 0.12, 0.86), Vector3(1.72, 0.24, 0.18), 2, 5)
+		m.part(2, "lay")
+		m.stuff = "stone"
+		for i in 3:
+			m.box(Vector3(-0.67 + i * 0.555, 0.262, 0.855), Vector3(0.540, 0.050, 0.245), m.vary(HomeKit.STONE, 0.05), Vector3.ZERO, 0.010)
+	m.xf = Transform3D.IDENTITY
+	m.part(3, "shape")
+	m.stuff = "smooth"
+	m.surf(8, 8, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 1.52, 0.205 + 0.006 * sin(u * 11.0 + v * 7.0), (0.5 - v) * 1.52),
+			func(u: float, v: float, _p: Vector3) -> Color: return Color("7fd0d2").lerp(Color("3fa2b4"), 0.75 * (1.0 - 1.6 * maxf(absf(u - 0.5), absf(v - 0.5)))), false, true)
+	m.stuff = "wood"
+	for s: float in [-1.0, 1.0]:
+		m.part(4 if s < 0.0 else 5, "post")
+		for x: float in [-1.0, 1.0]:
+			m.stick(Vector3(x * 0.46, 0.0, s * 0.43), Vector3(x * 0.035, AXLE.y + 0.05, s * 0.36), 0.052, DARK, 7)
+		m.stick(Vector3(-0.31, 0.42, s * 0.412), Vector3(0.31, 0.42, s * 0.412), 0.034, WOOD, 6)
+		m.box(Vector3(0, AXLE.y - 0.02, s * 0.36), Vector3(0.20, 0.12, 0.10), WOOD.lightened(0.10), Vector3.ZERO, 0.010)
+	m.stuff = ""
+
+
+## What turns: two rims, eight spokes to each, and boards between them that dip into the water.
+static func _water_wheel_up__wheel(m: MeshKit, n: int) -> void:
+	m.stuff = "wood"
+	for z: float in [-0.20, 0.20]:
+		for ring: Array in [[0.76, 0.042, DARK.lightened(0.10)], [0.50, 0.026, WOOD]]:
+			m.tube(range(25).map(func(k: int) -> Vector3: return AXLE + Vector3(cos(k * TAU / 24.0) * ring[0], sin(k * TAU / 24.0) * ring[0], z)), range(25).map(func(_k: int) -> float: return ring[1]), ring[2], 5, 24)
+		for i in 8:
+			var way := Vector3(cos((i + 0.5) * TAU / 8.0), sin((i + 0.5) * TAU / 8.0), 0)
+			m.stick(AXLE + Vector3(0, 0, z) + way * 0.08, AXLE + Vector3(0, 0, z) + way * 0.76, 0.024, WOOD, 5)
+	for i in 12:
+		var a := i * TAU / 12.0
+		m.box(AXLE + Vector3(cos(a) * 0.715, sin(a) * 0.715, 0), Vector3(0.22, 0.030, 0.37), m.vary(PLANK, 0.07), Vector3(0, 0, a + 0.30), 0.005)
+	m.stick(AXLE + Vector3(0, 0, -0.44), AXLE + Vector3(0, 0, 0.44 if n < 4 else 0.70), 0.046, DARK, 9)
+	m.stuff = "smooth"
+	for z: float in [-0.20, 0.20]:
+		m.ball(AXLE + Vector3(0, 0, z), Vector3(0.125, 0.125, 0.055), HomeKit.CORAL, 12, 6)
+	if n >= 4:  # The wheel the belt runs on.
+		m.stuff = "wood"
+		_pulley(m, AXLE + Vector3(0, 0, 0.60), 0.24, PLANK)
+	m.stuff = ""
+
+
+## A grooved wheel that faces +z.
+static func _pulley(m: MeshKit, at: Vector3, radius: float, color: Color) -> void:
+	m.tube([at + Vector3(0, 0, -0.055), at + Vector3(0, 0, -0.050), at + Vector3(0, 0, -0.012), at + Vector3(0, 0, 0.012), at + Vector3(0, 0, 0.050), at + Vector3(0, 0, 0.055)],
+			[0.02, radius, radius * 0.84, radius * 0.84, radius, 0.02], color, 14, 5)
+	m.ball(at + Vector3(0, 0, 0.055), Vector3(radius * 0.24, radius * 0.24, 0.025), HomeKit.BRASS, 8, 4)
+
+
+## A mast at the back with a pulley near its top, and a wooden chute from the wheel into the buckets.
+static func _wheel_mast(m: MeshKit) -> void:
+	m.stuff = "wood"
+	m.part(1, "post")
+	m.stick(Vector3(MAST.x, 0, MAST.z), Vector3(MAST.x, 2.24, MAST.z), 0.055, DARK, 8)
+	m.stick(Vector3(MAST.x + 0.50, 0.26, MAST.z), Vector3(MAST.x + 0.03, 1.10, MAST.z), 0.032, WOOD, 6)
+	m.part(2, "lay")
+	for edge: Array in [[Vector3(0, 0, 0), 0.17, 0.03], [Vector3(0, 0.045, 0.08), 0.025, 0.10], [Vector3(0, 0.045, -0.08), 0.025, 0.10]]:
+		HomeKit.plank(m, Vector3(-0.10, 1.71, -0.50) + edge[0], Vector3(MAST.x + 0.08, 1.60, MAST.z + 0.17) + edge[0], edge[1], edge[2], WOOD.lightened(0.06))
+	m.stick(Vector3(MAST.x, 1.55, MAST.z - 0.02), Vector3(MAST.x + 0.09, 1.55, MAST.z + 0.26), 0.026, DARK, 6)
+	m.stick(Vector3(-0.24, 0.24, -0.86), Vector3(-0.24, 1.66, -0.56), 0.030, DARK, 6)
+	m.part(3, "hang")
+	_pulley(m, Vector3(MAST.x, MAST.y, MAST.z + 0.085), 0.125, HomeKit.CORAL)
+	m.part(4, "rope")
+	HomeKit.binding(m, Vector3(MAST.x, 1.10, MAST.z), 0.066, 0.12, 4)
+	HomeKit.binding(m, Vector3(MAST.x, 1.55, MAST.z), 0.066, 0.09, 3)
+	m.stuff = "smooth"
+	m.ball(Vector3(MAST.x, 2.25, MAST.z), 0.062, HomeKit.BRASS, 9, 6)
+	m.stuff = ""
+
+
+## A second mast, and a tub between the two of them, so that there is always enough for a long way.
+static func _wheel_tank(m: MeshKit) -> void:
+	m.stuff = "wood"
+	m.part(1, "post")
+	m.stick(Vector3(LONG.x, 0, LONG.z), Vector3(LONG.x, 2.24, LONG.z), 0.055, DARK, 8)
+	m.part(2, "lay")
+	m.stick(Vector3(MAST.x, 1.24, MAST.z), Vector3(LONG.x, 1.24, LONG.z), 0.045, DARK, 7)
+	m.part(3, "shape")
+	m.stuff = "boards"
+	var tub := Vector3(0.40, 1.28, -0.80)
+	for i in 12:
+		var a := i * TAU / 12.0
+		var out := Vector3(cos(a), 0, sin(a))
+		m.box(tub + out * 0.165 + Vector3(0, 0.20, 0), Vector3(0.028, 0.40, 0.094), m.vary(PLANK, 0.08), Vector3(0, -a, 0), 0.003)
+	m.stuff = "smooth"
+	m.ball(tub + Vector3(0, 0.345, 0), Vector3(0.155, 0.012, 0.155), Color("7fd0d2"), 12, 4)
+	m.part(4, "rope")
+	for y: float in [0.09, 0.31]:
+		m.stuff = "iron"
+		m.tube(range(17).map(func(k: int) -> Vector3: return tub + Vector3(cos(k * TAU / 16.0) * 0.184, y, sin(k * TAU / 16.0) * 0.184)), range(17).map(func(_k: int) -> float: return 0.013), HomeKit.IRON, 4, 16)
+	m.stuff = "wood"
+	m.part(5, "hang")
+	_pulley(m, Vector3(LONG.x, LONG.y, LONG.z + 0.085), 0.125, HomeKit.SEA)
+	m.part(6, "rope")
+	HomeKit.binding(m, Vector3(LONG.x, 1.24, LONG.z), 0.066, 0.12, 4)
+	HomeKit.binding(m, Vector3(MAST.x, 1.24, MAST.z), 0.066, 0.10, 3)
+	m.stuff = "smooth"
+	m.ball(Vector3(LONG.x, 2.25, LONG.z), 0.062, HomeKit.BRASS, 9, 6)
+	m.stuff = ""
+
+
+## A post on a foot of stones, with the wheel that sends the belt on to the saw.
+static func _wheel_belt(m: MeshKit) -> void:
+	m.part(1, "set")
+	m.stuff = "stone"
+	for i in 5:
+		var a := i * TAU / 5.0 + 0.3
+		m.ball(Vector3(TURNS.x + cos(a) * 0.10, 0.33, 0.85 + sin(a) * 0.075), Vector3(0.085, 0.065, 0.075), m.vary(HomeKit.STONE, 0.06), 8, 5, 0.05)
+	m.part(2, "post")
+	m.stuff = "wood"
+	m.stick(Vector3(TURNS.x, 0.25, 0.85), Vector3(TURNS.x, TURNS.y + 0.16, 0.85), 0.050, DARK, 8)
+	m.stick(Vector3(TURNS.x, TURNS.y, 0.86), Vector3(TURNS.x, TURNS.y, 0.60), 0.030, DARK, 7)
+	m.part(3, "hang")
+	_pulley(m, Vector3(TURNS.x, TURNS.y, 0.60), 0.13, HomeKit.CORAL)
+	m.part(4, "rope")
+	m.stuff = "rope"
+	for s: float in [-1.0, 1.0]:
+		var side := (TURNS - Vector3(AXLE.x, AXLE.y, TURNS.z)).normalized().cross(Vector3.BACK) * s
+		m.stick(Vector3(AXLE.x, AXLE.y, 0.60) + side * 0.215, Vector3(TURNS.x, TURNS.y, 0.60) + side * 0.118, 0.016, HomeKit.ROPE, 5)
+	m.stuff = "smooth"
+	m.ball(Vector3(TURNS.x, TURNS.y + 0.18, 0.85), 0.056, HomeKit.BRASS, 9, 6)
 	m.stuff = ""
 
 

@@ -17,7 +17,7 @@ const MACHINES := {
 	"kiln": {"from": "clay", "takes": 1, "to": "bricks", "gives": 2, "most": 8},
 	"rope_walk": {"from": "fibre", "takes": 3, "to": "rope", "gives": 1, "most": 8, "each": 2},  # Built in stages: so many more for `each` of them.
 }
-const NEXT := ["storehouse", "saw_bench", "kiln", "rope_walk"]
+const NEXT := ["storehouse", "saw_bench", "kiln", "rope_walk", Wheel.ID]
 const FIRST := "storehouse"
 const USED := "planks_used"  ## Seen once something stands on planks or is made of them, or a second load has been sawn. The kiln waits for it, so that the saw is enjoyed first.
 
