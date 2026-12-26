@@ -95,3 +95,14 @@ func case_the_fire_cooks_as_many_as_were_asked_for() -> void:
 		var left := int(sim.state.bag.gifts.get("taro", 0))
 		check(left == (3 if how == "third" else 7), "%s: twice what was in the pot is used: %d left" % [how, left])
 		await wait(5.0)
+
+
+## What Nipper means is the picked one, not the seed of the same plant.
+func case_a_present_is_not_a_seed() -> void:
+	await calm()
+	sim.state.bag.seeds = {"pigface": 2}
+	sim.state.bag.gifts = {"pigface": 1}
+	main.ideas_on = true
+	main.nipper.idea = {"id": "give", "show": "pigface", "at": "face"}
+	main.satchel.open()
+	check(main.satchel._chosen == "gift:pigface", "the picked one is chosen: " + main.satchel._chosen)

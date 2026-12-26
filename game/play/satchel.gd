@@ -140,7 +140,9 @@ func open(what_for := "", show := "") -> void:
 		show = game.nipper.idea.get("show", "")
 	if mode == "" and show == "":  # What was made or found last is what they are most likely here for.
 		show = _came_last(cloth)
-	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == show)
+	elif mode == "" and game.nipper.idea.get("id", "") == "give" and show == game.nipper.idea.get("show", ""):  # Not a seed of the same plant.
+		show = "gift:" + show
+	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return show in [t.id, _key(t)])
 	if at > 1:
 		cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
 	if at >= 0 and show != "" and mode in ["", "making"]:  # What somebody was sent here for is chosen already, so the next step is the button.
@@ -451,7 +453,7 @@ func _mark_new(cloth: Cloth) -> void:
 
 func _came_last(cloth: Cloth) -> String:
 	var fresh := cloth.things.filter(func(t: Dictionary) -> bool: return _new_here.has(_key(t)))
-	return fresh[-1].id if not fresh.is_empty() else ""
+	return _key(fresh[-1]) if not fresh.is_empty() else ""
 
 
 # --- The button -----------------------------------------------------------------------------------------------------
