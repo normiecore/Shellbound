@@ -93,6 +93,7 @@ func _process(dt: float) -> void:
 	if game.mode != game.Mode.LOADING and not is_same(game.sim.state, _counted_in):  # Another home. What is in its satchel has been there a while.
 		_counted_in = game.sim.state
 		_counted = Recent.count(game.sim)
+		_seen_once = false
 	if _zoom < 0.0 or game.mode != game.Mode.HOME:
 		_zoom = -1.0
 		return
