@@ -7,7 +7,7 @@ extends RefCounted
 
 const KIND := "mixed"
 const RAW := "raw"  ## What nobody has fired yet looks like on the clay: chalk, whatever is in it.
-const RAW_WARE := {"id": RAW, "name": "", "about": "", "glaze": "white", "body": "b98a68", "thin": "e3dccd", "coat": "d9d0bf", "deep": "c4b9a5", "stops": [0.10, 0.008], "stuff": "sand", "kind": KIND}
+const RAW_WARE := {"id": RAW, "name": "", "about": "", "glaze": "white", "body": "b98a68", "thin": "e3dccd", "coat": "d9d0bf", "deep": "c4b9a5", "stops": [0.10, 0.008], "stuff": "smooth", "kind": KIND}
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/glazes.json"))
 static var _all := {}

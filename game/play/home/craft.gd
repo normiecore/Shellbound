@@ -257,6 +257,11 @@ func _paint_wares() -> void:
 	var ids := [Wares.PLAIN]
 	for kind: Dictionary in page.kinds:
 		if kind.id.begins_with(Potting.FIRE):
+			var fire: String = Firing.FIRES[kind.id.trim_prefix(Potting.FIRE)]
+			if not game.hud.thumbs.has(fire):
+				await Thumbs.add(game.hud.thumbs, game.look, game, fire, Thumbs.thing_job(game.content, fire), null)
+				if not is_instance_valid(page):
+					return
 			continue
 		ids.append_array(kind.get("wares", []).map(func(w: Dictionary) -> String: return w.id))
 	for id: String in ids:

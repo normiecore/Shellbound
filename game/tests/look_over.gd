@@ -286,8 +286,6 @@ func _fill(most: int) -> void:
 	_pack(main.sim, most, true)
 
 
-## This many friends: one is at home, one has a long name, and one hasn't answered yet. Then one of their pages. A number
-## stands for one of the friends. -1 for somebody who hasn't said yes to visits.
 ## The glaze book with every so many'th in it.
 func _glazes(every: int) -> void:
 	Firing.ensure(main.sim)
@@ -298,6 +296,8 @@ func _glazes(every: int) -> void:
 	main.satchel.open_shelf("glazes")
 
 
+## This many friends: one is at home, one has a long name, and one hasn't answered yet. Then one of their pages. A number
+## stands for one of the friends. -1 for somebody who hasn't said yes to visits.
 func _pals(many: int, page: String, with := []) -> void:
 	var sim: Sim = main.sim
 	Visits.switched_on = true

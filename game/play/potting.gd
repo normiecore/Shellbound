@@ -132,6 +132,7 @@ func _lay_out_mix(id: String) -> void:
 func _ready() -> void:
 	_low = lowness()
 	_show_chosen()
+	_show_make.call_deferred()
 
 
 func clay() -> Dictionary:
@@ -290,8 +291,16 @@ func make(what: String) -> void:
 	makes = what
 	_turn_to(shapes.get(what, Pottery.form(what, Wares.kind_of(ware))))
 	shapes.erase(what)
+	_show_make()
 	turned_into.emit()
 	changed.emit()
+
+
+## Brings the shape it has into sight in the row, with half of the next one.
+func _show_make() -> void:
+	if _is_long() and makes_box().size.x > 0.0:
+		var at := MAKE * could.find(makes)
+		_shelf = clampf(clampf(_shelf, at + MAKE * 1.5 - makes_box().size.x, maxf(0.0, at - MAKE * 0.5)), 0.0, _farthest_make())
 
 
 func _turn_to(what: Array) -> void:
@@ -513,6 +522,12 @@ func use(way: String) -> void:
 			return
 		second = not second
 		var on := over if second else ware
+		if on == "":  # The same row stays, with nothing chosen in it yet.
+			ash = ""
+			shore = ""
+			help = said.get("way_two", "")
+			changed.emit()
+			return
 		shown = Wares.kind_of(on) if not Glazes.is_one(on) else shown
 		_lay_out_mix(on)
 		if kinds[_kind_at(shown)].id != shown:
