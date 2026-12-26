@@ -378,8 +378,8 @@ func _steeper(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 	while d < reach:
 		var low := from.y - WHOLE * smoothstep(1.2, 3.0, d)  # Further off than a step in the ground, it sees over it to their feet.
 		for k: float in [-1.0, 0.0, 1.0]:
-			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - low, d))
-		d += 0.4 if d < 6.0 else (0.6 if d < 14.0 else 1.2)
+			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - low, d * 0.96))  # The top may be between two steps.
+		d += 0.4 if d < 14.0 else 0.8  # Rocks have steep sides.
 	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 
 
