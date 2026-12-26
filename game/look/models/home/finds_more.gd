@@ -230,7 +230,7 @@ static func _boot(m: MeshKit, of: Dictionary, s: float) -> void:
 	var toes: String = of.get("toes", "")
 	var laces: String = of.get("laces", "")
 	m.stuff = "clay"
-	m.surf(18, 18, func(u: float, v: float) -> Vector3: return _on_boot(v, u * TAU), func(_u: float, v: float, p: Vector3) -> Color:
+	m.surf(16, 14, func(u: float, v: float) -> Vector3: return _on_boot(v, u * TAU), func(_u: float, v: float, p: Vector3) -> Color:
 		if toes == "" and v > 0.80:
 			return DARK if v > 0.83 else Color("e0b184")
 		return LEATHER.lerp(Color("6e3a27"), 0.55 * smoothstep(0.13, 0.05, p.y)).lerp(Color("c98250"), 0.5 * smoothstep(0.22, 0.32, p.y)), true)
@@ -249,18 +249,18 @@ static func _boot(m: MeshKit, of: Dictionary, s: float) -> void:
 		return Vector2(signf(cos(a)) * pow(absf(cos(a)), 0.75) * wide, z) * out + Vector2(0, 0.044 * (1.0 - out))
 	m.stuff = "iron"
 	for row: Array in [[[0.0, 0.0], [0.0, 0.97], [0.0, 1.0], [0.018, 1.0]], [[0.036, 1.0], [0.046, 0.97], [0.047, 0.0]]]:
-		m.surf(26, row.size() - 1, func(u: float, v: float) -> Vector3:
+		m.surf(22, row.size() - 1, func(u: float, v: float) -> Vector3:
 			var r: Array = row[roundi(v * (row.size() - 1))]
 			var p: Vector2 = edge.call(u * TAU, r[1])
 			return Vector3(p.x, r[0], p.y), Color("5d5a66"), true)
 	var brass := _metal(m, BRASS, of)
-	m.surf(26, 3, func(u: float, v: float) -> Vector3:
+	m.surf(22, 3, func(u: float, v: float) -> Vector3:
 		var p: Vector2 = edge.call(u * TAU, [1.0, 1.05, 1.05, 1.0][roundi(v * 3)])
 		return Vector3(p.x, [0.016, 0.019, 0.034, 0.037][roundi(v * 3)], p.y), brass, true)
 	# A strap round the ankle, with a buckle on the outside.
 	m.stuff = "clay"
 	for each: Array in [[0.335, 0.012]]:
-		m.surf(20, 3, func(u: float, v: float) -> Vector3: return _on_boot(each[0] + [-0.020, -0.016, 0.016, 0.020][roundi(v * 3)], u * TAU, [1.0, 1.085, 1.085, 1.0][roundi(v * 3)]), Color("5b3226"), true)
+		m.surf(16, 3, func(u: float, v: float) -> Vector3: return _on_boot(each[0] + [-0.020, -0.016, 0.016, 0.020][roundi(v * 3)], u * TAU, [1.0, 1.085, 1.085, 1.0][roundi(v * 3)]), Color("5b3226"), true)
 	brass = _metal(m, BRASS, of)
 	var b := _on_boot(0.335, 0.10 if s > 0.0 else PI - 0.10, 1.13)
 	for y: float in [-0.012, 0.012]:
@@ -276,7 +276,7 @@ static func _boot(m: MeshKit, of: Dictionary, s: float) -> void:
 	brass = _metal(m, BRASS, of)
 	for i in rows:
 		for side: float in [-1.0, 1.0]:
-			m.ball(hole.call(i, side), Vector3(0.0085, 0.0085, 0.007), brass.lightened(0.1), 7, 4)
+			m.ball(hole.call(i, side), Vector3(0.0085, 0.0085, 0.007), brass.lightened(0.1), 6, 3)
 	if laces != "":
 		m.part(2, "rope")
 		var thick := 0.0062 if laces == "rope" else (0.0052 if laces == "fibre" else 0.0042)

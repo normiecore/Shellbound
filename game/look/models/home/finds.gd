@@ -237,7 +237,7 @@ static func _helmet(m: MeshKit, of: Dictionary) -> void:
 	var middle := Vector3(0, 0.265, 0)
 	m.stuff = "eye" if shiny else "smooth"
 	# The dome, with a round opening at the front.
-	m.surf(36, 20, func(u: float, v: float) -> Vector3:
+	m.surf(30, 15, func(u: float, v: float) -> Vector3:
 		var a := lerpf(0.40, PI - 0.52, v)
 		var d := Vector3(sin(a) * cos(u * TAU), sin(a) * sin(u * TAU), cos(a)) if v < 0.999 else Vector3(0, 0, -1)
 		var p := middle + d * Vector3(0.200, 0.205, 0.200)
@@ -246,27 +246,27 @@ static func _helmet(m: MeshKit, of: Dictionary) -> void:
 			var c := copper.lerp(Color("8a4526"), (0.12 if shiny else 0.35) * smoothstep(0.22, 0.08, p.y)).lerp(Color("ffb878") if shiny else Color("eaa56b"), 0.30 * smoothstep(0.36, 0.47, p.y))
 			return c if shiny else _sea_green(c, p), true)
 	m.stuff = "cloth"
-	m.surf(20, 9, func(u: float, v: float) -> Vector3:  # Its inside.
+	m.surf(18, 6, func(u: float, v: float) -> Vector3:  # Its inside.
 		var a := lerpf(0.42, PI, v)
 		var p := middle + Vector3(sin(a) * cos(u * TAU), sin(a) * sin(u * TAU), cos(a)) * Vector3(0.190, 0.190, 0.186)
 		p.y = maxf(p.y, 0.094)
 		return p, DARK, true)
 	m.stuff = "brass"
-	_ring(m, Vector3(0, 0.095, 0), Vector3.UP, 0.158, 0.020, brass, 30, 6)
-	_ring(m, Vector3(0, 0.068, 0), Vector3.UP, 0.170, 0.014, brass.darkened(0.12), 30, 6)
+	_ring(m, Vector3(0, 0.095, 0), Vector3.UP, 0.158, 0.020, brass, 24, 5)
+	_ring(m, Vector3(0, 0.068, 0), Vector3.UP, 0.170, 0.014, brass.darkened(0.12), 24, 5)
 	m.stuff = "eye" if shiny else "smooth"
-	m.surf(36, 6, func(u: float, v: float) -> Vector3:
+	m.surf(30, 5, func(u: float, v: float) -> Vector3:
 		var r := lerpf(0.160, 0.262, pow(v, 0.75))
 		return Vector3(cos(u * TAU) * r * 1.06, lerpf(0.074, 0.0, pow(v, 1.7)), sin(u * TAU) * r * 0.92), func(_u: float, _v: float, p: Vector3) -> Color:
 			return copper.darkened(0.06) if shiny else _sea_green(copper.darkened(0.06), p), true)
 	m.stuff = "brass"
-	_ring(m, Vector3(0, 0.006, 0), Vector3.UP, 0.262, 0.013, brass, 34, 6, Vector3(1.06, 1, 0.92))
+	_ring(m, Vector3(0, 0.006, 0), Vector3.UP, 0.262, 0.013, brass, 30, 5, Vector3(1.06, 1, 0.92))
 	for i in 10:
 		var a := i * TAU / 10 + 0.31
-		m.ball(Vector3(cos(a) * 0.222, 0.040, sin(a) * 0.196), 0.0145, brass, 7, 5)
+		m.ball(Vector3(cos(a) * 0.222, 0.040, sin(a) * 0.196), 0.0145, brass, 6, 4)
 	# The front window, and one at each side.
 	var f := Vector3(0, 0.265, 0.183)
-	_ring(m, f, Vector3.BACK, 0.083, 0.019, brass, 28, 8)
+	_ring(m, f, Vector3.BACK, 0.083, 0.019, brass, 24, 6)
 	for i in 8:
 		var a := i * TAU / 8 + 0.2
 		m.ball(f + Vector3(cos(a) * 0.083, sin(a) * 0.083, 0.018), 0.0085, brass.lightened(0.15), 6, 4)
@@ -274,7 +274,7 @@ static func _helmet(m: MeshKit, of: Dictionary) -> void:
 		var way := Vector3(s, 0.10, 0.28).normalized()
 		var c := middle + way * 0.192
 		m.stuff = "brass"
-		_ring(m, c, way, 0.056, 0.014, brass, 20, 6)
+		_ring(m, c, way, 0.056, 0.014, brass, 18, 5)
 		m.stuff = "eye"
 		_disc(m, c + way * 0.002, way, 0.054, Color("5d8f98"), 0.010, 18, 3)
 	m.stuff = "brass"
