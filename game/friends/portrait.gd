@@ -131,9 +131,11 @@ func began() -> void:
 
 func ended() -> void:
 	var cards: Postcards = game.postcards
-	var goes: bool = visit.away.on() or visit._turning
-	if cards.framing:
+	var goes: bool = (visit.away.on() or visit._turning) and not visit.is_staying()
+	if cards.framing and goes:
 		cards.close()
+	elif cards.framing:  # They have gone and I am where I was, so the picture goes on without them.
+		write_under()
 	elif _mine and _time < _mine_until and not cards.is_open() and game.mode in [game.Mode.HOME, game.Mode.VISITING]:
 		see()  # Or a picture taken as somebody says goodnight would be lost.
 	cards.stays = cards.is_open() and goes
@@ -149,6 +151,12 @@ func ended() -> void:
 func moved_place() -> void:
 	_leave_picture()
 	_since.clear()
+
+
+## Says again who is in the picture and where it is.
+func write_under() -> void:
+	if game.postcards.framing:
+		game.postcards.page.card.under = game.postcards.under()
 
 
 func went(id: String) -> void:

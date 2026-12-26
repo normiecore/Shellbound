@@ -783,6 +783,7 @@ func _come_back(now: float) -> void:
 	bond.cancel()
 	ashore.leave_now()
 	postcards.close()
+	together.neighbours.keep_link()
 	hud.close()
 	hud.note.open = false
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
@@ -1306,8 +1307,10 @@ func _tap(at: Vector2) -> void:
 		return
 	if mode in [Mode.SHORE, Mode.VISITING] and hud.way_home.has(at):
 		sound.effect("tap", 1.0, 0.5)
-		if together.away.on():
+		if together.away.on() and shore:
 			together.away.go_up()
+		elif together.away.on():
+			together.open_page()  # It asks, because a stray touch must not end a visit.
 		else:
 			ashore.go_up()
 		return
@@ -2140,6 +2143,8 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		_tick_in = 0.0  # Time catches up before anything is touched.
 		together.woke()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and mode != Mode.LOADING:
+		together.in_front()
 
 
 ## Whatever was touching the screen is never heard of again, so nothing may wait for it to let go.

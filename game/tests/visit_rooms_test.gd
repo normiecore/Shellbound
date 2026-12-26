@@ -639,6 +639,11 @@ func bring_down() -> void:
 	together("ann").goodnight()
 	await _both_home("goodnight")
 	check(is_in("ann") and settled("ann"), "Ann stays in her room after goodnight")
+	check(company("ann").people.is_empty() and ann.sim.state.home.terraces == ["room_cottage"], "alone in it")
+	await tap_inside("ann", lamp)
+	await sound("Ann switches her lamp once they have gone")
+	await wait(3.0)
+	check(is_in("ann") and ann.home is Room, "and it is a room like on any other day")
 	await go_out("ann")
 	await sound("Ann comes out after goodnight")
 

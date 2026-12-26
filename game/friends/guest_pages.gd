@@ -40,6 +40,18 @@ func ended() -> void:
 	_mine = page
 
 
+## The phone is put away, and the game may be closed before the host has answered. So it goes to their door as well, where
+## the same page isn't written twice.
+func slept() -> void:
+	if not _untold.is_empty() and not visit.meeting.pal.is_empty():
+		_leave_at_door()
+		game.save()
+
+
+func _leave_at_door() -> void:
+	Visits.leave_page(game.sim, visit.meeting.pal, int(_untold.n), _untold.s, _untold.l, game.clock.now())
+
+
 func step(dt: float) -> void:
 	_again -= dt
 	if not _untold.is_empty() and _again <= 0.0 and not visit.party.has_slipped(visit.party.host):
@@ -267,6 +279,8 @@ func write(stamp: String, line: String) -> void:
 	else:
 		_untold = {"n": _mine, "s": stamp, "l": line}
 		_again = AGAIN
+		if visit.meeting.pal.get("acts", []).any(func(a: Dictionary) -> bool: return a.do == "page" and int(a.k) == _mine):
+			_leave_at_door()  # What I wrote before lies there, and would be read after this.
 		visit.ask_host("leaf", _untold)
 	game.save()
 	game.hands.thud(GuestBook.BOOK, 0.7)

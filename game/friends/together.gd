@@ -46,6 +46,7 @@ var _mirror: Mirror
 var _there: Party  ## The visit whose home the player stands in.
 var _coming := {}  ## A friend's home that has arrived and is waiting for the player to be free.
 var _turning := false
+var _stays := false  ## The visit ends, and I stay in the garden.
 var _time := 0.0
 var _next_look := 0.0
 var _next_clock := 0.0
@@ -59,7 +60,8 @@ var _visitors := {}  ## Host: whose crab is whose. ID to crab.
 var _next_meeting := 14.0
 var _pals_told := ""
 var _about_told := 0
-var _owed := {}  ## Host: what was for somebody who had gone before it reached them. They have it when they are back in this visit.
+var _owed := {}  ## Host: what was for somebody who had gone before it reached them. They have it when they are back, in this visit or another.
+var _owed_at := {}  ## The home that owes it.
 var _pot_wait := 0.0
 var _pot_shared := false
 var _waiting_text := ""  ## Said once the player is back at home.
@@ -67,6 +69,7 @@ var _listens := false  ## Invites can arrive.
 var _parting: Party  ## The last visit, which can still hear that a present did arrive.
 var _parting_names := {}
 var _slept_at := 0.0
+var _stepped_at := 0.0  ## By the clock on the wall.
 var _looking_for := 0.0
 var _knocks := []  ## IDs of those who wait to be let in. The host sees what Game Center calls them, and only then.
 var _question: Control
@@ -412,9 +415,10 @@ func _person_came(id: String) -> void:
 		_tell_all_to(id)
 		for part in parts:
 			part.came(id)
-	for owed: Array in _owed.get(id, []):
-		_give(id, owed[0], owed[1], false)
-	_owed.erase(id)
+	if hosting() and is_same(_owed_at, game.sim.state):
+		for owed: Array in _owed.get(id, []):
+			_give(id, owed[0], owed[1], false)
+		_owed.erase(id)
 
 
 ## Stands them where they are, or near the way in until they have said.
@@ -447,6 +451,7 @@ var _names_of := {}  ## And the ids of their names.
 func _over(why: String) -> void:
 	if not away.pal.is_empty():  # We never got as far as seeing each other.
 		_end_party()
+		meeting.gone_again(host_name())
 		return
 	if meeting.can_stay(why):
 		_stay()
@@ -458,12 +463,20 @@ func _over(why: String) -> void:
 	stop(_start_name(text))
 
 
+## Whether the player is still in the friend's garden once this visit has ended.
+func is_staying() -> bool:
+	return _stays or not away.pal.is_empty()
+
+
 ## The friend has gone, but their home is still a home to look round in.
 func _stay() -> void:
 	var name := str(_last_names.get(party.host, "your friend"))
+	_stays = true
 	_end_party()
+	_stays = false
 	company.clear()
 	meeting.stay()
+	portrait.write_under()
 	say("host_out", {"host": name}, 6.0)
 
 
@@ -525,7 +538,6 @@ func _end_party() -> void:
 	_mirror = null
 	_coming = {}
 	_giving.clear()
-	_owed.clear()
 	_too_new.clear()
 	_visitors.clear()
 	_offers.clear()
@@ -543,6 +555,7 @@ func slept() -> void:
 	_slept_at = game.clock.now()
 	if party:
 		party.go_away()
+	guests.slept()
 
 
 func woke() -> void:
@@ -551,6 +564,18 @@ func woke() -> void:
 	if party:
 		party.woke(game.clock.now() - _slept_at if _slept_at > 0.0 else 0.0)
 	_slept_at = 0.0
+	_stepped_at = game.clock.now()  # That is dealt with, and `in_front` comes next.
+
+
+## A call or another app was over the game. The iPhone lets it stand still then without a word of it being put away, so the
+## others may have let go all the same.
+func in_front() -> void:
+	var still: float = game.clock.now() - _stepped_at
+	if _slept_at == 0.0 and _stepped_at > 0.0 and still > Party.NAP:
+		neighbours.woke()
+		door.woke()
+		if party:
+			party.woke(still)
 
 
 ## Out of the player's own home and into a friend's, once whatever they were doing is put down.
@@ -604,6 +629,7 @@ func _join() -> void:
 	for part in parts:
 		part.began()
 	neighbours.tell_soon()
+	ask_host("note")  # What I left may have come to their door just after they looked.
 	game.crabs.tune([4, 7, 12], 0.12, 0.4)
 	say("host_home", {"name": called(party.host)}, 5.0)
 
@@ -656,8 +682,10 @@ func _walk_home() -> void:
 
 func step(dt: float) -> void:
 	_time += dt
+	_stepped_at = game.clock.now()
 	door.step(dt, meeting.is_calling() or party != null and not party.hosting and not party.is_over() and (party.host == "" or party.has_slipped(party.host)))
 	meeting.step(dt)
+	pot.step()
 	_show_button(dt)
 	neighbours.step(dt)
 	if not _listens and Friends.on() and game.mode == game.Mode.HOME and Friends.shown(game.sim) != "":
@@ -676,6 +704,9 @@ func step(dt: float) -> void:
 	elif not _coming.is_empty() and meeting.can_join():
 		_join()
 	elif not _coming.is_empty() and not away.pal.is_empty():
+		if game.shore != null and not _was_down:  # They hear it from the start, or they would see me standing in the garden.
+			_was_down = true
+			party.tell("down", {"on": true})
 		meeting.call_up()
 	for id: String in others():
 		_last_names[id] = called(id)
@@ -783,6 +814,8 @@ func _hear(id: String, what: String, with: Dictionary) -> void:
 	if not is_together():
 		if what == "now" and id == party.host and not _coming.is_empty():  # The home is here, but not up yet.
 			Mirror.apply(_coming, Friends.tidy_news(with, game.content))
+		elif what == "hi" and _was_down:  # Somebody else has come, and I am still on the beach.
+			party.tell("down", {"on": true}, id)
 		return
 	if id != party.host and not party.may(id, "asks", 60.0, 10.0):
 		return
