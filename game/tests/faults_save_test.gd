@@ -446,7 +446,8 @@ func _lived_in() -> Dictionary:
 	h.swaps = {"waiting": [{"id": "00ab00ab00ab00ab", "gave": [{"kind": "material", "id": "glass", "many": 2}], "want": [{"kind": "seed", "id": "taro", "many": 1}], "t_utc": now - 50.0}], "done": [{"id": "10ab00ab00ab00ab", "gift": {"kind": "seed", "id": "taro"}, "t_utc": now - 60.0}]}
 	h.cuttings = {"middle": {"boronia": {"back_utc": now + 500.0}}, "river_mouth": {"beach_hibiscus": {"back_utc": now - 60.0}}}
 	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}, "tree_0_6": {"t": now - 60.0, "grows_utc": null},
-		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true}}}
+		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true},
+		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
 	h.colours = ["pigface", "banksia"]

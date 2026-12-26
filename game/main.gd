@@ -978,6 +978,10 @@ func _lamps() -> Array[Vector4]:
 		for part: Shore in shore.parts().slice(1):
 			out.append_array(part.lamps())
 	if shore:
+		for part: Shore in shore.parts():
+			for l: Vector4 in part.own_lamps:
+				var there := part.global_transform * Vector3(l.x, l.y, l.z)
+				out.append(Vector4(there.x, there.y, there.z, l.w))
 		out.append_array(stories.lamps())
 		out.append_array(pastimes.named("lamps").lights())
 	if shore and shore.place == "washing_cove":

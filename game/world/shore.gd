@@ -299,6 +299,8 @@ var animals := {}
 var _lying: Node3D  ## Holds them, so that they are drawn as one.
 var pickup_nodes: Array[Node3D] = []
 var patches := {}  ## What grows back, by the names in core/patches.gd: {node, gift, kind}. The gift is hidden while there is none.
+var own_seats := []  ## What the player has put out that an animal could be on, as Haunts.seat gives it, with "own": the spot.
+var own_lamps: Array[Vector4] = []  ## Lit lamps they have put out, in this place's own space.
 var patch_tiles := {}
 var _stands_there: Node3D  ## What is left of those when there is nothing to take, drawn as one.
 var berg: Iceberg  ## Run aground at the left end, while it is here.

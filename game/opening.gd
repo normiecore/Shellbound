@@ -80,6 +80,7 @@ const TOGETHER := [
 	preload("res://core/revive.gd"),
 	preload("res://core/season.gd"),
 	preload("res://core/wild.gd"),
+	preload("res://core/outdoors.gd"),
 	preload("res://core/rims.gd"),
 	preload("res://core/rooms.gd"),
 	preload("res://core/save_file.gd"),

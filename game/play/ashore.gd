@@ -139,7 +139,7 @@ func _lay_out(shore: Shore) -> void:
 	var growing := {}
 	var there := Patches.at_tide(game.sim, shore.place, now)
 	for id: String in there:
-		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now), Wild.is_own(game.sim, shore.place, id)]
+		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now), Wild.is_own(game.sim, shore.place, id), Outdoors.lift(game.sim, shore.place, id)]
 	shore.goes_far = game.sim.seen("made")
 	shore.show_pickups(game.sim.pickups(shore.place, now), growing)
 	game.wild.lay_out(shore)

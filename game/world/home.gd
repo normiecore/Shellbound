@@ -506,16 +506,21 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 				var pot := PotteryModels.of(pots[place])
 				_look.put_mesh(pot, node).transform = Shelf.stand(thing, places[place], pot.get_aabb(), true)
 		if thing.get("holds") != null:
-			var held: Dictionary = thing.holds
-			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.PLATE)
-			if held.kind == "keepsake":
-				part.scale = Vector3.ONE * Shelf.scale_of(thing, FoodModels.keepsake(held.id).get_aabb().size)
-			if held.kind == "gift":  # A plant is taller than a table wants.
-				part.scale = Vector3.ONE * 0.6
-				part.position.y -= PlantModels.gift(held.id).get_aabb().position.y * 0.6
+			lay_on(node, thing, _look)
 	things[uid] = node
 	_batch.disturb(uid)
 	_shown[uid] = state
+
+
+## What lies on a table in the place for a dish.
+static func lay_on(node: Node3D, thing: Dictionary, look: Look) -> void:
+	var held: Dictionary = thing.holds
+	var part := look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.PLATE)
+	if held.kind == "keepsake":
+		part.scale = Vector3.ONE * Shelf.scale_of(thing, FoodModels.keepsake(held.id).get_aabb().size)
+	if held.kind == "gift":  # A plant is taller than a table wants.
+		part.scale = Vector3.ONE * 0.6
+		part.position.y -= PlantModels.gift(held.id).get_aabb().position.y * 0.6
 
 
 ## Something in the hand is drawn as something else until it is let go. Returns what it is drawn as.
