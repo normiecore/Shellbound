@@ -207,6 +207,28 @@ func case_today_another_tray_opens_under_a_finger() -> void:
 	await wait(0.5)
 
 
+## The hand that shows how clothes are pulled out of the basket is for one row. In many rows that would slide them.
+func case_today_no_hand_shows_a_pull_in_the_rows() -> void:
+	await open_home(Homes.full(main.content))
+	main.satchel.open("sewing")
+	await until(func() -> bool: return cloth().out > 0.97, "the basket is laid out", 5.0)
+	var shown := false
+	for pal: SmallCrabs.Pal in main.crabs.at_home.pals:
+		pal.dressed = false
+	for i in cloth().things.size():
+		cloth().slide = clampf((i - 1) * Cloth.each(), 0.0, cloth().widest())
+		shown = shown or main.hints._pull_up().get("id", "") == "dress"
+	check(shown, "in one row a hand shows it")
+	cloth().pull_up(true)
+	await wait(1.0)
+	check(cloth().spread, "it is pulled up")
+	for i in cloth().things.size():
+		cloth().show_thing(i)
+		check(main.hints._pull_up().is_empty(), "no hand: %s" % main.hints._pull_up())
+	main.satchel._roll_up()
+	await wait(0.5)
+
+
 ## Anything at all, by one finger or two, on every page and at every size of words. It never ends with a row cut in half,
 ## a thing out of reach or a tray that can't be closed.
 func case_today_fingers_that_do_anything() -> void:
