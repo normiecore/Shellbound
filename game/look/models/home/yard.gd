@@ -231,21 +231,21 @@ static func _heap(m: MeshKit, of: String, high: int) -> void:
 	match of:
 		"driftwood":  # Stacked along the back.
 			m.stuff = "wood"
-			for i: int in [2, 5, 8, 10][high - 1]:
+			for i: int in [3, 6, 9, 10][high - 1]:
 				var row := 0 if i < 4 else 1 if i < 7 else 2 if i < 9 else 3
 				var along: int = i - [0, 4, 7, 9][row]
-				var z := -0.36 + along * 0.128 + row * 0.064
-				m.stick(Vector3(-0.42 + 0.03 * (i % 3), 0.155 + row * 0.108, z), Vector3(0.40 + 0.03 * (i * 2 % 3), 0.155 + row * 0.108, z), 0.060, m.vary(WOOD, 0.09), 8)
+				var z := -0.38 + along * 0.148 + row * 0.074
+				m.stick(Vector3(-0.47 + 0.03 * (i % 3), 0.165 + row * 0.128, z), Vector3(0.44 + 0.03 * (i * 2 % 3), 0.165 + row * 0.128, z), 0.071, m.vary(WOOD, 0.09), 8)
 		"stone":
 			m.stuff = "stone"
 			for i: int in [2, 4, 6, 7][high - 1]:
 				var row := 0 if i < 4 else 1 if i < 6 else 2
-				m.ball(Vector3([0.10, 0.31, 0.21, 0.38, 0.17, 0.30, 0.23][i], 0.150 + row * 0.10, [0.24, 0.23, 0.38, 0.38, 0.29, 0.31, 0.29][i]), Vector3(0.108, 0.078, 0.095), m.vary(HomeKit.STONE, 0.06), 8, 6, 0.05)
+				m.ball(Vector3([0.10, 0.31, 0.21, 0.38, 0.17, 0.30, 0.23][i], 0.150 + row * 0.10, [0.24, 0.23, 0.38, 0.38, 0.29, 0.31, 0.29][i]), Vector3(0.122, 0.092, 0.108), m.vary(HomeKit.STONE, 0.06), 8, 6, 0.05)
 		"fibre":  # Sheaves on their side.
 			m.stuff = "straw"
 			for i: int in [1, 2, 3, 3][high - 1]:
 				var at := Vector3(-0.32 + 0.15 * (i % 2) + 0.075 * (i / 2), 0.165 + 0.12 * (i / 2), 0.30)
-				m.tube([at + Vector3(0, 0, -0.14), at + Vector3(0, 0.01, 0.0), at + Vector3(0, 0, 0.17)], [0.078, 0.052, 0.088], m.vary(Color("dfb95e"), 0.05), 9, 6)
+				m.tube([at + Vector3(0, 0, -0.14), at + Vector3(0, 0.01, 0.0), at + Vector3(0, 0, 0.17)], [0.092, 0.060, 0.102], m.vary(Color("dfb95e"), 0.05), 9, 6)
 				m.tube(range(9).map(func(k: int) -> Vector3: return at + Vector3(cos(k * TAU / 8.0) * 0.058, 0.01 + sin(k * TAU / 8.0) * 0.058, 0.0)), range(9).map(func(_k: int) -> float: return 0.013), HomeKit.CORAL, 5, 8)
 		"clay":
 			m.stuff = "clay"

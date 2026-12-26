@@ -13,6 +13,7 @@ var _was := ""  ## How they all stood when last looked at.
 var _look_again := 0.0
 var _time := 0.0
 var _smoke: Array[MeshInstance3D] = []
+var _unloading := false  ## The satchel still looks full, until what is in it flies out.
 
 
 func new_home() -> void:
@@ -158,12 +159,12 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 const PIECES := 6  ## No more than this many are seen flying, however much it is.
 
 
-## They are home, at `tile`: everything they carried goes into the storehouse, or onto the pile, by itself. With `quietly`
+## They are home, at `tile`. Once the view has come round to the garden, everything they carried goes into the storehouse, or onto the pile, by itself. With `quietly`
 ## nobody was looking.
 func unload(tile: Vector2i, quietly := false) -> void:
 	var sim: Sim = game.sim
 	var carried := Carry.unload(sim)
-	var new := Carry.begin_pile(sim, game.clock.now(), tile, _ways(tile))
+	var new := Carry.begin_pile(sim, game.clock.now(), tile + Vector2i(2, 0), _ways(tile))
 	if not new.is_empty():
 		game.home.refresh()
 	var to := Carry.where(sim, Carry.STORE)
@@ -172,7 +173,9 @@ func unload(tile: Vector2i, quietly := false) -> void:
 	if quietly or to.is_empty() or carried.is_empty():
 		game.fill_satchel()
 		return
-	await get_tree().create_timer(0.9).timeout
+	_unloading = true
+	await get_tree().create_timer(3.2).timeout
+	_unloading = false
 	game.fill_satchel()
 	if node_of(to) == null or game.mode != game.Mode.HOME:
 		return
@@ -221,14 +224,14 @@ func _move_over(pieces: Array, from: Vector3, to: Dictionary) -> void:
 		var flying := Node3D.new()
 		game.add_child(flying)
 		game.look.put_mesh(_piece(pieces[i]), flying)
-		flying.scale = Vector3.ONE * 0.3
+		flying.scale = Vector3.ONE * 0.45
 		flying.global_position = from
 		var t := flying.create_tween()
 		t.tween_interval(0.13 * i)
 		t.tween_method(func(k: float) -> void:
 			flying.global_position = from.lerp(end, k) + Vector3(0, 1.1 * sin(k * PI), 0)
-			flying.rotation.y = k * 3.0, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		t.parallel().tween_property(flying, "scale", Vector3.ONE * 0.8, 0.65)
+			flying.rotation.y = k * 3.0, 0.0, 1.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		t.parallel().tween_property(flying, "scale", Vector3.ONE * 0.95, 0.85)
 		t.tween_callback(func() -> void:
 			flying.queue_free()
 			game.sound.effect("place_clay" if pieces[i] in ["stone", "clay", "bricks", "copper", "sandstone"] else "place", 1.0 + 0.05 * i, 0.5)
@@ -350,7 +353,8 @@ func step(dt: float) -> void:
 
 ## Which of them are at work, and whether anything has changed on them, or on the shelves, that has to be drawn anew.
 func _look_round() -> void:
-	game.fill_satchel()
+	if not _unloading:
+		game.fill_satchel()
 	if game.mode == game.Mode.HOME and not game.rooms.on() and not Carry.where(game.sim, Carry.PILE).is_empty() and Carry.stands(game.sim, Carry.STORE):
 		_clear_pile()
 	var now: float = game.clock.now()
