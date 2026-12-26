@@ -85,8 +85,9 @@ static func next_load(sim: Sim, c: Dictionary, now: float, but := {}) -> Diction
 	if c.job != "carry" or not has_time(c):
 		return {}
 	var fill := {}
+	var driven := int(Wheel.saw(sim).get("uid", -1))  # A belt sees to that one.
 	for item: Dictionary in sim.state.home.items:
-		if not Refine.is_machine(item.id) or House.is_up(Sim.tile_of(item)) or but.has(int(item.uid)):
+		if int(item.uid) == driven or not Refine.is_machine(item.id) or House.is_up(Sim.tile_of(item)) or but.has(int(item.uid)):
 			continue
 		var about: Dictionary = Refine.MACHINES[item.id]
 		if not sim.seen("made:" + str(about.to)):
