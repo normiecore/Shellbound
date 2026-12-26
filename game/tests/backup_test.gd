@@ -17,6 +17,7 @@ class Pretend extends Node:
 	signal happened(event: Dictionary)
 	var cloud: Dictionary
 	var line := true
+	var takes := true  ## Whether the phone passes on what it is given.
 	var mine := {}  ## What this phone believes is in iCloud.
 	var unsent := {}
 	var asked := []
@@ -26,6 +27,8 @@ class Pretend extends Node:
 	func ask(what: String, with := {}) -> bool:
 		asked.append(what)
 		match what:
+			"keep" when not takes:
+				_later.append({"e": "keeping", "key": with.key, "ok": false})
 			"keep":
 				mine[with.key] = with.text
 				unsent[with.key] = with.text
@@ -279,6 +282,14 @@ func phones() -> void:
 	one.sim.dirty = true
 	await _put_away(one)
 	check(cloud.size() == 1 and cloud.values()[0].contains("Pebble"), "a change replaces today's copy")
+	var said: String = one.backup.in_short()
+	one.backup.apple.takes = false
+	one.sim.dirty = true
+	await _put_away(one)
+	check(one.backup.in_short() == one.words.backup.short.refused and cloud.size() == 1, "one that the phone won't pass on is not said to be there: " + one.backup.in_short())
+	one.backup.apple.takes = true
+	await _put_away(one)
+	check(one.backup.in_short().begins_with("on, today") and said.begins_with("on, today"), "and it is tried again: " + one.backup.in_short())
 	one.open_settings()
 	await _press(one, "More")
 	await _press(one, "Homes")

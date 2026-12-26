@@ -328,6 +328,10 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		return thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(is_number)
 	for item: Dictionary in g.items + state.bag.stored_items:
 		_thing(item, said)
+	for item: Dictionary in state.bag.stored_items:  # Nothing hangs in a satchel, and under that name it could never be put out again.
+		if item.id.begins_with(Hanging.MARK) and Hanging.can(item.id):
+			said.append("%s in the satchel" % item.id)
+			item.id = Hanging.of(item.id)
 	var into_satchel := func(item: Dictionary) -> void:
 		said.append("%s.tile" % item.id)
 		if Groundwork.is_drawn(item):  # It was never a thing of its own, so what it cost comes back.
@@ -335,6 +339,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 			return
 		for key: String in ["uid", "tile", "turn", "on"]:
 			item.erase(key)
+		item.id = Hanging.of(item.id)
 		if item.id == Land.LAWN:
 			item.id = Land.BOARDS
 			state.bag.stored_items.append({"id": Land.SEED, "from_place": item.get("from_place", "long_sand"), "skin": null})

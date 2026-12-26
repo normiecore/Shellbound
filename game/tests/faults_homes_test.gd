@@ -198,6 +198,26 @@ func case_put_by_while_the_clock_was_ahead() -> void:
 	check(main.backup.spares().size() <= Backup.SPARES, "and no more are kept than before: %d" % main.backup.spares().size())
 
 
+## And its row on the page of homes went to how it was then, not to how it was left.
+func case_a_home_opens_as_it_was_left_whatever_the_clock_said() -> void:
+	fresh_phone(["Mine", "Other"])
+	var clock := GameClock._test_start
+	go_to(entry("Mine"))
+	GameClock._test_start += 200.0 * DAY
+	await wait(1.2)
+	play()
+	go_to(entry("Other"))
+	GameClock._test_start = clock + 60.0
+	await wait(1.2)
+	go_to(main.backup.by_home()[0][0])
+	play()
+	go_to(entry("Other"))
+	var mine: Array = main.backup.by_home().filter(func(days: Array) -> bool: return days[0].home == "Mine")
+	check(mine.size() == 1 and stone(HomeCopies.open(mine[0][0])) == best.Mine, "Mine is in the list once, as it was left")
+	GameClock._test_start = clock
+	await wait(1.2)
+
+
 ## An older day was opened for a look. The home as it really was is not something to clear away after ten more swaps.
 func case_an_older_day_opened_for_a_look() -> void:
 	fresh_phone(["Other", "Mine"])
