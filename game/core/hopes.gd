@@ -85,7 +85,7 @@ static func pick(sim: Sim, hope: String) -> void:
 
 ## False for something from a later version of the game.
 static func _known(sim: Sim, hope: String) -> bool:
-	return {"crab": sim.crabs.kinds, "build": sim.content.objects, "animal": Guide.MET_AT}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
+	return {"crab": sim.crabs.kinds, "build": sim.content.objects, "stage": sim.content.objects, "animal": Guide.MET_AT}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
 
 
 static func _came_true(sim: Sim, hope: String) -> bool:
@@ -93,6 +93,7 @@ static func _came_true(sim: Sim, hope: String) -> bool:
 	match kind_of(hope):
 		"crab": return sim.crabs.data.book.has(id)
 		"build": return _has(sim, id) and Sites.of(Sites.standing(sim).get("id", "")) != id  # Or it is a second one, still to be built.
+		"stage": return Stages.standing(sim, id).is_empty()
 		"favour": return favour(sim, id).is_empty()
 		"animal": return sim.creature_step(id) != "" or sim.needs_met(id)
 	return true
@@ -139,6 +140,12 @@ static func now(sim: Sim) -> Dictionary:
 				var left: int = Sites.wants(sim, site).values().reduce(func(a: int, n: int) -> int: return a + n, 0)
 				out.merge({"id": "hope_build", "at": "thing", "uid": int(site.uid), "words": {"thing": sim.content.name_of(Sites.of(site.id)).to_lower(), "wants": Satchel.list(Sites.wants(sim, site))}, "have": whole - left, "need": whole,
 					"names": Names.called(sim.content, Sites.of(site.id))}, true)
+		"stage":  # The next stage of something that stands already.
+			var thing := Stages.standing(sim, id)
+			var stage := Stages.next(sim.content, thing)
+			var wants := Stages.wants(sim, thing)
+			out.merge({"id": "hope_stage", "at": "thing", "uid": int(thing.uid), "words": {"thing": sim.content.name_of(id).to_lower(), "stage": stage.name.to_lower(), "wants": Satchel.list(wants)},
+				"have": Stages.count(stage.cost) - Stages.count(wants), "need": Stages.count(stage.cost), "names": Names.called(sim.content, id)}, true)
 		"favour":
 			var f := favour(sim, id)
 			if Favours.is_met(sim, id):  # Done, and whoever asked hasn't heard.

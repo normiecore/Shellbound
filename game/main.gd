@@ -72,6 +72,7 @@ var turn_button := CrabButton.new(self, true)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
+var stages := StagePlay.new(self)
 var hopes := HopePlay.new(self)
 var arrivals := Arrivals.new(self)
 var known := KnownPlay.new(self)
@@ -165,7 +166,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -498,6 +499,8 @@ func crab_name() -> String:
 
 ## Where the nearest wood, stone or grass is, in words, and how to get to it.
 func where_from(kind: String) -> String:
+	if Materials.SPECIAL.has(kind) and not Stages.is_wanted(sim, kind):  # It has been found.
+		return ""
 	var where := sim.where_is(kind, clock.now())
 	var said: Dictionary = words.home.stuff_where
 	return (said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
@@ -1831,6 +1834,7 @@ func _touch_thing(thing: Dictionary) -> void:
 	home.pop(uid, 0.10, false)
 	hands.touched(thing.id)
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
+		stages.touched(thing)
 		return
 	hands.keep_warm(uid)  # It has nothing to do for them, so what can be done with it is laid out: turn it, dig it up.
 	var lines := []

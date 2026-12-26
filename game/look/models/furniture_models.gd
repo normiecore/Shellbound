@@ -88,7 +88,8 @@ static func part(id: String, name: String, dye := "") -> ArrayMesh:
 static func whole(id: String, dye := "") -> ArrayMesh:
 	var key := id + ":" + dye
 	if not _whole.has(key):
-		_whole[key] = ClothesModels.joined([ObjectModels.get_mesh(id, dye)] + moves(id).keys().map(func(name: String) -> Mesh: return part(id, name, dye)))
+		var of := id.get_slice("~", 0) if PartBuilt.draws(id) else id
+		_whole[key] = ClothesModels.joined([ObjectModels.get_mesh(id, dye)] + moves(of).keys().map(func(name: String) -> Mesh: return ObjectModels.get_mesh(PartBuilt.part_of(id, name), dye)))
 	return _whole[key]
 
 
@@ -108,8 +109,8 @@ static func furnish(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> vo
 		holder.position = pivots[name]
 		holder.set_meta("stays", true)
 		node.add_child(holder)
-		var drawn := shown + "__" + name
-		var part_ := ObjectModels.get_mesh(drawn if drawing_exists(drawn) else thing.id + "__" + name, dye_of(thing))
+		var drawn := shown + "__" + name if not PartBuilt.has(thing.id) else PartBuilt.part(thing.id, Stages.built(thing), name)
+		var part_ := ObjectModels.get_mesh(drawn if drawing_exists(drawn) or PartBuilt.has(thing.id) else thing.id + "__" + name, dye_of(thing))
 		look.put_mesh(part_, holder, -pivots[name], part_.get_aabb().get_longest_axis_size() > SMALL)
 	if _script_of.has(thing.id) and _script_of[thing.id].has_method("dress"):
 		_script_of[thing.id].dress(node, thing, look, sim)

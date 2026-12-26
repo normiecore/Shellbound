@@ -257,7 +257,7 @@ func take_out(how: String, id: String, like := {}) -> bool:
 		"dish": mesh = FoodModels.bowl(id)
 		"garment": mesh = game.dressing.in_hand(int(id))
 		"keepsake": mesh = FoodModels.keepsake(id)
-		_: mesh = SewingModels.stored(game.sim, id) if SewingModels.has(id) else ObjectModels.whole(id, FurnitureModels.dye_of(game.sim.next_stored(id)))
+		_: mesh = SewingModels.stored(game.sim, id) if SewingModels.has(id) else ObjectModels.whole(PartBuilt.shown(id, Stages.built(game.sim.next_stored(id))), FurnitureModels.dye_of(game.sim.next_stored(id)))
 	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
 	if fresh:  # Pale, like unfired clay, until it has been put together.
 		part.set_instance_shader_parameter("ghost", 1.0)
