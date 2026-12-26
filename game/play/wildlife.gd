@@ -9,6 +9,7 @@ const PLACES := 60  ## Tiles are never further out to sea than this.
 
 const BETWEEN := 22.0  ## Seconds of quiet after something was said about an animal. It is a calm island.
 const ARRIVING := 30.0  ## Seconds.
+var _crumbs := false  ## Somebody is to come for them.
 const MOST_AT_HOME := 6
 var game: Node
 var page: AnimalBook
@@ -266,7 +267,8 @@ func _look_after_home(dt: float) -> void:
 		if not _drawn.has(key) and game.sim.is_first_visit():
 			_drawn[key] = []
 		elif not _drawn.has(key):
-			_drawn[key] = Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2) + int(Workshop.OF.any(func(of: String) -> bool: return Workshop.is_fed(game.sim, of))) + int(at_home.seats.any(func(s: Dictionary) -> bool: return s.kind.ends_with("_door"))), _grows)
+			_drawn[key] = Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2) + int(Workshop.OF.any(func(of: String) -> bool: return Workshop.is_fed(game.sim, of))) + int(at_home.seats.any(func(s: Dictionary) -> bool: return s.kind.ends_with("_door"))) + int(Kitchen.does(game.sim, "sweet", game.clock.now())), _grows)
+			_crumbs = false  # They are among these.
 			_landing = key
 		_shown[at_home] = key
 		_laid = 0
@@ -278,6 +280,7 @@ func _look_after_home(dt: float) -> void:
 	if _landing != "" and at_home.has_placed():  # Only whoever found somewhere to be has come.
 		Wildlife.landed(game.sim, _drawn.get(_landing, []).filter(func(a: Dictionary) -> bool: return at_home.has_placed(a.id)))
 		_landing = ""
+	_look_at_crumbs(light)
 	_keep_up(dt)
 	at_home.step(dt, _now(game.person.position))
 
@@ -362,6 +365,23 @@ func _look_at_ground() -> void:
 			game.sim.mark_seen("came_" + ground)
 			var words: Dictionary = Wildlife._data.words
 			game.nipper.sometime((words.came as String).format({"name": Wildlife.all()[who.id].name, "ground": words.short[ground]}))
+
+
+## Something sweet or baked has just been eaten, here or away. Whoever comes does so once the player is in the garden.
+func crumbs() -> void:
+	_crumbs = true
+
+
+func _look_at_crumbs(light: String) -> void:
+	if not _crumbs:
+		return
+	_crumbs = false
+	if not Kitchen.does(game.sim, "sweet", game.clock.now()):
+		return
+	var here: Array = (at_home.ones + at_home._coming + at_home._due).map(func(one: Critters.One) -> String: return one.id)
+	var who := Wildlife.who_comes_for_crumbs(game.sim, light, weather(), at_home.seat_count(), _grows, here, hash([game.sim.state.save_id, int(game.clock.now())]))
+	if not who.is_empty() and here.size() <= MOST_AT_HOME:
+		at_home.add_one(who, _not_for_them(), Wildlife.is_friendly(game.sim, who.id), light)
 
 
 ## Where the small ones line up, and inside rooms.

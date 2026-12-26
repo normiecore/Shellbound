@@ -80,6 +80,15 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	for pair: Array in [["tides", "seen_utc"], ["tides", "last_utc"], ["tides", "times"], ["kitchen", "dishes"], ["kitchen", "recipes_utc"]]:
 		if state.has(pair[0]):
 			_keep(state[pair[0]][pair[1]], ".".join(pair), said, is_number)
+	if state.has("kitchen"):
+		for part: String in ["last", "last_good"]:
+			if state.kitchen.has(part) and not state.kitchen[part] is String:
+				said.append("kitchen." + part)
+				state.kitchen.erase(part)
+		if state.kitchen.has("good_utc") and not state.kitchen.good_utc is Dictionary:
+			said.append("kitchen.good_utc")
+			state.kitchen.erase("good_utc")
+		_keep(state.kitchen.get("good_utc", {}), "kitchen.good_utc", said, is_number)
 	if state.has("handy"):
 		_keep(state.handy, "handy", said, is_number)
 	if state.has("recent"):
