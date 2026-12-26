@@ -261,7 +261,7 @@ func _has_next(at: Vector2) -> bool:
 func use(thing: Dictionary) -> bool:
 	if game.rooms.on():  # The tray, the basket and the bucket want the garden round them.
 		if thing.get("id") in ["mending_tray", "knitting_basket", "ferry_bucket"]:
-			game.hud.say(game.words.quiet.indoors)
+			game.hud.say(game.words.quiet.bucket_indoors % game.crab_name() if thing.id == "ferry_bucket" else game.words.quiet.indoors)
 			return true
 		return false
 	return all.any(func(p: Pastime) -> bool: return p.use(thing))

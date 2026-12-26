@@ -200,7 +200,7 @@
  },
  "quiet": {
   "first": "Nothing needs us. Stay as long as you like. One touch and I'm back.",
-  "indoors": "It wants daylight, and somewhere to sit. Better outside."
+  "indoors": "It wants daylight, and somewhere to sit. Better outside.", "bucket_indoors": "%s can't reach it in here. Put it out in the garden, and let it down from there."
  },
  "steps": {
   "make_open": "Touch something bright, then the button over it. The faded ones need a bit more.",
