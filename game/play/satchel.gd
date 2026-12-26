@@ -650,7 +650,7 @@ func _do() -> void:
 		_tell({"kind": "make"})
 		return
 	if thing.kind == "dish" and game.cooking.is_eating():
-		game.furniture.sets.dining.say("busy")
+		game.hud.say(game.furniture.sets.dining.line("busy"), 4.0)
 		return
 	_used(thing)
 	if thing.kind == "dish":
