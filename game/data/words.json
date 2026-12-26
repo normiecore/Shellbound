@@ -1033,7 +1033,7 @@
     ["Moving things", 20], ["Hold something in the garden until it lifts, then carry it. Let go to put it down.", 15], ["Put away and Turn are on the round buttons beside a thing. Undo is there for a moment after.", 15],
     ["The satchel", 20], ["Touch it to open it. Drag something out of it to put it in the garden.", 15], ["To close any page, touch Close. To close a tray, touch the world.", 15]],
   "recipes": {
-    "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time",
+    "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time", "islands_1": "An island's own fruit and something else, in the pot", "islands_2": "The fruit of two islands, in the pot", "islands_3": "The fruit of three islands, in the pot", "mix": "Choose what goes in yourself, at the fire.",
     "first": "First made on %s.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
     "cook": "Cook it", "bake": "Bake it", "home": "You can make it again at home.", "short": "To make it again, pick {what}.",
     "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The fire is out in the garden.", "busy": "Something is on the fire already."},

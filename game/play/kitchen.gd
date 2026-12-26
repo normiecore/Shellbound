@@ -223,7 +223,7 @@ func is_baked(dish: String) -> bool:
 func made_from(dish: String) -> String:
 	var from: Array = Kitchen.about(dish).from
 	if from.is_empty():
-		return game.words.recipes.any
+		return game.words.recipes.get("islands_%d" % int(Kitchen.about(dish).get("islands", 0)), game.words.recipes.any)
 	return Sayings.capital(game.words.recipes["oven" if is_baked(dish) else "pot"].format({"what": Content.listed(from.map(_word))}))
 
 
@@ -247,7 +247,7 @@ func why_not(dish: String) -> String:
 	var says: Dictionary = game.words.recipes
 	var from: Array = Kitchen.about(dish).from
 	if from.is_empty():
-		return says.any + "."
+		return says.mix
 	if game.shore or game.together.away.on() or game.travel.seated:
 		return says.home
 	if busy() or game.together.sharing_pot():

@@ -47,3 +47,23 @@ func case_what_is_laid_comes_back() -> void:
 		check(Holds.count(on) == 0 and Kitchen.bowls(sim, "roast_taro") == 9, "%s has given it all back" % id)
 		main.hud.close()
 		await wait(0.5)
+
+
+func words_on_page() -> Array:
+	return main.crabs.book.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return not l.is_queued_for_deletion()).map(func(l: Label) -> String: return l.text.trim_suffix("."))
+
+
+func case_what_a_recipe_says() -> void:
+	await quiet_home()
+	for dish: String in Kitchen.dishes():
+		sim.state.kitchen.recipes_utc[dish] = main.clock.now()
+	main.cooking.open_page()
+	await wait(0.5)
+	for dish: String in ["pot_luck", "island_crumble", "two_island_tart", "far_shores_punch"]:
+		main.crabs.book.show_one(dish)
+		await wait(0.1)
+		var all := words_on_page()
+		for line: String in all:
+			check(all.count(line) == 1, "%s says it once: %s" % [dish, line])
+		check(dish == "pot_luck" or main.words.recipes.any not in all, "%s says what goes in it" % dish)
+	main.crabs.close_book()
