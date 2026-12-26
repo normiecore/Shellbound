@@ -257,6 +257,8 @@ static func house_with(sim: Sim, id: String) -> Dictionary:
 			return house
 		if Loft.has_loft(sim, house) and all(sim)[str(Loft.above(int(house.room)))].items.any(func(i: Dictionary) -> bool: return i.id == id):
 			return house
+		if Loft.has_loft(sim, house) and all(sim)[str(Loft.above(int(house.room)))].items.any(func(i: Dictionary) -> bool: return i.id == id):
+			return house
 	return {}
 
 

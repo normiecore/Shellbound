@@ -1119,6 +1119,7 @@
     "bees": "Bees! They can't choose between those two, so they've taken both. There'll be more to pick.",
     "pond": "A bird has been at the pond. It's left a seed on the side, as if it was paying.",
     "moths": "Moths, round the wax lamp. They're seeing to the night flowers on the way. There'll be more to pick.",
+    "shade": "That tree keeps the sun off whatever's beside it. The ground stays damp, so there's less to water.",
     "one_flower": "A bee came, had one look and went. I think they like two sorts, side by side.",
     "one_pond": "Birds go straight over that pond. There's nothing beside it to stand in.",
     "sand": "The sea liked that one. It's kept it, and left you something.",
@@ -1127,7 +1128,9 @@
     "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
     "crossed": ", and the seed of a %s"
   },
-  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "colour": "give its colour to things", "glaze": "glaze pots with it", "all": "You can {what}. {crab} would like it too."},
+  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "colour": "Colour", "glaze": "Glazes", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
+  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "grass": "make long grass of it",
+    "colour": "give its colour to things", "glaze": "glaze pots with it", "all": "You can {what}. {crab} would like it too."},
   "moving": [["How to move and look", 26],
     ["With one finger", 20], ["Touch the ground to walk there. Touch a thing to use it, or an animal to say hello.", 15], ["Drag to look around.", 15], ["Touch once, then touch the same spot again and slide down to come closer, or up to go further off.", 15],
     ["With two fingers", 20], ["Spread them to come closer, pinch to go further off, and twist to turn. Slide both to look further along.", 15], ["In the garden, pinch as far as it goes to see the whole crab. Spread your fingers to come back.", 15],
@@ -1236,13 +1239,14 @@
     "links": {
       "bees": {"title": "Bees in the garden", "step": "Two sorts of flower side by side, both in bloom", "after": "They keep coming, and there is more to pick from both."},
       "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."},
-      "moths": {"title": "Moths in the garden", "step": "A lit wax lamp close to a night flower in bloom", "after": "They come after dark, and there is more to pick from it."}
+      "moths": {"title": "Moths in the garden", "step": "A lit wax lamp close to a night flower in bloom", "after": "They come after dark, and there is more to pick from it."},
+      "shade": {"title": "Shade in the garden", "step": "A tall tree with something still growing beside it", "after": "The ground under a tall tree stays damp, so nothing beside it needs watering."}
     },
     "crosses": {"title": "Another new colour", "made": "Grow a %s"},
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "line": "Put the washing line back in the garden", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
-  "satchel": {"cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+  "satchel": {"cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
