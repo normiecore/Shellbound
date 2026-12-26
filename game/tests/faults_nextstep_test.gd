@@ -240,3 +240,153 @@ func case_what_is_used_most_lies_at_the_front() -> void:
 	for i in 45:
 		Handy.used(sim, "dish", "berry_jam")
 	check(sim.state.handy.size() == 1, "and what is no longer used is forgotten: %s" % [sim.state.handy])
+
+
+# --- The satchel in rows: the kinds of things along its top, pulling it up and down, and what came last ---------------
+
+
+func full() -> void:
+	await calm()
+	var bag: Dictionary = sim.state.bag
+	bag.gifts = {}
+	bag.seeds = {}
+	for id: String in sim.content.plants.keys().slice(0, 14):
+		bag.seeds[id] = 2
+	for id: String in sim.content.plants.keys().slice(0, 9):
+		bag.gifts[id] = 1
+	for id: String in ["lantern", "rug", "bench"]:
+		bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+	sim.state.kitchen.dishes = {"berry_jam": 1}
+	main.satchel._counted = Recent.count(sim)
+	sim.state.recent = []
+
+
+func kinds() -> Array:
+	return cloth().chips.all.map(func(c: Dictionary) -> String: return c.id)
+
+
+func shelf(id: String) -> void:
+	cloth().chips.on = id
+	cloth().show_chip()
+	await tap_at(cloth().middle_of_chip(id))
+	await wait(0.3)
+
+
+func puller() -> Vector2:
+	return cloth().position + cloth().puller().get_center()
+
+
+## Only what there is something of has a place along the top, and a satchel with little in it has none.
+func case_kinds_lie_along_the_top_of_a_full_satchel() -> void:
+	await calm()
+	sim.state.bag.seeds = {"pigface": 1}
+	sim.state.bag.gifts = {"pigface": 1}
+	await satchel()
+	check(kinds().is_empty() and cloth().piles.size() == 3, "with little in it, wood and stone are counted as before: %s" % [kinds()])
+	await full()
+	await satchel()
+	check(kinds() == ["all", "dish", "plants", "gift", "stored", "material"], "each kind there is has a place: %s" % [kinds()])
+	await shelf("stored")
+	check(cloth().things.size() == 3 and cloth().things.all(func(t: Dictionary) -> bool: return t.kind == "stored"), "only what can be placed is left: %s" % [cloth().things.map(func(t: Dictionary) -> String: return t.kind + ":" + t.id)])
+	await choose("stored", "lantern")
+	check(says() == "Put it out", "and it can be put out from there: " + says())
+	await shelf("all")
+	check(cloth().things.size() > 25, "All is all of it again")
+	await shelf("material")
+	await choose("material", "driftwood")
+	check(says() == "" and main.hud.toast_text() != "", "wood says what it is for, and nothing is done with it")
+
+
+## Pulled up it lies in rows that slide, and everything can be reached and used there.
+func case_pulled_up_it_lies_in_rows() -> void:
+	await full()
+	await satchel()
+	var low := cloth().height()
+	check(low + cloth().foot < 844.0 * 0.36, "it opens low, with the garden in view: %d" % low)
+	await tap_at(puller())
+	await wait(0.8)
+	check(cloth().spread and cloth().height() > low * 1.8 and cloth().position.y > 844.0 * 0.25, "a touch on the button pulls it up, with some of the world left: %s" % cloth().position.y)
+	check(cloth().middle_of(5).y > cloth().middle_of(0).y and is_equal_approx(cloth().middle_of(5).x, cloth().middle_of(0).x), "five beside each other, and more under them")
+	for i in cloth().things.size():
+		if cloth().middle_of(i).y < 820.0:
+			check(cloth().at_point(cloth().middle_of(i)) == i, "%d is under the finger" % i)
+	await drag(Vector2(195, 700), Vector2(195, 400))
+	await until(func() -> bool: return cloth().glide == 0.0, "it stops sliding")
+	check(cloth().down > 100.0 and cloth().open and not main.hands.busy(), "the rows slide, and nothing is taken out by it: %d" % cloth().down)
+	await drag(Vector2(195, 450), Vector2(195, 700))
+	check(cloth().spread and cloth().open, "sliding back doesn't close it")
+	await shelf("plants")
+	check(cloth().down == 0.0 and cloth().spread, "another kind starts at its beginning")
+	var id: String = cloth().things[7].id
+	await tap_at(cloth().middle_of(7))
+	await wait(0.3)
+	check(says() == "Plant" and cloth().chosen == 7, "touching one chooses it: " + says())
+	await tap_act()
+	await until(func() -> bool: return sim.state.home.plants.size() == 1, "it is in the ground", 5.0)
+	check(not cloth().open and sim.state.home.plants[0].id == id, "the tray is out of the way")
+	await satchel()
+	check(not cloth().spread, "it opens low the next time")
+
+
+## A finger does the same: up from anywhere above the things, down in two steps.
+func case_a_finger_pulls_it_up_and_down() -> void:
+	await full()
+	await satchel()
+	var top := cloth().position.y
+	await drag(Vector2(195, top + 40), Vector2(195, top - 90))
+	await wait(0.8)
+	check(cloth().spread and cloth().open, "pulled up by its top")
+	await drag(cloth().position + Vector2(195, 40), cloth().position + Vector2(195, 260))
+	await wait(0.8)
+	check(cloth().open and not cloth().spread, "pulled down it is one row again")
+	await drag(cloth().position + Vector2(195, 40), cloth().position + Vector2(195, 200))
+	await wait(0.5)
+	check(not cloth().open, "and once more, it closes")
+	await satchel()
+	await tap_at(puller())
+	await wait(0.8)
+	await tap_at(Vector2(150, 150))
+	await wait(0.5)
+	check(not cloth().open, "a touch on the world closes it from there too")
+
+
+## What came in or went out last is together in one place, also the next day.
+func case_what_came_last_is_together() -> void:
+	await full()
+	await satchel()
+	check(not kinds().has("recent"), "nothing has come in yet")
+	main.satchel._roll_up()
+	await wait(0.6)
+	sim.state.bag.gifts["banana"] = int(sim.state.bag.gifts.get("banana", 0)) + 2
+	Recent.note(sim, "stored", "rug")
+	Recent.note(sim, "seed", "pigface")
+	await satchel()
+	check(kinds()[1] == "recent", "three things came or went: %s" % [kinds()])
+	await shelf("recent")
+	check(cloth().things.map(func(t: Dictionary) -> String: return t.id) == ["banana", "pigface", "rug"], "the last of them first: %s" % [cloth().things.map(func(t: Dictionary) -> String: return t.id)])
+	var again := SaveFile.decode(SaveFile.encode(sim.state))
+	check(again.recent == sim.state.recent, "and it is saved")
+
+
+## Cooking, sewing and filling a shelf have the same row of kinds as the satchel.
+func case_a_job_has_the_same_kinds_along_its_top() -> void:
+	await full()
+	for id: String in Kitchen.dishes().keys().slice(0, 8):
+		sim.state.kitchen.recipes_utc[id] = main.clock.now()
+	main.satchel.open("cooking")
+	await until(func() -> bool: return cloth().out > 0.95, "it is laid out", 5.0)
+	check("gift" in kinds() and "recipe" in kinds(), "what was picked, and recipes: %s" % [kinds()])
+	await shelf("recipe")
+	check(cloth().things.all(func(t: Dictionary) -> bool: return t.kind in ["recipe", "new", "out"]), "only recipes, and the way to put the fire out")
+	await shelf("gift")
+	var at := cloth().things.find_custom(func(t: Dictionary) -> bool: return t.kind == "food")
+	await tap_at(cloth().middle_of(at))
+	await wait(0.3)
+	check(main.cooking.pot.size() == 1, "and picking one puts it in the pot")
+	main.satchel._roll_up()
+	await wait(0.6)
+	main.satchel.open("sewing")
+	await until(func() -> bool: return cloth().out > 0.95, "the basket is laid out", 5.0)
+	check("sew" in kinds() and "dye" in kinds(), "what to sew, and dyes: %s" % [kinds()])
+	await shelf("dye")
+	check(cloth().things.all(func(t: Dictionary) -> bool: return Shelves.of(t.kind) in ["", "dye"]), "only dyes")
