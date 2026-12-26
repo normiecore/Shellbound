@@ -1716,7 +1716,11 @@ func _tend(plant: Dictionary) -> void:
 		_walk_up_to(plant)
 		return
 	home.pop(int(plant.uid), 0.06, false)
-	chores.tend(plant, "pick" if sim.has_gift(plant, now) else "water")
+	if sim.has_gift(plant, now):  # Picking is chosen, never what a stray touch does.
+		arrange.ask_plant(plant)
+		_walk_up_to(plant)
+		return
+	chores.tend(plant, "water")
 	arrange.tending(plant)
 
 

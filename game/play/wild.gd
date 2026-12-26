@@ -1,9 +1,10 @@
 class_name WildPlay
 extends Node
-## What can be done with a plant that grows ashore by itself. A touch still picks from it. Beside it lie small buttons for a
-## few seconds, as at home (play/arrange.gd): dig it up, or clear it, with Undo afterwards. Where it stood is bare ground
+## What can be done with a plant that grows ashore by itself. A touch does nothing to it: small buttons lie beside it for a
+## few seconds, as at home (play/arrange.gd): pick from it, dig it up, or clear it, with Undo afterwards. Where it stood is bare ground
 ## that a touch offers to let grow again. Nothing says any of this before somebody has touched one.
-## A plant in a bed out there has its name and Dig up beside it in the same way (`touched_bed`): play/field.gd and play/beds.gd.
+## A plant in a bed out there has its name and its buttons in the same way (`touched_bed`): play/field.gd and play/beds.gd.
+## Anything else out there that a touch would use something up for asks with `ask`.
 ## The rules are in core/wild.gd.
 
 const STAY := 8.0  ## Seconds the buttons lie there.
@@ -16,6 +17,7 @@ var tokens: Array[Dictionary] = []  ## {kind, says, at, press}
 var _area: Shore
 var _id := ""
 var _bed: Node  ## Whose bed `_id` is, field or beds, or nobody's for a wild plant.
+var _asks := {}  ## Something else that asks first: {where: its place in the world, offers: [[kind, says, what it does]]}.
 var _left := 0.0
 var _out := 0.0  ## 0 is gone, 1 is there.
 var _undo := {}  ## The step that Undo takes back, while that is what lies there.
@@ -105,18 +107,54 @@ func _look_at(area: Shore, id: String) -> void:
 # --- The buttons --------------------------------------------------------------------------------------------------
 
 
+## A flower or a leaf to pick is never taken by a touch alone. The player goes there, and chooses.
+func ask_patch(area: Shore, id: String) -> bool:
+	game.sound.play("step")
+	game.walker.go([area.spot(id)] as Array[Vector2i], true)
+	_undo = {}
+	_bed = null
+	_asks = {}
+	_show(area, id, STAY)
+	return true
+
+
+## The same for whatever else a touch would use something up for. `where` gives its place in the world, `offers` are
+## [kind, words, what it does].
+func ask(area: Shore, where: Callable, offers: Array) -> void:
+	_undo = {}
+	_bed = null
+	_asks = {"where": where, "offers": offers}
+	_show(area, "", STAY)
+
+
+## The next touch was for something else.
+func leave() -> void:
+	if _undo.is_empty():
+		_left = 0.0
+
+
+func _is_shown() -> bool:
+	return _id != "" or not _asks.is_empty()
+
+
+func _is_ripe(area: Shore, id: String) -> bool:
+	return area.patches.has(id) and area.patches[id].gift.visible and game.content.plants.has(area.patches[id].kind)
+
+
 ## The player stands beside it and has just picked from it, or seen that there is nothing to pick.
 func touched(area: Shore, id: String) -> void:
 	if not _is_here(area) or not _may(area, id):
 		return
 	_undo = {}
 	_bed = null
+	_asks = {}
 	_show(area, id, STAY)
 
 
-## The player has just watered or picked a plant in a bed, or seen that it wants nothing.
+## The player has just watered or picked a plant in a bed, or touched one that has something to pick or wants nothing.
 func touched_bed(whose: Node, area: Shore, id: String) -> void:
 	_undo = {}
+	_asks = {}
 	_bed = whose
 	_show(area, id, STAY)
 
@@ -130,16 +168,22 @@ func _show(area: Shore, id: String, seconds: float) -> void:
 	var kinds := []
 	if not _undo.is_empty():
 		kinds = ["undo"]
+	elif not _asks.is_empty():
+		for offer: Array in _asks.offers:
+			tokens.append({"kind": offer[0], "says": offer[1], "do": offer[2], "at": Vector2.INF, "press": 0.0})
 	elif _bed:
-		kinds = ["dig"]
+		kinds = ["all", "dig"] if _bed.is_ripe(area.place, id) else ["dig"]
 	elif Wild.is_young(game.sim, area.place, id):
 		kinds = ["clear"]
 	elif Wild.is_gone(game.sim, area.place, id):
 		kinds = ["back"] if Wild.can_put_back(game.sim, area.place, id) else ["grow"]
 	else:
-		kinds = ["clear"] if Wild.kind_of(game.sim, area.place, id) == Wild.GRASS else ["dig", "clear"]
+		if _is_ripe(area, id):
+			kinds.append("pick")
+		if _may(area, id):
+			kinds.append_array(["clear"] if Wild.kind_of(game.sim, area.place, id) == Wild.GRASS else ["dig", "clear"])
 	for kind: String in kinds:
-		tokens.append({"kind": "back" if kind == "undo" else kind, "says": game.words.wild[kind], "at": Vector2.INF, "press": 0.0})
+		tokens.append({"kind": "back" if kind == "undo" else kind, "says": game.words.wild[_bed.PICKS if kind == "all" else kind], "at": Vector2.INF, "press": 0.0})
 
 
 ## Of the plant that has buttons beside it, if it stands in a bed.
@@ -162,14 +206,14 @@ func step(dt: float) -> void:
 	if _look_in <= 0.0:
 		_look_in = 1.0
 		_look_after()
-	if _id == "":
+	if not _is_shown():
 		return
 	if not is_instance_valid(_area) or not _is_here(_area):
 		_forget()
 		return
-	if _held.is_empty():
+	if _held.is_empty() and not (game.walker.is_walking() and _left > 0.0):  # Not on the way there.
 		_left -= dt
-	var middle: Vector3 = _bed.middle(_area.place, _id) if _bed else _middle(_area, _id)
+	var middle: Vector3 = _asks.where.call() if not _asks.is_empty() else _bed.middle(_area.place, _id) if _bed else _middle(_area, _id)
 	var here: bool = _left > 0.0 and _is_calm() and middle.distance_to(game.person.global_position) < FAR and not game.view.is_position_behind(middle) and _place(dt)
 	_out = move_toward(_out, float(here), dt * (5.0 if here else 4.0))
 	_layer.visible = _out > 0.0
@@ -183,6 +227,7 @@ func _forget() -> void:
 	_bed = null
 	_area = null
 	_undo = {}
+	_asks = {}
 	_held = {}
 	_out = 0.0
 	tokens.clear()
@@ -201,6 +246,8 @@ func _look_after() -> void:
 
 
 func _what_stands() -> Rect2:
+	if not _asks.is_empty():
+		return Rect2(game.view.unproject_position(_asks.where.call()), Vector2.ZERO).grow_individual(26, 20, 26, 20)
 	if _bed:
 		var grows: Array = _bed.plant_at(_area.place, _id)
 		var mid: Vector3 = _bed.middle(_area.place, _id)
@@ -259,7 +306,7 @@ func _draw() -> void:
 		for word: Array in words:  # Whole on the screen, also at the edge and with large words.
 			var half: float = game.arrange._bold.get_string_size(word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(word[2])).x * 0.5 + 8.0
 			word[0].x = clampf(word[0].x, half, maxf(half, _layer.get_viewport_rect().size.x - half))
-	elif not _bed and _undo.is_empty() and (_area.patches.has(_id) or Wild.is_young(game.sim, _area.place, _id)):  # Whose it is: nobody's.
+	elif not _bed and _asks.is_empty() and _undo.is_empty() and (_area.patches.has(_id) or Wild.is_young(game.sim, _area.place, _id)):  # Whose it is: nobody's.
 		var kind := Wild.kind_of(game.sim, _area.place, _id)
 		var rect := _what_stands()
 		var top := Vector2(rect.get_center().x, maxf(rect.position.y - Paper.pt(40), game.arrange._room().position.y - 20.0))
@@ -285,7 +332,7 @@ func takes(event: InputEvent) -> bool:
 		if not _held.is_empty():
 			_hand_on()
 			return false
-		if _id == "" or game.fingers_down() > 0 or not _is_calm() or token_at(event.position) < 0:
+		if not _is_shown() or game.fingers_down() > 0 or not _is_calm() or token_at(event.position) < 0:
 			return false
 		_held = {"finger": event.index, "i": token_at(event.position), "from": event.position}
 		return true
@@ -298,7 +345,12 @@ func takes(event: InputEvent) -> bool:
 		return true
 	var i: int = _held.i
 	_held = {}
-	if i < tokens.size():
+	if i < tokens.size() and tokens[i].has("do"):
+		var what: Callable = tokens[i]["do"]
+		game.hud.hush()
+		_forget()
+		what.call()
+	elif i < tokens.size():
 		_act(tokens[i].kind)
 	return true
 
@@ -342,8 +394,19 @@ func _act(kind: String) -> void:
 			_forget()
 		return
 	match kind:
+		"pick":
+			_forget()
+			game.walker.go([area.spot(id)] as Array[Vector2i], true, game.ashore._take_patch.bind(area, id))
+		"all":
+			_bed.pick_ripe(area.place, id)
+			touched_bed(_bed, area, id)
 		"dig", "clear":
-			_take(area, id, kind)
+			if _bed:
+				_take(area, id, kind)
+				return
+			game.walker.go([area.spot(id)] as Array[Vector2i], true, func() -> void:  # They may still be on the way.
+				if _is_here(area) and not Wild.is_gone(sim, area.place, id):
+					_take(area, id, kind))
 		"grow", "back":
 			_step_off(area, id)
 			var done := Wild.put_back(sim, area.place, id, now) if kind == "back" else Wild.let_grow(sim, area.place, id, now)

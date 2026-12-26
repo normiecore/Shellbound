@@ -211,7 +211,8 @@ func table() -> void:
 	await until(func() -> bool: return not main.close.has_view() and main.view.held == 0.0 and not main.hud.cloth.open, "a touch beside it goes back")
 	sim.state.kitchen.fed_until_utc = null
 	await tap_thing("table", ObjectModels.PLATE)
-	await until(func() -> bool: return thing("table").get("holds") == null and Kitchen.is_fed(sim, main.clock.now()), "a tap takes it back and eats it", 30.0)
+	await touch_button("eat")
+	await until(func() -> bool: return thing("table").get("holds") == null and Kitchen.is_fed(sim, main.clock.now()), "it can be eaten from there", 30.0)
 	await wait(1.0)
 
 

@@ -902,9 +902,19 @@ func dig_up(plant: Dictionary) -> void:
 	puff(flying.global_position, 0.7)
 	game.sound.effect("scoop", 0.95, 0.8)
 	game.buzz(0.4)
+	var stood: Vector3 = game.home.rest_of(plant).origin + Vector3(0, 0.3, 0)
+	var tile := Sim.tile_of(plant)
 	MakeSpace.lift_out(game.sim, plant, game.clock.now())
+	var kept: Dictionary = game.sim.state.bag.potted.back()
 	game.home.refresh()
 	game.into_satchel(flying, flying.queue_free)
+	game.arrange.offer_undo(func() -> Vector3: return game.home.to_global(stood), func() -> void:
+		if MakeSpace.put_back(game.sim, kept, tile, game.clock.now()):
+			game.home.refresh()
+			puff(game.home.to_global(stood), 0.5)
+			game.sound.effect("pick", 0.9, 0.7)
+		else:
+			game.hud.say(game.words.hints.undo_not, 4.0))
 	var called: String = game.content.name_of(plant.id)
 	if game.sim.seen("dug"):
 		game.hud.got(called)

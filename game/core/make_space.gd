@@ -49,6 +49,13 @@ static func set_down(sim: Sim, id: String, tile: Vector2i, now: float) -> Dictio
 	return _set_down(sim, plant, tile, now)
 
 
+## This very one goes back to where it was dug up, if it is still in the satchel and there is still room.
+static func put_back(sim: Sim, plant: Dictionary, tile: Vector2i, now: float) -> bool:
+	if not sim.state.bag.potted.any(func(p: Dictionary) -> bool: return is_same(p, plant)) or not sim.can_plant(tile):
+		return false
+	return not _set_down(sim, plant, tile, now).is_empty()
+
+
 static func _set_down(sim: Sim, plant: Dictionary, tile: Vector2i, now: float) -> Dictionary:
 	var bag: Array = sim.state.bag.potted  # Two may be alike in everything, so this very one is looked for.
 	bag.remove_at(bag.find_custom(func(p: Dictionary) -> bool: return is_same(p, plant)))

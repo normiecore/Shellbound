@@ -226,9 +226,17 @@ func _touch_line(thing: Dictionary, at: Vector2) -> void:
 	var on_peg: bool = game.screen_gap(node_of(thing).global_transform * (spots[i] as Vector3), at) < 40.0
 	if not on_peg and "" in pegs:  # The posts and the string: wherever there is room.
 		i = pegs.find("")
+	if pegs[i] != "":
+		game.arrange.ask(thing, [["take", go_to.bind(thing, func() -> void:
+			if Drawn.pegged(thing)[i] == pegs[i]:
+				_unpeg(thing, i), false)]] + ([["add", _fill_peg.bind(thing, pegs.find(""))]] if "" in pegs else []))
+		return
+	_fill_peg(thing, i)
+
+
+func _fill_peg(thing: Dictionary, i: int) -> void:
 	go_to(thing, func() -> void:
 		if Drawn.pegged(thing)[i] != "":
-			_unpeg(thing, i)
 			return
 		_line = int(thing.uid)
 		_peg = i
