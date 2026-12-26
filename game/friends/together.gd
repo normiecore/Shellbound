@@ -143,6 +143,23 @@ func is_together() -> bool:
 	return hosting() or party != null and away.on() and away.pal.is_empty()
 
 
+## Whether anybody is really here. A home that is open with nobody in it, or whose guests have all put their phones away or
+## lost the line, is the host's own. Whatever needs that asks this, and then `alone_again` as it begins.
+func in_company() -> bool:
+	return party != null and not (hosting() and others().all(func(id: String) -> bool: return party.is_away(id) or party.has_slipped(id)))
+
+
+## The host goes where friends can't come along. The places kept for those who are away are let go. Friends who can visit at
+## any time stay in the kept copy, and are back once the host is in the garden: see meeting.gd. Returns whether a home
+## that was opened by hand has closed by this.
+func alone_again() -> bool:
+	if not hosting() or in_company():
+		return false
+	var by_hand := not meeting.is_on()
+	goodnight()
+	return by_hand
+
+
 ## Everybody whose phone has said hello.
 func others() -> Array:
 	return party.people.keys().filter(func(id: String) -> bool: return party.people[id].greeted) if party else []
@@ -215,6 +232,9 @@ func _new_party() -> void:
 			say("slipped", {"host": called(id)}, 6.0))
 	party.person_found.connect(func(id: String) -> void:
 		if id == party.host and is_together():
+			say("back_up", {"name": called(id)}, 3.0))
+	party.person_back.connect(func(id: String, after: float) -> void:
+		if is_together() and after > 20.0:
 			say("back_up", {"name": called(id)}, 3.0))
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
 	party.person_changed.connect(_person_changed)
@@ -362,7 +382,7 @@ func _person_went(id: String, why: String) -> void:
 	company.remove(id)
 	for part in parts:
 		part.went(id)
-	if party and not party.is_over() and is_together():
+	if party and not party.is_over() and is_together() and why != "again":  # They are at the door already.
 		say("went" if why == "left" else "dropped", {"name": name})
 
 
@@ -468,6 +488,8 @@ func _end_party() -> void:
 
 func slept() -> void:
 	_slept_at = game.clock.now()
+	if party:
+		party.go_away()
 
 
 func woke() -> void:
