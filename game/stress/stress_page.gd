@@ -116,6 +116,9 @@ func start() -> void:
 	if _phone.get("saving", false):
 		_say([_line("Low Power Mode is on, and with it an iPhone never draws more than 30 frames a second. Switch it off in the iPhone's Settings, under Battery, then touch Start again."), _answer("Start", start, true), _answer("Back to the game", leave)])
 		return
+	if _heat() >= VERY_HOT:  # It would end at once, and the last result would be gone.
+		_say([_line("The phone is very hot. Let it cool for a while, then touch Start again."), _answer("Start", start, true), _answer("Back to the game", leave)])
+		return
 	found.begin(_phone, _app_version())
 	_begin("detail")
 
