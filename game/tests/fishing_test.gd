@@ -96,7 +96,10 @@ func _every_spot() -> void:
 				check(fishing.stage == fishing.OUT, "%s can be cast at" % name)
 				var float_at: Vector3 = fishing._float.global_position
 				var ray: Vector3 = main.view.global_position.direction_to(float_at)
-				check(main.ashore.crab_along(main.view.global_position, ray) > main.view.global_position.distance_to(float_at), "the crab is not before %s" % name)
+				var clear := func() -> bool: return main.ashore.crab_along(main.view.global_position, ray) > main.view.global_position.distance_to(float_at)
+				if not clear.call():
+					print("%s: crab %.2f near" % [name, main.ashore.near])
+				check(clear.call(), "the crab is not before %s" % name)
 				await picture("spot_%s_%d" % [place, i])
 				fishing.leave()
 				sim.walked_in = ""

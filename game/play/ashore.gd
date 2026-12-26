@@ -346,6 +346,12 @@ func claw_at() -> Vector3:
 	return from.lerp(to, _down)
 
 
+## Somebody needs the view over the water, and says from now on how near the crab is. It may still be on its way.
+func stay_there() -> void:
+	if _moves.has("near"):
+		(_moves.near as Tween).kill()
+
+
 func reset() -> void:
 	_run += 1
 	for move: Tween in _moves.values():

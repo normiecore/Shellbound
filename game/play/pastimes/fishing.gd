@@ -307,6 +307,7 @@ func began() -> void:
 	_pose = []
 	_idle = 0.0
 	_crab_back = false
+	game.ashore.stay_there()
 	_bucket.fill(Fishing.bucket(game.sim), Fishing.has_pail(game.sim))
 	_show_tackle(true)
 	var side := Vector3(cos(_dir), 0, -sin(_dir))
@@ -779,7 +780,8 @@ func _jump(dt: float) -> void:
 ## The crab looks along the coast meanwhile, out of the way, and then comes back.
 func _bring_crab(dt: float) -> void:
 	if on:
-		game.ashore.near = move_toward(game.ashore.near, 0.0, dt * 0.16)
+		var rate := 0.16 if game.ashore.near <= CRAB_NEAR else 0.5  # Somebody who has only just come down finds it right over them.
+		game.ashore.near = move_toward(game.ashore.near, 0.0, dt * rate)
 	elif _crab_back:
 		if game.mode != game.Mode.SHORE or game.shore == null or game.ashore.near >= CRAB_NEAR:
 			_crab_back = false
