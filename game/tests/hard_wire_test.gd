@@ -29,6 +29,7 @@ class Rough extends Wire:
 
 
 func _initialize() -> void:
+	Party.away_for = 30.0  # Five minutes would be long to wait for.
 	wire = Rough.new()
 	await set_up(ALL)
 	await play([join, blips, returns] if OS.get_environment("HALF") == "2" else [join, traffic, busy, rough, in_between, one_way, silence, asleep])

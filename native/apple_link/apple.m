@@ -62,6 +62,7 @@ static UIViewController *front(void) {
 @property(nonatomic, strong) NSTimer *waiting;
 @property(nonatomic) double waited;
 @property(nonatomic, weak) UIViewController *page;
+@property(nonatomic) UIBackgroundTaskIdentifier staying;
 @end
 
 static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front with no word from Apple.
@@ -198,7 +199,31 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	}];
 }
 
+// While friends are together and somebody looks at another app, iOS is asked not to stop this one at once. It gives about
+// half a minute, in which the line stays open. After that the others keep the place: see friends/party.gd.
+- (void)stayAWhile {
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		self.staying = UIBackgroundTaskInvalid;
+		NSNotificationCenter *news = NSNotificationCenter.defaultCenter;
+		[news addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+			if (!self.match || self.staying != UIBackgroundTaskInvalid) return;
+			self.staying = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"visit" expirationHandler:^{ [self stayNoLonger]; }];
+		}];
+		[news addObserverForName:UIApplicationWillEnterForegroundNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+			[self stayNoLonger];
+		}];
+	});
+}
+
+- (void)stayNoLonger {
+	if (self.staying == UIBackgroundTaskInvalid) return;
+	[UIApplication.sharedApplication endBackgroundTask:self.staying];
+	self.staying = UIBackgroundTaskInvalid;
+}
+
 - (void)begin:(GKMatch *)match {
+	[self stayAWhile];
 	if (match != self.match) {
 		self.match.delegate = nil;
 		[self.match disconnect];

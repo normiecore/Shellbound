@@ -441,6 +441,8 @@
   "pal_home": "{name} was home today. You can go over even if they've gone out.",
   "pal_out": "{name}'s home, as they last left it.",
   "pal_stop": "Stop being friends with {name}? Nothing they leave reaches you after that, and they can't look at your home any more. They aren't told. You keep the shell and the scarf.",
+  "closed_inside": "In you go. Your home is closed to friends until you open it again.",
+  "away_row": ", back in a moment",
   "here_row": ", here with you",
   "light_on": ", with a light on",
   "far_home": "That's {name}'s home out there, with a light on.",
