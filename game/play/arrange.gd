@@ -13,9 +13,9 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "uses": "Uses", "feed": "Feed", "spread": "Spread", "tune": "Tune", "lay": "Blanket", "unlay": "Blanket off"}
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "uses": "Uses", "feed": "Feed", "spread": "Spread", "tune": "Tune", "cover": "Blanket", "uncover": "Blanket off"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
-	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "lay": Color("4f93a8"), "unlay": Color("c9793f")}
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "cover": Color("4f93a8"), "uncover": Color("c9793f")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -573,9 +573,9 @@ func _act(token: Dictionary) -> void:
 			game.wash_day.go(thing)
 		"take":
 			game.uses.take_off(thing)
-		"lay":
+		"cover":
 			_blankets().lay_from_bed(_uid)
-		"unlay":
+		"uncover":
 			_blankets().take_off_bed(_uid)
 		"dig":
 			game.hands.dig_up(thing)
@@ -1350,9 +1350,10 @@ func _picture(kind: String, clear: float) -> void:
 		"dig", "rake", "spread": _spade(clear)
 		"take": _up(clear)
 		"wash": _suds(clear)
-		"lay", "unlay": _folded(clear)
+		"cover", "uncover": _folded(clear)
 		"size": _boxes(clear)
 		"stow", "down": _into(clear)
+		"put": _stool(clear)
 		"wear": _shirt(Vector2.ZERO, 1.0, clear)
 		"gather":
 			for one: Array in [[Vector2(-7, -5), 0.62], [Vector2(7, 4), 0.62]]:
@@ -1369,13 +1370,22 @@ func _picture(kind: String, clear: float) -> void:
 		"move": _hop_over(clear)
 		"stay": _cross(clear)
 		"eat": _bowl(clear)
-		"add": _plus(Vector2.ZERO, clear)
+		"add", "lay": _plus(Vector2.ZERO, clear)
 		"mend", "build": _hammer(clear)
 		"uses": _asks(clear)
 		"belt": _loop(clear)
 		"tune":
 			Glyphs.mark(_layer, "music", Vector2(0, 1.2), 12.0, Color(0.04, 0.14, 0.18, 0.45 * clear), Color.TRANSPARENT)
 			Glyphs.mark(_layer, "music", Vector2.ZERO, 12.0, Color(Hud.CREAM, clear), Color.TRANSPARENT)
+
+
+## Something to sit on, standing on the ground.
+func _stool(clear: float) -> void:
+	var ink := Color(Hud.CREAM, clear)
+	_layer.draw_line(Vector2(-9, -4), Vector2(9, -4), ink, 4.5, true)
+	for x: float in [-6.0, 6.0]:
+		_layer.draw_line(Vector2(x, -3), Vector2(x * 1.2, 7), ink, 3.0, true)
+	_layer.draw_line(Vector2(-13, 10), Vector2(13, 10), Color(ink, clear * 0.6), 2.0, true)
 
 
 ## A question mark, as beside a name in the guide.

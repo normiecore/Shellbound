@@ -47,7 +47,7 @@ func a_blanket(runs := RUNS) -> Dictionary:
 func rules() -> void:
 	check(Knitted.rows_of(Blankets.ID) == 160 and not Wardrobe.garments().has(Blankets.ID), "160 rows, and it is no garment")
 	check(Blankets.ID not in Knitted.open_patterns({"total": 2799}) and Blankets.ID in Knitted.open_patterns({"total": 2800}), "it opens at 2800 rows")
-	check(Knitted.ladder().filter(func(s: Dictionary) -> bool: return s.kind == "pattern").size() == Wardrobe.garments().keys().filter(Knitted.is_knitted).size() + 1, "it is on the ladder, once")
+	check(Knitted.ladder().filter(func(s: Dictionary) -> bool: return s.kind == "pattern").size() == Wardrobe.garments().keys().filter(func(id: String) -> bool: return Knitted.is_knitted(id) and Knitted.taught_by(id) == "").size() + 1, "it is on the ladder, once")
 	k.total = 2800
 	k.balls = {"ginger": 160}
 	k.wish = Blankets.ID
@@ -294,7 +294,7 @@ func on_beds() -> void:
 	await token("back")
 	check(not Blankets.is_laid(b) and not main.home.things[int(bed.uid)].has_node("blanket"), "and is: a bare bed")
 	main.hands.keep_warm(int(bed.uid))
-	await token("lay")
+	await token("cover")
 	check(Blankets.is_laid(b), "beside the bed is a button for it too")
 	await wait(0.6)
 	await close_to(bed, "bed_near", 2.4, [0.0, 1.6, 3.4])
@@ -386,7 +386,7 @@ func in_a_nest() -> void:
 		await wait(0.6)
 		if i == 2:
 			main.hands.keep_warm(int(nest.uid))
-			await token("lay")
+			await token("cover")
 			check(main.hud.cloth.open and kinds().size() == 2, "of two blankets one is chosen: %s" % [kinds()])
 			await shot("which_blanket")
 			await choose("blanket", str(int(b.uid)))
@@ -410,7 +410,7 @@ func in_a_nest() -> void:
 					await close_to(nest, "nest_asleep", 1.5, [0.0, 0.9])
 			main.hands.keep_warm(int(nest.uid))
 			main.arrange._away = {}
-			await token("unlay")
+			await token("uncover")
 			check(not Blankets.is_laid(b), "and it can be taken out again")
 		sim.put_away(sim.by_uid(int(nest.uid)))
 		main.home.refresh()

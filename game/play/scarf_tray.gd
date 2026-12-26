@@ -694,7 +694,7 @@ func _put_on_bed(uid: int, bed: int) -> void:
 func bed_offers(thing: Dictionary) -> String:
 	if not Blankets.is_bed(thing):
 		return ""
-	return "unlay" if not Blankets.on(game.sim, int(thing.uid)).is_empty() else "lay" if not Blankets.in_basket(game.sim).is_empty() else ""
+	return "uncover" if not Blankets.on(game.sim, int(thing.uid)).is_empty() else "cover" if not Blankets.in_basket(game.sim).is_empty() else ""
 
 
 ## The only one there is goes on at once. Of several, one is chosen.
