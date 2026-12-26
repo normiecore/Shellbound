@@ -36,6 +36,7 @@ var gate := Gate.new()
 var code := ""  ## The one friends type, or "" when somebody was asked over.
 var _want := ""
 var _signed_in := false
+var may_write := false  ## Whether Apple lets whoever is signed in write to others. Not for a child, nor where the phone's owner forbids it.
 var _no_sign_in := false  ## Somebody didn't sign in when asked. They are asked again when they look for a friend, or when the phone wakes.
 var _leave_in := -1.0
 var _look_in := -1.0
@@ -332,6 +333,7 @@ func _on_apple(e: Dictionary) -> void:
 	match e.get("e"):
 		"signed_in":
 			var is_new := not _signed_in
+			may_write = Friends.yes(e.get("personal"))
 			_signed_in = bool(e.get("allowed", true))  # Where the phone's owner forbids it, we ask again next time.
 			if is_new and _signed_in and _want == "" and quiet_for != "":  # Later than we waited for it.
 				_want = "host" if quiet_for.begins_with("host") else "visit"

@@ -521,6 +521,13 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 				said.append("friends.on_way.id")
 				sent.merge({"kind": "stored", "id": sent.item.id}, true)
 	_only(friends.get("on_way", []), "friends.on_way", said, _is_one)
+	if friends.has("writes") and not friends.writes is bool:  # Off, until they turn it on again.
+		said.append("friends.writes")
+		friends.erase("writes")
+	if friends.has("unread") and not friends.unread is Array:
+		said.append("friends.unread")
+		friends.erase("unread")
+	_only(friends.get("unread", []), "friends.unread", said, func(v: Variant) -> bool: return v is String)
 	if friends.has("away") and not friends.away is Dictionary:
 		said.append("friends.away")
 		friends.erase("away")

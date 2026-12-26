@@ -397,7 +397,12 @@ func _input(event: InputEvent) -> void:
 
 ## How far the garden is held up over a tray that isn't the satchel's, in metres, like Hands.lift_view.
 func lift_view() -> float:
-	return 2.2 if note.open or _sheet is SettingsFold else 0.0
+	return 2.2 if note.open or _sheet is SettingsFold else lift_for_words()
+
+
+## And while somebody writes to a friend, who should stay in view over the keyboard. Also at a friend's.
+func lift_for_words() -> float:
+	return _sheet.get_meta("lifts", 0.0) if _sheet else 0.0
 
 
 ## Words low on the screen take over as soon as the head they belong to is out of sight.
