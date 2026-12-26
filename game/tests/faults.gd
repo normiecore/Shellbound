@@ -199,7 +199,7 @@ func everything_open(place: String) -> void:
 	Revive.set_step(sim, "dunes", Revive.LAST, main.clock.now())
 	var then: float = main.clock.now() - 40.0 * 86400.0
 	for each: String in Fields.TILES:  # Every row ploughed and every bed grown.
-		sim.state.fields.at[each] = {"rows": Fields.SHAPE[each].y, "beds": {}}
+		sim.state.fields.at[each] = {"rows": Fields.ROWS[each].size(), "beds": {}}
 		for b in Fields.ploughed(sim, each):
 			sim.state.fields.at[each].beds[b] = {"id": {"long_sand": "sea_daisy", "dunes": "taro"}.get(each, "banksia"), "t": then, "from": each, "cared": 2, "gift_utc": main.clock.now() - 60.0}
 	sim.state.fields.plough = true
@@ -291,7 +291,7 @@ func quiet_home(items := [], plants := [], place := "") -> void:
 		s.crab.next_place = sim.content.neighbours(place)[0]
 	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
 	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
-	s.steps_seen = Homes.full(sim.content).steps_seen + ["rested"]
+	s.steps_seen = Homes.seen_all(sim.content) + ["rested"]
 	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
 	s.bag.stored_items = []
 	s.home.items = []
