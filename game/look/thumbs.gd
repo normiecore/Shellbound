@@ -123,11 +123,8 @@ static func _kept(build: String) -> Dictionary:
 ## What a plant bears, as large as it can be. On a tall one it hangs in one corner, and a coconut was a dot.
 static func _gift_job(id: String) -> Array:
 	var gift := PlantModels.gift(id)
-	var high := PlantModels.height(id, 2)
-	var wide := maxf(0.7, high * 0.75)
 	var box := gift.get_aabb()
-	var close := maxf(0.4, box.size.length() * 0.85)
-	return [[gift], close, box.get_center().y / 0.42] if close < wide else [[gift], wide, high]
+	return [[gift], maxf(0.4, box.size.length() * 0.85), box.get_center()]
 
 
 static func thing_job(content: Content, id: String, dye := "") -> Array:
@@ -143,7 +140,10 @@ static func wear_key(id: String, dye: String) -> String:
 ## Garments hang down from their peg, so the camera looks at what is under it.
 static func _hung_job(id: String, dye: String) -> Array:
 	var hat: bool = Wardrobe.about(id).slot == "head"
-	return [[ClothesModels.hung(id, dye)], 0.82 if hat else 0.92, -0.76 if hat else -0.86]
+	var mesh := ClothesModels.hung(id, dye)
+	if hat:  # A wide brim lay over the hat's own name.
+		return [[mesh], maxf(0.82, mesh.get_aabb().size.y * 1.15), Vector3(0, minf(-0.32, mesh.get_aabb().get_center().y), 0)]
+	return [[mesh], 0.92, -0.86]
 
 
 ## Paints a dyed garment the first time it is needed. The plain one stands in until then.
@@ -356,7 +356,8 @@ static func lamp_glass(m: MeshKit) -> void:
 		m.box(Vector3(0, 0.36 + s * 0.32, 0), Vector3(0.50, 0.05, 0.07), lead)
 
 
-static func _stage(look: Look, parent: Node, meshes: Array, width: float, height: float) -> SubViewport:
+## `at` is how high the thing is, or the point to look at if it isn't in the middle.
+static func _stage(look: Look, parent: Node, meshes: Array, width: float, at: Variant) -> SubViewport:
 	var view := SubViewport.new()
 	view.size = Vector2i(PIXELS, PIXELS)
 	view.transparent_bg = true
@@ -376,7 +377,7 @@ static func _stage(look: Look, parent: Node, meshes: Array, width: float, height
 	camera.size = width * 1.12
 	camera.near = 0.1
 	root.add_child(camera)
-	var middle := Vector3(0, height * 0.42, 0)
+	var middle: Vector3 = at if at is Vector3 else Vector3(0, at * 0.42, 0)
 	camera.look_at_from_position(middle + Vector3(3.0, 3.4, 6.0), middle)
 	var plain := Look.environment()
 	plain.background_mode = Environment.BG_CLEAR_COLOR

@@ -322,6 +322,8 @@ func _place_words() -> void:
 	for g: Guest in nearest:
 		var here := not hidden and not g.down
 		g.name.text = game.together._start_name(game.together.called(g.id))
+		if game.together.party and game.together.party.is_away(g.id):
+			g.name.text += Friends.say("away_row")
 		_put(g.name, g.person, 1.72, here, 0.0)
 		_put(g.words, g.person, 1.72, here and _time < g.until, float(Paper.pt(17)))
 

@@ -444,6 +444,7 @@ const TOGETHER := [
 	preload("res://world/home.gd"),
 	preload("res://world/house_view.gd"),
 	preload("res://world/island.gd"),
+	preload("res://world/leads.gd"),
 	preload("res://world/middle.gd"),
 	preload("res://world/nature.gd"),
 	preload("res://world/neighbour_spots.gd"),
