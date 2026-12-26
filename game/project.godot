@@ -25,7 +25,7 @@ test_version=true
 home_backup=false
 friends=true
 visits=true
-chat=false
+chat=true
 
 [display]
 
