@@ -627,6 +627,22 @@ func _stored(home: Dictionary, id: String) -> int:
 	return home.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id == id).size()
 
 
+## What hung on a wall that is gone lies in the satchel under its own name. Called hung_ it counted as none and stayed there for good.
+func case_what_hung_can_be_put_out_again() -> void:
+	var home := _settled()
+	home.home.items = []
+	home.home.plants = []
+	var one := func(id: String, more := {}) -> Dictionary: return {"id": Hanging.MARK + id, "from_place": "long_sand", "skin": null}.merged(more)
+	home.bag.stored_items = [one.call("mirror")]
+	home.home.items.append(one.call("harbour_clock", {"uid": 900, "tile": [3, 3], "turn": 0}))
+	home.rooms = {"1": {"terraces": ["room"], "items": [one.call("picture_frame", {"uid": 901, "tile": null, "turn": 0})], "plants": [], "style": 0}}
+	Mend.home(home, sim.content, GameClock.time())
+	var rules := Sim.new(sim.content, 3)
+	rules.resume(home, GameClock.time())
+	for id: String in ["mirror", "harbour_clock", "picture_frame"]:
+		check(rules.stored_count(id) == 1, "a %s can be put out again: %s" % [id, rules.state.bag.stored_items])
+
+
 ## A dish on a table that can't be read used to stop the drawing of everything after it.
 func case_a_damaged_table_hides_nothing() -> void:
 	for wrong: Variant in ["x", {}, {"kind": "gift"}]:
