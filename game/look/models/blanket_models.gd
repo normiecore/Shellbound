@@ -42,7 +42,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 	var own: Dictionary = thing.look if thing.get("look") is Dictionary else {}
 	if thing.id == Kin.HOUSE.nest:  # The straw that stood up over the rim is pressed down under it.
 		(node.get_child(0) as MeshInstance3D).mesh = PotteryModels.made(thing.id, own.merged({"covered": true}, true))
-	look.put_mesh(mesh(thing.id, code, own), node).name = "blanket"
+	look.put_mesh(mesh(thing.id, code, own), node, Vector3.ZERO, false).name = "blanket"  # The bed throws the shadow for both.
 
 
 static func _on_bed(m: MeshKit, at: Vector3, long: float, half: float, drop: float) -> void:

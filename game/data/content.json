@@ -18,8 +18,13 @@
   "crab_stay_adds_hours": 24,
   "terraces": [
    {"id": "terrace_1", "tiles": 36, "opens": null, "phase": "first"},
-   {"id": "terrace_2", "tiles": 28, "opens": {"things_placed": 12}, "phase": "first"},
-   {"id": "terrace_3", "tiles": 36, "opens": {"things_placed": 30}, "phase": "first"}
+   {"id": "terrace_2", "tiles": 28, "opens": {"things_placed": 12}, "where": "at the back", "phase": "first"},
+   {"id": "terrace_3", "tiles": 36, "opens": {"things_placed": 30}, "where": "at the back", "phase": "first"},
+   {"id": "terrace_4", "tiles": 48, "opens": {"things_placed": 75, "boards": 44, "full": 110, "wants": {"planks": 12, "stone": 10}}, "where": "right at the back", "phase": "first"},
+   {"id": "terrace_5", "tiles": 30, "opens": {"things_placed": 95, "wants": {"planks": 24, "bricks": 8}}, "where": "on the left shoulder", "phase": "first"},
+   {"id": "terrace_6", "tiles": 30, "opens": {"things_placed": 115, "wants": {"planks": 16, "bricks": 24}}, "where": "on the right shoulder", "phase": "first"},
+   {"id": "terrace_7", "tiles": 24, "opens": {"things_placed": 135, "wants": {"bricks": 28, "sandstone": 12}}, "where": "down along the right side", "phase": "first"},
+   {"id": "terrace_8", "tiles": 20, "opens": {"things_placed": 155, "wants": {"bricks": 28, "copper": 8, "glass": 8}}, "where": "down along the left side", "phase": "first"}
   ]
  },
  "places": [

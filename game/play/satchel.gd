@@ -14,7 +14,8 @@ const SHORT_NAMES := {"Driftwood bench for one": "Small bench", "Long driftwood 
 	"Ginger taro soup": "Taro soup", "Sore throat tea": "Throat tea", "Far shores punch": "Shores punch", "Honey and bread": "Honey bread", "Rosemary flatbread": "Flatbread",
 	"Something in a shell": "In a shell", "Big smooth shell": "Smooth shell", "Big ridged shell": "Ridged shell", "String of lanterns": "Lanterns", "Little sandcastle": "Small castle", "Patchwork blanket": "Patch blanket",
 	"Patchwork cushion": "Patch cushion", "Patchwork jacket": "Patch jacket", "Round stone bed": "Stone bed", "Whale weathervane": "Whale vane", "Shell gramophone": "Gramophone", "Chest of drawers": "Drawers", "Standing mirror": "Tall mirror",
-	"Wooden channel": "Wood channel", "Blush moonflower": "Blush flower"}  ## Whatever is wider than one place on the tray at small words. look_over_test measures them all.
+	"Wooden channel": "Wood channel", "Blush moonflower": "Blush flower",
+	"Hibiscus flowers": "Hibiscus", "Midnight flowers": "Midnight", "Pale blue flowers": "Pale blue", "Sea-green flowers": "Sea-green", "Patterned jumper": "Patterned"}  ## Whatever is wider than one place on the tray at small words. look_over_test measures them all.
 
 const KEPT := {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell", "k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten", "s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}
 const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass", "wax": "Beeswax", "bark": "Paperbark"}
@@ -1370,7 +1371,7 @@ func _tell(thing: Dictionary) -> void:
 		"rod":
 			var words: Dictionary = game.words.fishing
 			var who := Fishing.known_in_bucket(game.sim).map(func(f: Dictionary) -> String: return words.swap.format({"name": Wildlife.all()[f.id].name, "cm": int(f.cm)}))
-			game.hud.say((words.bag_pail if Fishing.has(game.sim, "pail") else words.bag).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
+			game.hud.say((words[["bag", "bag_pail", "bag_tub"][Fishing.vessel(game.sim)]] as String).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":

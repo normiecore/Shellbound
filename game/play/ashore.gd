@@ -215,7 +215,7 @@ func _keep_place() -> void:
 	var shore := land()
 	if shore.inland == null:
 		return
-	var y: int = game.walker.tile.y
+	var y: int = game.walker.tile.y if game.walker.tile.x < Shore.SIZE else maxi(game.walker.tile.y, 0)  # Up on the terraces they are still on the landing.
 	var out: float = (shore.transform.basis.inverse() * -game.view.global_basis.z).z
 	for part: Shore in shore.parts():
 		if part != shore:

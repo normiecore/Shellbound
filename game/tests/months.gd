@@ -290,6 +290,11 @@ func day_of(light: String, n: int) -> void:
 		down(light, busy)
 	if likes("people") and n % 6 == 5:
 		a_friend(n)
+	if Ledge.at(sim.state) != "" and Ledge.extent(sim.state, t) >= 1.0:  # A touch and the button, with whatever is in the satchel.
+		sim.state.ledge.seen = true
+		var went := Ledge.give(sim, t)
+		if not went.is_empty():
+			print("LEDGE visit %d: %s laid, %d things, %d boards, terraces %d" % [n, went, Placing.things_placed(sim), Land.map(sim).size(), sim.state.home.terraces.size()])
 	craft(busy)
 	garden(busy)
 	indoors(busy)
