@@ -3,6 +3,11 @@ extends "res://tests/faults.gd"
 ##   scripts/test.py clear_view
 
 
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+
+
 ## Turns the view to one of twelve sides and lets it settle.
 func look_from(side: int) -> Vector3:
 	main.view.recentre()
@@ -65,3 +70,22 @@ func case_a_hill_shows_more_than_a_hat() -> void:
 				var p := to.lerp(eye, i / 60.0)
 				shut = maxf(shut, main._floor_under(p) - p.y)
 			check(shut <= 0.0, "at %s from side %d the ground is %.2f m in the way" % [t, side, shut])
+
+
+## The great stone rolled away behind whoever had asked for it.
+func case_the_stone_is_seen_to_roll() -> void:
+	await home_at("sounding_caves")
+	await down()
+	for turned: float in [0.0, PI]:
+		main.shore.extras.boulder.position = Headland.boulder_at(false)
+		main.walker.enter(Vector2i(11, 10), main.shore.at, main.shore.can_walk)
+		main.view.recentre()
+		main.view.turn = turned
+		main.view.cut()
+		await wait(0.5)
+		main.stories._roll(main.shore)
+		await until(func() -> bool: return main.shore.extras.boulder.position.distance_to(Headland.boulder_at(false)) > 1.0, "it rolls", 10.0)
+		var at: Vector3 = main.shore.extras.boulder.global_position
+		check(not main.view.is_position_behind(at) and Rect2(0, 60, 390, 640).has_point(main.view.unproject_position(at)), "from %.1f it is in the picture as it goes: %s" % [turned, main.view.unproject_position(at)])
+		await picture("rolls_%d" % int(turned))
+		await wait(4.0)

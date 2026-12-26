@@ -405,6 +405,12 @@ func _roll(shore: Shore) -> void:
 	game.sound.effect("crab", 0.55, 1.0)
 	game.sound.effect("pad", 0.35, 1.0)
 	await _wait(1.0)
+	if game.shore == shore and game.mode == game.Mode.SHORE and game._touches.is_empty():  # Everybody turns to see it go.
+		var middle: Vector3 = shore.to_global((Headland.boulder_at(false) + Headland.boulder_at(true)) * 0.5)
+		var size: Vector2 = game.get_viewport().get_visible_rect().size
+		if game.view.is_position_behind(middle) or not Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(middle)):
+			game.turn_towards(middle)
+		game.person.look_at_point(middle, 5.0)
 	game.shake(3.4)
 	game.sound.play("rumble")
 	await _wait(0.7)
