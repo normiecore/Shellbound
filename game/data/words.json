@@ -1104,7 +1104,7 @@
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "line": "Put the washing line back in the garden", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
-  "satchel": {"eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+  "satchel": {"cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."

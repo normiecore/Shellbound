@@ -91,6 +91,35 @@ func touch_fire(fire: Dictionary) -> void:
 			_switch(fire))
 
 
+## Somewhere at home to cook, a lit one first, or {}.
+func a_fire() -> Dictionary:
+	var fires: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["fire_ring", "stove", "bread_oven"] and game.home.things.has(int(i.uid)))
+	for fire: Dictionary in fires:
+		if game.sim.is_on(fire):
+			return fire
+	return fires[0] if not fires.is_empty() else {}
+
+
+## Goes to the fire with one thing out of the satchel, lights it if need be, and puts that in the pot.
+func start_with(id: String) -> void:
+	var fire := a_fire()
+	if fire.is_empty() or busy():
+		return
+	var uid := int(fire.uid)
+	game.walker.go(game.sim.cells(fire.id, Sim.tile_of(fire), int(fire.turn)), true, func() -> void:
+		var there: Dictionary = game.sim.by_uid(uid)
+		if there.is_empty() or busy():
+			return
+		if not game.sim.is_on(there):
+			_switch(there)
+		_fire = uid
+		pot.clear()
+		game.satchel.open("cooking")
+		if game.hud.cloth.open and id in Kitchen.larder(game.sim):
+			pot.append(id)
+			game.satchel.fill())
+
+
 func _switch(fire: Dictionary) -> void:
 	var on: bool = game.sim.switch(fire)
 	game.home.refresh()

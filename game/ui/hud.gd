@@ -268,7 +268,7 @@ func _process(dt: float) -> void:
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
 	_lay_aside(dt)
 	var high := _said.get_line_count() * _said.get_line_height()
-	var spare := maxf((cloth.height() - 56) * cloth.out, under - 56.0)  # Over the button that closes it, too.
+	var spare := maxf((cloth.height() + cloth.over() - 56) * cloth.out, under - 56.0)  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(20))
 	_who.self_modulate.a = _said.self_modulate.a

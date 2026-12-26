@@ -28,7 +28,7 @@ func _set_up(main: Node, shot: String) -> void:
 		main.hud._layout()
 	match parts[1]:
 		"satchel": main.satchel.open()
-		"bag":  # panels_bag_few_day, half or full, with _up for all the rows, and a kind of thing (core/shelves.gd) if only that is wanted.
+		"bag":  # panels_bag_few_day, half or full, with _up for all the rows, _part for three, and a kind of thing (core/shelves.gd) if only that is wanted.
 			_pack(sim, {"few": 2, "half": 9}.get(parts[2], 99), parts[2] != "few")
 			if "large" in parts:
 				main._keep_option("text", 1.45)
@@ -40,6 +40,8 @@ func _set_up(main: Node, shot: String) -> void:
 					main.satchel.show_shelf(each[0])
 			if "up" in parts:
 				main.hud.cloth.pull_up(true)
+			if "part" in parts:  # Left at three rows.
+				main.hud.cloth.begin(3)
 			await create_timer(1.5).timeout
 			if "chosen" in parts:
 				main.satchel._choose(main.hud.cloth.things[1], 1)
