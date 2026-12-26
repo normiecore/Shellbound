@@ -10,6 +10,20 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+New
+- Take the rod off your crab and carry it ashore, with a small bucket. Look for rings on the water.
+- Once a place's story is done, take a cutting from its trees and grow it at home. You can also clear the wild ones there and plant something of your own.
+- More furniture comes in sizes.
+- Begin a storehouse, a saw or a kiln with what you have, and fill it as you find more.
+- In the fields and beds ashore, a touch now plants one seed. A button beside it plants the rest.
+
+Fixed
+- "Show me" takes you right up to what it means.
+- Hills and rocks no longer hide you on the beaches.
+- Full gardens and beaches are lighter to draw.
+
 ## 20261226.1118
 
 New

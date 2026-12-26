@@ -486,7 +486,7 @@ static func news(sim: Sim) -> Array:
 
 ## What something it brought or likes is called, inside a sentence.
 static func thing_name(sim: Sim, thing: String) -> String:
-	return {"pick": "picking", "water": "watering", "seed": "a seed", "driftwood": "some driftwood", "stone": "two good stones", "fibre": "some long grass"}.get(thing, sim.content.plants.get(thing, {}).get("gift", "something"))
+	return {"pick": "picking", "water": "watering", "carry": "carrying", "seed": "a seed", "driftwood": "some driftwood", "stone": "two good stones", "fibre": "some long grass"}.get(thing, sim.content.plants.get(thing, {}).get("gift", "something"))
 
 
 ## The phone's clock went backwards. A day gone back over doesn't count twice, and none is lost.
