@@ -62,6 +62,9 @@ first two change, and players see none of them.
 - With both switches on, friends who were let in find each other by themselves whenever both are playing
   (`friends/meeting.gd`): the kept copy a guest stands in becomes the home itself, and a copy again when the host goes.
   `meet_anytime_test.gd` plays that with up to three phones, and `two_devices_test.gd` has one home on a phone and a tablet.
+- `stress/` is the stress test, opened from "How it runs on this phone": a scene of its own that draws more and more land,
+  plants and things until the phone can't hold 60 frames a second, then goes on for 15 minutes while it warms. `limits.gd`
+  finds the limit, `plenty.gd` draws, `findings.gd` keeps and tells it. `tests/stress_shot.gd` takes pictures.
 - Whoever lives at a friend's home is shown by `friends/locals_away.gd`, and what they say to a visitor is in
   `data/visiting.json` (`core/locals.gd`). A visit never moves a story. Somebody new who can live, ride or call at a home
   needs lines there. `visit_locals_test.gd` plays it, and `visit_full_test.gd` compares the fullest home there can be on
