@@ -97,8 +97,8 @@ func case_a_story_from_start_to_small_talk() -> void:
 	main.neighbours.talk("test_one", who)
 	await wait(0.2)
 	var first: String = main.hud.toast_text()
-	main.hud.touched_at = main.close._on_screen(who.global_position)
 	await wait(0.4)
+	main.hud.touched_at = main.close._on_screen(who.global_position)  # Now, because the view was still on its way to them.
 	main.hud._outside.call()
 	await wait(0.2)
 	check(main.hud.has_bubble() and main.hud.toast_text() != first, "touched again, One says something else")

@@ -52,6 +52,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_only(state.wardrobe.items, "wardrobe.items", said, func(g: Variant) -> bool: return g is Dictionary and g.get("id") is String)
 		for g: Dictionary in state.wardrobe.items:
 			_fill(g, GARMENT, "wardrobe.items.%s" % g.id, said)
+			Laundry.mend(g, said)
 			if g.at == "line" and not is_number(g.line_uid):
 				g.at = "basket"
 			if g.at == "friend" and not g.get("who") is String:
@@ -442,6 +443,14 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		else:
 			said.append("%s.shows" % item.id)
 			item.erase("shows")
+	if item.has("pots"):
+		if item.pots is Array:
+			_only(item.pots, "%s.pots" % item.id, said, func(each: Variant) -> bool: return each is Dictionary and is_number(each.get("at")) and each.get("thing") is Dictionary and each.thing.get("id") is String)
+			for each: Dictionary in item.pots:
+				_thing(each.thing, said)
+		else:
+			said.append("%s.pots" % item.id)
+			item.erase("pots")
 	if item.get("look") is Dictionary:
 		_look(item, said)
 	if item.id == "feeder" and item.get("look") is Dictionary:

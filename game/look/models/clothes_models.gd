@@ -11,6 +11,9 @@ const RED := Color("c9543f")
 const COLLAR := Transform3D(Basis(Vector3.RIGHT, 0.16), Vector3(0, 0.975, 0.03))  ## Where a bow or a neckerchief goes round a person.
 const HAT_BRIM := Vector3(0, 1.46, -0.02)  ## Where a hat's own middle sits on a person.
 
+const EARTH := Color("7d5535")
+const SAND := Color("e3c993")
+
 static var _made := {}
 
 ## What a garment is made of, if it isn't cloth. Oilskin is as shiny as a glazed pot.
@@ -105,6 +108,32 @@ static func _keep(key: String, id: String, dye: String, draw: Callable, seed_val
 		else:
 			_made[full] = _repaint(_keep(key, id, "", draw, seed_value), Color(Wardrobe.about(id).base), Color(Wardrobe.dyes()[dye]))
 	return _made[full]
+
+
+## The same piece with what the day left on it, and as wet as it is. `worn` is what Wardrobe.look_of() gives. Earth and sand lie
+## along the lowest part, thinning out upwards. It is the same mesh in other colours, so it costs nothing more to draw.
+static func as_it_is(mesh: Mesh, worn: Dictionary, marked := true) -> Mesh:
+	var wet := clampi(int(worn.get("wet", 0)), 0, 3)
+	var marks: String = str(worn.get("marks", "")) if marked else ""
+	if mesh == null or wet == 0 and marks == "":
+		return mesh
+	var key := "is:%d/%d/%s" % [mesh.get_instance_id(), wet, marks]
+	if not _made.has(key):
+		var at: PackedVector3Array = Better.parts_of(mesh)[0][Mesh.ARRAY_VERTEX]
+		var box := mesh.get_aabb()
+		_made[key] = Better.repainted(mesh, func(colors: PackedColorArray) -> void:
+			for i in colors.size():
+				var c := colors[i]
+				if marks != "":
+					var p := at[i]
+					var patch := 0.5 + 0.27 * sin(p.x * 23.0 + p.z * 17.0) + 0.23 * sin(p.x * 41.0 - p.z * 31.0 + 1.7)
+					var high := (p.y - box.position.y) / maxf(box.size.y, 0.01)
+					var k := smoothstep(0.24 + 0.34 * patch, 0.06, high) * (0.60 + 0.38 * patch)
+					var dirt := SAND if marks == "sand" else EARTH
+					c = Color(lerpf(c.r, dirt.r, k), lerpf(c.g, dirt.g, k), lerpf(c.b, dirt.b, k), c.a)
+				var dark := wet / 3.0
+				colors[i] = Color(c.r * (1.0 - 0.46 * dark), c.g * (1.0 - 0.40 * dark), c.b * (1.0 - 0.32 * dark), c.a))
+	return _made[key]
 
 
 ## Every shade of one colour becomes the same shade of another. Skin, hair and trimmings are left alone.

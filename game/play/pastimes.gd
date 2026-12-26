@@ -4,7 +4,7 @@ extends Node
 ## words while one is being done, and has its two buttons: what comes next, in the middle under a thumb, and the way out in
 ## the satchel's place. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
 const BESIDE := 108.0  ## Kept clear for the other one on both sides, so that it stays in the middle for either hand.

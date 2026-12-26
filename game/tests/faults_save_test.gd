@@ -417,6 +417,7 @@ func _lived_in() -> Dictionary:
 	var h := rules.state
 	var corner := Content.rect_of("room_hut").position
 	h.hoard = {"pegs": 2, "visit": 9}
+	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true}, true)
 	h.layouts = {"garden": [{"t": now - 90.0, "line": Layouts.line(rules)}], "1": [{"t": now - 80.0, "line": "bed_roll,%d,%d,0,8000,;" % [corner.x, corner.y]}]}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0},
 		{"id": "hung_painting", "from_place": "long_sand", "skin": null, "look": {"painting": "p1"}, "uid": 8003, "tile": [corner.x, corner.y], "turn": 3},
@@ -430,6 +431,8 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	h.bag.stored_items.append({"id": "saw_bench", "from_place": "long_sand", "skin": null, "look": {"n": 3, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.materials.merge({"planks": 7, "bricks": 4})
+	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
+	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
 	h.home.next_uid = 8008
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
@@ -474,7 +477,7 @@ func _lived_in() -> Dictionary:
 	h.friends.on_way = [{"kind": "stored", "id": "stool", "item": {"id": "stool", "from_place": "long_sand", "skin": "pigface"}}, {"kind": "seed", "id": "taro"}, {"kind": "material", "id": "glass", "many": 4}, {"kind": "potted", "id": "taro", "plant": {"id": "taro", "stage": 1, "cared_this_stage": false, "stage_ready_utc": 60.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": now - 9000.0}}]
 	h.friends.away = _with_friends(now)
 	h.patterns_new = ["log_stool"]
-	h.quiet = {"mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
+	h.quiet = {"suds": {"flower": "pigface", "uid": 1}, "mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
@@ -530,7 +533,7 @@ func case_damaged_things_friends_and_quiet_things() -> void:
 			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
 				continue
 			had[item.id] = true
-			for key: String in ["holds", "shows", "spots", "look", "on"]:
+			for key: String in ["holds", "shows", "spots", "pots", "look", "on"]:
 				if item.has(key):
 					places.append(inside + [i, key])
 					if item[key] is Array or item[key] is Dictionary:

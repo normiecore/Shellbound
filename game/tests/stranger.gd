@@ -139,6 +139,8 @@ func comes_back(id: String, how: String, what: String, had: int) -> bool:
 				return await from_close_by(id, how, what, had)
 			if has(how, what) >= had or how == "dish" and hash(thing(id)) != full:
 				return true
+			if button_spot("take") != Vector2.INF:  # It asks first.
+				await touch_button("take")
 		if thing(id).is_empty():
 			return false
 		node = main.home.things[int(thing(id).uid)]
@@ -176,7 +178,7 @@ func goals() -> Array:
 					main.ashore.dress()})
 		for id: String in area.patches:
 			out.append({"what": id, "area": area, "tile": area.spot(id), "at": func() -> Vector3: return area.patch_middle(id),
-				"got": func() -> bool: return kept.get("picked", {}).has(id), "again": func() -> void:
+				"got": func() -> bool: return kept.get("picked", {}).has(id) or main.wild._id == id and not main.wild._bed and "pick" in main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind), "again": func() -> void:
 					kept.get("picked", {}).erase(id)
 					area.set_patch(id, true)})
 		for who: String in area.people:
@@ -188,6 +190,7 @@ func goals() -> Array:
 
 func errand(place: String, each: Dictionary, from: Vector2, shell: bool) -> void:
 	calm()
+	main.wild._forget()  # The buttons of the errand before this one are not in the way.
 	if main.mode != main.Mode.SHORE:
 		await down()
 	if each.again.is_valid():
@@ -324,7 +327,7 @@ func _all_about() -> Array:
 				add.call("%s lying about" % sim.state.places[area.place].spots[i].kind, func() -> Vector3: return area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), goes.call(area.pickup_tile(i)))
 		for id: String in area.patches:
 			if area.patches[id].gift.visible:
-				add.call(id, area.patch_middle.bind(id), goes.call(area.spot(id)))
+				add.call(id, area.patch_middle.bind(id), func(first: Callable) -> bool: return first.get_object() == main.wild and first.get_bound_arguments()[1] == id if main.content.plants.has(area.patches[id].kind) else goes.call(area.spot(id)).call(first))
 		for id: String in area.animals:
 			if area.animals[id].is_visible_in_tree():
 				add.call(id, area.animal_middle.bind(id), func(first: Callable) -> bool: return first.get_method() == "_look_at_animal" and first.get_bound_arguments()[1] == id)
