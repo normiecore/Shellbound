@@ -192,12 +192,13 @@ func resume(saved: Dictionary, now: float) -> void:
 	dirty = true
 
 
-## Call about once a second while the game is open.
-func tick(now: float) -> void:
+## Call about once a second while the game is open. After some minutes in which nobody looked, `was_away` is true: the giant
+## crab then goes on as it does by itself, and doesn't tell of every step of the way.
+func tick(now: float, was_away := false) -> void:
 	var room := Rooms.step_out(self)
 	if now < state.last_seen_utc:
 		_shift_pending(now - state.last_seen_utc)
-	_advance_crab(now, false)
+	_advance_crab(now, was_away)
 	_advance_plants(now)
 	_check_creatures(now)
 	_check_terraces(now)

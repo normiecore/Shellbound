@@ -63,7 +63,7 @@ font-size:1.25rem;font-weight:bold;text-decoration:none}
 <h1>You're invited</h1>
 <div id="whole" hidden><p>A friend would like you to see their home.</p>
 <a class="open" id="open" href="#">Open Teacup Tide</a>
-<p class="small">Nothing happens? You need Teacup Tide on this iPhone first. Then come back and touch the button again.</p>
+<p class="small">Nothing happens? You need the newest Teacup Tide on this iPhone. Get it or update it, then come back and touch the button again.</p>
 <p class="small">You can also type this in the game, in Friends, under Add a friend: <b id="code"></b></p></div>
 <p id="broken">Part of this link is missing. Ask your friend to send the invitation again.</p>
 <script>
@@ -81,9 +81,9 @@ if (/^[A-Z0-9]{12}$/.test(code)) {
 
 def switches():
     text = (GAME / "project.godot").read_text()
-    on = {k: f"\n{k}=true" in text for k in ("friends", "visits")}
+    on = {k: f"\n{k}=true" in text for k in ("friends", "visits", "chat")}
     # Settings > Homes is on every iPhone, whether or not copies are on from the start. The testers' pages are not in the store.
-    return {**on, "no_visits": not on["visits"], "homes": True, "testing": False}
+    return {**on, "no_visits": not on["visits"], "visits_no_chat": on["visits"] and not on["chat"], "visits_chat": on["visits"] and on["chat"], "homes": True, "testing": False}
 
 
 def words(text):

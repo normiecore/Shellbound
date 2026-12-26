@@ -480,7 +480,7 @@ func by_hand(place: String) -> void:
 
 ## The little one that turns up in the garden: a wheel, a bowl and a nest for it, and something kind each day.
 func raise() -> void:
-	if Kin.is_due(sim):
+	if Kin.is_due(sim, t):
 		Kin.arrive(sim, t)
 		return
 	for c: Dictionary in Kin.about(sim):
@@ -796,7 +796,7 @@ func craft(busy: float) -> void:
 		var dish := Kitchen.cook(sim, mix, t, hot) if not mix.is_empty() else ""
 		if dish != "":
 			if r.randf() < 0.7 and Kitchen.take_bowl(sim, dish):
-				Kitchen.eaten(sim, t)
+				Kitchen.eaten(sim, t, dish)
 			elif likes("giant"):
 				sim.give_dish(dish)
 	var clothes: Array = Wardrobe.garments().keys().filter(func(id: String) -> bool: return Wardrobe.can_sew(sim, id) and not Wardrobe.has(sim, id))

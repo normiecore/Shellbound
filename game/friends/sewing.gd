@@ -58,6 +58,12 @@ func _forget() -> void:
 	_chosen = false
 
 
+## What lies in there is no news.
+func moved_place() -> void:
+	for item: Dictionary in _blankets():
+		_known[int(item.uid)] = true
+
+
 func went(id: String) -> void:
 	_sat.erase(id)
 	_dye.erase(id)
@@ -79,8 +85,9 @@ func _look_round() -> void:
 	if _on.is_empty() and game.person.action == "mend" and _is_mine_done():
 		game.person.action = "floor"
 	if not visit.away.on():
-		for id: String in ["me"] + visit.others():
-			_sew(id, LOOK)
+		_sew("me", LOOK)
+		for id: String in visit.others():  # Each where they are, which need not be where I am.
+			visit.in_place(visit.place_of(id), _sew.bind(id, LOOK))
 	elif not visit._turning:
 		_look_for_new()
 
@@ -110,8 +117,8 @@ func sits_on(id: String) -> Dictionary:
 			at = game.walker.tile
 	elif visit.company.people.has(id):
 		var g: Company.Guest = visit.company.people[id]
-		if g.seated and not g.down and g.stance.get("a", "") in SITS:
-			at = g.walker.tile
+		if not g.beach and (g.seated or g.down) and g.stance.get("a", "") in SITS:
+			at = g.goal if g.down else g.walker.tile
 	if at.x > -99:
 		for item: Dictionary in _unfinished():
 			if at in _cells(item):
@@ -125,7 +132,7 @@ func sits_on(id: String) -> Dictionary:
 ## The host has chosen it. One that is waiting to be finished comes first, wherever it is.
 func set_out() -> void:
 	game.hud.close()
-	if not visit.hosting():
+	if not visit.hosting() or visit.my_place() != 0:
 		return
 	if not _unfinished().is_empty():
 		_say("out_already")
@@ -272,11 +279,17 @@ func _add_patch(item: Dictionary, id: String) -> void:
 	game.sim.dirty = true
 	if fresh:
 		_tell_dye(id, item)
-	game.home.refresh()
-	if game.shore == null:
+	if game.home:  # Nobody may have that room up on this phone.
+		game.home.refresh()
+	if game.shore == null and _is_with_me(id):
 		game.hands.thud(item.id, 0.35)
 	if Friends.is_sewn(item.sewn):
-		_finish(item)
+		_finish(item, _is_with_me(id))
+
+
+## Whether somebody is in the garden or the room I am in.
+func _is_with_me(id: String) -> bool:
+	return id == "me" or visit.place_of(id) == visit.my_place()
 
 
 func _place_key(item: Dictionary, id: String) -> String:
@@ -325,7 +338,7 @@ func _tell_dye(id: String, item: Dictionary) -> void:
 
 
 ## The last patch is on. Everybody here gets a cushion, whether or not they sewed.
-func _finish(item: Dictionary) -> void:
+func _finish(item: Dictionary, here := true) -> void:
 	var now: float = game.clock.now()
 	item.built_utc = now
 	game.sim._event("built_together", item.id, now)
@@ -333,21 +346,21 @@ func _finish(item: Dictionary) -> void:
 	Friends.receive(game.sim, cushion)
 	game.hud.bump()
 	if visit.hosting():
-		for some: Dictionary in visit._mirror.changes(game.sim.state):  # The last patch first, and then the news.
-			visit.party.tell("now", some)
+		visit._tell_changes()  # The last patch first, and then the news.
 		visit.party.tell("sewn", {"u": int(item.uid)})
 		for id: String in visit.others():
 			visit._give(id, cushion.duplicate(true), {"why": "sewn"}, false)
-	_celebrate(item)
+	_celebrate(item, here)
 
 
-func _celebrate(item: Dictionary) -> void:
+## `here` is whether it lies where I am. If not, I only hear of it.
+func _celebrate(item: Dictionary, here := true) -> void:
 	_cheered[int(item.uid)] = true
 	_next_look = 0.0
 	game.crabs.tune([0, 4, 7, 12, 16, 19], 0.11, 0.5)
 	game.buzz(0.6)
 	_say("done", {"names": Friends.listed(sewers(item))}, 6.0)
-	if game.shore != null:
+	if game.shore != null or not here:
 		return
 	for id: String in ["me"] + visit.company.people.keys():
 		visit.company.body(id).play("cheer")

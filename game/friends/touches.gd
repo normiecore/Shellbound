@@ -136,7 +136,7 @@ func _sound(thing: Dictionary, n: int) -> void:
 ## Up to two small crabs with nothing to do come and look.
 func _call_crabs(thing: Dictionary) -> void:
 	var group: SmallCrabs = visit.away.pals if visit.away.on() else game.crabs.at_home
-	if not is_instance_valid(group) or not group._now.has("ahead"):
+	if not is_instance_valid(group) or not group._now.has("ahead") or visit.my_place() != 0:
 		return
 	var at: Vector3 = game.here_home().things[int(thing.uid)].position
 	var idle := group.pals.filter(func(p: SmallCrabs.Pal) -> bool:
@@ -153,7 +153,7 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 	match what:
 		"touch":
 			if visit.hosting() and visit.party.may(id, "touch", 2.0, 1.0 / REST):
-				_asked(id, Friends.whole(with.get("u"), -1))
+				visit.in_place(visit.place_of(id), _asked.bind(id, Friends.whole(with.get("u"), -1)))
 		"rang":
 			if id == visit.party.host and visit.away.on() and visit.party.may(id, "rang", 4.0, 2.0):
 				_heard(Friends.whole(with.get("u"), -1), clampi(Friends.whole(with.get("n")), 0, LOWER.size() - 1))
@@ -165,12 +165,13 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 	return true
 
 
-## Host: a guest has touched something. If it is one of these it answers, also while the host is down at the beach.
+## Host: a guest has touched something. If it is one of these it answers, also while the host is down at the beach or
+## in another room. That room may not be up on this phone, and then there is only the thing itself.
 func _asked(id: String, uid: int) -> void:
 	var thing: Dictionary = game.sim.by_uid(uid)
-	if thing.is_empty() or not game.home.things.has(uid):
+	if thing.is_empty() or game.home and not game.home.things.has(uid):
 		return
-	var here: bool = game.shore == null
+	var here: bool = game.shore == null and visit.place_of(id) == visit.my_place()
 	if thing.id in LAMPS:
 		if visit._time - _switched.get(uid, -99.0) < LAMP_RESTS:
 			return
@@ -178,9 +179,9 @@ func _asked(id: String, uid: int) -> void:
 		var on: bool = game.sim.switch(thing)
 		if here:
 			game.sound.effect("tap", 1.3 if on else 0.9, 0.7)
-		game.home.refresh()
-		for some: Dictionary in visit._mirror.changes(game.sim.state):  # At once, because somebody is waiting to see it.
-			visit.party.tell("now", some)
+		if game.home:
+			game.home.refresh()
+		visit._tell_changes()  # At once, because somebody is waiting to see it.
 	elif thing.id in BELLS + WATER:
 		var n := _note(uid, id)
 		for other: String in visit.others():

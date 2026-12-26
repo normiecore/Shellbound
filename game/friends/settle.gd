@@ -55,6 +55,13 @@ func came(id: String) -> void:
 		_new[id] = HELLO
 
 
+## Seats are looked for afresh in there.
+func moved_place() -> void:
+	_squeezed = 0
+	for id: String in _shades.keys():
+		_lift_shade(id)
+
+
 func went(id: String) -> void:
 	_lift_shade(id)
 	for list: Dictionary in [_new, _since, _told_yours]:
@@ -90,7 +97,8 @@ func step(dt: float) -> void:
 	_make_room()
 	if visit.hosting():
 		_tell_yours()
-		_look_after_crabs()
+		if visit.my_place() == 0:  # In a room the garden rests, crabs and all.
+			_look_after_crabs()
 
 
 # --- Beside somebody ----------------------------------------------------------------------------------------------
@@ -124,7 +132,7 @@ func beside(id: String, tries := TRIES) -> void:
 	var sat := _sits(id)
 	var seat: Dictionary = game.here_sim().by_uid(place.uid).duplicate() if place.has("uid") else {}
 	game.walker.go(place.from, false, func() -> void:
-		if not visit.party or not visit.company.people.has(id) or sat and _where(id).distance_to(place.at) > 4.0:
+		if not visit.party or not visit.company.people.has(id) or visit.company.people[id].down or sat and _where(id).distance_to(place.at) > 4.0:
 			return  # They have got up and gone.
 		var now: Dictionary = game.here_sim().by_uid(place.uid) if place.has("uid") else {}
 		var is_there: bool = seat.is_empty() or not now.is_empty() and Sim.tile_of(now) == Sim.tile_of(seat) and int(now.turn) == int(seat.turn)
@@ -396,7 +404,7 @@ func _spot_by(group: SmallCrabs, p: SmallCrabs.Pal, id: String) -> Vector2i:
 func _greet(group: SmallCrabs) -> void:
 	for uid: int in _greets.keys():
 		var p := group.find_pal(uid)
-		if p == null or not visit.company.people.has(_greets[uid]):
+		if p == null or not visit.company.people.has(_greets[uid]) or visit.company.people[_greets[uid]].down:
 			_greets.erase(uid)
 		elif p.path.is_empty() and p.hop.is_empty():
 			if p.node.position.distance_to(_where(_greets[uid])) < 2.5:
@@ -405,6 +413,8 @@ func _greet(group: SmallCrabs) -> void:
 				visit.party.tell("joy", {"uids": [uid]})
 			_greets.erase(uid)
 	for id: String in _new.keys():
+		if visit.company.people.has(id) and visit.company.people[id].down:
+			continue  # They have gone straight into a house. The crab waits for them.
 		_new[id] -= 1.0
 		if _new[id] > 0.0 or not visit.company.people.has(id):
 			continue

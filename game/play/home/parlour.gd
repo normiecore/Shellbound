@@ -16,7 +16,12 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 				game.home.pop(int(thing.uid), 0.05, false)
 				game.satchel.open("sewing"))
 		"towel_rail":
+			if not Wardrobe.on_line(game.sim, int(thing.uid)).is_empty():
+				game.dressing.ask_hung(thing, 0)
+				return true
 			go_to(thing, func() -> void:
+				if _washing(thing):
+					return
 				gesture("tie", 0.9)
 				game.sound.effect("cloth", 1.2, 0.7)
 				game.home.pop(int(thing.uid), 0.06, false)
@@ -36,6 +41,19 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 				game.sound.effect("cloth", 0.9, 0.9))
 		_:
 			return false
+	return true
+
+
+## A wet garment goes up on an empty rail. Returns whether there was one.
+func _washing(rail: Dictionary) -> bool:
+	var uid := int(rail.uid)
+	if Laundry.to_hang(game.sim).is_empty() or not Wardrobe.on_line(game.sim, uid).is_empty():
+		return false
+	gesture("tie", 0.6)
+	game.wash_day.hang_wet(uid, 0)
+	game.hud.say(game.words.laundry.rail, 4.0)
+	game.sound.effect("peg", 1.0, 0.6)
+	game.home.refresh()
 	return true
 
 

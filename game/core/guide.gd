@@ -187,7 +187,10 @@ static func _for_the_wheel(sim: Sim, place: String, out: Array) -> void:
 	for kind: String in cost:
 		var have := mini(int(sim.state.bag.materials.get(kind, 0)), int(cost[kind]))
 		if have < int(cost[kind]) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return not s.taken and s.kind == kind):
-			_add(out, "kin_find", "pickup", {"what": {"stone": "stones", "driftwood": "driftwood", "fibre": "long grass"}.get(kind, kind)}, {"kind": kind, "have": have, "need": int(cost[kind])})
+			var parts: Array = Kin.wheel_parts(sim)  # All of it at once, so nobody comes home with the wood and without the stones.
+			var short := cost.keys().filter(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) < int(cost[m]))
+			var names := short.map(func(m: String) -> String: return {"stone": "stones", "fibre": "long grass"}.get(m, m))
+			_add(out, "kin_find", "pickup", {"what": Content.listed(names)}, {"kind": kind, "have": parts[0], "need": parts[1]})
 			return
 
 
@@ -910,6 +913,14 @@ static func in_words(hours: float, hour: float) -> String:
 	if at < 48.0:
 		return "tomorrow"
 	return "the day after tomorrow" if at < 72.0 else "in about %d days" % roundi(hours / 24.0)
+
+
+## How long a meal still does good, loosely.
+static func meal_lasts(hours: float, hour: float) -> String:
+	if hours < 0.75:
+		return "for a little while yet"
+	var at := fposmod(hour + hours, 24.0)
+	return "until " + ("the morning" if at < 9.0 else "midday" if at < 13.0 else "this afternoon" if at < 17.0 else "this evening" if at < 21.0 else "late tonight")
 
 
 # --- Remembering and chatting ----------------------------------------------------------------------------------------

@@ -118,6 +118,16 @@ func _is_told() -> bool:
 	return game.together.away.pal.is_empty()
 
 
+## Whether that phone moves the animals about. While the friend is in a house theirs rest, and here they go about by themselves.
+func _is_led() -> bool:
+	return _is_told() and game.together.party != null and game.together.place_of(game.together.party.host) == 0
+
+
+## They are all in the garden, and the player is in a house.
+func _is_out_of_sight() -> bool:
+	return game.together.away.room_number() > 0
+
+
 func is_sitting_at(tile: Vector2i) -> bool:
 	return tile == _caller_at
 
@@ -126,7 +136,7 @@ func is_sitting_at(tile: Vector2i) -> bool:
 
 
 func step(dt: float) -> void:
-	if _home == null:
+	if _home == null or _is_out_of_sight():
 		return
 	_look_in -= dt
 	if _look_in <= 0.0:
@@ -137,10 +147,13 @@ func step(dt: float) -> void:
 		c.visible = up_here
 	if not up_here:
 		return
+	var led := _is_led()
 	for one in kin.ones:
 		KinPlay.grow(one)
-		if _is_told():
+		if led:
 			_follow(one)
+		else:
+			one.given = false
 	var now: Dictionary = game.wildlife._now(game.person.position)
 	kin.step(dt, now)
 	wild.step(dt, now)
@@ -224,7 +237,7 @@ func _bring_kin() -> void:
 		one.tile = told[0] if told != null and game.open_at_home(told[0]) else game.free_tile_near(Vector2i(4, 4))
 		one.range_ = {one.tile: true}
 		kin._coming.append(one)
-	if not _is_told():
+	if not _is_led():
 		for one in kin.ones:
 			if one.path.is_empty() and one.flight.is_empty():
 				one.range_ = kin._reach(one, kin.shut)
@@ -320,7 +333,7 @@ func has(at: Vector2, most := INF) -> bool:
 ## What comes of a touch here, or nothing if it is for nobody. Wild animals are small and everywhere, so they must be
 ## touched more squarely.
 func _whose(at: Vector2, most: float) -> Callable:
-	if _home == null or game.shore:
+	if _home == null or game.shore or _is_out_of_sight():
 		return Callable()
 	var best := Callable()
 	var near := minf(REACH, most)

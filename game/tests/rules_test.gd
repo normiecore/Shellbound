@@ -703,15 +703,21 @@ func test_tales() -> void:
 
 	var shelf := own(sim, "keepsake_shelf", Vector2i(3, 3), now)
 	sim.state.bag.keepsakes.append_array(["s_marks", "s_doorway"])
-	for id: String in ["k_spoon", "k_key", "k_button", "s_marks"]:
+	sim.state.bag.keepsakes.append_array(["s_teapot", "s_sock"])
+	for id: String in ["k_spoon", "k_key", "k_button", "s_marks", "s_teapot", "s_sock"]:
 		check(Shelf.put(sim, shelf, id), "%s goes on the shelf" % id)
-	check(not Shelf.put(sim, shelf, "s_doorway") and Shelf.shows(shelf).size() == Shelf.ROOM, "four fit and no more")
+	check(not Shelf.put(sim, shelf, "s_doorway") and Shelf.shows(shelf).size() == Shelf.places(shelf).size(), "two on each of three boards fit and no more")
 	check(Berg.has_keepsake(sim, "k_key"), "on the shelf still counts as having it")
 	reopen(sim, now)
 	shelf = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "keepsake_shelf")[0]
-	check(Shelf.shows(shelf).size() == 4, "the shelf is saved as it was")
+	check(Shelf.shows(shelf).size() == 6, "the shelf is saved as it was")
+	shelf.id = "hung_keepsake_shelf"
+	check(Shelf.fit_in(sim, shelf) == 2 and Shelf.shows(shelf).size() == 4 and sim.state.bag.keepsakes.size() == 3, "on a wall it has room for four, and the rest are in the satchel: %s" % [sim.state.bag.keepsakes])
+	check(Shelf.fit_in(sim, shelf) == 0, "once")
 	sim.put_away(shelf)
-	check(sim.state.bag.keepsakes.size() == 5, "putting the shelf away loses nothing: %s" % [sim.state.bag.keepsakes])
+	check(sim.state.bag.keepsakes.size() == 7, "putting the shelf away loses nothing: %s" % [sim.state.bag.keepsakes])
+
+	_pots_on_a_shelf(now)
 
 	var seen := []
 	sim = fresh()
@@ -786,7 +792,7 @@ func test_pieces() -> void:
 			check(Chores.TAKES.has(p.how), "%s has a way to go in: %s" % [id, p.how])
 		check(total == whole, "the %s adds up (%d of %d)" % [id, total, whole])
 		var kinds := pieces.map(func(p: Dictionary) -> String: return p.how)
-		var expect: Array = {"fence": ["post", "post", "rope"], "table": ["lay", "lay", "lay", "lay", "hang", "hang"], "bench": ["post", "post", "lay", "lay"],
+		var expect: Array = {"fence": ["post", "post", "rope"], "table": ["lay", "lay", "lay", "lay"], "bench": ["post", "post", "lay", "lay"],
 			"tarp_shelter": ["post", "post", "lay", "drape", "rope", "light"], "path": ["set", "set", "set"]}.get(id, kinds)
 		check(kinds == expect, "the %s goes together in order: %s" % [id, kinds])
 	for id: String in content.plants:
@@ -826,3 +832,39 @@ func test_one_time_zone() -> void:
 		for file in DirAccess.get_files_at(at):
 			if file.ends_with(".gd"):
 				check("get_time_zone_from_system" not in FileAccess.get_file_as_string(at.path_join(file)), "%s asks GameClock.zone() how far the phone is from UTC" % file)
+
+
+## What somebody made on the wheel stands on a shelf just as it is, and always comes back.
+func _pots_on_a_shelf(now: float) -> void:
+	var sim := fresh()
+	var shelf := own(sim, "keepsake_shelf", Vector2i(3, 3), now)
+	var vase := {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot"), "glaze": "white", "bands": [[0.5, "white"]]})}
+	var nest := {"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("nest")}), "egg": true}
+	var bag: Array = sim.state.bag.stored_items
+	bag.clear()
+	bag.append_array([vase.duplicate(true), nest.duplicate(true)])
+	sim.state.bag.keepsakes = ["k_key", "k_button"]
+	check(Shelf.pots_in_satchel(sim).size() == 1 and not Shelf.set_at(sim, shelf, 1, "stored", Sim.look_key(nest)), "a nest with an egg in it stays where it is")
+	check(Shelf.set_at(sim, shelf, 5, "stored", Sim.look_key(vase)) and bag.size() == 1, "a vase goes on the lowest board")
+	check(not Shelf.set_at(sim, shelf, 5, "keepsake", "k_key") and Shelf.set_at(sim, shelf, 0, "keepsake", "k_key"), "and has that place to itself")
+	reopen(sim, now)
+	shelf = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "keepsake_shelf")[0]
+	bag = sim.state.bag.stored_items
+	var vases := func() -> int: return sim.stored_count("clay_vase")
+	check(Pottery.tidy(Shelf.at(shelf, 5).get("thing", {}).get("look")) == vase.look, "it is saved with its look: %s" % [shelf])
+	var told := Friends.tidy_thing(shelf.merged({"by": ["n_fern"]}), sim.content)
+	check(Pottery.tidy(Shelf.at(told, 5).get("thing", {}).get("look")) == vase.look, "and friends see the same: %s" % [told])
+	var older: Dictionary = shelf.duplicate(true)
+	older.merge({"shows": ["k_key", "k_button"], "spots": [0, 5]}, true)
+	check(Shelf.at(older, 5).id == "k_button" and Shelf.pots(older).is_empty(), "a find an older build put in its place is what shows")
+	Shelf.clear(sim, older)
+	check(vases.call() == 1, "and the vase isn't lost")
+	bag.pop_back()
+	sim.state.bag.keepsakes = []
+	shelf.id = "hung_keepsake_shelf"
+	check(Shelf.fit_in(sim, shelf) == 1 and not shelf.has("pots") and vases.call() == 1, "no place for it on a wall, so it is in the satchel")
+	check(Shelf.set_at(sim, shelf, 3, "stored", Sim.look_key(bag[-1])), "and can go on another board")
+	check(Shelf.take_at(sim, shelf, 3).get("kind") == "stored" and vases.call() == 1 and Shelf.at(shelf, 3).is_empty(), "a touch takes it back")
+	check(Shelf.set_at(sim, shelf, 2, "stored", Sim.look_key(bag[-1])), "up again")
+	sim.put_away(shelf)
+	check(vases.call() == 1 and not bag[-1].has("pots") and sim.state.bag.keepsakes == ["k_key"], "put away, the shelf hands everything back: %s %s" % [bag, sim.state.bag.keepsakes])

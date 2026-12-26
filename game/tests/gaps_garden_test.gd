@@ -76,13 +76,12 @@ func case_a_bed_says_what_grows_and_when() -> void:
 	Fields.put_in(sim, "long_sand", "0_0", "seed", "pigface", now)
 	Fields.water(sim, "long_sand", "0_0", now)
 	main.field._use_bed("long_sand", "0_0")
-	check(main.hud.toast_text().begins_with("Pigface. Bigger in "), "one that grows: " + main.hud.toast_text())
+	check(main.wild.plant_name() == "Pigface" and main.hud.toast_text() == main.words.fields.fast, "one that grows: " + main.hud.toast_text())
 	check(absf(Fields.waits(sim, "long_sand", "0_0", now) - 2700.0) < 5.0, "an hour here, less a quarter for the water: %s" % Fields.waits(sim, "long_sand", "0_0", now))
 	Fields.beds(sim, "long_sand")["0_0"].t = now - 90000.0
 	Fields.pick(sim, "long_sand", "0_0", now)
-	main.field._asked = ""
 	main.field._use_bed("long_sand", "0_0")
-	check(main.hud.toast_text().begins_with("Pigface. More pink flowers "), "one that was picked: " + main.hud.toast_text())
+	check(main.wild.plant_name() == "Pigface" and main.hud.toast_text() == main.words.fields.picked, "one that was picked: " + main.hud.toast_text())
 	Revive.ensure(sim, "dunes")
 	Revive.plant(sim, "dunes", "plot_1", "sea_daisy", now)
 	check(absf(Revive.waits(sim, "dunes", "plot_1", now) - 8.0 * 3600.0) < 5.0, "in the dunes as at home")
