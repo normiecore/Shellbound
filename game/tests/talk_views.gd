@@ -6,7 +6,6 @@ extends "res://tests/faults.gd"
 ## Each line: VIEW name, degrees they look past the view, percent of them that can be seen, percent of the upper two thirds of
 ## the picture that something nearer than them fills, degrees the view turned, and whether the player is in the picture.
 
-const Homes := preload("res://tests/homes.gd")
 const LINE := "I knew a rock once that was better company than some."
 const SIDES := 3
 ## Who else stands where, besides what the scripts in world/neighbours say for the hour: {place: {id: [where]}}.
