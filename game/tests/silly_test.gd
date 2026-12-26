@@ -18,6 +18,7 @@ func yard(id: String, more := []) -> void:
 	crabs(["little", "little"])
 	main.silly._next = 9999.0
 	main.kin._cosy_in = 9999.0
+	main.kin._welcomed = true
 	await until(func() -> bool: return main.crabs.at_home.pals.size() == 2, "two small crabs are out", 20.0)
 	if main.crabs.at_home.games:
 		main.crabs.at_home.games.stop()
@@ -154,6 +155,7 @@ func case_a_warm_pillow() -> void:
 	var one: Critters.One = main.kin.out.ones[0]
 	main.kin._send(one, "cosy", thing("rug"))
 	await until(func() -> bool: return one.spot == "nest" and one.asleep and one.flight.is_empty(), "somebody is asleep on the rug", 60.0)
+	stand(Vector2i(4, 5))
 	var was := kept()
 	if await begin("pillow"):
 		var p: SmallCrabs.Pal = main.silly.now.pal

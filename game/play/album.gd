@@ -30,6 +30,29 @@ func _init(main: Node) -> void:
 	game = main
 
 
+func _ready() -> void:
+	game.hud.beside_bubble = _takes
+
+
+## A touch while somebody is talking. True if it was for a button beside them.
+func _takes(at: Vector2) -> bool:
+	var from: Node = game.wild if game.shore else game.arrange
+	if game.shore == null and not game.arrange._is_offer() or game.shore and game.wild._asks.is_empty():
+		return false
+	var i: int = from.token_at(at)
+	if i < 0:
+		return false
+	var what: Callable = from.tokens[i]["do"]
+	if game.shore:
+		game.wild._forget()
+	else:
+		game.arrange.offer_over()
+	game.close.finish()
+	game.hud.close()
+	what.call()
+	return true
+
+
 ## Another home, or the start of a visit.
 func begin() -> void:
 	_remembered = {}
@@ -147,7 +170,11 @@ func touch(node: Node3D, go: Callable) -> bool:
 	if game.postcards.is_open() or not game.arrange.ready() or not _is_mine():
 		return false
 	var sub := _by_node(node)
-	if sub.is_empty() or sub.what == "":
+	if sub.is_empty():
+		return false
+	if sub.what == "":  # The finger alone has stopped it, a moment ago.
+		sub.what = game.silly.just_now(sub.key)
+	if sub.what == "":
 		return false
 	_remembered = sub
 	_remembered.pose = sub.pal.pose if sub.has("pal") else ""

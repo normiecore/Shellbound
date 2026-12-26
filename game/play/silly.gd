@@ -202,6 +202,11 @@ func again(who: String) -> bool:
 	return true
 
 
+## What somebody was in the middle of until a second ago, or "".
+func just_now(who: String) -> String:
+	return "" if _before.is_empty() or who not in _keys(_before) or _clock - _before.ended > 1.0 else _before.what
+
+
 func _keys(it: Dictionary) -> Array:
 	var out := []
 	if it.has("pal"):

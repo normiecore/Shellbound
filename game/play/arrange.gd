@@ -130,8 +130,13 @@ func _wanted() -> int:
 
 
 func _is_calm() -> bool:
-	return (ready() or is_asking(_ask.get("uid", -1))) and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.building \
+	return (ready() or is_asking(_ask.get("uid", -1))) and game.mode == game.Mode.HOME and not game.hands.busy() and (not game.hud.is_open() or _is_offer()) and not game.hud.cloth.open and not game.hud.building \
 			and not game.hud.framing and not game.crabs.busy() and not game.travel.busy and not game.travel.seated
+
+
+## Buttons beside somebody stay while that one is talking, unless the view has gone up close.
+func _is_offer() -> bool:
+	return _away.has("offers") and game.hud.has_bubble() and not game.close.has_view()
 
 
 ## At once, for when something else has begun.
@@ -722,6 +727,10 @@ func offer_undo(where: Callable, back: Callable) -> void:
 ## What can be done with somebody, beside them: [kind, words, what it does]. As play/wild.gd does it away from home.
 func offer(where: Callable, offers: Array) -> void:
 	_away = {"where": where, "offers": offers, "left": AWAY_FOR, "home": game.home}
+
+
+func offer_over() -> void:
+	_away = {}
 
 
 func _bring_out() -> void:
