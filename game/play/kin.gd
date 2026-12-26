@@ -1072,7 +1072,8 @@ func at_bowl(uid: int) -> void:
 	var bowl: Dictionary = game.sim.by_uid(uid)
 	if not bowl.get("look") is Dictionary:
 		return
-	if bowl.look.get("full", false):
+	var thirsty: bool = out.ones.any(func(one: Critters.One) -> bool: return one.own.met and Kin.wish(game.sim, one.own) == "water")
+	if bowl.look.get("full", false) and not thirsty:  # A bowl that was in the satchel overnight is still full, and stale.
 		_tell(say("full"))
 		return
 	bowl.look.full = true
