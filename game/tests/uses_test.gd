@@ -100,11 +100,13 @@ func line() -> void:
 	check(pegs.size() == 2, "two things hang on the line at first")
 	var scarf: int = pegs.keys().filter(func(p: int) -> bool: return pegs[p].id == "scarf")[0]
 	await tap_thing("washing_line", ObjectModels.peg(scarf) - Vector3(0, 0.3, 0))
-	await until(func() -> bool: return worn("neck") == "scarf", "a tap on the scarf puts it on")
+	await touch_button("wear")
+	await until(func() -> bool: return worn("neck") == "scarf", "Wear puts the scarf on")
 	await picture("scarf")
 	var shirt: int = pegs.keys().filter(func(p: int) -> bool: return pegs[p].id == "striped_shirt")[0]
 	await tap_thing("washing_line", ObjectModels.peg(shirt) - Vector3(0, 0.3, 0))
-	await until(func() -> bool: return worn("body") == "striped_shirt", "a tap on the shirt puts it on")
+	await touch_button("wear")
+	await until(func() -> bool: return worn("body") == "striped_shirt", "and the shirt")
 	check(Wardrobe.on_line(sim, uid).get(shirt, {}).get("id", "") == "yellow_coat", "the coat takes its peg")
 	await tap_thing("washing_line", ObjectModels.peg(scarf) - Vector3(0, 0.3, 0))
 	await until(func() -> bool: return Wardrobe.on_line(sim, uid).has(scarf), "an empty peg takes what was put on last")
