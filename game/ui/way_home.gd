@@ -13,6 +13,7 @@ var says := "":
 		if says != to:
 			says = to
 			queue_redraw()
+var always := false  ## At a friend's it shows with names off too, because nothing else there leads home.
 var _font := Paper.font("Nunito", 750)
 var _drawn := 0
 

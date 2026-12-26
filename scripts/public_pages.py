@@ -63,7 +63,7 @@ font-size:1.25rem;font-weight:bold;text-decoration:none}
 <h1>You're invited</h1>
 <div id="whole" hidden><p>A friend would like you to see their home.</p>
 <a class="open" id="open" href="#">Open Teacup Tide</a>
-<p class="small">Nothing happens? You need Teacup Tide on this iPhone first. Then come back and touch the button again.</p>
+<p class="small">Nothing happens? You need the newest Teacup Tide on this iPhone. Get it or update it, then come back and touch the button again.</p>
 <p class="small">You can also type this in the game, in Friends, under Add a friend: <b id="code"></b></p></div>
 <p id="broken">Part of this link is missing. Ask your friend to send the invitation again.</p>
 <script>

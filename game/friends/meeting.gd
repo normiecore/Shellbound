@@ -7,6 +7,7 @@ extends RefCounted
 
 const HEAR_FIRST := 4.0  ## Seconds a guest waits while I look for what they left by the door.
 const ALONE := 2.0  ## Seconds after the last guest has gone before my home is my own again.
+const OUT_FOR := 3600.0  ## Seconds before somebody I have sent home comes in by themselves again.
 const SAY_AFTER := 3.0  ## Seconds somebody waits before I hear of it, when I am busy with something.
 
 var together: Together
@@ -15,8 +16,9 @@ var _hold := HEAR_FIRST
 var _asked := false  ## Whether I have looked by the door for those who wait now.
 var _alone := 0.0
 var _waited := 0.0
-var _said := false
-var _sent_away := {}  ## IDs of those I have sent home. They can still go to the copy.
+var _said := false  ## I heard that somebody waits for me.
+var _said_up := false  ## I heard, down on a friend's beach, that they are home.
+var _sent_away := {}  ## IDs of those I have sent home, and until when. They can still go to the copy.
 var game: Node:
 	get: return together.game
 
@@ -54,6 +56,8 @@ func is_calling() -> bool:
 func step(dt: float) -> void:
 	if not together.away.on():
 		pal = {}
+	else:
+		_said = false
 	if together._turning or game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING]:
 		return
 	var door := together.door
@@ -75,15 +79,19 @@ func step(dt: float) -> void:
 func _let_in(dt: float) -> void:
 	var gate := together.door.gate
 	var waiting := together._knocks.filter(gate.is_waiting)
-	for id: String in waiting.filter(func(w: String) -> bool: return _sent_away.has(w)):
+	for id: String in waiting.filter(func(w: String) -> bool: return game.clock.now() < float(_sent_away.get(w, 0.0))):
 		gate.turn_away(id)
 		waiting.erase(id)
 	together._knocks = waiting
 	if waiting.is_empty():
 		_asked = false
-		_said = false
 		_hold = HEAR_FIRST
 		_waited = 0.0
+		if _said and together.party == null:  # They went before I was back, and I would be looking for them.
+			if not _is_free() or game.hud.toast_text() != "":
+				return
+			together.say("friend_went", {}, 5.0)
+		_said = false
 		return
 	if not _asked:
 		_asked = true
@@ -109,9 +117,10 @@ func _is_free() -> bool:
 			and not game.hud.cloth.open and not game.hands.busy() and not game.postcards.is_open() and not game.travel.busy and not game.build.on
 
 
-## With nobody here any more everything is as it was before they came.
+## With nobody here any more everything is as it was before they came. Not while the next one is at the door, or they would
+## be cut off and have to find us again.
 func _end_alone(dt: float) -> void:
-	_alone = _alone + dt if together.party and together.party.people.is_empty() else 0.0
+	_alone = _alone + dt if together.party and together.party.people.is_empty() and together._knocks.is_empty() else 0.0
 	if _alone > ALONE:
 		_alone = 0.0
 		together.stop()
@@ -119,7 +128,7 @@ func _end_alone(dt: float) -> void:
 
 func sent_home(id: String) -> void:
 	if is_on():
-		_sent_away[id] = true
+		_sent_away[id] = game.clock.now() + OUT_FOR
 
 
 # --- At a friend's ------------------------------------------------------------------------------------------------
@@ -127,14 +136,28 @@ func sent_home(id: String) -> void:
 
 ## Their home is here as it is now. Whether the copy can give way to it at once.
 func can_join() -> bool:
-	return not together._turning and game.mode == game.Mode.VISITING and game.shore == null and not together.away.pal.is_empty()
+	return not together._turning and game.mode == game.Mode.VISITING and game.shore == null and not together.away.pal.is_empty() \
+			and (_is_same_place(together._coming) or not game.hud.is_open() and not game.hud.cloth.open and not game.postcards.is_open())
+
+
+## Whether the giant crab stands where it does in the copy. If not the page is turned, which would close whatever is open.
+func _is_same_place(state: Dictionary) -> bool:
+	var crab: Dictionary = together.away.sim.state.crab
+	return state.crab.place == crab.place and state.crab.next_place == crab.next_place
 
 
 ## On their beach there is no company, so the player hears that somebody is up in the garden.
 func call_up() -> void:
-	if game.shore != null and not _said and game.hud.toast_text() == "" and not game.hud.is_open():
-		_said = true
+	if game.shore != null and not _said_up and game.hud.toast_text() == "" and not game.hud.is_open():
+		_said_up = true
 		together.say("friend_home_up", {"name": together.host_name()}, 6.0)
+
+
+## They went out again before I was up there. Said only to somebody who heard that they were home.
+func gone_again(name: String) -> void:
+	if _said_up and game.shore != null:
+		_said_up = false
+		together.say("host_out", {"host": name}, 6.0)
 
 
 ## The copy becomes the home itself. Where the giant crab has gone elsewhere since, the page is turned.
@@ -142,11 +165,11 @@ func join(state: Dictionary) -> void:
 	var away := together.away
 	pal = away.pal
 	pal.visited_utc = game.clock.now()
-	_said = false
-	if state.crab.place == away.sim.state.crab.place and state.crab.next_place == away.sim.state.crab.next_place:
+	_said_up = false
+	var of := together.party
+	if _is_same_place(state):
 		away.join(state)
 		return
-	var of := together.party
 	together._turning = true
 	game.hud.close()
 	await game._turn_page(func() -> void:

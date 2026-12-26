@@ -115,7 +115,7 @@ func _ask_to_go(id: String) -> void:
 	if not together.others().has(id):  # They have gone meanwhile.
 		open_page()
 		return
-	game.hud.open_choice(Friends.say("send_home", {"name": together.called(id)}), [["Send them home", func() -> void:
+	game.hud.open_choice(Friends.say("send_home_hour" if together.meeting.is_on() else "send_home", {"name": together.called(id)}), [["Send them home", func() -> void:
 		game.hud.close()
 		send_home(id)], ["Back", open_page]])
 

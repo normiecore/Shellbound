@@ -129,6 +129,9 @@ func _is_out_of_reach(id: String) -> bool:
 
 ## A copy, a cushion or a bowl waits for them here. Nobody cheers over a blanket any more by then, so the cushion is just given.
 func _owe(to: String, gift: Dictionary, why: String) -> void:
+	if not is_same(together._owed_at, game.sim.state):  # Another home was open here before.
+		together._owed.clear()
+		together._owed_at = game.sim.state
 	together._owed.get_or_add(to, []).append([gift, {"why": "" if why == "sewn" else why}])
 
 

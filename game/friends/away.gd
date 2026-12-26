@@ -223,6 +223,8 @@ func step(dt: float) -> void:
 		game.dressing.refresh()
 		if pal.is_empty():
 			_gather_pals()
+		else:
+			_hour_to = game.clock.light_hour()  # Nobody there tells us what time it is.
 	var crab: CrabModel = game.crab
 	var pose := crab_pose()
 	game._light_yaw = lerp_angle(game._light_yaw, pose[1], 1.0 - exp(-dt * 3.0))
@@ -269,7 +271,7 @@ func step(dt: float) -> void:
 	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
-	game.hud.way_home.says = game.words.steps.climb_up if game.shore and not pal.is_empty() else ""
+	game.hud.way_home.says = game.words.steps.climb_up if game.shore else game.words.steps.go_home
 	game.surroundings.step(dt, game.shore.place if game.shore else "sea", light(), sim.is_walking())
 
 
