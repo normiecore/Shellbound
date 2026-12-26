@@ -5,6 +5,7 @@ extends RefCounted
 var together: Together
 var page: GiftPage  ## What is in a parcel, and what goes into one.
 var _unopened := []  ## Parcels a host has given the player in this visit, whose page hasn't been open yet.
+var _offered := {}  ## Parcels after which the player has been shown the way to give something back.
 var game: Node:
 	get: return together.game
 
@@ -268,12 +269,38 @@ func take_out(item: Dictionary, wanted: Array, elsewhere := false) -> void:
 			flying.global_position = at + Vector3(0.25 * (i % 2), 0.2 * i, 0)
 			flying.scale = Vector3.ONE * (0.6 if taken[i].kind == "stored" else 1.0)
 			game.into_satchel(flying, flying.queue_free)
+	var says := Friends.say("parcel_all", {"name": name})
 	if not whole:
-		together.say("parcel_some" + here, {}, 5.0)
+		says = Friends.say("parcel_some" + here)
 	elif taken.size() == 1 and Presents.many(taken[0]) == 1:
-		together.say("parcel_open", {"thing": together._start_name(Friends.thing_name(game.content, taken[0])), "name": name}, 5.0)
+		says = Friends.say("parcel_open", {"thing": together._start_name(Friends.thing_name(game.content, taken[0])), "name": name})
+	says = together._start_name(says)
+	var back := _way_back(item, elsewhere) if not _offered.has(int(item.uid)) else Callable()  # Asked once for each parcel, even if it is emptied bit by bit.
+	if back.is_valid():
+		_offered[int(item.uid)] = true
+		game.hud.open_choice(says, [[Friends.say("give_back"), back], ["Close", game.hud.close]])
 	else:
-		together.say("parcel_all", {"name": name}, 5.0)
+		game.hud.say(says, 5.0)
+
+
+## How something could go back to whoever a parcel came from: opens the wrapping for them. Not valid when there is no way
+## just now: they aren't known here, their last parcel hasn't been found yet, or the satchel holds nothing to give.
+func _way_back(item: Dictionary, elsewhere: bool) -> Callable:
+	if not Presents.in_satchel(game.sim).any(func(l: Dictionary) -> bool: return l.why == ""):
+		return Callable()
+	var from := str(item.get("from", ""))
+	if elsewhere:  # From the host, whose guest the player still is.
+		return page.begin if together.away.on() and together.party and together._card(together.party.host).name == from else Callable()
+	if together.hosting():
+		var here := together.others().filter(func(id: String) -> bool: return together._card(id).name == from)
+		if here.size() == 1:
+			return page._wrap_for.bind(here[0])
+	if not Visits.on() or together.away.on():
+		return Callable()
+	var known := Visits.friends(game.sim).filter(func(p: Dictionary) -> bool: return int(p.uid) == int(item.pal) if item.has("pal") else p.name == from)
+	if known.size() != 1 or not Visits.can_leave_gift(known[0]):
+		return Callable()
+	return together.neighbours._send_gift.bind(known[0])
 
 
 func _mesh_of(gift: Dictionary) -> Mesh:

@@ -122,11 +122,20 @@ func some_taken() -> void:
 	await press("ann", "Take these 4")
 	check(int(ann.state.bag.materials.glass) == glass + 6 and ann.stored_count("clay_vase") >= 1 and "k_glass_float" in ann.state.bag.keepsakes, "she has what she took")
 	check(int(ann.state.bag.materials.driftwood) == wood and Presents.lines(parcels("ann")[0].gift).size() == 2, "and the rest is in the parcel")
+	await until(func() -> bool: return button("ann", "Give something back") != null, "she can give Ben something back")
+	await wait(0.4)
+	await picture("ann", "give_back")
+	await press("ann", "Give something back")
+	await until(func() -> bool: return page("ann").is_up() and page("ann")._to == "ben", "which wraps for him at once")
+	await wait(0.4)
+	await press("ann", "Not now")
+	await wait(0.4)
 	await picture("ann", "the_rest")
 	await wait(1.0)
 	await tap_thing("ann", int(parcel.uid))
 	await until(func() -> bool: return button("ann", "Take all") != null, "which opens again")
 	await press("ann", "Take all")
+	check(button("ann", "Give something back") == null, "she isn't asked twice about one parcel")
 	check(parcels("ann").is_empty() and int(ann.state.bag.materials.driftwood) == wood + 4 and MakeSpace.potted(ann, "taro") >= 1, "until nothing is left in it")
 
 
@@ -151,7 +160,8 @@ func host_gives() -> void:
 	await tap_tile_of("cat", "material", "glass")
 	await press("cat", "Take it")
 	check(cat.stored_count("lantern") == cats + 1 and ann.stored_count("lantern") == had - 1, "the lantern has changed hands")
-	check(phones.cat.main.hud.toast_text() == Friends.say("parcel_some_home") and Presents.lines(parcels("cat")[-1].gift) == [{"kind": "material", "id": "glass"}], "and she hears where the rest is: " + phones.cat.main.hud.toast_text())
+	check(button("cat", "Give something back") != null and Presents.lines(parcels("cat")[-1].gift) == [{"kind": "material", "id": "glass"}], "and the rest is at home")
+	await press("cat", "Close")
 
 
 func waits_at_home() -> void:

@@ -352,6 +352,7 @@
   "parcel_take_all": "Take all",
   "parcel_take_it": "Take it",
   "parcel_take_some": "Take these {n}",
+  "give_back": "Give something back",
   "parcel_leave": "Take nothing",
   "parcel_all": "It's all in your satchel now, from {name}.",
   "parcel_some": "The rest stays in the parcel, for as long as you like.",

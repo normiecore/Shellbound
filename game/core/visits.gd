@@ -1028,8 +1028,10 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 			"gift":
 				# Without room it stays unread, and comes in when there is some. So does something only a newer game knows.
 				if out.gifts == 0:
-					if not Friends.can_be_given(sim.content, act.get("gift")) or Friends.leave_parcel(sim, act.gift, _tile(act), name, now).is_empty():
+					var parcel := Friends.leave_parcel(sim, act.gift, _tile(act), name, now) if Friends.can_be_given(sim.content, act.get("gift")) else {}
+					if parcel.is_empty():
 						break
+					parcel.pal = int(pal.uid)  # Two friends can have the same name.
 					out.gifts = 1
 					if act.get("sent") == true:
 						out.sent = true  # They weren't here, so it isn't a visit for the guest book.
