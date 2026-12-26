@@ -28,6 +28,21 @@ func _set_up(main: Node, shot: String) -> void:
 		main.hud._layout()
 	match parts[1]:
 		"satchel": main.satchel.open()
+		"bag":  # panels_bag_few_day, half or full, with _up for all the rows, and a kind of thing (core/shelves.gd) if only that is wanted.
+			_pack(sim, {"few": 2, "half": 9}.get(parts[2], 99), parts[2] != "few")
+			if "large" in parts:
+				main._keep_option("text", 1.45)
+				main.apply_wishes()
+			main.satchel._counted = Recent.count(sim)
+			main.satchel.open()
+			for each: Array in Shelves.ORDER + [[Shelves.RECENT]]:
+				if each[0] in parts:
+					main.satchel.show_shelf(each[0])
+			if "up" in parts:
+				main.hud.cloth.pull_up(true)
+			await create_timer(1.5).timeout
+			if "chosen" in parts:
+				main.satchel._choose(main.hud.cloth.things[1], 1)
 		"make": main.satchel.open("making")
 		"chosen", "short", "cook":  # The button that does what comes next.
 			if "large" in parts:
@@ -134,3 +149,34 @@ func _set_up(main: Node, shot: String) -> void:
 		"card": main.cards.open("grass_tree")
 		"mind": main.hopes.open_page()
 		"book": main.crabs.open_book("kinds")
+
+
+## A satchel with this many different things of each kind in it.
+func _pack(sim: Sim, most: int, all: bool) -> void:
+	var bag: Dictionary = sim.state.bag
+	bag.gifts = {}
+	bag.seeds = {}
+	bag.stored_items = []
+	bag.potted = []
+	bag.keepsakes = []
+	sim.state.kitchen.dishes = {}
+	bag.materials = {"driftwood": 9, "stone": 11, "fibre": 9}
+	var plants: Array = sim.content.plants.keys()
+	for id: String in plants.slice(0, mini(most, 14)):
+		bag.seeds[id] = 1 + bag.seeds.size() % 3
+	if all:
+		for id: String in plants.filter(func(p: String) -> bool: return sim.content.plants[p].has("gift")).slice(0, mini(most, 14)):
+			bag.gifts[id] = 1 + bag.gifts.size() % 4
+		for id: String in Kitchen.dishes().keys().slice(0, most / 2 if most < 20 else 16):
+			sim.state.kitchen.dishes[id] = 1 + sim.state.kitchen.dishes.size() % 3
+		for id: String in ["stool", "lantern", "rug", "bench", "path", "washing_line", "table", "clay_pot", "shelf", "windmill", "hammock", "cabinet", "birdbath", "beehive", "stone_wall", "fire_ring", "arch", "well"].filter(func(o: String) -> bool: return sim.content.objects.has(o)).slice(0, most / 2 if most < 20 else 18):
+			bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+		bag.keepsakes = Satchel.KEPT.keys().slice(0, most / 4 if most < 20 else 14)
+		if most > 20:
+			bag.materials = {"driftwood": 64, "stone": 41, "fibre": 38, "shells": 22, "clay": 17, "glass": 9, "copper": 6, "reeds": 14, "wax": 5, "sandstone": 12, "bark": 8, "planks": 11, "bricks": 7}
+			for id: String in plants.slice(0, 5):
+				bag.potted.append({"id": id, "stage": 2, "cared_this_stage": false, "stage_ready_utc": 100.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": 0.0})
+	for id: String in bag.gifts.keys().slice(0, 3) + bag.seeds.keys().slice(1, 3):
+		Recent.note(sim, "gift" if bag.gifts.has(id) else "seed", id)
+	for id: String in sim.state.kitchen.dishes.keys().slice(0, 2):
+		Recent.note(sim, "dish", id)
