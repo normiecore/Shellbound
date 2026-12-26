@@ -21,6 +21,11 @@ static func standing(id: String, look: Dictionary) -> ArrayMesh:
 	return stems(Arranging.mouth(id, look), Arranging.tidy(look.get("stems")))
 
 
+## All of it as one that is kept. A full jar is a few thousand triangles, so it has simpler copies for further off.
+static func together(parts: Array) -> ArrayMesh:
+	return Better.thinned(ClothesModels.joined(parts))
+
+
 ## `loose` for those in no pot, which go on down to the ground.
 static func stems(rim: Vector2, all: Array, loose := false) -> ArrayMesh:
 	if all.is_empty():

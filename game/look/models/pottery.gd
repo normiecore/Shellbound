@@ -26,7 +26,7 @@ static func pot(look: Dictionary) -> ArrayMesh:
 			out = ClothesModels.joined([out, m.mesh()])
 		var stems := ArrangementModels.standing("clay_pot", look)
 		if stems != null:
-			out = ClothesModels.joined([out, stems])
+			out = ArrangementModels.together([out, stems])
 		if _made.size() > 200:
 			_made.clear()
 		_made[key] = out
@@ -66,7 +66,7 @@ static func made(id: String, look: Dictionary) -> ArrayMesh:
 			parts.append(m.mesh())
 		if _made.size() > 200:
 			_made.clear()
-		_made[key] = ClothesModels.joined(parts) if parts.size() > 1 else parts[0]
+		_made[key] = parts[0] if parts.size() == 1 else ArrangementModels.together(parts) if look.has("stems") else ClothesModels.joined(parts)
 	return _made[key]
 
 

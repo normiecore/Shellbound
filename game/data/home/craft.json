@@ -19,7 +19,7 @@
  "about": "Your own hands made this, thumb marks and all. It is wide enough to plant in."},
 {"id": "clay_vase", "name": "Clay vase", "found": true, "cost": {"stone": 1}, "tags": ["vase"],
  "about": "Your own hands made this. It has room for a flower, or for several that get on."},
-{"id": "bouquet", "name": "Bouquet", "found": true, "cost": {}, "tags": ["bouquet"],
+{"id": "bouquet", "name": "Bouquet", "found": true, "cost": {"fibre": 1}, "tags": ["bouquet"],
  "about": "Your own flowers, held together. It would like to be given to somebody, or looked at."},
 {"id": "clay_bowl", "name": "Clay bowl", "found": true, "cost": {"stone": 1}, "tags": ["bowl"],
  "about": "Your own hands made this, and it's low enough for somebody whose own hands are very small."},

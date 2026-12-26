@@ -2,7 +2,7 @@ extends RefCounted
 ## Making your own: a bench, an easel, a loom and a potter's wheel, and what comes off them. See FurnitureModels for what
 ## these constants mean.
 
-const HEIGHT := {"workbench": 1.02, "easel": 1.52, "loom": 1.50, "potters_wheel": 0.58, "clay_pot": 0.26, "clay_vase": 0.50, "bouquet": 0.60, "clay_bowl": 0.28, "clay_plate": 0.08, "clay_nest": 0.36, "clay_cup": 0.19, "clay_jug": 0.45, "clay_jar": 0.53, "clay_teapot": 0.35, "clay_tile": 0.05, "clay_great_jar": 0.98, "clay_fountain": 0.82, "painting": 0.86, "small_woven_rug": 0.05, "large_woven_rug": 0.05, "woven_rug": 0.06}
+const HEIGHT := {"workbench": 1.02, "easel": 1.52, "loom": 1.50, "potters_wheel": 0.58, "clay_pot": 0.26, "clay_vase": 0.50, "bouquet": 0.79, "clay_bowl": 0.28, "clay_plate": 0.08, "clay_nest": 0.36, "clay_cup": 0.19, "clay_jug": 0.45, "clay_jar": 0.53, "clay_teapot": 0.35, "clay_tile": 0.05, "clay_great_jar": 0.98, "clay_fountain": 0.82, "painting": 0.86, "small_woven_rug": 0.05, "large_woven_rug": 0.05, "woven_rug": 0.06}
 const SEATS := {
 	"small_woven_rug": [[Vector3(0, -0.23, 0), 0.0, "floor"]], "large_woven_rug": [[Vector3(0, -0.23, 0), 0.0, "floor"]], "potters_wheel": [[Vector3(-0.66, 0.155, 0), PI * 0.5, "sit"]],
 	"woven_rug": [[Vector3(0, -0.23, 0), 0.0, "floor"]],  # Measured from the middle of whichever tile of it they sit on.
@@ -542,7 +542,7 @@ static func rim_of(thing: Dictionary) -> Vector3:
 static func _drawn(m: MeshKit, look: Dictionary, id := "clay_pot") -> void:
 	m.part(1, "shape")
 	m.keep_shape = true
-	var a := (PotteryModels.shell_of(id, look) if id not in ["clay_tile", "clay_fountain"] else PotteryModels.made(id, look)).surface_get_arrays(0)
+	var a := (PotteryModels.shell_of(id, look) if id not in ["clay_tile", "clay_fountain", Bouquets.ID] else PotteryModels.made(id, look)).surface_get_arrays(0)
 	m.points = a[Mesh.ARRAY_VERTEX]
 	m.normals = a[Mesh.ARRAY_NORMAL]
 	m.colors = a[Mesh.ARRAY_COLOR]
