@@ -5,7 +5,8 @@ extends RefCounted
 ## builds still find it: {runs: [[wool, rows]...] oldest first, stitches, on: whether the crab wears any}. Beside it:
 ## {id, goal: the rows it is to have, 0 for no end, done, wears: the id of the one that is worn, more: the others, each as
 ## {id, runs, stitches, goal, done, what, counted}}. Those last two are for core/knitted.gd: the pattern, which is
-## "" for a scarf, and how many of its rows have been counted. A home from before there were several has one, without an end, and wears that.
+## "" for a scarf, and how many of its rows have been counted. A piece with more than RUNS stripes has its oldest ones drawn as
+## one, and `under` says what that one is really of: {wool: rows}. So every row comes back as the wool it was. A home from before there were several has one, without an end, and wears that.
 
 const RUNS := 60  ## Stripes in one scarf.
 const MOST := 12  ## Scarves in the basket, beside the one on the needles. They are saved, so there is an end to them.
@@ -13,7 +14,7 @@ const PACE := 4.4  ## Stitches in a second.
 ## How long one can be: how often it goes round, just short of the row where the crab would wear it another way (CrabScarf.STAGES).
 const SIZES := [["short", 55], ["middle", 140], ["long", 260], ["longest", 460]]
 const FIRST := 55  ## The first one is short, so that a few minutes are enough to see it on the crab.
-const PIECE := {"id": 1, "runs": [], "stitches": 0, "goal": 0, "done": false, "what": "", "counted": 0}
+const PIECE := {"id": 1, "runs": [], "stitches": 0, "goal": 0, "done": false, "what": "", "counted": 0, "under": {}}
 
 
 static func rows(piece: Dictionary) -> int:
@@ -133,14 +134,19 @@ static func _lay_by(k: Dictionary) -> void:
 	k.wears = int(k.get("wears", id_of(k)))  # From now on it matters which.
 	var piece := {}
 	for part: String in PIECE:
-		piece[part] = k.get(part, PIECE[part])
+		piece[part] = k.get(part, _fresh(part))
 	k.get_or_add("more", []).append(piece)
+
+
+## What a part of a piece is before anything is knitted. A list of its own each time: a constant one can't be added to.
+static func _fresh(part: String) -> Variant:
+	return PIECE[part].duplicate() if PIECE[part] is Array or PIECE[part] is Dictionary else PIECE[part]
 
 
 static func _put_on_needles(k: Dictionary, piece: Dictionary) -> void:
 	k.wears = int(k.get("wears", id_of(k)))
 	for part: String in PIECE:
-		k[part] = piece.get(part, PIECE[part])
+		k[part] = piece.get(part, _fresh(part))
 
 
 ## Gone for good, back to wool.
@@ -150,7 +156,7 @@ static func unravel(k: Dictionary, id: int) -> void:
 	if id == id_of(k) and is_begun(k):
 		for part: String in PIECE:
 			if part != "id":
-				k[part] = [] if part == "runs" else PIECE[part]
+				k[part] = _fresh(part)
 	else:
 		k.more = k.get("more", []).filter(func(p: Dictionary) -> bool: return id_of(p) != id)
 
@@ -158,22 +164,47 @@ static func unravel(k: Dictionary, id: int) -> void:
 # --- Row by row -------------------------------------------------------------------------------------------------------
 
 
-## One more row at the young end. When there are many stripes the two oldest become one.
-static func add_row(runs: Array, of: String) -> void:
+## Whether what is under the oldest stripe is known, and fits it. An older build may have changed the one and not the other.
+static func has_under(piece: Dictionary) -> bool:
+	var runs: Array = piece.get("runs", [])
+	var all := 0
+	for of: String in piece.get("under", {}):
+		all += int(piece.under[of])
+	return all > 0 and not runs.is_empty() and all == int(runs[0][1])
+
+
+## The rows of each wool it was knitted with: {wool: rows}.
+static func made_of(piece: Dictionary) -> Dictionary:
+	var out: Dictionary = piece.under.duplicate() if has_under(piece) else {}
+	for run: Array in (piece.get("runs", []) as Array).slice(int(has_under(piece))):
+		out[run[0]] = int(out.get(run[0], 0)) + int(run[1])
+	return out
+
+
+## One more row at the young end. When there are many stripes the two oldest become one, and `piece` remembers what of.
+static func add_row(runs: Array, of: String, piece := {}) -> void:
 	if not runs.is_empty() and runs[-1][0] == of:
+		if runs.size() == 1 and has_under(piece):
+			piece.under[of] = int(piece.under.get(of, 0)) + 1
 		runs[-1][1] = int(runs[-1][1]) + 1
 		return
 	runs.append([of, 1])
 	while runs.size() > RUNS:
+		var under := made_of({"runs": runs.slice(0, 2), "under": piece.get("under", {})})
 		var first: Array = runs.pop_front()
 		runs[0] = [runs[0][0] if int(runs[0][1]) >= int(first[1]) else first[0], int(runs[0][1]) + int(first[1])]
+		piece.under = under
 
 
 ## The youngest row off again. Returns the wool it was made of, or "" if there was none.
-static func take_row(runs: Array) -> String:
+static func take_row(runs: Array, piece := {}) -> String:
 	if runs.is_empty():
 		return ""
 	var of: String = runs[-1][0]
+	if runs.size() == 1 and has_under(piece):
+		if int(piece.under.get(of, 0)) <= 0:
+			of = piece.under.keys().filter(func(w: String) -> bool: return int(piece.under[w]) > 0)[0]
+		piece.under[of] = int(piece.under[of]) - 1
 	runs[-1][1] = int(runs[-1][1]) - 1
 	if runs[-1][1] <= 0:
 		runs.pop_back()
@@ -237,8 +268,12 @@ static func _mend_piece(piece: Dictionary, called: String, said: PackedStringArr
 	if piece.has("done") and not piece.done is bool:
 		said.append(called + ".done")
 		piece.erase("done")
-	if piece.has("runs"):
+	if piece.has("runs") or piece.get("what", "") != "":
+		piece.get_or_add("runs", [])
 		mend_runs(piece, called, said)
+	if piece.get("what", "") != "" and int(piece.get("goal", 0)) <= 0:  # A garment always has an end.
+		said.append(called + ".goal")
+		piece.goal = Knitted.rows_of(piece.what)
 
 
 static func mend_runs(piece: Dictionary, called: String, said: PackedStringArray) -> void:
@@ -249,3 +284,6 @@ static func mend_runs(piece: Dictionary, called: String, said: PackedStringArray
 	if whole.size() < piece.runs.size():
 		said.append(called + ".runs")
 		piece.runs = whole
+	if piece.has("under") and (not piece.under is Dictionary or piece.under.keys().any(func(w: Variant) -> bool: return not w is String or not Mend.is_number(piece.under[w]) or int(piece.under[w]) < 0)):
+		said.append(called + ".under")
+		piece.erase("under")

@@ -22,6 +22,10 @@ func play() -> void:
 	tweed()
 	wished()
 	seedlings()
+	moved_over()
+	put_back()
+	many_stripes()
+	from_a_newer_game()
 	if wants("cotton"):
 		await cotton()
 	if wants("tuft"):
@@ -37,7 +41,7 @@ func now() -> float:
 
 
 func an_animal(id := "quokka", shared := 1) -> Dictionary:
-	return Kin.USUAL.merged({"uid": hash(id) % 1000, "id": id, "shared": shared}, true)
+	return Kin.USUAL.duplicate(true).merged({"uid": hash(id) % 1000, "id": id, "shared": shared}, true)
 
 
 func from_animals() -> void:
@@ -83,6 +87,8 @@ func tweed() -> void:
 	k.balls.pigface = 10
 	var had := Knitted.have(k)
 	check(Knitted.spin_tweed(sim, k) == "tweed.ginger" and Knitted.ball(k, "tweed.ginger") == 30 and Knitted.have(k) == had, "three do, and no row is lost: %s" % [k.balls])
+	check(Knitted.unspin_tweed(sim, k, "tweed.ginger", ["ginger", "moonflower", "pigface"]) and k.balls == {"ginger": 30, "moonflower": 12, "pigface": 10, "tweed.ginger": 0}, "undone, the three are as they were: %s" % [k.balls])
+	check(not Knitted.unspin_tweed(sim, k, "tweed.ginger", ["ginger", "moonflower", "pigface"]), "once")
 
 
 func wished() -> void:
@@ -115,8 +121,98 @@ func seedlings() -> void:
 	k.total = 200
 	sim.state.places.get_or_add("long_sand", {"spots": []})
 	check(sim.new_seed(["beach"], "long_sand") == "seed:cotton", "then the first seedling is sure to come")
+	sim.state.bag.seed_sources.cotton = "long_sand"  # Planted and dug up since, or in a room.
+	check(not Fleece.is_due(sim) and Fleece.grows(sim, "cotton"), "the first is only the first once")
+	sim.state.bag.seed_sources.erase("cotton")
+	k.total = 0
+	var c := an_animal()
+	var brought := 0
+	var seeds: Dictionary = sim.state.bag.seeds.duplicate()
+	var here: String = sim.state.crab.place
+	sim.state.crab.place = "grass_shoulder"
+	for i in 200:
+		c.cared = i
+		Kin._bring(sim, c, now())
+		brought += int(sim.state.bag.seeds.get("cotton", 0))
+		sim.state.bag.seeds = seeds.duplicate()
+	check(brought == 0, "nor does an animal bring any before its time (%d)" % brought)
+	sim.state.crab.place = here
+	k.total = 200
 	sim.state.bag.seeds.cotton = 1
 	check(sim.new_seed(["beach"], "long_sand") != "seed:cotton" and Fleece.grows(sim, "cotton"), "and after that it's one of many")
+
+
+## An animal that gets a name of its own keeps its present, as new as it was.
+func moved_over() -> void:
+	var item := present("animal:77", now() - 1000.0)
+	item.thanked = true
+	Wardrobe.move_over(sim, "animal:77", "named:nettle")
+	check(item.at == "basket" or item.who == "named:nettle" and is_equal_approx(item.given_utc, now() - 1000.0) and item.thanked, "who has turned out to be somebody else has had it as long: %s" % [item])
+	check(item.at == "friend", "and has it on still")
+	Wardrobe.items(sim).erase(item)
+
+
+## Undo after something is given: everything lies and hangs where it did, and nobody says thank you twice.
+func put_back() -> void:
+	var old := present("animal:77", now() - Knitted.DAYS * Knitted.DAY - 60.0)
+	old.thanked = true
+	var had := old.duplicate(true)
+	var fresh := present("animal:78", now() - Knitted.DAYS * Knitted.DAY - 60.0)
+	var was := fresh.duplicate(true)
+	check(Wardrobe.lend_to(sim, int(fresh.uid), "animal:77", now()) and old.at == "basket", "the new one takes the place of the old")
+	Kin.of(sim).mine.append_array([an_animal().merged({"uid": 77}, true), an_animal().merged({"uid": 78}, true)])
+	Wardrobe.put_back(sim, was, now())
+	Wardrobe.put_back(sim, had, now())
+	check(old == had and fresh == was, "undone, both have on what they had: %s %s" % [old, fresh])
+	var before := Knitted.raw(k, "wool")
+	fresh.thanked = true
+	Fleece.step(sim, now())
+	check(Knitted.raw(k, "wool") == before, "and nobody gives thanks for it again")
+	Wardrobe.take_off(sim, int(fresh.uid))
+	var line := {"uid": 9300, "id": "washing_line", "tile": [2, 5], "rot": 0}  # Only for the rules. It is never drawn.
+	sim.state.home.items.append(line)
+	Wardrobe.put_up(sim, int(fresh.uid), int(line.uid), 1, now())
+	was = fresh.duplicate(true)
+	Wardrobe.take_off(sim, int(old.uid))
+	Wardrobe.lend_to(sim, int(fresh.uid), "animal:77", now())
+	Wardrobe.put_back(sim, was, now())
+	check(fresh == was, "and what hung on the line hangs on its peg again: %s" % [fresh])
+	sim.state.home.items.erase(line)
+	Wardrobe.items(sim).erase(old)
+	Wardrobe.items(sim).erase(fresh)
+
+
+## However many stripes, every row comes back as the wool it was.
+func many_stripes() -> void:
+	var was: Dictionary = k.balls
+	k.balls = {"ginger": 100, "moonflower": 60, "pigface": 60}
+	var had: Dictionary = k.balls.duplicate()
+	Scarves.begin_new(k, 0)
+	for i in 180:
+		Knitted.knit_row(k, ["ginger", "moonflower", "ginger", "pigface"][i % 4])
+	check(k.runs.size() == Scarves.RUNS and Scarves.rows(k) == 180, "a scarf of 180 stripes is kept as %d" % k.runs.size())
+	for i in 150:
+		Knitted.take_back(k)
+	check(Scarves.rows(k) == 30, "and thirty rows are left of it")
+	Knitted.knit_row(k, "pigface")
+	var id := Scarves.id_of(k)
+	Scarves.begin_new(k, 55)
+	Knitted.unravel(sim, k, id)
+	check(k.balls == had, "from the basket too: %s, not %s" % [k.balls, had])
+	k.balls = was
+
+
+## Wool this game doesn't know stays where it is, and nothing trips over it.
+func from_a_newer_game() -> void:
+	k.balls = {"ginger": 5, "moss.ginger": 40, "sunflower": 9}
+	k.raw = {"moss": 12}
+	check(Knitted.balls(k) == ["ginger"] and Knitted.next_ball(k, "sunflower") == "ginger" and Knitted.have(k) == 5, "only what is known is shown: %s" % [Knitted.balls(k)])
+	check(knit.tell_all() != "" and k.balls.has("moss.ginger") and k.raw.moss == 12, "and the rest is still there")
+	var broken := {"id": 4, "what": "knit_cowl", "runs": 3}
+	Scarves._mend_piece(broken, "test", PackedStringArray())
+	check(broken.runs == [] and int(broken.goal) == Knitted.rows_of("knit_cowl"), "a garment without an end gets its own: %s" % [broken])
+	k.balls = {}
+	k.raw = {}
 
 
 func cotton() -> void:
@@ -163,6 +259,13 @@ func on_the_tray() -> void:
 	knit.tray.open(int(knit.basket().uid), "raw:tweed")
 	await wait(1.0)
 	await picture("tweed")
+	main.satchel._do()
+	await wait(0.6)
+	var cloth: Cloth = main.hud.cloth
+	check(cloth.things[cloth.chosen].id == "tweed.ginger" and cloth.more.has("undo"), "spun, it can be undone")
+	main.satchel._do_more("undo")
+	await wait(0.6)
+	check(Knitted.ball(k, "tweed.ginger") == 0 and Knitted.ball(k, "pigface") == 14, "which gives the three back")
 	main.hud.cloth.open = false
 
 

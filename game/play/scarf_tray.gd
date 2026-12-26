@@ -18,7 +18,7 @@ var _uid := -1  ## The basket that was touched, or -1.
 var _from_crab := false
 var _spinning := ""  ## The material that is being spun, while that tray is out.
 var _giving := -1  ## The garment that is being given away, by its uid.
-var _spun := {}  ## The last ball: {of, key, rows, flower}. It can be undone while the tray is out.
+var _spun := {}  ## The last ball: {of, key, rows, flower}, or {key, from} for tweed. It can be undone while the tray is out.
 var _new_here := []  ## What has just been opened, which has a daisy.
 
 
@@ -29,7 +29,8 @@ func _init(main: Node, knitting: Pastime) -> void:
 
 ## `show` is the number of the piece to begin at, or the kind and id of anything on the tray. Without, it is what is on the needles,
 ## or the scarf's pattern if nothing is.
-func open(basket := -1, show: Variant = -1) -> void:
+func open(basket := -1, show: Variant = -1, opened := []) -> void:
+	_new_here = opened
 	_uid = basket
 	_from_crab = basket < 0
 	_spinning = ""
@@ -46,13 +47,13 @@ func open(basket := -1, show: Variant = -1) -> void:
 
 ## After something is finished: the tray again, at the new thing, and with a daisy on whatever that has opened.
 func open_at(show: String, opened: Array) -> void:
-	_new_here = opened.map(func(s: Dictionary) -> String: return s.id)
-	open(int(_knit.basket().get("uid", -1)), show)
+	open(int(_knit.basket().get("uid", -1)), show, opened.map(func(s: Dictionary) -> String: return s.id))
 
 
 ## One tray in place of another, with something on it chosen.
 func _turn_to(show: String) -> void:
 	game.sound.effect("page", 1.1, 0.5)
+	game.hud.hush()  # What was said was about something on the other one.
 	game.satchel.turn_to(show)
 
 
@@ -192,6 +193,8 @@ func offer(thing: Dictionary, cloth: Cloth) -> void:
 		"ball":
 			if Scarves.is_begun(k) and not Scarves.is_full(k) and not k.get("done", false):
 				cloth.act = {"says": says.knit_with, "does": "with"}
+			if _spun.get("key", "") == thing.id:
+				cloth.more.undo = says.undo
 		"flower":
 			var n := mini(Knitted.BALL, Fleece.raw(game.sim, _spinning))
 			if n > 0:
@@ -307,6 +310,7 @@ func press(thing: Dictionary, what: String) -> void:
 				_unspin()
 			else:
 				_spin(thing.id, _all_of(thing.id) if what == "all" else 1)
+		"ball" when what == "undo": _unspin()
 		"ball":
 			k.wool = thing.id
 			_close()
@@ -374,18 +378,21 @@ func _press_piece(piece: Dictionary, what: String) -> void:
 		"unravel":
 			_ask_unravel(func() -> void:
 				Knitted.unravel(game.sim, k, id)
-				_knit._put_on())
+				_knit._put_on(), "%s:%d" % ["scarf" if piece.get("done", false) else "begun", id])
 
 
 ## The same question for everything, because it is a lot of work gone.
-func _ask_unravel(then: Callable) -> void:
+func _ask_unravel(then: Callable, show: String) -> void:
 	var says: Dictionary = game.words.scarves
+	var keep := func() -> void:
+		game.hud.close()
+		open(_uid, show)
 	_close()
 	game.hud.open_choice(says.sure, [[says.unravel, func() -> void:
 		game.hud.close()
 		then.call()
 		_knit.sound("cloth", 0.5, 0.9)
-		open(_uid)], [says.keep_it, game.hud.close]])
+		open(_uid)], [says.keep_it, keep]], keep)
 
 
 func _close() -> void:
@@ -448,6 +455,7 @@ func _spin(flower: String, times: int) -> void:
 
 func _spin_tweed() -> void:
 	var k: Dictionary = _knit.kept()
+	var from := Knitted.for_tweed(k)
 	var key := Knitted.spin_tweed(game.sim, k)
 	if key == "":
 		game.sound.effect("tap", 0.7, 0.7)
@@ -455,6 +463,7 @@ func _spin_tweed() -> void:
 		return
 	game.sound.effect("cloth", 1.3, 0.8)
 	game.buzz(0.25)
+	_spun = {"key": key, "from": from}
 	_turn_to("ball:" + key)
 	game.hud.say(Sayings.capital((game.words.scarves.spun as String).format({"what": _wool_name(key, true), "n": Knitted.TWEED * 3, "all": Knitted.ball(k, key)})), 5.0)
 
@@ -462,6 +471,12 @@ func _spin_tweed() -> void:
 ## The last of it loose again, and the flowers back in the satchel.
 func _unspin() -> void:
 	var k: Dictionary = _knit.kept()
+	if _spun.has("from"):
+		if Knitted.unspin_tweed(game.sim, k, _spun.key, _spun.from):
+			game.sound.effect("cloth", 0.9, 0.7)
+		_spun = {}
+		_turn_to("raw:" + TWEED)
+		return
 	if _spun.is_empty() or Knitted.ball(k, _spun.key) < int(_spun.rows):
 		return
 	Knitted.wind(k, _spun.key, -int(_spun.rows))
@@ -469,7 +484,7 @@ func _unspin() -> void:
 	if _spun.flower != "":
 		var gifts: Dictionary = game.sim.state.bag.gifts
 		gifts[_spun.flower] = int(gifts.get(_spun.flower, 0)) + int(_spun.used)
-	var to: String = "flower:" + _spun.flower
+	var to: String = "flower:" + _spun.flower if _spinning != "" else "raw:" + _spun.of
 	_spun = {}
 	game.sound.effect("cloth", 0.9, 0.7)
 	game.satchel.turn_to(to)
@@ -498,7 +513,7 @@ func _press_garment(item: Dictionary, what: String) -> void:
 			game.home.refresh()
 			game.dressing.show_off()
 		"unravel":
-			_ask_unravel(func() -> void: Knitted.unravel_item(game.sim, _knit.kept(), uid))
+			_ask_unravel(func() -> void: Knitted.unravel_item(game.sim, _knit.kept(), uid), "garment:%d" % uid)
 
 
 ## Everybody at home it would fit: [what Dressing knows of them]. Those who are ready for it come first.

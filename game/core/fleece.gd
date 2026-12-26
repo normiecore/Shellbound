@@ -47,8 +47,9 @@ static func grows(sim: Sim, plant: String) -> bool:
 	return plant != COTTON or is_open(sim, COTTON) or has_cotton(sim)
 
 
+## Whether there has ever been any. Where the last seed of a plant came from is kept for good.
 static func has_cotton(sim: Sim) -> bool:
-	return sim.state.bag.seeds.has(COTTON) or sim.state.home.plants.any(func(p: Dictionary) -> bool: return p.id == COTTON)
+	return sim.state.bag.seeds.has(COTTON) or sim.state.bag.seed_sources.has(COTTON) or sim.state.home.plants.any(func(p: Dictionary) -> bool: return p.id == COTTON)
 
 
 ## The first seedling of cotton comes with the next tide wherever the player is, so that it isn't a matter of luck.
@@ -95,12 +96,12 @@ static func thanks_from(sim: Sim, who: String) -> String:
 # --- All there is -----------------------------------------------------------------------------------------------------
 
 
-## Rows in what was picked and still lies in the satchel as cotton heads.
 ## Rows in so many of what was picked from a plant, for the word that comes with it: {material: rows}.
 static func of_heads(plant: String, n: int) -> Dictionary:
 	return {COTTON: n * A_HEAD} if plant == COTTON else {}
 
 
+## Rows in what was picked and still lies in the satchel as cotton heads.
 static func in_heads(sim: Sim) -> int:
 	return int(sim.state.bag.gifts.get(COTTON, 0)) * A_HEAD
 

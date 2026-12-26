@@ -15,6 +15,8 @@ const EARTH := Color("7d5535")
 const SAND := Color("e3c993")
 
 static var _made := {}
+static var _knitted: Array[String] = []  ## Which of them are knitted, the oldest first. No two pieces are alike, so only some are kept.
+const MOST_KNITTED := 60
 
 ## What a garment is made of, if it isn't cloth. Oilskin is as shiny as a glazed pot.
 const STUFFS := {"straw_hat": "straw", "yellow_coat": "smooth", "rain_hat": "smooth", "rain_boots": "smooth", "shell_hat": "spiral_shell",
@@ -116,6 +118,9 @@ static func _keep(key: String, id: String, dye: String, draw: Callable, seed_val
 				draw.call(m)
 				_made[wool] = m.mesh()
 			_made[full] = KnittedModels.paint(_made[wool], id, dye)
+			_knitted.append(full)
+			if _knitted.size() > MOST_KNITTED:
+				_made.erase(_knitted.pop_front())
 		elif dye == "" or not Wardrobe.dyes().has(dye):
 			var m := MeshKit.new(seed_value)
 			m.usual = STUFFS.get(id, "smooth" if key == "shoe" else "cloth")

@@ -206,6 +206,15 @@ func given() -> void:
 	main.arrange._bring_out()
 	await wait(0.4)
 	check(item.at == "basket" and not item.has("given_utc"), "back in the basket")
+	# With everything knitted given away or unravelled, the basket still asks what is to be made.
+	k.balls = {}
+	Scarves.unravel(k, 1)
+	check(Scarves.all(k).is_empty(), "nothing is begun")
+	main.satchel.linger = 0.0
+	await wait(3.0)
+	await touch_basket()
+	check(main.hud.cloth.open and not knit.on, "a touch on the basket shows the patterns, and starts nothing")
+	main.hud.cloth.open = false
 	Wardrobe.lend_to(sim, int(item.uid), who, now())
 	var other := Wardrobe._add(sim, "knit_cowl", now())
 	other.runs = [["pigface", 36]]

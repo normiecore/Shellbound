@@ -47,6 +47,7 @@ var _hidden: Array[int] = []
 var _table: Array = []  ## The way in even steps: [point, along, out] at every centimetre.
 var _new_rows := 0  ## Since the crab last had it tried on.
 var _wear_due := false
+var _wear_at := 0.0  ## Not before this time.
 var _wear_t := 0.0
 var _glad := false
 
@@ -203,9 +204,9 @@ func use(thing: Dictionary) -> bool:
 		return false
 	if game.together.away.on():  # Somebody else's.
 		return true
-	if Scarves.all(kept()).is_empty():  # Nothing to choose from yet, so it just begins.
-		if rows() == 0 and not kept().has("goal"):
-			kept().goal = Scarves.FIRST
+	var k := kept()
+	if Scarves.all(k).is_empty() and Knitted.total(k) == 0 and int(k.get("goal", Scarves.FIRST)) == Scarves.FIRST and not k.has("wears"):  # The first time, it just begins.
+		k.goal = Scarves.FIRST
 		sit_down(thing)
 	else:
 		tray.open(int(thing.uid))
@@ -483,13 +484,14 @@ func _next_wool() -> Dictionary:
 	if there != "":
 		return step_of("ball", func() -> void: _take(there))
 	for of: String in Knitted.open_materials(kept()):
-		if Knitted.raw(kept(), of) > 0:
+		if Fleece.raw(game.sim, of) > 0:
 			return step_of("spin", func() -> void:
 				var basket_uid := _uid
 				leave()
 				tray.open(basket_uid, "raw:" + of))
 	return step_of("lay_by", func() -> void:
 		leave()
+		_wear_at = game.time() + 7.0  # It is put on the crab once that can have been read.
 		game.hud.say(game.words.scarves.find_wool, 7.0))
 
 
@@ -560,7 +562,7 @@ func _ball_at(at: Vector2) -> int:
 	var near := 40.0
 	for i in _balls.size():
 		var gap: float = game.screen_gap(_balls[i].global_position, at)
-		if gap < near:
+		if gap < near and _balls[i].visible:  # One that is used up isn't there to be touched.
 			near = gap
 			best = i
 	return best
@@ -577,6 +579,7 @@ func _take(to: String) -> void:
 	if _stitches() > 0 and not _mixed.has(rows()):
 		_mixed[rows()] = [wool(), _stitches()]
 	kept().wool = to
+	game.hud.say(Sayings.capital(tray._wool_name(to, true)) + ".", 2.0)  # Two colours can look alike to somebody.
 	if to not in _in_basket and _work != null:
 		_lay_balls()
 	_laid = false
@@ -828,7 +831,7 @@ func _stitch() -> void:
 	elif on_ball() <= 0:
 		_own = false
 		game.sound.effect("cloth", 1.4, 0.5)
-		say(game.words.scarves.ball_empty if Knitted.next_ball(mine, wool()) != "" else game.words.scarves.all_empty.format({"n": Scarves.left(mine)}) if Scarves.left(mine) > 0 else game.words.scarves.ball_empty, 5.0)
+		say(_used_up(), 5.0)
 	_new_rows += 1
 	_laid = false
 	_drop = -1.0
@@ -836,12 +839,26 @@ func _stitch() -> void:
 		game.sim.dirty = true
 
 
+## What to say when a ball has come to its end, which depends on what else there is.
+func _used_up() -> String:
+	var says: Dictionary = game.words.scarves
+	if Knitted.next_ball(kept(), wool()) != "":
+		return says.ball_empty
+	if Knitted.open_materials(kept()).any(func(of: String) -> bool: return Fleece.raw(game.sim, of) > 0):
+		return says.loose_left
+	return says.all_empty.format({"n": Scarves.left(kept())}) if Scarves.left(kept()) > 0 else says.none_left
+
+
 ## What stands beside the knitting is only drawn again when it has changed.
 func _show_side() -> void:
 	var says: Dictionary = game.words.scarves
 	var out: Control = game.pastimes._button
 	_side_view.visible = not game.hud.is_open()
-	var now := [rows(), Scarves.goal(kept()), wool(), _stitches() > 0 or rows() > 0, not _undone.is_empty(), Paper.text, _side_view.pressed, out.position, _side_view.size, _runs().size(), kept().get("what", ""), _tags()]
+	var now := [rows(), Scarves.goal(kept()), wool(), _stitches() > 0 or rows() > 0, not _undone.is_empty(), Paper.text, _side_view.pressed, out.position, _side_view.size, _runs().size(), kept().get("what", "")]
+	var tags := _tags()
+	if tags != _side_view.tags:  # They move with the view, which the picture beside it doesn't.
+		_side_view.tags = tags
+		_side_view.queue_redraw()
 	if now == _shown_side:
 		return
 	_shown_side = now
@@ -851,7 +868,6 @@ func _show_side() -> void:
 	_side_view.undo_on = now[3]
 	_side_view.redo_on = now[4]
 	_side_view.words = says
-	_side_view.tags = now[-1]
 	_side_view.number = str(left if left > 0 else rows())
 	_side_view.says = says.to_go if left > 0 else says.is_full if left == 0 else says.so_far
 	_side_view.time = says["min"].format({"n": Scarves.minutes(left)}) if left > 0 else ""
@@ -1067,6 +1083,8 @@ func _try_wearing() -> void:
 		if not game.pastimes.is_on() and game.mode in [game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE]:
 			_wear_due = false
 			_put_on()
+		return
+	if game.hud.cloth.open or game.time() < _wear_at:
 		return
 	if game.travel.untouched > 20.0:  # New things wait until somebody looks.
 		return

@@ -186,8 +186,37 @@ static func move_over(sim: Sim, from: String, who: String) -> void:
 		var slot: String = about(item.id).slot
 		var has_on := on(sim, who)
 		var room: bool = slot in Outfit.slots(who.get_slice(":", 1)) and not has_on.has(slot) and (has_on.is_empty() or not taste(who, "").get("one", false))
+		var given := {}
+		for part: String in ["given_utc", "thanked"]:  # A present is as new as it was, and is thanked for once.
+			if item.has(part):
+				given[part] = item[part]
 		if not room or answer(sim, item, who, who) == "wont" or not lend_to(sim, int(item.uid), who):
 			take_off(sim, int(item.uid))
+		else:
+			item.merge(given, true)
+
+
+## A garment as it was before something was given to somebody: `was` is a copy from then. If that place is taken or gone by
+## now, it lies in the basket.
+static func put_back(sim: Sim, was: Dictionary, now: float) -> void:
+	var item := by_uid(sim, int(was.uid))
+	if item.is_empty():
+		return
+	_free(item)
+	sim.dirty = true
+	var slot: String = about(item.id).slot
+	var free := false
+	match was.at:
+		"worn": wear(sim, int(was.uid), now)
+		"friend": free = _is_here(sim, str(was.who)) and not on(sim, was.who).has(slot)
+		"line": free = _stands(sim, int(was.line_uid)) and not on_line(sim, int(was.line_uid)).has(int(was.peg))
+		"scarecrow": free = _stands(sim, int(was.line_uid)) and not on_scarecrow(sim, int(was.line_uid)).any(func(i: Dictionary) -> bool: return about(i.id).slot == slot)
+	if free:
+		item.merge(was, true)
+
+
+static func _stands(sim: Sim, uid: int) -> bool:
+	return Rooms.items(sim).any(func(i: Dictionary) -> bool: return int(i.uid) == uid)
 
 
 ## Somebody turns up with something of their own on. Safe to call again: it is given once, whatever became of it since.

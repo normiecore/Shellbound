@@ -1240,6 +1240,9 @@ func _say_short(thing: Dictionary) -> void:
 
 
 func _pull_out(thing: Dictionary, index: int) -> void:
+	if mode == "scarves":  # Nothing there is carried off. It says why itself, if something can't be done.
+		_choose(thing, index)
+		return
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
 		return

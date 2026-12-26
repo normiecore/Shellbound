@@ -28,8 +28,6 @@ const BODY := {
 	"nettle": [1, 0.18, 0.93, 0.008],
 }
 
-static var _painted := {}
-
 
 ## A point that is reached when this much of the piece is done, 0 to 1. `shade` darkens it.
 static func wool(done: float, shade := 1.0) -> Color:

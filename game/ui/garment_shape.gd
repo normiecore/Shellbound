@@ -8,13 +8,20 @@ const SIDE := 148  ## Points across a picture on the tray.
 const LARGE := 2  ## It is drawn this much larger first, and made smaller, which is what smooths its edges.
 const SHADOW := Color(0.80, 0.93, 0.92, 0.30)
 const CREAM := "moonflower"
-const MOST := 90  ## Pictures that are kept.
+const MOST := 140  ## Pictures that are kept.
 ## The lowest and the highest point of each, of a picture 1 high.
 const REACH := {"knit_cowl": [0.24, 0.78], "knit_hat": [0.18, 0.84], "knit_bobble": [0.12, 0.74], "knit_shawl": [0.16, 0.82], "knit_jumper": [0.10, 0.90], "knit_ears": [0.14, 0.78], "knit_long_cap": [0.12, 0.84],
 	"knit_poncho": [0.14, 0.86], "knit_lace": [0.18, 0.84], "knit_patterned": [0.10, 0.90], "knit_cable": [0.10, 0.90]}
 const POM := {"knit_bobble": Vector3(0.0, 0.80, 0.24), "knit_long_cap": Vector3(0.56, 0.78, 0.18)}  ## Across, up and how thick.
 
 static var _kept := {}
+
+
+## The oldest makes room, once there are many.
+static func _keep(key: String, picture_: Texture2D) -> void:
+	while _kept.size() >= MOST:
+		_kept.erase(_kept.keys()[0])
+	_kept[key] = picture_
 
 
 ## Where it lies at a height: [from, to] pairs, with 0 in the middle and 1 at the edge. `t` is 0 in the first row, 1 in the last.
@@ -164,9 +171,7 @@ static func _disc(out: Image, middle: Vector2, r: float, c: Color) -> void:
 static func tile(id: String, runs := [], made := 0, all := 1) -> Texture2D:
 	var key := "%s %s %d %d" % [id, runs, made, all]
 	if not _kept.has(key):
-		if _kept.size() >= MOST:
-			_kept.clear()
-		_kept[key] = ImageTexture.create_from_image(picture(id, runs, made, all, SIDE))
+		_keep(key, ImageTexture.create_from_image(picture(id, runs, made, all, SIDE)))
 	return _kept[key]
 
 
@@ -179,13 +184,13 @@ static func pattern(id: String) -> Texture2D:
 static func shadow(id: String) -> Texture2D:
 	var key := "shadow " + id
 	if not _kept.has(key):
-		_kept[key] = soften(picture(id, [[CREAM, 1]], 1, 1, SIDE))
+		_keep(key, soften(picture(id, [[CREAM, 1]], 1, 1, SIDE)))
 	return _kept[key]
 
 
 static func shadow_of_ball() -> Texture2D:
 	if not _kept.has("shadow of a ball"):
-		_kept["shadow of a ball"] = soften(ball(CREAM, true).get_image())
+		_keep("shadow of a ball", soften(ball(CREAM, true).get_image()))
 	return _kept["shadow of a ball"]
 
 
@@ -226,5 +231,5 @@ static func ball(key: String, spun: bool) -> Texture2D:
 			for tuft: Array in [[0.33, 0.60, 0.14], [0.63, 0.62, 0.15], [0.49, 0.44, 0.17], [0.48, 0.65, 0.12], [0.70, 0.46, 0.08]]:
 				_disc(out, Vector2(tuft[0], tuft[1]) * big, float(tuft[2]) * big, c)
 		out.resize(SIDE, SIDE, Image.INTERPOLATE_LANCZOS)
-		_kept[called] = ImageTexture.create_from_image(out)
+		_keep(called, ImageTexture.create_from_image(out))
 	return _kept[called]

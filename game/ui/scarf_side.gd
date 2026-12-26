@@ -22,6 +22,7 @@ var number := ""  ## How many rows, what of, and how long that takes.
 var says := ""
 var time := ""
 var tags := []  ## How many rows each ball has left: [where, how many, whether it is in use].
+static var _folded := {}  ## Pictures of scarves by their stripes, a few of them.
 var _shape := ""  ## The pattern of a garment, or "" for a scarf.
 var _yarn: ImageTexture
 var _made := 0
@@ -69,6 +70,15 @@ static func picture(runs: Array, made: int, all: int, tall: int, wool := "") -> 
 
 ## The same folded up, for the tray: one length beside the other, with threads at both ends.
 static func folded(piece: Dictionary) -> ImageTexture:
+	var key := str(piece.get("runs", []))
+	if not _folded.has(key):
+		if _folded.size() >= 30:
+			_folded.erase(_folded.keys()[0])
+		_folded[key] = _fold(piece)
+	return _folded[key]
+
+
+static func _fold(piece: Dictionary) -> ImageTexture:
 	const SIDE := 148
 	const FROM := 16
 	var made := Scarves.rows(piece)

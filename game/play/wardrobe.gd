@@ -682,7 +682,7 @@ func give(friend: Dictionary, item: Dictionary) -> bool:
 		game.sound.effect("tap", 0.7, 0.7)
 		var own: String = Wardrobe.taste(friend.who, friend.kind).get("own", says.no_head)
 		var fits: String = says.fits[friend.slots[0] if friend.slots.size() == 1 else "both"]
-		_says(own if slot in Wardrobe.FITS_ANYONE or Knitted.is_knitted(item.id) else (says.too_big as String).replace("{fits}", fits), friend, item)
+		_says(own if slot in Wardrobe.FITS_ANYONE else (says["no_body" if Knitted.is_knitted(item.id) else "too_big"] as String).replace("{fits}", fits), friend, item)
 		return false
 	if how != "wont" and item.at == "friend" and item.get("who") == friend.who:
 		_says(says.has_it, friend, item)
@@ -714,18 +714,13 @@ func _take_back(uid: int, was: Dictionary, had: Array) -> void:
 	if item.get("at") != "friend":
 		game.hud.say(game.words.hints.undo_not, 4.0)
 		return
-	var who: String = item.who
-	Wardrobe.take_off(game.sim, uid)
+	Wardrobe.put_back(game.sim, was, game.clock.now())
 	for before: Dictionary in had:
-		var other := Wardrobe.by_uid(game.sim, int(before.uid))
-		if other.get("at") == "basket":
-			Wardrobe.lend_to(game.sim, int(other.uid), who)
-			if before.has("given_utc"):
-				other.given_utc = before.given_utc
-	if was.at == "worn":
-		Wardrobe.wear(game.sim, uid, game.clock.now())
+		if int(before.uid) != uid and Wardrobe.by_uid(game.sim, int(before.uid)).get("at") == "basket":
+			Wardrobe.put_back(game.sim, before, game.clock.now())
 	refresh()
 	show_friends()
+	game.home.refresh()
 	game.sound.effect("cloth", 0.9, 0.8)
 	game.save()
 
@@ -747,6 +742,8 @@ func give_from_tray(who: String, uid: int) -> void:
 		return
 	whose = _known(who)
 	game.satchel.mode = "dress"  # The view goes to them and comes back.
+	if game.satchel._zoom < 0.0:
+		game.satchel._zoom = game.view.zoom
 	game.satchel.linger = 5.0
 	give(whose, item)
 	game.home.refresh()
@@ -768,7 +765,10 @@ func everybody() -> Array:
 
 ## A small picture of one of them. It is painted the first time.
 func face_of(them: Dictionary) -> Texture2D:
-	var key := "face:" + str(them.who)
+	var key := "face:" + str(them.kind)  # By what is drawn, so that somebody who has grown gets a new one.
+	if them.who.begins_with("crab:"):
+		var c: Dictionary = game.crabs.rules.by_uid(int(them.who.get_slice(":", 1)))
+		key = "face:crab:%s/%s/%d" % [c.kind, Crabs.form_of(c), int(c.glaze)]
 	if not game.hud.thumbs.has(key):
 		_paint_face(them, key)
 	return game.hud.thumbs.get(key)
