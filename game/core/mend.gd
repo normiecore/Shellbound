@@ -106,6 +106,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			if state.quiet.has(pastime) and not state.quiet[pastime] is Dictionary:
 				said.append("quiet." + pastime)
 				state.quiet.erase(pastime)
+		if state.quiet.has("knitting"):
+			Scarves.mend(state.quiet.knitting, said)
 		for part: Array in [["sand", "stop", ""], ["prints", "at", 0], ["lamps", "aims", []], ["frogs", "aims", []], ["vanes", "right", []]] + Guide.FINDS.values().map(func(find: Array) -> Array: return [find[0], "seen", []]):  # What is read for other things, too.
 			var its: Dictionary = state.quiet.get(part[0], {})
 			if its.has(part[1]) and not _alike(its[part[1]], part[2]):

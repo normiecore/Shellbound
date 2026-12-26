@@ -1,13 +1,11 @@
 extends Pastime
 ## Knitting a scarf for the crab. A thumb held down anywhere knits, row after row; let go and the needles rest. Two quick
 ## touches, or a long hold, and they go on by themselves until the next one. A ball of wool changes the colour. Whatever
-## has been knitted is on the crab afterwards, every stripe where it was made. There is no end to a scarf.
-## Kept: {runs: [[wool, rows]...] oldest first, wool: the ball in use, stitches: how far into a row, on: whether the crab
-## wears it, shown: whether it has had its first look at itself}.
+## has been knitted is on the crab afterwards, every stripe where it was made. A scarf has the length that was chosen for it,
+## which can be changed, and rows can be taken back one by one. There can be several: play/scarf_tray.gd shows them.
+## Kept: what core/scarves.gd says, and {wool: the ball in use, shown: whether the crab has had its first look at itself}.
 
 const BASKET := "knitting_basket"
-const RUNS := 60
-const PACE := 4.4  ## Stitches in a second.
 const LONG_HOLD := 4.0  ## Held this long, the needles go on when the thumb is lifted.
 const TWICE := 0.38  ## Two touches within this do the same.
 const QUICK := 0.28  ## A touch shorter than this is not meant for knitting.
@@ -17,12 +15,20 @@ const TALL := 0.034  ## Of one row.
 ## The way of the knitting from the needles over the shins and into the basket, seen from the side: height and depth.
 const WAY := [Vector2(0.785, 0.415), Vector2(0.72, 0.47), Vector2(0.645, 0.52), Vector2(0.56, 0.575), Vector2(0.49, 0.66), Vector2(0.475, 0.75),
 	Vector2(0.53, 0.82), Vector2(0.592, 0.87), Vector2(0.60, 0.935), Vector2(0.53, 1.0), Vector2(0.44, 1.03)]
+const AGAIN := 0.45  ## Held this long, Undo goes on by itself,
+const EACH := 0.13  ## a row every so often.
 const BACK := 0.10  ## How much further than a tile from the basket they sit.
 const SITS := 0.23  ## How far below its tile somebody sitting on the ground is.
 
 var _scarf: CrabScarf
 var _uid := -1
-var _phase := ""  ## "knit", or "wear" while the crab is given its first scarf.
+var _phase := ""  ## "knit", "wear" while the crab is given a scarf, or "try" while the one on the needles is only seen on it.
+var tray: ScarfTray
+var _side_view: ScarfSide
+var _shown_side := []  ## What it shows.
+var _undone := []  ## The wools of rows taken back, for as long as nothing has been knitted since.
+var _pressing := 0.0  ## How long Undo or Redo has been held.
+var _cut_off := false  ## The scarf was taken back or finished, so the crab has to be dressed again.
 var _down := false
 var _held := 0.0
 var _own := false  ## The needles go by themselves.
@@ -55,7 +61,19 @@ var _laid := false  ## The knitting lies as it should, and need not be put in pl
 var _x := 0.0  ## Where along the row the needles meet.
 
 
+func _init(main: Node) -> void:
+	super(main)
+	tray = ScarfTray.new(main, self)
+
+
+func build() -> void:
+	_side_view = ScarfSide.new()
+	_side_view.visible = false
+	game.hud.add_over(_side_view)
+
+
 func begin() -> void:
+	_undone.clear()
 	_wear_due = _wear_due and worn() and not kept().get("shown", false)  # The one it was for may be in another home.
 	if _scarf == null or not is_instance_valid(_scarf):
 		_scarf = null
@@ -70,8 +88,9 @@ func begin() -> void:
 func _put_on() -> void:
 	if _scarf == null:
 		return
-	_scarf.show_rows(_runs() if worn() else [])
+	_scarf.show_rows(Scarves.worn(kept()).get("runs", []))
 	_new_rows = 0
+	_cut_off = false
 
 
 # --- What is kept -----------------------------------------------------------------------------------------------------
@@ -82,30 +101,22 @@ func _runs() -> Array:
 
 
 func rows() -> int:
-	var all := 0
-	for run: Array in _runs():
-		all += int(run[1])
-	return all
+	return Scarves.rows(kept())
 
 
+## Whether the crab has one on, whichever it is.
 func worn() -> bool:
-	return bool(kept().get("on", true)) and rows() > 0
+	return not Scarves.worn(kept()).is_empty()
+
+
+## It is as long as it was meant to be, and waits to be finished.
+func is_full() -> bool:
+	return Scarves.is_full(kept())
 
 
 func wool() -> String:
 	var now: String = str(kept().get("wool", "ginger"))
 	return now if now in KnittingModels.WOOL else "ginger"
-
-
-## One more row at the young end. When there are many stripes the two oldest become one.
-static func add_row(runs: Array, of: String) -> void:
-	if not runs.is_empty() and runs[-1][0] == of:
-		runs[-1][1] = int(runs[-1][1]) + 1
-		return
-	runs.append([of, 1])
-	while runs.size() > RUNS:
-		var first: Array = runs.pop_front()
-		runs[0] = [runs[0][0] if int(runs[0][1]) >= int(first[1]) else first[0], int(runs[0][1]) + int(first[1])]
 
 
 # --- In the garden ----------------------------------------------------------------------------------------------------
@@ -116,14 +127,15 @@ func brings() -> String:
 
 
 func idea() -> Dictionary:
-	var basket := _basket()
-	if basket.is_empty():
+	var one := basket()
+	if one.is_empty():
 		return {}
 	return {"say": "There's always another row in that basket. No hurry about it." if rows() > 0 else "Somebody left a basket of wool. As far as I know, the crab has never had a scarf.",
-		"at": game.home.to_global(game.home.rest_of(basket).origin)}
+		"at": game.home.to_global(game.home.rest_of(one).origin)}
 
 
-func _basket() -> Dictionary:
+## The first basket there is at home.
+func basket() -> Dictionary:
 	for item: Dictionary in game.sim.state.home.items:
 		if item.id == BASKET:
 			return item
@@ -135,6 +147,17 @@ func use(thing: Dictionary) -> bool:
 		return false
 	if game.together.away.on():  # Somebody else's.
 		return true
+	if Scarves.all(kept()).is_empty():  # Nothing to choose from yet, so it just begins.
+		if rows() == 0 and not kept().has("goal"):
+			kept().goal = Scarves.FIRST
+		sit_down(thing)
+	else:
+		tray.open(int(thing.uid))
+	return true
+
+
+## Walks up to the basket and knits.
+func sit_down(thing: Dictionary) -> void:
 	var tile := Sim.tile_of(thing)
 	var d := _best_side(tile)
 	var uid := int(thing.uid)
@@ -145,7 +168,56 @@ func use(thing: Dictionary) -> bool:
 		_side = Vector3(d.x, 0, d.y)
 		_phase = "knit"
 		start())
+
+
+# --- The scarf on the crab ----------------------------------------------------------------------------------------------
+
+
+## How far a touch is from the turns round its eyes, if they can be seen. The ends and the tail are too long to answer.
+func gap_to_worn(at: Vector2) -> float:
+	if _scarf == null or not is_instance_valid(_scarf) or not _scarf.is_worn() or game.together.away.on():
+		return INF
+	var eye: Vector3 = game.view.global_position
+	var least := INF
+	for i in range(0, _scarf.way.size(), 3):
+		var p: Vector3 = _scarf.way[i]
+		if p.y < 0.75 or p.z < -1.2:
+			continue
+		var world: Vector3 = _scarf.to_global(_scarf.now(i))
+		if game.view.is_position_behind(world):
+			continue
+		var gap: float = game.screen_gap(world, at)
+		if gap < least and game.ashore.crab_along(eye, eye.direction_to(world)) > eye.distance_to(world) - 0.7 and not (game.shore == null and game.home.covers(eye, world)):
+			least = gap
+	return least
+
+
+## A touch on what it wears asks what to do with it. A present held out goes first, and so does an eye.
+func tap_worn(at: Vector2) -> bool:
+	if gap_to_worn(at) > _thick_on_screen() or game.travel.eye_gap(at) < 26.0 or game.nipper.idea.get("id", "") == "give" and game.ideas_on:
+		return false
+	game.sound.play("tap")
+	tray.open(-1, Scarves.id_of(Scarves.worn(kept())))
 	return true
+
+
+## Half the height of the band on the screen, and never less than a thumb needs.
+func _thick_on_screen() -> float:
+	var middle_: Vector3 = _scarf.to_global(_scarf.middle)
+	return maxf(16.0, game.screen_gap(middle_ + game.view.global_basis.y * CrabScarf.WIDE * 0.5, game.view.unproject_position(middle_)))
+
+
+func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
+	return tap_worn(at)
+
+
+func gap_ashore(at: Vector2) -> float:
+	var gap := gap_to_worn(at)
+	return gap if gap < INF and gap <= _thick_on_screen() else INF
+
+
+func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
+	return gap_ashore(at) < INF and tap_worn(at)
 
 
 ## Which side of the basket to sit on: free, with the home behind and nothing tall before.
@@ -177,6 +249,8 @@ func began() -> void:
 	if _phase == "wear":
 		_begin_wearing()
 		return
+	_undone.clear()
+	_shown_side = []
 	_down = false
 	_own = false
 	_held = 0.0
@@ -271,7 +345,8 @@ func _clear_view(seat: Vector3, turned: float) -> void:
 
 
 func ended() -> void:
-	if _phase == "wear":
+	_side_view.visible = false
+	if _phase in ["wear", "try"]:
 		_end_wearing()
 		return
 	_down = false
@@ -293,7 +368,7 @@ func ended() -> void:
 	_balls.clear()
 	_needles.clear()
 	game.walker.stop()
-	if _new_rows > 0:
+	if _new_rows > 0 or _cut_off:
 		if worn() and not kept().get("shown", false):
 			_wear_due = true  # It is put round it in step(), if somebody is there to see.
 		else:
@@ -307,16 +382,34 @@ func ended() -> void:
 
 ## A thumb that stays down.
 func trail() -> Dictionary:
-	return {"id": "knitting", "path": across([[0.5, 0.60]])} if _phase == "knit" and not _own else {}
+	return {"id": "knitting", "path": across([[0.5, 0.60]])} if _phase == "knit" and not _own and not is_full() else {}
 
 
 func next_step() -> Dictionary:
+	if _phase == "try":
+		return step_of("wear", wear_this) if not Scarves.is_worn(kept(), kept()) else {}
 	if _phase != "knit":
 		return {}
+	if is_full():
+		return step_of("finish", finish, {"calls": true})
 	return step_of("rest", func() -> void: _own = false) if _own else step_of("knit", func() -> void: _own = true)
 
 
+## After a look at it on the crab, back to the needles.
+func back() -> void:
+	if _phase == "try":
+		_back_to_knitting()
+	else:
+		leave()
+
+
+func way_out() -> String:
+	return game.words.what_next.knitting.back if _phase == "try" else super()
+
+
 func touched(event: InputEvent) -> void:
+	if _phase == "try":
+		return
 	if _phase == "wear":
 		if event is InputEventScreenTouch and event.pressed and _wear_t > 2.0:
 			leave()
@@ -327,9 +420,16 @@ func touched(event: InputEvent) -> void:
 		_down = true
 		_held = 0.0
 		_was_own = _own
-		_began_on = ""
-		var ball := _ball_at(event.position)
-		if ball >= 0:
+		_began_on = _side_view.at(event.position) if _side_view.visible else ""
+		_side_view.pressed = _began_on
+		_pressing = 0.0
+		var ball := _ball_at(event.position) if _began_on == "" else -1
+		if _began_on in ["undo", "redo"]:
+			_own = false
+			_step_back(_began_on)
+		elif _began_on == "whole":
+			pass
+		elif ball >= 0:
 			_began_on = "wool"
 			_take(ball)
 		elif _end_gap(event.position) < 30.0:
@@ -338,15 +438,22 @@ func touched(event: InputEvent) -> void:
 			_own = false
 	else:
 		_down = false
+		_side_view.pressed = ""
 		if event.canceled:
 			return
+		if _began_on == "whole":
+			if _side_view.at(event.position) == "whole":
+				_ask()
+			return
+		if _began_on in ["undo", "redo"]:
+			return
 		if _began_on == "" and _held < QUICK:
-			if _since_tap < TWICE and not _was_own:
+			if _since_tap < TWICE and not _was_own and not is_full():
 				_own = true
 			_since_tap = 0.0 if not _was_own else 9.0
 		elif _began_on == "end" and _held < QUICK:
-			_off_or_on()
-		elif _held > LONG_HOLD:
+			_ask()
+		elif _held > LONG_HOLD and not is_full():
 			_own = true
 
 
@@ -378,15 +485,124 @@ func _take(i: int) -> void:
 	sound("cloth", 0.35, 1.25)
 
 
-## The scarf comes off the crab, or goes back on. It is never lost.
-func _off_or_on() -> void:
+# --- The whole scarf ----------------------------------------------------------------------------------------------------
+
+
+## A row back, or one of those put back.
+func _step_back(what: String) -> void:
+	var mine := kept()
+	if what == "redo":
+		if _undone.is_empty():
+			return
+		mine.stitches = 0
+		Scarves.add_row(_runs(), _undone.pop_back())
+		_new_rows += 1
+		_drop = -1.0
+	elif _stitches() > 0:  # First what there is of this row.
+		mine.stitches = 0
+		_mixed.erase(rows())
+	else:
+		var of := Scarves.take_row(_runs())
+		if of == "":
+			return
+		_undone.append(of)
+		_mixed.erase(rows())
+		_drop = 0.6
+	mine.done = false
+	_beat = 0.0
+	_cut_off = true
+	_laid = false
+	_shade_rows = -1
+	sound("cloth", 0.3, 1.35 if what == "undo" else 1.15)
+	game.sim.dirty = true
+
+
+## Everything that can be done with the scarf on the needles, in one place.
+func _ask() -> void:
+	_own = false
+	var says: Dictionary = game.words.scarves
+	var crab: String = game.crab_name()
+	var hud: Hud = game.hud
+	var parts := []
+	if rows() > 0:
+		parts.append([says.finish, func() -> void:
+			hud.close()
+			finish()])
+		parts.append([says.see.format({"crab": crab}), func() -> void:
+			hud.close()
+			_try_on()])
+	parts.append([says.length, func() -> void: ask_length(func(goal: int) -> void:
+		kept().goal = goal
+		kept().done = false
+		game.sim.dirty = true)])
+	if worn():
+		parts.append([says.off_who.format({"crab": crab}), func() -> void:
+			hud.close()
+			take_off()])
+	game.sound.play("tap")
+	hud.open_choice(tell(kept()), parts, hud.close)
+
+
+## How far a scarf is, in words.
+func tell(piece: Dictionary) -> String:
+	var says: Dictionary = game.words.scarves
+	var about := {"rows": Scarves.rows(piece), "goal": Scarves.goal(piece)}
+	if piece.get("done", false):
+		return says.tell_done.format(about)
+	if about.goal == 0:
+		return says.tell_open.format(about)
+	if Scarves.is_full(piece):
+		return says.tell_full.format(about)
+	var n := Scarves.minutes(Scarves.left(piece))
+	about.time = says.minute if n == 1 else says.minutes.format({"n": n})
+	return says.tell_left.format(about)
+
+
+## The lengths there are, but none shorter than what is knitted already.
+func ask_length(then: Callable, least := -1) -> void:
+	var says: Dictionary = game.words.scarves
+	var hud: Hud = game.hud
+	var options := []
+	for size_: Array in Scarves.SIZES:
+		if int(size_[1]) > (rows() if least < 0 else least):
+			options.append([says[size_[0]].format({"n": Scarves.minutes(size_[1])}), func() -> void:
+				hud.close()
+				then.call(int(size_[1]))])
+	options.append([says.open, func() -> void:
+		hud.close()
+		then.call(0)])
+	hud.open_choice(says.how_long, options, hud.close)
+
+
+## Off the needles and round the crab.
+func finish() -> void:
 	if rows() == 0:
 		return
-	kept().on = not worn()
+	var mine := kept()
+	mine.done = true
+	mine.stitches = 0
+	leave()
+	dress(Scarves.id_of(mine))
+
+
+## This one goes on the crab, with a look at it if there is time for that.
+func dress(id: int) -> void:
+	Scarves.wear(kept(), id)
+	game.sim.dirty = true
+	_wear_due = false
+	if game.mode == game.Mode.HOME and not game.pastimes.is_on():
+		_phase = "wear"
+		start()
+	else:
+		_put_on()
+		say(game.words.scarves.told_on, 3.0, "Nipper")
+
+
+func take_off() -> void:
+	Scarves.take_off(kept())
 	_put_on()
-	_new_rows = int(worn() and not kept().get("shown", false))  # It still wants its first look at itself.
 	sound("cloth", 0.5)
-	say("Off it comes. It's folded in the basket, for when there's a chill." if not worn() else "And back on.", 4.0, "Nipper")
+	say(game.words.scarves.told_off, 4.0, "Nipper")
 	game.sim.dirty = true
 
 
@@ -407,18 +623,24 @@ func step(dt: float) -> void:
 	if not on:
 		return
 	_time += dt
-	if _phase == "wear":
+	if _phase in ["wear", "try"]:
 		_wear(dt)
 		return
+	_show_side()
+	if _down and _began_on in ["undo", "redo"]:
+		_pressing += dt
+		if _pressing > AGAIN:
+			_pressing -= EACH
+			_step_back(_began_on)
 	if _down:
 		_held += dt
 	_since_tap += dt
 	if not game.walker.is_seated() or _lap == null:
 		return
-	var knits: bool = (_down and _began_on != "end" and _held > 0.10 or _own) and game.person.action == "floor"
+	var knits: bool = (_down and _began_on in ["", "wool"] and _held > 0.10 or _own) and not is_full() and not game.hud.is_open() and game.person.action == "floor"
 	_going = move_toward(_going, float(knits), dt * 3.0)
 	if _going > 0.0:
-		_beat += dt * PACE * smoothstep(0.0, 1.0, _going)
+		_beat += dt * Scarves.PACE * smoothstep(0.0, 1.0, _going)
 		while _beat >= 1.0:
 			_beat -= 1.0
 			_stitch()
@@ -442,6 +664,9 @@ func step(dt: float) -> void:
 ## One stitch goes from one needle to the other.
 func _stitch() -> void:
 	var mine := kept()
+	if is_full():
+		return
+	_undone.clear()
 	var done := _stitches() + 1
 	var tone: float = 1.0 + 0.05 * (done % 2) + randf_range(-0.02, 0.02)
 	if game.sound.has("needles"):
@@ -452,13 +677,36 @@ func _stitch() -> void:
 		mine.stitches = done
 		return
 	mine.stitches = 0
-	add_row(_runs(), wool())
-	mine.on = true
+	Scarves.add_row(_runs(), wool())
+	if is_full():
+		_own = false
+		say(game.words.scarves.told_full, 6.0, "Nipper")
 	_new_rows += 1
 	_laid = false
 	_drop = -1.0
 	if _new_rows % 6 == 0:
 		game.sim.dirty = true
+
+
+## What stands beside the knitting is only drawn again when it has changed.
+func _show_side() -> void:
+	var says: Dictionary = game.words.scarves
+	var out: Control = game.pastimes._button
+	_side_view.visible = not game.hud.is_open()
+	var now := [rows(), Scarves.goal(kept()), wool(), _stitches() > 0 or rows() > 0, not _undone.is_empty(), Paper.text, _side_view.pressed, out.position, _side_view.size, _runs().size()]
+	if now == _shown_side:
+		return
+	_shown_side = now
+	var left := Scarves.left(kept())
+	_side_view.low = out.position + out.size * 0.5
+	_side_view.top = game.hud._safe.x + 58.0
+	_side_view.undo_on = now[3]
+	_side_view.redo_on = now[4]
+	_side_view.words = says
+	_side_view.number = str(left if left > 0 else rows())
+	_side_view.says = says.to_go if left > 0 else says.is_full if left == 0 else says.so_far
+	_side_view.time = says["min"].format({"n": Scarves.minutes(left)}) if left > 0 else ""
+	_side_view.show_piece(kept(), wool())
 
 
 ## Rows go there and back, so every other one is made from the other side.
@@ -513,6 +761,9 @@ func _lay_stitches() -> void:
 	var paints := {}
 	for each: String in KnittingModels.WOOL:
 		paints[each] = KnittingModels.colour(each)
+	for each: Array in runs:  # One this build doesn't know.
+		if not paints.has(each[0]):
+			paints[each[0]] = KnittingModels.colour(each[0])
 	for r in LAP + 1:
 		var row := all - r
 		if row < 0:
@@ -661,7 +912,8 @@ func _try_wearing() -> void:
 
 
 func _begin_wearing() -> void:
-	kept().shown = true
+	if _phase == "wear":
+		kept().shown = true
 	_put_on()
 	_wear_t = 0.0
 	_glad = false
@@ -670,6 +922,34 @@ func _begin_wearing() -> void:
 	game.view.blink()
 	game.travel.busy = true  # So that it looks where it is told to.
 	game.crab.duck.fill(0.0)
+
+
+func wear_this() -> void:
+	Scarves.wear(kept(), Scarves.id_of(kept()))
+	game.crab.happy = 3.0
+	game.sound.play("crab")
+	game.sim.dirty = true
+
+
+## A look at it on the crab as far as it is, whatever the crab wears otherwise.
+func _try_on() -> void:
+	ended()
+	_wear_due = false
+	_phase = "try"
+	_begin_wearing()
+	_scarf.show_rows(_runs())
+	_scarf.wind(1.0)
+	_wear_t = WINDS + 0.8
+
+
+func _back_to_knitting() -> void:
+	_end_wearing()
+	_put_on()
+	if game.home.things.has(_uid):
+		_phase = "knit"
+		began()
+	else:
+		leave()
 
 
 func _wear(dt: float) -> void:
@@ -688,7 +968,7 @@ func _wear(dt: float) -> void:
 			_glad = true
 			crab.happy = 3.0
 			game.sound.play("crab")
-	if _wear_t > WINDS + 7.0:
+	if _wear_t > WINDS + 7.0 and _phase == "wear":
 		leave()
 
 
@@ -696,5 +976,10 @@ func _end_wearing() -> void:
 	game.travel.busy = false
 	if _scarf and is_instance_valid(_scarf):
 		_scarf.wind(1.0)
+		if _phase == "try":
+			_put_on()
+	if _phase == "wear" and not kept().get("told_off", false):  # The first time, how it comes off again.
+		kept().told_off = true
+		game.nipper.later(game.words.scarves.told_finished)
 	_phase = ""
 	game.view.blink()

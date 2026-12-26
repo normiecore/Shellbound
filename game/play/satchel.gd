@@ -153,7 +153,7 @@ func open(what_for := "", show := "") -> void:
 	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return show in [t.id, _key(t)])
 	if at > 1:
 		cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
-	if at >= 0 and show != "" and mode in ["", "making"]:  # What somebody was sent here for is chosen already, so the next step is the button.
+	if at >= 0 and show != "" and mode in ["", "making", "scarves"]:  # What somebody was sent here for is chosen already, so the next step is the button.
 		_chosen = _key(cloth.things[at])
 	_offer()
 	if mode in ["", "making"]:  # As high as the player left it. Where something is done at home, home comes first.
@@ -195,6 +195,7 @@ func _lay_out() -> void:
 			"sewing": game.dressing.fill(cloth)
 			"dress": game.dressing.fill_for(cloth)
 			"hang": game.dressing.fill_line(cloth)
+			"scarves": _scarves().fill(cloth)
 			"cooking": game.cooking.fill(cloth)
 			"shelf": game.shelf.fill(cloth)
 			"pot": game.together.fill(cloth)
@@ -484,6 +485,11 @@ func _offer() -> void:
 	if mode == "home:dining":
 		cloth.act = game.furniture.sets.dining.offer()
 		return
+	if mode == "scarves":
+		cloth.chosen = cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == _chosen)
+		if cloth.chosen >= 0:
+			_scarves().offer(cloth.things[cloth.chosen], cloth)
+		return
 	if _chosen == "" or not (mode in ["", "making"] or _chosen.begins_with("sew")):
 		return
 	cloth.chosen = cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == _chosen)
@@ -523,7 +529,10 @@ func _most(id: String) -> int:
 
 ## One of the small buttons beside the large one.
 func _do_more(what: String) -> void:
-	if what == "many":
+	if mode == "scarves":
+		_touching = false
+		_scarves().press(game.hud.cloth.things[game.hud.cloth.chosen], what)
+	elif what == "many":
 		var most: int = game.cooking.most() if mode == "cooking" else _most(game.hud.cloth.things[game.hud.cloth.chosen].id)
 		var next := MANY.filter(func(n: int) -> bool: return n > many and n <= most)
 		many = next[0] if not next.is_empty() else 1
@@ -638,6 +647,10 @@ func _do() -> void:
 		return
 	var index := cloth.chosen
 	var thing: Dictionary = cloth.things[index]
+	if mode == "scarves":
+		_touching = false
+		_scarves().press(thing, "act")
+		return
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
 		return
@@ -714,6 +727,10 @@ func _show_off() -> void:
 	game.walker.go(game.sim.cells(best.id, Sim.tile_of(best), int(best.turn)), true, func() -> void:
 		if not game.sim.by_uid(uid).is_empty():
 			game.shelf.open(game.sim.by_uid(uid)))
+
+
+func _scarves() -> ScarfTray:
+	return game.pastimes.named("knitting").tray
 
 
 func _lay_out_pocket() -> void:
@@ -1083,7 +1100,7 @@ func _let_go() -> void:
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel and where things are made it is chosen:
 ## it says what it is, and the button over the tray does something with it. So does touching it again.
 func _choose(thing: Dictionary, index: int) -> void:
-	if mode in ["", "making"] or thing.kind == "sew":  # Sewing uses things up, so it asks first too.
+	if mode in ["", "making", "scarves"] or thing.kind == "sew":  # Sewing uses things up, so it asks first too.
 		if _chosen == _key(thing) and game.time() - _chosen_at > 0.35 and not game.hud.cloth.act.is_empty():
 			_do()
 		else:
@@ -1187,6 +1204,8 @@ func _tell(thing: Dictionary) -> void:
 		game.hud.say(game.words.keepsakes.get(thing.id, "") if thing.kind == "keepsake" else _not_here(thing), 4.0)
 		return
 	match thing.kind:
+		"scarf":
+			_scarves().tell(thing)
 		"back":
 			game.sound.effect("page", 1.0, 0.5)
 			mode = ""

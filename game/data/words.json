@@ -494,7 +494,7 @@
   "stars": {"stars": "Slide star to star", "clouds": "Slide the clouds"},
   "sand": {"draw": "Draw with a finger", "wash": "Wash it clean"},
   "mending": {"open": "Lift the cloth", "slide": "Slide the pieces"},
-  "knitting": {"knit": "Knit", "rest": "Rest"},
+  "knitting": {"knit": "Knit", "rest": "Rest", "finish": "Finish it", "wear": "Put it on", "back": "Knit on"},
   "vanes": {"push": "Slide to push it"},
   "washing": {"slide": "Slide the washing"},
   "bath": {"tap": "Touch the tap", "wipe": "Wipe the steam", "out": "Go out"},
@@ -1136,6 +1136,21 @@
     "crosses": {"title": "Another new colour", "made": "Grow a %s"},
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "line": "Put the washing line back in the garden", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
+  },
+  "scarves": {
+    "new": "New scarf", "begin": "Begin it", "knit": "Knit on", "wear": "Put it on", "off": "Take it off", "longer": "Make it longer", "unravel": "Unravel",
+    "new_says": "A fresh one. What you have already stays as it is.", "full": "The basket is full. Unravel one, and there's room for another.",
+    "worn": "on {crab}", "done": "finished", "some": "{rows} rows", "of": "{rows} of {goal}",
+    "tell_left": "{rows} of {goal} rows. {time} to go.", "tell_full": "All {goal} rows are knitted. It only wants finishing.", "tell_done": "Finished, with {rows} rows.", "tell_open": "{rows} rows so far, and no end to it.",
+    "minute": "About a minute", "minutes": "About {n} minutes",
+    "how_long": "How long will it be? It can be changed later.",
+    "short": "Short: once round, {n} min", "middle": "Middle: twice round, {n} min", "long": "Long: three times round, {n} min", "longest": "Very long: a tail over the shell, {n} min", "open": "As long as I like",
+    "to_go": "rows to go", "so_far": "rows so far", "is_full": "All done", "min": "{n} min",
+    "see": "See it on {crab}", "length": "Change length", "finish": "Finish it here", "off_who": "Take the scarf off {crab}",
+    "sure": "Unravel this one? It turns back into wool, and can't be knitted up again.", "keep_it": "Keep it", "undo": "Undo", "redo": "Redo",
+    "told_full": "That's as long as you wanted it. Finish it, or make it longer.", "told_finished": "It's on. To take it off, touch the scarf, or the basket.", "told_off": "Off it comes. It's folded in the basket, for when there's a chill.", "told_on": "And on it goes.",
+    "two": "{a} & {b}", "one": "All {a}",
+    "wools": {"moonflower": "white", "pigface": "pink", "sea_daisy": "yellow", "ginger": "red", "coast_rosemary": "blue", "sea_spinach": "green", "beach_glory": "purple"}
   },
   "satchel": {"cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
