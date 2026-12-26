@@ -16,7 +16,7 @@ const FOLLOW := 4.5  ## Metres from which small crabs come along, and how many.
 const MOST := 3
 const SNOWS := 14.0
 const MOVES_IN := 240.0  ## Seconds until a frog finds a helmet full of water, if there hasn't been another visit first.
-const DIAL := {"shower": 1.15, "cloudy": 0.58, "mist": 0.0, "breeze": -0.58, "clear": -1.15}  ## Where on the weather glass each is.
+const DIAL := {"shower": 0.40, "cloudy": 0.0, "mist": -0.35, "breeze": -0.75, "clear": -1.15}  ## How far the hand is turned for each, between the storm on the left and the sun on the right.
 const LOOKS_AHEAD := 14  ## Hours.
 const LIVE := ["weather_glass", "ship_compass", "diver_helmet"]
 const BOX := {"beat": 0.25, "bar": 6, "feel": "box", "tune": "7:1 12:1 16:1 14:2 12:1|9:1 12:1 17:1 16:3|7:1 12:1 16:1 19:2 16:1|14:1 16:1 14:1 11:3|7:1 12:1 16:1 14:2 12:1|9:1 12:1 17:1 21:3|19:1 16:1 12:1 14:2 11:1|12:6",
@@ -205,7 +205,8 @@ func _animate(thing: Dictionary, dt: float) -> void:
 				var swing := move_toward(float(_swing.get(uid, 0.0)), 0.0, dt * 0.4)
 				_swing[uid] = swing
 				var to: float = game.furniture.sets.play._way_to_go(node_of(thing)) + 0.03 * sin(_time * 1.1 + uid) + swing * 1.6 * sin(_time * 6.0)
-				needle.rotation.y = lerp_angle(needle.rotation.y, to, 1.0 - exp(-dt * 5.0))
+				needle.rotation.y = lerp_angle(needle.rotation.y, to + PI,  # It is drawn pointing away from the front.
+					1.0 - exp(-dt * 5.0))
 
 
 # --- The helmet -------------------------------------------------------------------------------------------------------
@@ -425,7 +426,7 @@ func _step_turn(dt: float) -> void:
 	_turning.t += dt
 	var t: float = _turning.t
 	var over := smoothstep(0.0, 0.45, t) + smoothstep(0.85, 1.35, t)
-	_lean(node, game.home.rest_of(game.sim.by_uid(uid)), over * PI, Vector3(0, 0.16, 0), Vector3(0, 0.16 * smoothstep(0.0, 0.3, t) * smoothstep(1.5, 1.2, t), 0))
+	_lean(node, game.home.rest_of(game.sim.by_uid(uid)), over * PI, Kept.Finds.More.GLOBE, Vector3(0, 0.16 * smoothstep(0.0, 0.3, t) * smoothstep(1.5, 1.2, t), 0))
 	if t > 0.6:
 		_snow[uid] = SNOWS
 	if t >= 1.5:
