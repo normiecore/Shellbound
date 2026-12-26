@@ -1037,11 +1037,12 @@ func can_stand_at_home(tile: Vector2i) -> bool:
 
 
 func free_tile_near(tile: Vector2i) -> Vector2i:
-	for r in 7:
-		for x in range(-r, r + 1):
-			for y in range(-r, r + 1):
-				if open_at_home(tile + Vector2i(x, y)):
-					return tile + Vector2i(x, y)
+	for allowed: Callable in [open_at_home, can_stand_at_home]:  # In a garden with something on every square, among the plants.
+		for r in 7:
+			for x in range(-r, r + 1):
+				for y in range(-r, r + 1):
+					if allowed.call(tile + Vector2i(x, y)):
+						return tile + Vector2i(x, y)
 	return free_tile_near(House.down(tile)) if House.is_up(tile) else tile  # The floor has gone.
 
 

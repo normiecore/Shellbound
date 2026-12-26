@@ -40,3 +40,19 @@ func case_whale_with_a_finger_on_the_satchel() -> void:
 	check(not cloth.open and main.view.shot == "whale", "and then there is time to look up")
 	main._end_whale()
 	main.set_mode(main.Mode.HOME)
+
+
+## Whoever came out of a house whose door is on the edge, into a garden with a plant on every square, stood in the air.
+func case_out_of_the_house_into_a_garden_full_of_plants() -> void:
+	await quiet_home([["hut", 3, 3]])
+	for x in range(-2, 9):
+		for y in range(-2, 9):
+			if main.open_at_home(Vector2i(x, y)):
+				sim.state.home.plants.append({"id": "sea_daisy", "uid": sim.state.home.next_uid, "tile": [x, y], "stage": 1, "from_place": "long_sand",
+					"planted_utc": main.clock.now(), "stage_utc": main.clock.now(), "watered_utc": null, "gift_utc": null, "stage_ready_utc": main.clock.now() + 9000.0, "cared_this_stage": false})
+				sim.state.home.next_uid += 1
+	var door: Vector2i = main.stories.doorstep(sim.state.home.items[0])
+	check(not main.open_at_home(door) and sim.terrace_of(door) == "", "the door is on the edge")
+	var stands: Vector2i = main.free_tile_near(door)
+	check(sim.terrace_of(stands) != "" and main.can_stand_at_home(stands), "they come out onto the garden: %s" % stands)
+	sim.state.home.plants.clear()
