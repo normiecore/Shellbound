@@ -258,8 +258,12 @@ func why_not(dish: String) -> String:
 	if not missing.is_empty():
 		return says.short.format({"what": Content.listed(missing.map(_word))})
 	if _fire_for(dish).is_empty():
-		var outside: bool = game.rooms.on() and Rooms.garden(game.sim).items.any(func(i: Dictionary) -> bool: return i.id in (["bread_oven"] if is_baked(dish) else ["fire_ring", "stove"]))
-		return says.elsewhere if outside else says.needs_oven if is_baked(dish) else says.fire
+		var could := ["fire_ring", "stove", "bread_oven"].filter(func(id: String) -> bool: return Kitchen.dish_from(from, id == "bread_oven") == dish)
+		if game.rooms.on() and Rooms.garden(game.sim).items.any(func(i: Dictionary) -> bool: return i.id in could):
+			return says.elsewhere
+		if could.any(func(id: String) -> bool: return Rooms.house_with(game.sim, id).has("uid")):
+			return says.indoors
+		return says.needs_oven if is_baked(dish) else says.fire
 	return ""
 
 

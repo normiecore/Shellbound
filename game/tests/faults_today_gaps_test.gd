@@ -4,7 +4,7 @@ extends "res://tests/gaps_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":  # The file this goes on from has asked for its own.
-		OS.set_environment("ONLY", ",".join(["two_quick_touches_on_put_back", "a_recipe_keeps_to_what_is_in_it"]))
+		OS.set_environment("ONLY", ",".join(["two_quick_touches_on_put_back", "a_recipe_keeps_to_what_is_in_it", "a_stove_indoors_counts"]))
 
 
 class Cloud extends Node:
@@ -49,3 +49,15 @@ func case_a_recipe_keeps_to_what_is_in_it() -> void:
 	sim.give_gift("sea_spinach")  # To the crab, out of the satchel, on the way.
 	await wait(8.0)
 	check(int(sim.state.bag.gifts.get("taro", 0)) == 1 and Kitchen.bowls(sim, "roast_taro") == 0, "nothing else is made of what is left: %s" % [sim.state.kitchen.dishes])
+
+
+func case_a_stove_indoors_counts() -> void:
+	await open_home(with_dishes(garden([["hut", 1, 1]], []), ["roast_taro", "taro_loaf"]))
+	sim.state.bag.gifts = {"taro": 3}
+	check(main.cooking.why_not("roast_taro") == main.words.recipes.fire, "with nothing to cook on, a fire ring is what is missing")
+	var n := Rooms.number_of(sim, sim.state.home.items[0])
+	sim.state.rooms[str(n)].items.append({"id": "stove", "uid": sim._uid(), "tile": [0, 0], "turn": 0, "skin": null})
+	var says: String = main.cooking.why_not("roast_taro")
+	check(says != main.words.recipes.fire and says != "", "with a stove in the house nobody is told to build a fire: " + says)
+	check(main.cooking.why_not("taro_loaf") == main.words.recipes.needs_oven, "a loaf still needs an oven")
+	sim.state.rooms[str(n)].items.clear()
