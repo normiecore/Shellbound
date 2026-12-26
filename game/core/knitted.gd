@@ -448,6 +448,22 @@ static func mend_item(item: Dictionary, said: PackedStringArray) -> void:
 		item.erase("given_utc")
 
 
+## Builds from before knitting take everything knitted for something on the body, so somebody dressed there may have two hats
+## on. They keep one of them, and the other goes back in the basket.
+static func mend_worn(items: Array, said: PackedStringArray) -> void:
+	var on := {}
+	for item: Dictionary in items:
+		if item.get("at") != "friend" or not Wardrobe.garments().has(item.id):
+			continue
+		var place := "%s %s" % [item.who, Wardrobe.about(item.id).slot]
+		if on.has(place) and (is_knitted(item.id) or is_knitted(on[place].id)):
+			said.append("wardrobe.items.%s.who" % on[place].id)
+			on[place].at = "basket"
+			for part: String in ["who", "given_utc"]:
+				on[place].erase(part)
+		on[place] = item
+
+
 static func mend(k: Dictionary, said: PackedStringArray) -> void:
 	for part: String in ["raw", "balls"]:
 		if k.has(part) and not k[part] is Dictionary:

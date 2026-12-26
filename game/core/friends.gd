@@ -226,7 +226,7 @@ static func clothes_out(state: Dictionary) -> Array:
 	var out: Array = state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow", "friend"])
 	return out.map(func(i: Dictionary) -> Dictionary:
 		var one := i.duplicate()
-		for key: String in ["marks", "wet", "wet_utc", "scent", "aired"]:  # They see it clean and dry. Drying would be news every second.
+		for key: String in ["marks", "wet", "wet_utc", "scent", "aired", "given_utc", "thanked", "under"]:  # They see it clean and dry. Drying would be news every second. And who gave what when is not theirs to know.
 			one.erase(key)
 		return one)
 

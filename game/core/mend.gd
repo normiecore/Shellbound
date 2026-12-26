@@ -62,6 +62,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 				g.at = "basket"
 			if g.at != "friend":
 				g.erase("who")
+		Knitted.mend_worn(state.wardrobe.items, said)
 		if state.wardrobe.has("loved"):
 			if not state.wardrobe.loved is Array:
 				said.append("wardrobe.loved")

@@ -22,6 +22,7 @@ var _laying := -1  ## The blanket that is looking for a bed, by its uid.
 var _bed := -1  ## The bed or nest that is looking for a blanket.
 var _spun := {}  ## The last ball: {of, key, rows, flower}, or {key, from} for tweed. It can be undone while the tray is out.
 var _new_here := []  ## What has just been opened, which has a daisy.
+var _taught := []  ## What neighbours have shown since the tray was last out.
 
 
 func _init(main: Node, knitting: Pastime) -> void:
@@ -32,7 +33,8 @@ func _init(main: Node, knitting: Pastime) -> void:
 ## `show` is the number of the piece to begin at, or the kind and id of anything on the tray. Without, it is what is on the needles,
 ## or the scarf's pattern if nothing is.
 func open(basket := -1, show: Variant = -1, opened := []) -> void:
-	_new_here = opened
+	_new_here = opened + _taught
+	_taught = []
 	_uid = basket
 	_from_crab = basket < 0
 	_spinning = ""
@@ -56,7 +58,7 @@ func open_at(show: String, opened: Array) -> void:
 
 ## A pattern a neighbour has just shown, which has a daisy the next time the tray is out.
 func taught_now(id: String) -> void:
-	_new_here.append(id)
+	_taught.append(id)
 
 
 ## One tray in place of another, with something on it chosen.

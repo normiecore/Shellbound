@@ -164,6 +164,15 @@ func moved_over() -> void:
 	Wardrobe.move_over(sim, "animal:77", "named:nettle")
 	check(item.at == "basket" or item.who == "named:nettle" and is_equal_approx(item.given_utc, now() - 1000.0) and item.thanked, "who has turned out to be somebody else has had it as long: %s" % [item])
 	check(item.at == "friend", "and has it on still")
+	item.given_utc = now() + 40.0 * Knitted.DAY
+	Fleece.step(sim, now())
+	check(is_equal_approx(item.given_utc, now()), "a clock that went back doesn't keep a present new for weeks")
+	var other := present("animal:78", now())
+	other.who = item.who
+	var said := PackedStringArray()
+	Knitted.mend_worn(Wardrobe.items(sim), said)
+	check([item.at, other.at].count("friend") == 1 and [item.at, other.at].count("basket") == 1 and said.size() == 1, "nobody has two of a kind on")
+	Wardrobe.items(sim).erase(other)
 	Wardrobe.items(sim).erase(item)
 
 

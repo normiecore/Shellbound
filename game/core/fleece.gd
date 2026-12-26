@@ -82,6 +82,8 @@ static func stroke(sim: Sim, c: Dictionary, now: float) -> Dictionary:
 ## the first time their own pattern if they have one.
 static func step(sim: Sim, now: float) -> void:
 	for item: Dictionary in Wardrobe.items(sim):
+		if item.get("given_utc") != null and float(item.given_utc) > now + 60.0:  # The phone's clock has gone back since.
+			item.given_utc = now
 		if item.at != "friend" or not Knitted.is_knitted(item.id) or item.get("given_utc") == null or item.get("thanked", false) or Knitted.ready_utc(item, now) > 0.0:
 			continue
 		item.thanked = true
