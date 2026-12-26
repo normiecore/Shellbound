@@ -161,7 +161,7 @@ func grow(amount: float) -> void:
 		if not WorkerThreadPool.is_task_completed(_growing.task):
 			return
 		WorkerThreadPool.wait_for_task_completion(_growing.task)
-		_wear(Better.build(_growing.parts[0], _growing.parts[1]), Better.build(_growing.shade, {}), _growing.amount)
+		_wear(Better.build(_growing.made[0][0], _growing.made[0][1]), Better.build(_growing.made[1], {}), _growing.amount)
 		_growing = {}
 	amount = snappedf(amount, 1.0 / STEPS)
 	if amount == grown or _shell == null:
@@ -171,7 +171,8 @@ func grow(amount: float) -> void:
 		_wear(made, Look.shade_mesh(made), amount)
 		_sizes = {}
 		return
-	var job := {"amount": amount}
+	var made := [null, null]  # The other thread writes here and in the sizes, which nobody else reads while it runs.
+	var job := {"amount": amount, "made": made}
 	var sizes := _sizes
 	var kept := {}  # Asked for here: reading files is not for the other thread.
 	for size: int in [floori(amount), ceili(amount)]:
@@ -180,8 +181,9 @@ func grow(amount: float) -> void:
 		for size: int in kept:
 			if not sizes.has(size):
 				sizes[size] = Better.read(kept[size])
-		job.parts = _between(sizes[floori(amount)], sizes[ceili(amount)], amount - floorf(amount))
-		job.shade = Better.rough_arrays(job.parts[0], Better.shade_of(job.parts)))
+		var parts := _between(sizes[floori(amount)], sizes[ceili(amount)], amount - floorf(amount))
+		made[0] = parts
+		made[1] = Better.rough_arrays(parts[0], Better.shade_of(parts)))
 	_growing = job
 
 
