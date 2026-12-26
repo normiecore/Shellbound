@@ -362,8 +362,8 @@ func case_given_back() -> void:
 	main.home.refresh()
 	main.dressing.touch_line(line(), on_screen(main.home.things[int(line().uid)].global_transform * (ObjectModels.peg(0) - Vector3(0, 0.32, 0))))
 	check(bow.at == "line", "a touch only shows what can be done")
-	check(main.arrange._ask.offers[0][0] == "give", "giving it back comes first")
-	await touch_button("give")
+	check(main.arrange._ask.offers[0][0] == "return", "giving it back comes first")
+	await touch_button("return")
 	await until(func() -> bool: return bow.at == "friend", "it goes back on")
 	check(bow.who == got[0] and not bow.has("whose") and bow.get("scent") == "pigface", "on the one it belongs to, and it still smells nice")
 

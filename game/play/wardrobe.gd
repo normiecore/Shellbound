@@ -105,7 +105,7 @@ func ask_hung(on: Dictionary, peg: int) -> void:
 	var says: String = (game.words.laundry.is_damp if Laundry.is_wet(item) else "{what}.").format({"what": Wardrobe.about(item.id).name})
 	var friend := _known(item.whose) if item.has("whose") else {}
 	if friend.get("kind", "") != "":
-		offers.push_front(["give", _go_and.bind(on, peg, _give_back.bind(uid))])
+		offers.push_front(["return", _go_and.bind(on, peg, _give_back.bind(uid))])
 		says += " " + (game.words.laundry.whose as String).format({"name": friend.name})
 	if not game.sim.is_first_visit():
 		if not is_linen:
