@@ -318,7 +318,9 @@ func walk_inside(who: String, tile: Vector2i) -> void:
 		if Rect2(20, 120, 350, 590).has_point(at) and main.hands.thing_at(at).is_empty() and company(who).at(at) == "" and main.screen_gap(main.person.global_position + Vector3(0, 0.9, 0), at) > 26.0 \
 				and not main.together.button_has(at) and not main.hud.satchel_has(at):
 			await tap_at(who, at)
-			break
+			await wait(3.0)
+			if main.walker.tile == tile:  # Otherwise it was for one of the animals.
+				break
 		main.view.turn += 0.45
 		await wait(0.5)
 	await until(func() -> bool: return main.walker.tile == tile and not main.walker.is_walking(), "%s walks to %s" % [who, tile])
@@ -501,6 +503,9 @@ func together_in() -> void:
 	await go_in("ann")
 	await go_in("ben")
 	await sound("Ben goes in after Ann")
+	await picture("ann", "both_in")
+	await picture("ben", "both_in")
+	await picture("cat", "left_outside")
 	check(away("ben").home is Room, "Ben is in the room")
 	await until(func() -> bool: return sees("ann", "ben") and sees("ben", "ann"), "they see each other in there")
 	check(does_not_see("cat", "ann") and does_not_see("cat", "ben") and does_not_see("ann", "cat") and does_not_see("ben", "cat"), "and Cat, in the garden, sees neither")
@@ -523,6 +528,7 @@ func together_in() -> void:
 	check(phones.ann.main.person.position.distance_to(phones.ben.main.person.position) > 0.5, "not on his knee")
 	await picture("ann", "on_the_bench")
 	await sound("both sit down")
+	await picture("ben", "both_sit")
 	phones.ann.main.walker.stop()
 	phones.ben.main.walker.stop()
 	await wait(1.0)
