@@ -185,7 +185,7 @@ func _use_weed(place: String, _which: String) -> void:
 			best = row
 			most = n
 	if best < 0:
-		game.hud.say(game.words.fields.weed_none, 6.0)
+		game.hud.say(game.words.fields.weed_none if Fields.beds(sim, place).is_empty() else game.words.fields.weed_enough, 6.0)
 		return
 	var from: Vector3 = view(place).weed.global_position
 	Fields.rake_in(sim, best, game.clock.now())

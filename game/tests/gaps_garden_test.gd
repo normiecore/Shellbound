@@ -86,3 +86,15 @@ func case_a_bed_says_what_grows_and_when() -> void:
 	Revive.ensure(sim, "dunes")
 	Revive.plant(sim, "dunes", "plot_1", "sea_daisy", now)
 	check(absf(Revive.waits(sim, "dunes", "plot_1", now) - 8.0 * 3600.0) < 5.0, "in the dunes as at home")
+
+
+## With every row raked already, it still said to wait until something grew.
+func case_weed_with_nowhere_to_go() -> void:
+	await by_the_field(1)
+	main.field._use_weed("long_sand", "")
+	check(main.hud.toast_text() == main.words.fields.weed_none, "with nothing planted it waits for something to grow")
+	Fields.put_in(sim, "long_sand", "0_0", "seed", "pigface", main.clock.now())
+	Fields.rake_in(sim, 0, main.clock.now())
+	sim.state.fields.at.long_sand.weed_utc = 0.0
+	main.field._use_weed("long_sand", "")
+	check(main.hud.toast_text() == main.words.fields.weed_enough, "with all of it raked it says that: " + main.hud.toast_text())
