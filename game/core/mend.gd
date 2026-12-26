@@ -44,6 +44,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_keep(state.crabs.book, "crabs.book", said, func(b: Variant) -> bool: return b is Dictionary)
 		for id: String in state.crabs.book:
 			_fill(state.crabs.book[id], {"met_utc": 0.0, "met_at": "long_sand", "stamps": [], "glazes": []}, "crabs.book." + id, said)
+			if not is_number(state.crabs.book[id].get("waved", 0)):
+				state.crabs.book[id].erase("waved")
 	Kin.mend(state, said)
 	GuestBook.mend(state, said)
 	if state.has("wardrobe"):

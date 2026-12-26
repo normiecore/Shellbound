@@ -31,7 +31,7 @@ func case_the_crab_on_the_ice_waits_to_be_asked_again() -> void:
 
 ## Nipper only says hello to somebody who was away for the best part of a day.
 func _was_away_a_day(s: Dictionary, now: float) -> void:
-	s.visit.started_utc = now - 30.0 * 3600.0
+	s.visit.started_utc = now - 31.0 * 3600.0
 	s.last_seen_utc = now - 29.0 * 3600.0
 
 
