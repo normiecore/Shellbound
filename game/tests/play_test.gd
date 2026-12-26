@@ -613,6 +613,8 @@ func sight_of(plant: Dictionary) -> Vector2:
 				continue  # A touch there is for the visitor.
 			if is_for_the_four(spot):
 				continue
+			if is_instance_valid(main.stories._doorstep) and main.screen_gap(main.home.global_transform * (main.stories.step_at() + Vector3(0, 0.1, 0)), spot) < main.REACH + 10.0:
+				continue  # The old doorstep at the edge of the third terrace answers there.
 			if main.beckon._may_show() and main.beckon._here.any(func(who: Dictionary) -> bool: return main.beckon._spot(who) != Vector2.INF and spot.distance_to(main.beckon._spot(who) + BeckonMarks.MIDDLE) < Beckon.REACH + 10.0):
 				continue  # And there it is for whoever has something to say.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i % 7 == 6):  # Not one that only just counts.
