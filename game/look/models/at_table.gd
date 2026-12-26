@@ -31,8 +31,7 @@ const CLAWS := {"eye": 0.30, "way": "hands", "act": "rest", "cup": 0.032, "one":
 const PENGUIN := {"eye": 0.38, "way": "dip", "act": "rest", "cup": 0.030, "at": Vector3(0, 0.205, 0.190), "mouth": Vector3(0, 0.350, 0.132)}
 const KINDS := {
 	"quokka": HOPPER, "marram": HOPPER, "nettle": HOPPER,
-	"button": {"eye": 0.20, "way": "hands", "act": "sit", "cup": 0.020, "tip": ["fore_l", Vector3(-0.037, 0.008, 0.066)], "hold": Vector3(0, 0.125, 0.070), "mouth": Vector3(0, 0.130, 0.147), "tail": Vector3(0, 1.2, 0)},
-	"possum": {"eye": 0.30, "way": "hands", "act": "rest", "cup": 0.030, "tip": ["fore_l", Vector3(-0.061, 0.012, 0.125)], "hold": Vector3(0, 0.200, 0.200), "mouth": Vector3(0, 0.183, 0.256), "up": 0.75, "nod": 0.65, "back": -0.06, "tail": Vector3(0, 1.4, 0)},
+	"button": {"eye": 0.20, "nod": 0.6, "way": "hands", "act": "sit", "cup": 0.020, "tip": ["fore_l", Vector3(-0.037, 0.008, 0.066)], "hold": Vector3(0, 0.125, 0.070), "mouth": Vector3(0, 0.130, 0.147), "tail": Vector3(0, 1.2, 0)},
 	"walter": {"eye": 0.32, "way": "hands", "act": "sit", "cup": 0.036, "one": true, "tip": ["claw_l", Vector3(-0.146, 0.092, 0.258)], "hold": Vector3(-0.100, 0.120, 0.290), "mouth": Vector3(0, 0.147, 0.160), "wide": 0.29},
 	"pearl": {"eye": 0.33, "way": "hands", "act": "sit", "cup": 0.028, "one": true, "tip": ["claw_l", Vector3(-0.060, 0.120, 0.208)], "hold": Vector3(-0.055, 0.140, 0.225), "mouth": Vector3(0, 0.183, 0.100), "wide": 0.21},
 	"crablet": CLAWS,
@@ -41,20 +40,20 @@ const KINDS := {
 	"little_penguin": PENGUIN, "keith": PENGUIN, "norris": PENGUIN,
 	"ingrid": {"eye": 0.47, "way": "dip", "act": "rest", "cup": 0.034, "at": Vector3(0, 0.270, 0.215), "mouth": Vector3(0, 0.436, 0.156)},
 	"adelie": {"eye": 0.53, "way": "dip", "act": "rest", "cup": 0.034, "at": Vector3(0, 0.330, 0.200), "mouth": Vector3(0, 0.500, 0.120)},
-	"gull": {"eye": 0.26, "way": "dip", "act": "rest", "cup": 0.030, "at": Vector3(0, 0.075, 0.190), "mouth": Vector3(0, 0.240, 0.190), "back": -0.04},
+	"gull": {"eye": 0.26, "way": "dip", "act": "rest", "cup": 0.030, "at": Vector3(0, 0.075, 0.172), "mouth": Vector3(0, 0.240, 0.190), "back": -0.075},
 	"sid": {"eye": 0.29, "way": "dip", "act": "rest", "cup": 0.030, "at": Vector3(0, 0.085, 0.195), "mouth": Vector3(0, 0.270, 0.212), "back": -0.06},
 	"monty": {"eye": 0.21, "way": "dip", "act": "rest", "cup": 0.024, "at": Vector3(0, 0.060, 0.150), "mouth": Vector3(0, 0.194, 0.130)},
 	"bowerbird": {"eye": 0.18, "way": "dip", "act": "rest", "cup": 0.022, "at": Vector3(0, 0.050, 0.150), "mouth": Vector3(0, 0.169, 0.140)},
 	"honeyeater": {"eye": 0.147, "way": "dip", "act": "rest", "cup": 0.018, "at": Vector3(0, 0.040, 0.105), "mouth": Vector3(0, 0.139, 0.095)},
-	"tree_frog": {"eye": 0.103, "way": "dip", "act": "rest", "cup": 0.024, "at": Vector3(0, 0.026, 0.150), "mouth": Vector3(0, 0.090, 0.112)},
-	"water_dragon": {"eye": 0.133, "way": "dip", "act": "rest", "cup": 0.022, "at": Vector3(0, 0.030, 0.290), "mouth": Vector3(0, 0.112, 0.258), "back": 0.13, "tail": Vector3(0, 3.0, 0)},
+	"tree_frog": {"eye": 0.103, "way": "dip", "act": "rest", "cup": 0.024, "at": Vector3(0, 0.026, 0.128), "mouth": Vector3(0, 0.090, 0.112)},
+	"water_dragon": {"eye": 0.133, "way": "dip", "act": "rest", "cup": 0.022, "at": Vector3(0, 0.030, 0.262), "mouth": Vector3(0, 0.112, 0.258), "back": 0.13, "tail": Vector3(0, 2.5, 0)},
 	"echidna": {"eye": 0.09, "way": "dip", "act": "rest", "cup": 0.026, "at": Vector3(0, 0.024, 0.262), "mouth": Vector3(0, 0.050, 0.240), "back": 0.05},
 	"flying_fox": {"eye": -0.32, "way": "hang", "act": "rest", "cup": 0.030, "at": Vector3(0, -0.375, 0.115), "mouth": Vector3(0, -0.284, 0.112)},
 	"agnes": {"eye": 0.12, "way": "dip", "act": "rest", "cup": 0.050, "at": Vector3(0, 0.040, 0.640), "mouth": Vector3(0, -0.030, 0.570), "back": 0.45, "ground": true},
 	"sea_turtle": {"eye": 0.10, "way": "dip", "act": "rest", "cup": 0.046, "at": Vector3(0, 0.036, 0.580), "mouth": Vector3(0, -0.030, 0.520), "back": 0.39, "ground": true},
 	"kangaroo": {"eye": 1.14, "way": "hands", "act": "rest", "cup": 0.048, "tip": ["arm_l", Vector3(-0.062, 0.625, 0.265)], "hold": Vector3(0, 0.800, 0.330), "mouth": Vector3(0, 1.090, 0.365), "ground": true},
 }
-const CRAB_WIDE := 0.9  ## A small crab larger than this doesn't fit on a chair.
+const CRAB_WIDE := 0.7  ## A small crab larger than this doesn't fit on a chair with its shell. It has cushions beside the table.
 const HANG := 0.70  ## How high the head of whoever hangs is.
 const LEGS := ["leg_fl", "leg_fr", "leg_bl", "leg_br"]
 const GLAZES := ["e8604c", "e9b84a", "4d86a8", "6fa06a"]
@@ -98,9 +97,10 @@ static func seat_height(whom: Variant) -> float:
 	if whom is PersonModel or whom is String and whom in FolkModels.ALL:
 		return 0.23
 	if whom is SmallCrabFigure:
-		return 0.0 if whom.scale_by > CRAB_WIDE else CHAIR + clampf(EYES - CHAIR - 0.42 * whom.scale_by, 0.06, STACK)
+		var under := CHAIR if on_chair(whom) else 0.0
+		return under + clampf(EYES - under - 0.42 * whom.scale_by, 0.06, STACK + (0.0 if on_chair(whom) else 0.12))
 	var id: String = whom.id if whom is Animal else str(whom)
-	var tall: float = whom.scale.y if whom is Animal else 1.0
+	var tall: float = whom.scale.y * _whole(id, whom.kind) if whom is Animal else 1.0
 	var a := of(id)
 	if a.get("ground", false):
 		return 0.0
@@ -110,13 +110,33 @@ static func seat_height(whom: Variant) -> float:
 	return CHAIR + (0.0 if more < 0.03 else clampf(more, 0.06, STACK))
 
 
+## How far in front of the middle of the chair to put it, towards the table. Animals see to that themselves.
+static func forward(whom: Variant) -> float:
+	return (0.06 if on_chair(whom) else -0.12) if whom is SmallCrabFigure else 0.0
+
+
+## How large this colouring is beside the others of its kind.
+static func _whole(id: String, kind: int) -> float:
+	var k: Dictionary = Animal.kinds(id)[kind]
+	for word: String in ["whole", "scale", "big"]:
+		if k.get(word) is float:
+			return k[word]
+	return 1.0
+
+
 # --- What Animal asks of it --------------------------------------------------------------------------------------------
 
 
 func _init(a: Animal) -> void:
 	who = a
-	about = of(a.id)
+	about = of(a.id).duplicate()
 	base = about.act
+	var whole := _whole(a.id, a.kind)
+	for part: String in ["cup", "at", "hold"]:
+		if about.has(part):
+			about[part] *= whole
+	if a.id == "gull":  # Drawn larger, where the others are made larger by a joint.
+		about.mouth *= whole
 	a.add_child(_set)
 	var id := a.id
 	var high := seat_height(a)
@@ -287,6 +307,8 @@ func _solve() -> Array:
 	var head: int = names.head
 	var r: float = about.cup
 	var mouth: Vector3 = about.mouth
+	who._to_turn[head] = Vector3(1.02 if about.get("haunches", false) else float(about.get("nod", 0.0)), 0, 0)  # Not where it glances just now.
+	var lip := Vector3(0, -1.0, 1.0) if about.get("haunches", false) else Vector3(0, -0.6, 1.1)  # From the mouth to the middle of the cup.
 	var rest := {}
 	var drink := {}
 	if about.way == "hands":
@@ -307,8 +329,21 @@ func _solve() -> Array:
 			_reach(turns, by, joint, tip[1], who.of(names.all).basis * Vector3.ZERO + _held() + off)
 			rest.merge(turns)
 			turns = turns.duplicate()
-			_reach(turns, by, joint, tip[1], _where({}, head, mouth) + Vector3(0, -0.45, 1.05) * r + off)
+			_reach(turns, by, joint, tip[1], _where({}, head, mouth) + lip * r + off)
 			drink.merge(turns)
+		# Arms are short: the head comes down the rest of the way.
+		var at := Vector3.ZERO
+		for tip: Array in _tips:
+			at += _where(drink, names[tip[0]], tip[1]) / _tips.size()
+		if about.get("one", false):
+			at += Vector3(0.3, 0.1, 0.9) * r
+		var nod := {head: who._to_turn[head] * Vector3(1, 0, 0)}
+		var ways := [[head, 0]]
+		if about.get("one", false):
+			ways.append([head, 1])
+		_reach(nod, ways, head, mouth, at - lip * r)
+		nod[head] = (nod[head] as Vector3).clamp(Vector3(who._to_turn[head].x - 0.35, -0.35, 0), Vector3(who._to_turn[head].x + 0.30, 0.35, 0))
+		drink.merge(nod)
 		return [rest, drink]
 	var turns := {}
 	var by := []
@@ -351,9 +386,9 @@ static func set_for_crab(crab: SmallCrabFigure) -> Node3D:
 	var all := Node3D.new()
 	var n := absi(hash(crab.get_instance_id())) % GLAZES.size()
 	_thing(all, crab.look_paint, "cup %d" % n, _draw_cup.bind(Color(GLAZES[n]))).scale = Vector3.ONE * 0.05
-	if on_chair(crab):
-		var high := seat_height(crab) - CHAIR
-		_thing(all, crab.look_paint, "stack %.2f 0.25 false" % high, _draw_stack.bind(high, 0.25, false)).scale = Vector3.ONE / crab.scale_by
+	var high := seat_height(crab) - (CHAIR if on_chair(crab) else 0.0)
+	var wide := 0.21 if on_chair(crab) else 0.30
+	_thing(all, crab.look_paint, "stack %.2f %.2f false" % [high, wide], _draw_stack.bind(high, wide, false)).scale = Vector3.ONE / crab.scale_by
 	return all
 
 
@@ -374,8 +409,8 @@ static func _draw_stack(m: MeshKit, high: float, wide: float, board: bool) -> vo
 	var each := (high + top) / n
 	var paints := [HomeKit.SEA, Color("e9b84a"), HomeKit.LEAF, HomeKit.CORAL]
 	for i in n:  # Each a little smaller than the one it lies on, and not quite straight.
-		var w := minf(0.42, wide * 2.0 - 0.02 * i)
-		HomeKit.cushion(m, Vector3(0.006 * (1 if i % 2 else -1), top - each * (i + 0.5) - 0.006, 0.015), Vector3(w, each * 0.98, minf(w, 0.40)), paints[i % 4], HomeKit.CREAM, 0.09 * (1 if i % 2 else -1), 16)
+		var w := minf(0.42 if wide < 0.30 else 0.60, wide * 2.0 - 0.02 * i)
+		HomeKit.cushion(m, Vector3(0.006 * (1 if i % 2 else -1), top - each * (i + 0.5) - 0.006, 0.015), Vector3(w, each * (0.98 if board else 1.25), minf(w, 0.40 if wide < 0.30 else 0.60)), paints[i % 4], HomeKit.CREAM, 0.09 * (1 if i % 2 else -1), 16)
 
 
 ## A turned wooden foot that brings a cup up to a beak.

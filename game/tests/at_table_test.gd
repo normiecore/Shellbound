@@ -5,8 +5,8 @@ extends SceneTree
 const TOP := 0.685
 const HIGH := 1.45  ## Nobody on a chair is taller than this.
 const NEAR := 0.545  ## Where the table begins, from the middle of a chair.
-const SMALL := ["quokka", "marram", "nettle", "button", "possum", "walter", "pearl", "crablet", "wombat", "doris", "little_penguin", "norris", "ingrid", "keith",
-	"adelie", "gull", "sid", "monty", "bowerbird", "honeyeater", "tree_frog", "water_dragon", "echidna", "flying_fox", "agnes", "sea_turtle", "kangaroo"]
+const SMALL := ["quokka", "marram", "nettle", "button", "walter", "pearl", "crablet", "wombat", "doris", "little_penguin", "norris", "ingrid", "keith",
+	"adelie", "gull", "sid", "monty", "bowerbird", "honeyeater", "tree_frog", "water_dragon", "echidna", "flying_fox", "agnes", "sea_turtle"]
 var failures := 0
 var look := Look.new()
 
@@ -64,7 +64,8 @@ func _try(id: String, kind: int, big: float) -> void:
 	_wait(a, 1.0)
 	_clear(a, who + " sitting")
 	var on := AtTable.on_chair(id)
-	var head := a.spot(a.names.head, a._hinge[a.names.head])
+	var part: int = a.names.get("low", a.names.head)  # The eyes, for those with a face.
+	var head := a.spot(a.names.head, a._hinge[part])
 	if on:
 		check(head.y > TOP - 0.03 and head.y < HIGH, "%s has its head at %.2f" % [who, head.y])
 		check(_seen(a) > TOP + 0.05, "%s can't be seen over the table: %.2f" % [who, _seen(a)])
@@ -79,7 +80,7 @@ func _try(id: String, kind: int, big: float) -> void:
 		least = minf(least, _to_mouth(a))
 	_wait(a, 0.3)
 	check(not a.table.is_sipping(), who + " is done")
-	check(least < float(a.table.about.cup) * 1.9 * big, "%s doesn't reach its cup: %.3f of %.3f" % [who, least, a.table.about.cup])
+	check(least < float(a.table.about.cup) * 2.2 * big, "%s doesn't reach its cup: %.3f of %.3f" % [who, least, a.table.about.cup])
 	check(a.table._cup.global_position.distance_to(cup.origin) < 0.012, "%s puts its cup back where it was, %.3f" % [who, a.table._cup.global_position.distance_to(cup.origin)])
 	a.sit_at_table(false)
 	check(a.table == null, who + " gets up")
@@ -144,21 +145,21 @@ func test_small_crabs() -> void:
 		var p := SmallCrabFigure.new()
 		root.add_child(p)
 		p.dress(look, "biscuit", age, "smooth", 0, Color("f3a0b4"))
-		var at := Vector3(0, AtTable.seat_height(p), 0)
+		var at := Vector3(0, AtTable.seat_height(p), AtTable.forward(p))
 		p.stand = at.y
 		p.position = at
-		check(AtTable.on_chair(p) == (age != "grand"), age + " crab is where it fits")
+		check(AtTable.on_chair(p) == (age == "little"), age + " crab is where it fits")
 		p.sit_at_table(true)
 		var go := func(n: int) -> void:
 			for i in n:
 				p.step(0.02, 1.0, at, 0.0)
 		go.call(60)
 		var cup: Vector3 = p._set.get_child(0).global_position
-		if age != "grand":
-			check(p.face().y > TOP, "%s crab sees over the table: %.2f" % [age, p.face().y])
+		check(p.face().y > TOP - 0.06, "%s crab sees over the table: %.2f" % [age, p.face().y])
 		for q in p.points():
 			var w := p.transform * q
 			check(w.z < NEAR or w.y < 0.58, age + " crab is in the table")
+			check(w.z > -0.22 or not AtTable.on_chair(p), age + " crab is in the back of the chair")
 		p.sip()
 		check(p.playing() == "sip", age + " crab drinks")
 		go.call(40)

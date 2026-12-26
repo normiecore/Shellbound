@@ -41,6 +41,7 @@ var _puff := 0.0
 func sit_at_table(on: bool) -> void:
 	at_table = on
 	cup = on
+	_sip = -4.0  # Not before they have sat down.
 	action = "sit" if on else ""
 
 
