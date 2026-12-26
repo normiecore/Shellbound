@@ -26,7 +26,7 @@ static func garments() -> Dictionary:
 
 ## What is known about a garment. One from a newer version of the game is treated as a plain shirt.
 static func about(id: String) -> Dictionary:
-	return garments().get(id, {"id": id, "name": "Something new", "slot": "body", "base": "d8cdb0"})
+	return garments().get(id, Knitted.things().get(id, {"id": id, "name": "Something new", "slot": "body", "base": "d8cdb0"}))
 
 
 static func dyes() -> Dictionary:

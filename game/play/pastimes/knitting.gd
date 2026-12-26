@@ -718,7 +718,7 @@ func _finish_garment() -> void:
 	game.sound.shimmer(1.4)
 	game.buzz(0.4)
 	var item: Dictionary = made.item
-	tray.open_at("garment:%d" % int(item.uid), made.opened)
+	tray.open_at("%s:%d" % ["blanket" if item.id == Blankets.ID else "garment", int(item.uid)], made.opened)
 	var line: String = game.words.scarves.is_made.format({"what": Wardrobe.about(item.id).name, "rows": Scarves.rows(item)})
 	say((line + " " + tell_opened(made.opened)).strip_edges(), 8.0)
 	game.save()
@@ -837,7 +837,7 @@ func _stitch() -> void:
 		_balls[ball].scale = Vector3.ONE * _size_of(wool())
 	if is_full():
 		_own = false
-		say(game.words.scarves.told_full if is_scarf() else game.words.scarves.told_all, 6.0, "Nipper")
+		say(game.words.scarves.told_full if is_scarf() else game.words.scarves.told_blanket if mine.get("what") == Blankets.ID else game.words.scarves.told_all, 6.0, "Nipper")
 	elif on_ball() <= 0:
 		_own = false
 		game.sound.effect("cloth", 1.4, 0.5)

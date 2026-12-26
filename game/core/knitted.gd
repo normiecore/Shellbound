@@ -33,6 +33,7 @@ const PLAIN := "moonflower*1"  ## A garment nobody has chosen colours for, in pi
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/knitting.json"))
 static var _ladder := []
+static var _things := {}
 
 
 static func kept(sim: Sim) -> Dictionary:
@@ -50,7 +51,7 @@ static func part(sim: Sim) -> Dictionary:
 ## Patterns and materials in the order they open: {id, kind: "pattern" or "material", opens}.
 static func ladder() -> Array:
 	if _ladder.is_empty():
-		for id: String in Wardrobe.garments():
+		for id: String in Wardrobe.garments().keys() + things().keys():
 			if is_knitted(id) and taught_by(id) == "":
 				_ladder.append({"id": id, "kind": "pattern", "opens": int(Wardrobe.about(id).knit.opens)})
 		for y: Dictionary in _data.yarns:
@@ -62,6 +63,14 @@ static func ladder() -> Array:
 
 static func is_knitted(id: String) -> bool:
 	return Wardrobe.about(id).has("knit")
+
+
+## What is knitted and nobody wears, by its id, with what clothes.json says of a garment. See core/blankets.gd.
+static func things() -> Dictionary:
+	if _things.is_empty():
+		for each: Dictionary in _data.things:
+			_things[each.id] = each
+	return _things
 
 
 static func total(k: Dictionary) -> int:
@@ -291,7 +300,7 @@ static func rows_of(id: String) -> int:
 static func begin(sim: Sim, k: Dictionary, id: String) -> String:
 	if id not in open_patterns(k):
 		return "shut"
-	if not Scarves.has_room(k) or many(sim) >= MOST:
+	if not Scarves.has_room(k) or (many(sim) >= MOST if id != Blankets.ID else Blankets.items(sim).size() >= Blankets.MOST):
 		return "full"
 	Scarves.begin_new(k, rows_of(id))
 	k.what = id
@@ -355,13 +364,13 @@ static func many(sim: Sim) -> int:
 	return Wardrobe.items(sim).filter(func(i: Dictionary) -> bool: return is_knitted(i.id)).size()
 
 
-## Off the needles and into the wardrobe. Returns {item, opened}, or {} if it isn't done yet.
+## Off the needles and into the wardrobe, or among the blankets. Returns {item, opened}, or {} if it isn't done yet.
 static func finish(sim: Sim, k: Dictionary, now: float) -> Dictionary:
 	var id: String = str(k.get("what", SCARF))
 	if id == SCARF or not Scarves.is_full(k):
 		return {}
 	var opened := count(k, k)
-	var item := Wardrobe.find(sim, id, now)
+	var item := Wardrobe.find(sim, id, now) if id != Blankets.ID else Blankets.add(k, [])
 	item.runs = k.runs.duplicate(true)
 	if Scarves.has_under(k):
 		item.under = k.under.duplicate()
@@ -449,6 +458,7 @@ static func mend(k: Dictionary, said: PackedStringArray) -> void:
 				said.append("quiet.knitting.%s.%s" % [part, id])
 				k[part].erase(id)
 	Fleece.mend(k, said)
+	Blankets.mend(k, said)
 	if k.has("wish") and not k.wish is String:
 		said.append("quiet.knitting.wish")
 		k.erase("wish")

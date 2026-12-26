@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Two smaller trays lie behind it: what to spin a ball with, and whom to give something to. Each has Back.
 ## Things on it are {kind, id}: "pattern" (id of the garment, or NEW for a scarf), "shadow", "raw" (a material), "ball" (a key),
-## "begun" and "scarf" (the number of the piece), "garment" (its uid), "flower" (a dye, or "" for none) and "who" (their key).
+## "blanket" and "bed" (their uids; see core/blankets.gd), "begun" and "scarf" (the number of the piece), "garment" (its uid), "flower" (a dye, or "" for none) and "who" (their key).
 
 const NEW := "new"
 const NEW_LOOK := [["ginger", 12], ["moonflower", 12], ["ginger", 12]]  ## What the pattern of a scarf looks like.
@@ -18,6 +18,8 @@ var _uid := -1  ## The basket that was touched, or -1.
 var _from_crab := false
 var _spinning := ""  ## The material that is being spun, while that tray is out.
 var _giving := -1  ## The garment that is being given away, by its uid.
+var _laying := -1  ## The blanket that is looking for a bed, by its uid.
+var _bed := -1  ## The bed or nest that is looking for a blanket.
 var _spun := {}  ## The last ball: {of, key, rows, flower}, or {key, from} for tweed. It can be undone while the tray is out.
 var _new_here := []  ## What has just been opened, which has a daisy.
 
@@ -35,6 +37,8 @@ func open(basket := -1, show: Variant = -1, opened := []) -> void:
 	_from_crab = basket < 0
 	_spinning = ""
 	_giving = -1
+	_laying = -1
+	_bed = -1
 	_spun = {}
 	var k: Dictionary = _knit.kept()
 	var at := str(show)
@@ -80,6 +84,13 @@ func fill(cloth: Cloth) -> void:
 	if _spinning != "":
 		_fill_flowers(cloth)
 		return
+	if _laying >= 0:
+		_fill_beds(cloth)
+		return
+	if _bed >= 0:
+		for b: Dictionary in Blankets.in_basket(game.sim):
+			_add_blanket(cloth, b)
+		return
 	if _from_crab or not _can_knit():
 		for piece: Dictionary in Scarves.all(k).filter(Scarves.is_scarf):
 			_add_scarf(cloth, k, piece)
@@ -110,6 +121,8 @@ func fill(cloth: Cloth) -> void:
 	for item: Dictionary in Wardrobe.items(game.sim):
 		if Knitted.is_knitted(item.id):
 			_add(cloth, "garment", str(int(item.uid)), tile_of(item), _short(item.id), _whereabouts(item))
+	for b: Dictionary in Blankets.items(game.sim):
+		_add_blanket(cloth, b)
 
 
 func _add(cloth: Cloth, kind: String, id: String, picture: Texture2D, called: String, under: String) -> void:
@@ -215,6 +228,11 @@ func offer(thing: Dictionary, cloth: Cloth) -> void:
 		"who":
 			cloth.act = {"says": says.give_to.format({"name": thing.name})} if thing.get("short", "") == "" else {"says": thing.short, "short": true}
 			cloth.more.back = says.back
+		"blanket":
+			_offer_blanket(Blankets.by_uid(game.sim, int(thing.id)), cloth)
+		"bed":
+			cloth.act = {"says": says.lay_here}
+			cloth.more.back = says.back
 		"garment":
 			_offer_garment(Wardrobe.by_uid(game.sim, int(thing.id)), cloth)
 		"scarf", "begun":
@@ -269,6 +287,8 @@ func tell(thing: Dictionary) -> void:
 		"ball": line = Sayings.capital(says.ball.format({"what": _wool_name(thing.id, true), "n": Knitted.ball(k, thing.id)}))
 		"flower": line = says.plain if thing.id == "" else says.flower.format({"flower": thing.name.to_lower(), "colour": _wool_name(thing.id, false)})
 		"who": line = thing.get("says", "")
+		"blanket": line = _about_blanket(Blankets.by_uid(game.sim, int(thing.id)))
+		"bed": line = thing.get("says", "")
 		"garment": line = _about_garment(Wardrobe.by_uid(game.sim, int(thing.id)))
 		_:
 			var piece := _piece(thing)
@@ -302,8 +322,9 @@ func press(thing: Dictionary, what: String) -> void:
 	if what == "act":
 		what = game.hud.cloth.act.get("does", "act")
 	if what == "back":
-		var to := "raw:" + _spinning if _spinning != "" else "garment:%d" % _giving
+		var to := "raw:" + _spinning if _spinning != "" else "garment:%d" % _giving if _giving >= 0 else "blanket:%d" % _laying
 		_spinning = ""
+		_laying = -1
 		_giving = -1
 		_turn_to(to)
 		return
@@ -325,6 +346,8 @@ func press(thing: Dictionary, what: String) -> void:
 			_close()
 			_sit()
 		"who": _give_to(thing)
+		"blanket": _press_blanket(Blankets.by_uid(game.sim, int(thing.id)), what)
+		"bed": _lay_on(int(thing.id))
 		"garment": _press_garment(Wardrobe.by_uid(game.sim, int(thing.id)), what)
 		"scarf", "begun":
 			var piece := _piece(thing)
@@ -563,3 +586,145 @@ func _give_to(thing: Dictionary) -> void:
 	_giving = -1
 	_close()
 	game.dressing.give_from_tray(thing.id, uid)
+
+
+# --- A finished blanket -----------------------------------------------------------------------------------------------
+
+
+func _add_blanket(cloth: Cloth, b: Dictionary) -> void:
+	var says: Dictionary = game.words.scarves
+	var under: String = says.in_basket
+	if Blankets.is_laid(b):
+		under = says.on_bed.format({"bed": _bed_name(int(b.on))})
+	_add(cloth, "blanket", str(int(b.uid)), tile_of(b), says.blanket, under)
+
+
+## "bed", or whatever it is called that a blanket lies on.
+func _bed_name(uid: int) -> String:
+	for bed: Dictionary in Blankets.beds(game.sim):
+		if int(bed.uid) == uid:
+			return (game.content.name_of(bed.id) as String).to_lower()
+	return "bed"
+
+
+func _offer_blanket(b: Dictionary, cloth: Cloth) -> void:
+	if b.is_empty():
+		return
+	var says: Dictionary = game.words.scarves
+	if Blankets.is_laid(b):
+		cloth.act = {"says": says.off_bed, "does": "off"}
+		if Blankets.beds(game.sim).size() > 1:
+			cloth.more.lay = says.lay_other
+		return
+	cloth.act = {"says": says.lay if _bed < 0 else says.lay_here, "does": "lay"}
+	if _bed < 0:
+		cloth.more.unravel = says.unravel
+
+
+func _about_blanket(b: Dictionary) -> String:
+	if b.is_empty():
+		return ""
+	var says: Dictionary = game.words.scarves
+	var line: String = says.made.format({"what": Wardrobe.about(b.id).name, "rows": Scarves.rows(b)})
+	return line + " " + (says.lies_on.format({"bed": _bed_name(int(b.on))}) if Blankets.is_laid(b) else says.for_bed)
+
+
+func _press_blanket(b: Dictionary, what: String) -> void:
+	if b.is_empty():
+		return
+	var uid := int(b.uid)
+	match what:
+		"lay":
+			if _bed >= 0:
+				_close()
+				_put_on_bed(uid, _bed)
+			elif Blankets.beds(game.sim).is_empty():
+				game.hud.say(game.words.scarves.no_bed, 6.0)
+			else:
+				_laying = uid
+				_turn_to("")
+		"off":
+			_close()
+			take_off_bed(int(b.on))
+		"unravel":
+			_ask_unravel(func() -> void: Blankets.unravel(game.sim, _knit.kept(), uid))
+
+
+## Every bed and nest but the one it lies on, those in sight first.
+func _fill_beds(cloth: Cloth) -> void:
+	var says: Dictionary = game.words.scarves
+	var b := Blankets.by_uid(game.sim, _laying)
+	for bed: Dictionary in Blankets.beds(game.sim).filter(func(i: Dictionary) -> bool: return int(i.uid) != int(b.get("on", 0))):
+		var here: bool = not game.sim.by_uid(int(bed.uid)).is_empty()
+		var has := not Blankets.on(game.sim, int(bed.uid)).is_empty()
+		var dye := FurnitureModels.dye_of(bed)
+		_add(cloth, "bed", str(int(bed.uid)), game.satchel.picture_of(bed.id, dye), game.content.name_of(bed.id), says.has_blanket if has else "" if here else says.elsewhere)
+		cloth.things[-1].paint = bed.id if dye == "" else bed.id + ":" + dye  # Its picture may still have to be painted.
+		cloth.things[-1].says = says.swaps_blanket if has else says.nest_says if bed.id == Kin.HOUSE.nest else says.bed_says
+
+
+## The player walks over to it. In another room it is done without.
+func _lay_on(bed: int) -> void:
+	var uid := _laying
+	_laying = -1
+	_close()
+	var thing: Dictionary = game.sim.by_uid(bed)
+	if thing.is_empty():
+		if not Blankets.lay(game.sim, uid, bed).is_empty():
+			game.sound.effect("cloth", 0.9, 0.8)
+			game.hud.say(game.words.scarves.laid_away.format({"bed": _bed_name(bed)}), 5.0)
+			game.save()
+		return
+	if game.travel.seated:
+		game.travel.leave()
+	game.furniture.sets.indoors.go_to(thing, _put_on_bed.bind(uid, bed), false)
+
+
+func _put_on_bed(uid: int, bed: int) -> void:
+	_changed_bed(bed, Blankets.lay(game.sim, uid, bed), 0.9)
+
+
+## Beside the bed itself (play/arrange.gd): what there is to do with a blanket there, "" for nothing.
+func bed_offers(thing: Dictionary) -> String:
+	if not Blankets.is_bed(thing):
+		return ""
+	return "unlay" if not Blankets.on(game.sim, int(thing.uid)).is_empty() else "lay" if not Blankets.in_basket(game.sim).is_empty() else ""
+
+
+## The only one there is goes on at once. Of several, one is chosen.
+func lay_from_bed(bed: int) -> void:
+	var all := Blankets.in_basket(game.sim)
+	if all.size() == 1:
+		_put_on_bed(int(all[0].uid), bed)
+	elif not all.is_empty():
+		_uid = -1
+		_spinning = ""
+		_giving = -1
+		_laying = -1
+		_bed = bed
+		game.satchel.open("scarves", "blanket:%d" % int(all[0].uid))
+
+
+func take_off_bed(bed: int) -> void:
+	_changed_bed(bed, Blankets.take_off(game.sim, int(Blankets.on(game.sim, bed).get("uid", 0))), 1.15)
+
+
+func _changed_bed(bed: int, before: Dictionary, pitch: float) -> void:
+	if before.is_empty():
+		return
+	game.home.refresh()
+	game.sound.effect("cloth", pitch, 0.9)
+	game.buzz(0.25)
+	var there := func() -> Vector3:
+		return (game.home.things[bed] as Node3D).global_position + Vector3(0, 0.7, 0) if game.home.things.has(bed) else Vector3.INF
+	if (there.call() as Vector3).is_finite():
+		game.arrange.offer_undo(there, func() -> void:
+			if Blankets.put_back(game.sim, before):
+				game.home.refresh()
+				game.sound.effect("cloth", 1.0, 0.7)
+				game.save()
+			else:
+				game.hud.say(game.words.hints.undo_not, 4.0))
+	else:
+		game.hud.say(game.words.scarves.back_in_basket, 4.0)
+	game.save()

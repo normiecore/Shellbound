@@ -313,7 +313,7 @@ func _laid_out(item: Dictionary) -> Dictionary:
 
 static func short_name(called: String) -> String:
 	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown", "Fisher's jumper": "Jumper", "Bell ribbon": "Bell", "Pair of socks": "Socks",
-		"Patterned jumper": "Patterned", "Cable jumper": "Cables", "Hat with ears": "Ear hat", "Bobble hat": "Bobble hat"}.get(called, called)
+		"Patterned jumper": "Patterned", "Cable jumper": "Cables", "Hat with ears": "Ear hat", "Knitted blanket": "Blanket", "Bobble hat": "Bobble hat"}.get(called, called)
 
 
 ## Its picture, painting a dyed one the first time it is asked for.

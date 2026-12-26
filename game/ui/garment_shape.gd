@@ -12,7 +12,7 @@ const MOST := 140  ## Pictures that are kept.
 ## The lowest and the highest point of each, of a picture 1 high.
 const REACH := {"knit_cowl": [0.24, 0.78], "knit_hat": [0.18, 0.84], "knit_bobble": [0.12, 0.74], "knit_shawl": [0.16, 0.82], "knit_jumper": [0.10, 0.90], "knit_ears": [0.14, 0.78], "knit_long_cap": [0.12, 0.84],
 	"knit_poncho": [0.14, 0.86], "knit_lace": [0.18, 0.84], "knit_patterned": [0.10, 0.90], "knit_cable": [0.10, 0.90],
-	"knit_collar": [0.20, 0.82], "knit_flat_cap": [0.30, 0.72], "knit_pockets": [0.08, 0.92], "knit_robe": [0.06, 0.93]}
+	"knit_collar": [0.20, 0.82], "knit_flat_cap": [0.30, 0.72], "knit_pockets": [0.08, 0.92], "knit_robe": [0.06, 0.93], "knit_blanket": [0.12, 0.88]}
 const COLLAR := [[-0.80, 0.30, -0.72], [-0.44, 0.08, -0.36], [0.0, 0.0, 0.0], [0.44, 0.08, 0.36], [0.80, 0.30, 0.72]]  ## The points of a collar: how far to the side, how high, and where they join it.
 const POM := {"knit_bobble": Vector3(0.0, 0.80, 0.24), "knit_long_cap": Vector3(0.56, 0.78, 0.18)}  ## Across, up and how thick.
 
@@ -88,6 +88,10 @@ static func spans(id: String, t: float) -> Array:
 			var out := lerpf(0.94, 0.40, clampf((t - 0.40) / 0.50, 0.0, 1.0)) if t > 0.40 else 0.94 - (0.40 - t) * 1.4
 			var within := lerpf(0.62, 0.44, clampf((t - 0.34) / 0.34, 0.0, 1.0))
 			return [[-out, -within], [-half, half], [within, out]] if t < 0.68 else [[-maxf(out, half), maxf(out, half)]]
+		"knit_blanket":
+			if t < 0.075 or t > 0.925:  # Tassels at both ends.
+				return range(8).map(func(i: int) -> Array: return [(i - 3.5) * 0.205 - 0.055, (i - 3.5) * 0.205 + 0.055])
+			return [[-0.80, 0.80]]
 	# A jumper: the body, and a sleeve on each side that hangs down and out.
 	if t > 0.91:
 		return [[-0.25, 0.25]]

@@ -8,5 +8,9 @@
 		{"id": "alpaca", "name": "Fluffy wool", "opens": 4000, "stuff": "alpaca_knit", "says": "So soft that the stitches hide.", "where": "It's wool, brushed up as it's spun at this basket. Row for row, it takes the same."},
 		{"id": "silk", "name": "Silk", "opens": 6400, "stuff": "silk_knit", "says": "It shines, and slips off the needles if you let it.", "where": "Knit something for a neighbour with a story. Three days on, they leave you some."}
 	],
+	"things_note": "What is knitted and nobody wears, as the garments in clothes.json that say knit. A blanket lies on a bed or in a nest (core/blankets.gd).",
+	"things": [
+		{"id": "knit_blanket", "name": "Knitted blanket", "slot": "bed", "knit": {"opens": 2800, "rows": 160}, "base": "f4f0e4"}
+	],
 	"fond": {"biscuit": "cotton", "pebble": "tweed", "dapple": "cotton", "button": "merino", "reed": "cotton", "mudpie": "wool", "moss": "tweed", "straw": "cotton", "barnacle": "wool", "teacup": "silk", "berry": "merino", "bottle": "silk", "thimble": "merino", "fernlet": "alpaca", "thistle": "tweed", "bell": "silk", "garden": "cotton", "ember": "wool", "frost": "alpaca", "musicbox": "silk", "moonmilk": "silk", "stargazer": "alpaca", "lantern_keeper": "wool", "little_giant": "wool", "quokka": "merino", "tree_frog": "silk", "gull": "cotton", "water_dragon": "cotton", "honeyeater": "silk", "flying_fox": "alpaca", "little_penguin": "wool", "wombat": "tweed", "bowerbird": "silk"}
 }
