@@ -135,14 +135,26 @@ func case_a_person_and_a_story() -> void:
 	await touch_chair(table, 1)
 	await choose("walter")
 	await sits("walter")
-	await until(func() -> bool: return main.close.is_on(), "after a sip he speaks", 60.0)
-	for i in 30:
-		if not main.close.is_on():
-			break
-		await wait(0.6)
-		await tap_at(Vector2(195, 300))
-	await wait(1.0)
+	var walter: Variant = guests()[0]
+	await until(func() -> bool: return walter.sips > 0, "he drinks", 60.0)
+	var spoke := [false]
+	var watch := func() -> void: spoke[0] = spoke[0] or main.close.is_on()
+	process_frame.connect(watch)
+	await wait(14.0)
+	process_frame.disconnect(watch)
+	check(not spoke[0] and not TeaParty.is_told(sim, "walter"), "while the player stands about, nobody begins a story")
+	check(main.tea_guests.about()[0].new, "but there is a mark over him")
+	main.tea_guests.touch_guest(walter)
+	await until(func() -> bool: return main.close.is_on(), "touched, he tells it")
+	await hear_out()
 	check(TeaParty.is_told(sim, "walter"), "and it is remembered")
+	Tea.of(sim).told.erase("story:walter")
+	pot.pour(table, "ginger+taro")
+	main.uses.sit(chair(table, 0), Callable())
+	await until(func() -> bool: return main.close.is_on(), "to somebody at the table he speaks up after a sip", 60.0)
+	await hear_out()
+	check(TeaParty.is_told(sim, "walter"), "and it is remembered again")
+	main.walker.get_up()
 	check(main.tea_guests.invite({"kind": "folk", "id": "nell", "name": "Nell"}), "a person comes too")
 	await sits("nell")
 	var nell: Variant = guests()[-1]
@@ -150,6 +162,16 @@ func case_a_person_and_a_story() -> void:
 	check(main.tea_guests._free(table).is_empty(), "now every chair is taken")
 	pot.clear()
 	await until(func() -> bool: return guests().is_empty(), "with the table cleared they go", 40.0)
+
+
+## Touches until the talk is over.
+func hear_out() -> void:
+	for i in 30:
+		if not main.close.is_on():
+			break
+		await wait(0.6)
+		await tap_at(Vector2(195, 300))
+	await wait(1.0)
 
 
 func case_in_a_cottage() -> void:

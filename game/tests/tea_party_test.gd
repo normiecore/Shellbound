@@ -122,3 +122,16 @@ func what_they_tell() -> void:
 		Named.heard(s, "walter", line)
 		heard = heard or line == TeaParty.data.stories.walter.hint
 	check(heard, "the hint is among the everyday lines")
+	var tea := "+".join(TeaParty.data.stories.marram.tea)
+	check(TeaParty.tells(s, "marram", tea, T0, ["marram", "nettle"]).is_empty() and not TeaParty.tells(s, "marram", tea, T0, ["marram", "pearl"]).is_empty(), "one story is kept back before somebody it is about")
+	for who: String in TeaParty.data.not_at_table:
+		var usual: Array = Named.about(who).get("lines", []).map(func(l: Variant) -> String: return l if l is String else l.say)
+		var not_there: Array = TeaParty.data.not_at_table[who]
+		check(not_there.all(func(l: String) -> bool: return l in usual), "what %s doesn't say at the table is something they say elsewhere" % who)
+		for i in 30:
+			var line := Named.small_talk(s, who, TeaParty.TABLE)
+			if line == "":
+				break
+			Named.heard(s, who, line)
+			if line in not_there:
+				check(false, "%s says at the table: %s" % [who, line])

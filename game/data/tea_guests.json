@@ -1,5 +1,5 @@
 {
- "note": "Who may be asked to tea, what they notice there and what they tell (core/tea_party.gd). A guest is a list of wants in the language of core/deeds.gd, or \"folk\" for whoever Folk would let drop in. tea in a story is what has to be in the pot, whatever else is. hint is an everyday line until the story has been told.",
+ "note": "Who may be asked to tea, what they notice there and what they tell (core/tea_party.gd). A guest is a list of wants in the language of core/deeds.gd, or \"folk\" for whoever Folk would let drop in. tea in a story is what has to be in the pot, whatever else is. hint is an everyday line until the story has been told. not_with names who mustn't be at the table while it is told. not_at_table has the everyday lines of data/neighbours.json that only make sense where somebody lives.",
  "guests": {
   "pim": [
    {
@@ -211,7 +211,10 @@
     "~ She looks round to see who heard that.",
     "Don't tell Nettle. I'll never get her in for dinner."
    ],
-   "again": "Everybody sit still. There. That's all it's for."
+   "again": "Everybody sit still. There. That's all it's for.",
+   "not_with": [
+    "nettle"
+   ]
   },
   "baker": {
    "tea": [
@@ -276,6 +279,39 @@
   ],
   "first": [
    "{name} looks all round, and settles in."
+  ]
+ },
+ "not_at_table": {
+  "button": [
+   "{you}! I said you'd come. I told Walter twice."
+  ],
+  "walter": [
+   "I don't prune. It's the water.",
+   "Button's bothering me again. If you see him, tell him I'm in.",
+   "There's a draught from that hill now. It smells of toast. I don't mind it.",
+   "Evening, {you}. Or morning. It's all one in here."
+  ],
+  "pearl": [
+   "It's the damp that gives it the tone."
+  ],
+  "doris": [
+   "That's my post it's tied to. Four foot down, and a stone at the bottom. It's not going anywhere."
+  ],
+  "norris": [
+   "You've come at a bad time. It's all bad, till about four."
+  ],
+  "marram": [
+   "You came. I wasn't watching the path. I was near the path, looking at it.",
+   "Sit down a minute. The sand'll still be there. That's the trouble with it.",
+   "One, two, Pocket. And {you}. Good. That's everybody."
+  ],
+  "nettle": [
+   "I've named that dune Mum, because it keeps coming after us.",
+   "Burr's asleep. If you're quiet you can hear him being annoying."
+  ],
+  "tuck": [
+   "~ Two eyes come up, see that it's you, and stay up.",
+   "~ He digs himself in, a bit less deep than last time."
   ]
  }
 }

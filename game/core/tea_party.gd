@@ -7,6 +7,7 @@ extends RefCounted
 ## "last:<who>" the day they last spoke of it.
 
 const LEFT_TO_TELL := "story:%s"
+const TABLE := "table"  ## Where somebody is who has been asked to tea, for Named.small_talk.
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tea_guests.json"))
 
@@ -135,10 +136,10 @@ static func is_told(sim: Sim, who: String) -> bool:
 
 
 ## What somebody says over this tea now: {who, lines}, or {}. The first time it is their story, and on another day a word
-## about it.
-static func tells(sim: Sim, who: String, blend: String, now: float) -> Dictionary:
+## about it. `there` are those who would hear it: with somebody it is about among them it keeps for another day.
+static func tells(sim: Sim, who: String, blend: String, now: float, there := []) -> Dictionary:
 	var story: Dictionary = data.stories.get(who, {})
-	if story.is_empty() or not story.tea.all(func(id: String) -> bool: return Tea.has(blend, id)):
+	if story.is_empty() or not story.tea.all(func(id: String) -> bool: return Tea.has(blend, id)) or story.get("not_with", []).any(func(id: String) -> bool: return id in there):
 		return {}
 	if is_told(sim, who):
 		return {"who": who, "lines": [story.again]} if Tea.of(sim).told.get("last:" + who, "") != Crabs.day_of(now) else {}
@@ -172,6 +173,9 @@ static func fault(content: Content) -> String:
 			return who + " can't come, or can't have that tea"
 		if Deeds.fault(content, story.after) != "":
 			return who + ": " + Deeds.fault(content, story.after)
+		for other: String in story.get("not_with", []):
+			if not data.guests.has(other):
+				return "%s keeps quiet before %s, who never comes" % [who, other]
 		for line: String in story.story + [story.hint, story.again]:
 			if line.length() > 110:
 				return "%s says too much at once: %s" % [who, line]

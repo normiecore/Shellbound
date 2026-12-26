@@ -602,11 +602,18 @@ func _drink(g: Guest, dt: float) -> void:
 				g.node.sip()
 	if g.sips == 0 or g.since < TELLS_AFTER or not _is_quiet():
 		return
-	if not _spoke and _tell(g):
+	if not _spoke and _is_with_them() and _tell(g):
 		return
 	if not g.noticed:
 		g.noticed = true
 		_notice(g)
+
+
+## Whether the player sits at this table. Somebody who stands about may be on their way to something else, so for them a
+## story waits under its mark until it is touched.
+func _is_with_them() -> bool:
+	var table := _tea_table()
+	return not table.is_empty() and game.furniture.sets.dining._sits_at(table) >= 0
 
 
 ## Whether the player has a moment, so that nobody talks over anything.
@@ -682,7 +689,7 @@ func touch_guest(g: Guest) -> void:
 	var after := _offer_bye.bind(g)
 	match g.kind:
 		"named":
-			var words_ := Named.small_talk(game.sim, g.id)
+			var words_ := Named.small_talk(game.sim, g.id, TeaParty.TABLE)
 			if words_ != "":
 				Named.heard(game.sim, g.id, words_)
 				_talk(g, [words_], after)
@@ -715,8 +722,12 @@ func _over(g: Guest) -> Variant:
 	return g.node.global_position + Vector3(0, 1.75 if g.kind == "folk" else 0.75, 0)
 
 
+func _has_to_tell(g: Guest) -> Dictionary:
+	return TeaParty.tells(game.sim, g.id, _tea.blend(), game.clock.now(), guests.map(func(o: Guest) -> String: return o.id)) if g.kind != "kin" else {}
+
+
 func _tell(g: Guest) -> bool:
-	var what := TeaParty.tells(game.sim, g.id, _tea.blend(), game.clock.now()) if g.kind != "kin" else {}
+	var what := _has_to_tell(g)
 	if what.is_empty():
 		return false
 	_spoke = true
@@ -742,7 +753,7 @@ func _talk(g: Guest, lines: Array, done: Callable) -> void:
 ## For play/beckon.gd: whoever has something to tell over this tea.
 func about() -> Array:
 	return guests.filter(func(g: Guest) -> bool: return g.there and not g.leaves and g.kind != "kin").map(func(g: Guest) -> Dictionary:
-		return {"node": g.node, "new": g.sips > 0 and not _spoke and not TeaParty.tells(game.sim, g.id, _tea.blend(), game.clock.now()).is_empty(), "touch": touch_guest.bind(g)})
+		return {"node": g.node, "new": g.sips > 0 and not _spoke and not _has_to_tell(g).is_empty(), "touch": touch_guest.bind(g)})
 
 
 func _is_carrying(uid: int) -> bool:
