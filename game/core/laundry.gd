@@ -11,7 +11,7 @@ const SLOW := 0.4  ## How fast it goes under cloud, after dark, worn, in the bas
 const AWAY := 90.0  ## A gap longer than this was spent away, and nobody knows what the weather did.
 const MOST := 4  ## In one wash, as many as there are pegs on a line.
 const TUBS := ["ferry_bucket", "bath_tub", "tin_bath", "rain_barrel"]
-const LINES := ["washing_line", "towel_rail"]  ## What washing hangs on.
+const LINES := ["washing_line", "short_washing_line", "long_washing_line", "towel_rail"]  ## What washing hangs on.
 const FIRES := ["stove", "fire_ring", "fire_bowl"]
 const NEAR := 6  ## Squares from a fire at which a rail is warmed by it.
 const CATCHES := ["body", "feet"]  ## What gets earth and sand on it.
@@ -102,7 +102,7 @@ static func to_hang(sim: Sim) -> Array:
 
 ## A shower on the lines in the garden. It only has to dry again. Returns whether anything got wetter to look at.
 static func rain(sim: Sim, now: float) -> bool:
-	var lines: Array = Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return i.id == "washing_line").map(func(i: Dictionary) -> int: return int(i.uid))
+	var lines: Array = Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return Sizes.kind(i.id) == "washing_line").map(func(i: Dictionary) -> int: return int(i.uid))
 	var changed := false
 	for item: Dictionary in Wardrobe.items(sim):
 		if item.at == "line" and int(item.line_uid) in lines:
@@ -140,7 +140,7 @@ static func speed(sim: Sim, item: Dictionary, sky: float) -> float:
 	for home: Dictionary in [Rooms.garden(sim)] + Rooms.all(sim).values():
 		for on: Dictionary in home.items:
 			if int(on.uid) == int(item.line_uid) and on.id in LINES:
-				return sky if on.id == "washing_line" else (1.0 if _by_a_fire(sim, home, on) else SLOW)
+				return sky if Sizes.kind(on.id) == "washing_line" else (1.0 if _by_a_fire(sim, home, on) else SLOW)
 	return SLOW
 
 

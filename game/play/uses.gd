@@ -29,7 +29,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		game.sites.touch(thing)
 		return true
 	match Hanging.of(thing.id):
-		"washing_line":
+		"washing_line", "short_washing_line", "long_washing_line":
 			if not game.stories.hang(thing):
 				game.dressing.touch_line(thing, at)
 		"sewing_basket": game.dressing.touch_basket(thing)

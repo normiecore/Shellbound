@@ -481,11 +481,11 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		_look.put_mesh(ObjectModels.get_mesh(drawn(thing), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node, Vector3.ZERO, not Groundwork.is_surface(thing.id))  # What lies flat throws no shadow.
 		if FurnitureModels.has(thing.id):
 			FurnitureModels.furnish(node, thing, _look, sim)
-		if thing.id == "washing_line":
+		if Sizes.kind(thing.id) == "washing_line":
 			var hung := Wardrobe.on_line(sim, uid)
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
-				_look.put_mesh(ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn), node, ObjectModels.peg(peg))
+				_look.put_mesh(ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn), node, ObjectModels.peg(peg, thing.id))
 		if thing.id == "towel_rail":
 			for hung: Dictionary in Wardrobe.on_line(sim, uid).values():
 				var worn := Wardrobe.look_of(hung)

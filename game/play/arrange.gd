@@ -839,7 +839,7 @@ func resize(thing: Dictionary, id: String) -> void:
 	_undo_of = -1
 	_resized(thing)
 	if not was.off.is_empty():
-		game.hud.say(game.words.home.shelf_smaller, 5.0)
+		game.hud.say(game.words.home.line_smaller if was.off[0].kind == "garment" else game.words.home.shelf_smaller, 5.0)
 		game.hud.bump()
 	changed(thing, func() -> void:
 		if Sizes.undo(game.sim, thing, was):

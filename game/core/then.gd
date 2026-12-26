@@ -103,7 +103,7 @@ static func home_at(sim: Sim, at: float) -> Sim:
 		elif sim.content.objects.has(part[0]):
 			var item := {"uid": out._uid(), "id": part[0], "tile": tile, "turn": int(part[3]), "from_place": "long_sand", "skin": null, "placed_utc": plan.t, "placed_at": "long_sand", "memory": null}
 			out.state.home.items.append(item)
-			if part[0] == "washing_line":
+			if Sizes.kind(part[0]) == "washing_line":
 				Wardrobe.line_placed(out, int(item.uid), plan.t)
 	for event: Dictionary in sim.state.events:
 		if event.type == "creature_settled" and event.t <= plan.t and sim.content.creatures.has(event.id):
