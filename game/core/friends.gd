@@ -447,6 +447,15 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 				out.last = Workshop.tidy(value, value.job if value is Dictionary and value.get("job") in Workshop.JOBS else "feeder")
 	if look.has("rings"):
 		out.merge(Pottery.tidy(look))
+	if thing.get("id") in Shelf.FINDS:  # What each part of it was mended with, and who lives there.
+		for part: Dictionary in SeaFinds.parts(thing.id):
+			if part.of.has(look.get(part.part)):
+				out[part.part] = look[part.part]
+		if look.get("polish") is String and look.polish == "wax":
+			out.polish = "wax"
+		for key: String in ["water", "frog"]:
+			if look.get(key) is bool:
+				out[key] = look[key]
 	if Refine.is_machine(str(thing.get("id"))):
 		out.merge(Refine.tidy(thing.id, look))
 	if thing.get("id") == Wheel.ID:
