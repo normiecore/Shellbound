@@ -31,6 +31,7 @@ checks = {
     # Without this Godot opens the game data by a path that starts where the program stands, and saving moves that for a moment.
     # Whatever is read just then comes back as nothing, which ends the game. See scripts/read-while-saving.gd.
     "game data is opened by its whole path": info.get("godot_path") == ".",
+    "an invitation can open it": [t.get("CFBundleURLSchemes") for t in info.get("CFBundleURLTypes", [])] == [["teacuptide"]],
     "program": (app / "Shellbound").exists(),
     # Without this the game runs but has no iCloud, Game Center or share page, and nothing else says so.
     "link to Apple is inside the program": b"AppleLinkSide" in (app / "Shellbound").read_bytes(),

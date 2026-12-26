@@ -22,6 +22,7 @@ var told_full := false
 var last_kept := 0  ## When the last copy was handed to iCloud.
 var _notes := {}
 var _since := 0
+var link := ""  ## What the game was opened by, if it was a link, until somebody deals with it.
 var _looked := false  ## What iCloud has is known. After a new install it may still be on its way.
 var _ask := {}
 var _asked := false
@@ -40,11 +41,11 @@ func _init(main: Node) -> void:
 
 func _ready() -> void:
 	if apple == null:
-		var link := Apple.new()
-		if link.works():
-			apple = link
+		var side := Apple.new()
+		if side.works():
+			apple = side
 		else:
-			link.free()
+			side.free()
 	if OS.get_name() == "iOS":
 		print("Link to Apple: ", "yes" if apple else "no")  # scripts/try-in-simulator.sh waits for this.
 	if apple:
@@ -121,6 +122,9 @@ func _look(even_if_off := false) -> void:
 
 func _on_apple(event: Dictionary) -> void:
 	match event.get("e"):
+		"opened":
+			link = str(event.get("url", ""))
+			print("Opened by a link")  # scripts/try-in-simulator.sh waits for this.
 		"all_kept":
 			_looked = true
 			copies.found(event.all)

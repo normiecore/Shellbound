@@ -1103,9 +1103,13 @@ func test_codes_in_words() -> void:
 	for i in 30:
 		var code := Visits.new_code(Visits.INVITE_LONG)
 		var friend := Visits.new_code()
-		check(Visits.find_code(Friends.say("invitation", {"code": Visits.written(code)})) == code, "the whole message can be pasted: " + code)
+		check(Visits.find_code(Friends.say("invitation", {"link": Visits.link_to(code)})) == code, "the whole message can be pasted: " + code)
 		check(Visits.find_code(" " + Visits.written(code).to_lower() + "\n") == code and Visits.find_code(code) == code, "or only the code")
 		check(Visits.find_code("My code is %s, come over" % Visits.written(friend)) == friend and Visits.find_code(friend) == friend, "a friend code as well: " + friend)
+		check(Visits.code_in_link("teacuptide://visit/" + code) == code, "the link opens the game with it")
+		check(Visits.code_in_link("teacuptide://visit/" + friend) == "" and Visits.code_in_link("teacuptide://other/" + code) == "" and Visits.code_in_link("https://example.com/" + code) == "", "and no other link does")
+	for text: String in ["", "teacuptide://visit/", "teacuptide://visit/../../x", "teacuptide://visit/" + "A".repeat(150)]:
+		check(Visits.code_in_link(text) == "", "nothing comes of " + text.left(40))
 	for text: String in ["", "Come over", "K7QF 2MWT XHBB", "K7QF 2MWT", "AAAA BBBB CCCC", "K7Q", "1234 5678 9012"]:
 		check(Visits.find_code(text) == "" or Visits.read_code(Visits.find_code(text), Visits.INVITE_LONG) != "", "nothing is made up from " + text)
 

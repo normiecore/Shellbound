@@ -37,6 +37,11 @@ func shared() -> String:
 	return phones.ann.apple.said
 
 
+## As the iPhone tells it when somebody touches the button on the page behind an invitation.
+func open_by(who: String, url: String) -> void:
+	phones[who].apple.happened.emit({"e": "opened", "url": url})
+
+
 func let_visit(who: String, name: String) -> void:
 	await friends_page(who)
 	await type_name(who, name)
@@ -45,7 +50,7 @@ func let_visit(who: String, name: String) -> void:
 
 func use(who: String, text: String) -> void:
 	await friends_page(who)
-	await press(who, "I have an invitation")
+	await press(who, "Add a friend")
 	type(who, text)
 	await press(who, "Go")
 
@@ -56,7 +61,8 @@ func inviting() -> void:
 	await fits("ann", "the page before there are friends")
 	check(button("ann", "Open my home") == null, "nothing on it needs a friend to be there")
 	shelf.down = true
-	await press("ann", "Invite a friend")
+	await press("ann", "Add a friend")
+	await press("ann", "Send an invitation")
 	await until(func() -> bool: return button("ann", "Try again") != null, "without a signal nothing goes out")
 	check(shared() == "", "that wouldn't work")
 	shelf.down = false
@@ -78,11 +84,11 @@ func coming_in() -> void:
 	await press("ben", "Back")
 	await press("ben", "Close")
 	await use("ben", shared())
-	await until(func() -> bool: return button("ben", "Go over") != null, "he is in", 40.0)
+	await until(func() -> bool: return button("ben", "Visit") != null, "he is in", 40.0)
 	check(read_page("ben").contains("Fern"), "and hears whose friend he is: " + read_page("ben"))
 	await picture("ben", "invite_in")
 	await fits("ben", "coming in by an invitation")
-	await press("ben", "Go over")
+	await press("ben", "Visit")
 	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.VISITING, "Ben is at Ann's while she is out", 40.0)
 	check(away("ben").pal.code == code("ann") and party("ben") == null, "in the kept copy")
 	phones.ben.sim.state.bag.gifts["ginger"] = 3
@@ -128,9 +134,16 @@ func side_by_side() -> void:
 	await friends_page("ann")
 	await picture("ann", "page_with_guest")
 	await fits("ann", "the page with a guest")
-	check(button("ann", "Send somebody home") != null and button("ann", "Say goodnight") == null and not read_page("ann").contains("Share"), "she can send him home, and has nothing to close")
-	await press("ann", "My friends")
-	check(button("ann", "Pip, with a light on") != null or button("ann", "Pip") != null, "her friends are one touch away")
+	check(button("ann", "Say goodnight") == null and not read_page("ann").contains("Share"), "she has nothing to close")
+	check(button("ann", "Pip, with a light on") == null and button("ann", "Pip") == null, "and he is there once")
+	await press("ann", "Pip, here with you")
+	await picture("ann", "guest_card")
+	await fits("ann", "a guest")
+	check(button("ann", "Send them home") != null and button("ann", "Give a gift") != null and button("ann", "Visit") == null, "she can give him something or send him home")
+	await press("ann", "More")
+	check(button("ann", "Stop being friends") != null, "the rest is behind More")
+	await press("ann", "Back")
+	check(button("ann", "Send them home") != null, "and back from there she is with him again")
 	await press("ann", "Back")
 	await press("ann", "Close")
 
@@ -236,16 +249,33 @@ func two_guests() -> void:
 	await round_of("ann")
 	phones.ann.apple.said = ""
 	await friends_page("ann")
-	await press("ann", "Invite a friend")
+	await press("ann", "Add a friend")
+	await press("ann", "Send an invitation")
 	await until(func() -> bool: return shared() != "", "Ann has a new message", 40.0)
 	await press("ann", "Close")
 	out("ann")
-	await let_visit("cat", "Teal")
-	await press("cat", "Close")
+	await quiet("cat")
+	for bad: String in ["teacuptide://visit/", "teacuptide://visit/K7QF2MWTXHBB", "teacuptide://visit/" + code("ann"), "teacuptide://x"]:
+		open_by("cat", bad)
+		await wait(0.5)
+		check(phones.cat.main.backup.link == "" and not phones.cat.main.hud.is_open(), "nothing comes of " + bad)
+	var link := "teacuptide://visit/" + Visits.find_code(shared())
+	open_by("cat", link)
+	await until(func() -> bool: return button("cat", "Say yes") != null, "the link in the message opens the game with a question")
+	await picture("cat", "link")
+	await fits("cat", "the question a link brings")
+	await press("cat", "Not now")
+	check(Visits.pals(phones.cat.sim).is_empty() and Friends.shown(phones.cat.sim) == "", "no is an answer")
+	await phones.cat.main.together.open_page()
+	open_by("cat", link)
+	await press("cat", "Say yes")
+	await type_name("cat", "Teal")
+	await press("cat", "Let friends visit")
 	for who: String in ["ben", "cat"]:
-		await use(who, shared())
-		await until(func() -> bool: return button(who, "Go over") != null, who + " is in", 40.0)
-		await press(who, "Go over")
+		if who == "ben":
+			await use(who, shared())
+		await until(func() -> bool: return button(who, "Visit") != null, who + " is in", 40.0)
+		await press(who, "Visit")
 		await until(func() -> bool: return phones[who].main.mode == phones[who].main.Mode.VISITING, who + " is at Ann's", 40.0)
 	await wait(40.0)
 	check(party("ben") == null and party("cat") == null, "nobody is home")
@@ -253,6 +283,9 @@ func two_guests() -> void:
 	await until(func() -> bool: return names_of("ann").size() == 2 and names_of("ben").size() == 2 and names_of("cat").size() == 2, "Ann comes home, and all three are there", 200.0)
 	await wait(2.0)
 	await picture("ann", "three")
+	open_by("ann", link)
+	await until(func() -> bool: return read_page("ann").contains("That's your own"), "her own invitation is no use to her")
+	await press("ann", "Close")
 	near("ann").go(Visits.pals(phones.ann.sim)[0])
 	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.VISITING, "Ann goes out to see one of them", 60.0)
 	await until(func() -> bool: return not away("ben").pal.is_empty() and not away("cat").pal.is_empty(), "and leaves them in her garden", 60.0)
