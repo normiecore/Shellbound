@@ -29,6 +29,7 @@ const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it c
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "field", or "home:" and a set of furniture.
+var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind of thing that is laid out (core/shelves.gd), or "" for all of them. Not where things are made, which has pockets.
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
@@ -116,6 +117,7 @@ func open(what_for := "", show := "") -> void:
 	mode = what_for
 	only = ""
 	many = 1
+	into = -1
 	_chosen = ""
 	_chosen_at = INF
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
@@ -663,7 +665,7 @@ func _do() -> void:
 			game.sim.make(thing.id)
 		if game.hands.take_out(thing.kind, thing.id):
 			cloth.open = false
-			game.arrange.put_near()
+			game.arrange.put_near(into)
 		if others > 0:
 			game.hud.say(game.words.satchel.others % others, 5.0)
 
@@ -1112,7 +1114,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		return
 	if game.mode == game.Mode.SHORE:
 		game.hud.cloth.refuse(index)
-		game.hud.say(game.words.hints.only_home % game.crab_name(), 3.0)
+		game.hud.say(_not_here(thing), 4.0)
 		return
 	if game.travel.seated and thing.kind not in ["gift", "dish"]:
 		game.travel.leave()
@@ -1129,6 +1131,13 @@ func _tell_stuff(kind: String) -> void:
 	game.hud.say("%s %s" % [game.words.home.stuff[kind], "" if game.together.away.on() else game.where_from(kind)], 7.0)
 
 
+## Why something can't be put down ashore. A seed or a dug-up plant can go into an empty bed, if there is one here that suits it.
+func _not_here(thing: Dictionary) -> String:
+	if thing.kind not in ["seed", "potted"]:
+		return game.words.hints.only_home % game.crab_name()
+	return game.words.hints.bed_here if game.beds.has_room(thing.id) or game.field.has_room(thing.id) else game.words.hints.plant_later
+
+
 func _tell(thing: Dictionary) -> void:
 	if thing.kind == "material":
 		_tell_stuff(thing.id)
@@ -1137,7 +1146,7 @@ func _tell(thing: Dictionary) -> void:
 		game.hud.say(Friends.say("satchel"), 4.0)
 		return
 	if game.mode == game.Mode.SHORE and thing.kind in ["gift", "seed", "potted", "stored", "made", "keepsake"]:
-		game.hud.say(game.words.keepsakes.get(thing.id, "") if thing.kind == "keepsake" else game.words.hints.only_home % game.crab_name(), 4.0)
+		game.hud.say(game.words.keepsakes.get(thing.id, "") if thing.kind == "keepsake" else _not_here(thing), 4.0)
 		return
 	match thing.kind:
 		"back":

@@ -113,6 +113,7 @@ func _seeds_for(thing: Dictionary) -> bool:
 	if not room or not game.uses.has_to_plant():
 		return false
 	game.satchel.open()
+	game.satchel.into = int(thing.uid)
 	say("seed_here")
 	return true
 
@@ -126,6 +127,9 @@ func _lid(frame: Dictionary) -> void:
 	var up := Models.lid_is_up(frame, game.sim)
 	gesture("pat", 0.35)
 	keep(frame, "lid", "down" if up else "up")
+	if game.uses.has_soil(frame) and not game.sim.seen("said:frame"):  # The lid is all that a touch does, so what it is for has to be said.
+		game.sim.mark_seen("said:frame")
+		say("frame_soil", 6.0)
 	var lid := part_of(frame, "lid")
 	if lid == null:
 		return

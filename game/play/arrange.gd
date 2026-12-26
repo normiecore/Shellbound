@@ -662,8 +662,9 @@ func _one_more(thing: Dictionary) -> bool:
 
 
 ## Something has been taken out of the satchel with its button, so there is no finger to carry it: it goes on free ground near
-## the player, where it can be seen. From there it is held and moved like anything else, or put back.
-func put_near() -> void:
+## the player, where it can be seen. From there it is held and moved like anything else, or put back. A plant goes into the pot
+## or bed that was touched for it (`into`, a uid), if there is still room.
+func put_near(into := -1) -> void:
 	if not game.hands.busy():
 		return
 	var job: Dictionary = game.hands.carrying
@@ -672,6 +673,8 @@ func put_near() -> void:
 	var screen: Vector2 = game.view.get_viewport().get_visible_rect().size
 	var open := Rect2(Vector2(36, 120), screen - Vector2(72, 300))
 	var least := INF
+	var pot: Dictionary = game.sim.by_uid(into) if job.plant else {}
+	var soil: Array = [] if pot.is_empty() else game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn))
 	for one: Array in job.get("rims", job.fits.map(func(t: Vector2i) -> Array: return [t, job.turn])):
 		var middle: Vector3 = game.hands.rim_at(one[0], one[1]) if job.has("rims") else game.home.thing_middle(job.id, one[0], job.turn, job.plant)
 		var gap := middle - from
@@ -684,6 +687,8 @@ func put_near() -> void:
 				far += 100.0
 			if own in game.hands._would_cover(job, [], one[0]):  # Nor does the player.
 				far += 10.0
+			if one[0] in soil:
+				far -= 1000.0
 		if far < least:
 			least = far
 			job.tile = one[0]

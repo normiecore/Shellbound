@@ -17,15 +17,16 @@
  "bath_night": "The birds are asleep. The water is all yours.",
  "bare_trellis": "It will grow whatever flower you give it. You haven't one picked.",
  "grown_trellis": "All {flowers}, right to the top. Give it another kind and it will try that.",
- "seed_here": "There is room in it. Pull up a seed or a plant and let go over the soil.",
+ "seed_here": "There is room in it. Touch a seed or a plant, then Plant.",
  "not_flower": "That isn't a flower. It would only be confused.",
  "no_flowers": "Five jars and nothing picked. Flowers go here.",
  "stand_full": "All five jars are full. Touch one to take it back.",
  "no_clothes": "There is nothing to lend it. You're wearing it all.",
  "hive_empty": "Nobody home. Bees want two plants in flower within three steps.",
  "hive_new": "The bees have moved in. There'll be a jar of honey tomorrow.",
- "hive_done": "Today's jar is taken. There'll be another tomorrow.",
+ "hive_done": "They're hard at it. There'll be a jar of honey tomorrow.",
  "honey": "Honey. It goes on bread, and the bread is in there too.",
+ "frame_soil": "There's soil under the glass. A seed or a plant from the satchel can go in it.",
  "too_tall": "The {plant} has grown out of the top. The lid stays up."
 }
 }
