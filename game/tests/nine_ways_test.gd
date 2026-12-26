@@ -84,6 +84,9 @@ func case_a_small_crab_is_found() -> void:
 
 
 func case_an_animal_is_found() -> void:
+	sim.state.home.items = []  # Nobody can go up to one that stands where everything around it is full.
+	sim.state.home.plants = []
+	main.home.refresh()
 	var kin: Dictionary = Kin.arrive(sim, main.clock.now())
 	Kin.meet(sim, kin, main.clock.now())
 	kin.name = "Pocket"
