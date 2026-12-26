@@ -32,7 +32,7 @@ class Filter extends "res://tests/together_test.gd".Wire:
 
 	func carry(from: String, to: String, text: String, sure: bool) -> void:
 		if old.has(to) or old.has(from):
-			var said: Variant = JSON.parse_string(text)
+			var said: Variant = JSON.parse_string(text) if text.begins_with("{") else null
 			var m: Dictionary = said if said is Dictionary else {}
 			if m.get("k") == "x" and m.x == "inside":
 				m.x = "never_heard_of"
@@ -280,10 +280,14 @@ func go_out(who: String) -> void:
 	await calm(who)
 	main.view.recentre()
 	await wait(0.6)
-	for point: Vector3 in main.here_home().door_points() if main.here_home() is Room else []:
-		var at := on_screen(who, main.here_home().to_global(point))
-		if Rect2(20, 120, 350, 590).has_point(at) and company(who).at(at) == "":
-			await tap_at(who, at)
+	for go in 6:  # One of the animals may be sitting in front of it.
+		for point: Vector3 in main.here_home().door_points() if main.here_home() is Room else []:
+			var at := on_screen(who, main.here_home().to_global(point))
+			if Rect2(20, 120, 350, 590).has_point(at) and company(who).at(at) == "":
+				await tap_at(who, at)
+				break
+		await wait(3.0)
+		if not is_in(who):
 			break
 	await until(func() -> bool: return not is_in(who) and settled(who), who + " is outside again", 30.0)
 	await wait(0.6)

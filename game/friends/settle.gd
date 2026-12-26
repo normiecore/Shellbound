@@ -132,7 +132,7 @@ func beside(id: String, tries := TRIES) -> void:
 	var sat := _sits(id)
 	var seat: Dictionary = game.here_sim().by_uid(place.uid).duplicate() if place.has("uid") else {}
 	game.walker.go(place.from, false, func() -> void:
-		if not visit.party or not visit.company.people.has(id) or sat and _where(id).distance_to(place.at) > 4.0:
+		if not visit.party or not visit.company.people.has(id) or visit.company.people[id].down or sat and _where(id).distance_to(place.at) > 4.0:
 			return  # They have got up and gone.
 		var now: Dictionary = game.here_sim().by_uid(place.uid) if place.has("uid") else {}
 		var is_there: bool = seat.is_empty() or not now.is_empty() and Sim.tile_of(now) == Sim.tile_of(seat) and int(now.turn) == int(seat.turn)

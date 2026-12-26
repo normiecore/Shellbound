@@ -208,25 +208,25 @@ func a_message() -> void:
 	await wait(2.0)
 
 
-## While he is away again Ann wants to go into her own house. A tester's friend had gone, and she still couldn't.
+## Ann goes into her own house with Ben there, and again while he has put his phone away. A tester's friend had gone, and she
+## still couldn't.
 func her_house() -> void:
 	var ann: Node = phones.ann.main
 	var hut: Dictionary = put("hut")
 	await until(func() -> bool: return not hut.is_empty() and ann.home.things.has(int(hut.uid)), "Ann has a hut")
 	await quiet("ann")
 	ann.stories.go_in(hut)
-	await until(func() -> bool: return toast("ann").contains("indoors yet"), "with Ben there her house says that it waits", 30.0)
-	check(ann.together.in_company() and not ann.rooms.enter(hut) and ann.person.visible and not ann.hud.is_open(), "and doesn't pretend to let her in")
-	await put_away("ben", 6.0)
-	check("ben" in names_of("ann") and not ann.together.in_company(), "he has put his phone away")
-	check(ann.rooms.enter(hut), "and her house is hers")
-	await until(func() -> bool: return ann.rooms.on() and ann.mode == ann.Mode.HOME, "she is inside", 30.0)
-	check(party("ann") == null, "nobody is counted as there: %s" % [names_of("ann")])
-	take_out("ben", 40.0)
-	await until(func() -> bool: return ann.together._knocks.has("ben"), "Ben is back, in her garden as she left it", 150.0)
-	check(phones.ben.main.mode == phones.ben.main.Mode.VISITING and ann.rooms.on(), "and she isn't pulled out")
+	await until(func() -> bool: return ann.rooms.on() and ann.mode == ann.Mode.HOME, "she goes in with Ben there", 30.0)
+	await until(func() -> bool: return company("ben").people.ann.place == ann.rooms.number() and not company("ben").people.ann.person.visible, "he sees that she is indoors")
+	check(phones.ben.main.mode == phones.ben.main.Mode.VISITING and "ben" in names_of("ann"), "and stays")
+	await put_away("ben", 70.0)
+	check("ben" in names_of("ann") and ann.rooms.on(), "he puts his phone away, and she is still in")
+	take_out("ben", 70.0)
+	await until(func() -> bool: return "ben" in names_of("ann") and not party("ann").is_away("ben") and not party("ann").has_slipped("ben"), "Ben is back", 150.0)
+	await until(func() -> bool: return company("ben").people.has("ann") and company("ben").people.ann.place == ann.rooms.number(), "and knows that she is indoors", 30.0)
+	check(ann.rooms.on(), "and she isn't pulled out")
 	ann.rooms.leave()
-	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "outside they see each other", 60.0)
+	await until(func() -> bool: return company("ben").people.ann.person.visible and company("ann").people.ben.person.visible, "outside they see each other", 60.0)
 	await wait(2.0)
 
 

@@ -845,6 +845,8 @@ func _tell_all_to(id: String) -> void:
 
 
 func _is_out_of_sight(id: String) -> bool:
+	if company.people.has(id) and company.people[id].down:
+		return true
 	var where := company.body(id).global_position + Vector3(0, 1.0, 0)
 	return game.view.is_position_behind(where) or not game.hud._root.get_viewport_rect().has_point(game.view.unproject_position(where))
 

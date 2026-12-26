@@ -593,7 +593,7 @@
   "_": ""
  },
  "rooms": {
-  "shut": "The door is shut. Once {host} has been inside, you can go in too.",
+  "shut": "The door is shut just now.",
   "out": "The door is shut while {host} is out.",
   "gone": "{host} has packed up the house, so you're back in the garden.",
   "way_out": "Go outside"

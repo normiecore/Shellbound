@@ -69,7 +69,7 @@ func _serve_now() -> void:
 func going_in() -> void:
 	if sharing_pot() and not game.cooking.busy():
 		game.cooking.start(false)
-	together._pot_shared = false
+	together._pot_shared = together._pot_shared and game.cooking.busy()  # Nobody misses their bowl if the visit ends before it is done.
 	together._pot_wait = 0.0
 
 
