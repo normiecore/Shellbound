@@ -48,7 +48,7 @@ func by_the_rules() -> void:
 	var had := SaveFile.version_of(sim.state)
 	var step := Outdoors.put(sim, PLACE, SPOT, "stored", Sim.look_key(bag.stored_items[0]), now)
 	check(not step.is_empty() and Outdoors.thing(sim, PLACE, SPOT).id == "log_stool" and bag.stored_items.size() == 1, "it goes there out of the satchel")
-	check(had < 7 and SaveFile.version_of(sim.state) == 7, "and an older build leaves this home alone")
+	check(had < 8 and SaveFile.version_of(sim.state) == 8, "and an older build leaves this home alone")
 	check(not Wild.is_bare(sim, PLACE, SPOT) and Outdoors.could_put(sim, PLACE, SPOT).is_empty() and not Patches.of(sim, PLACE).has(SPOT), "the spot is full, and holds one")
 	check(Wild.clear(sim, PLACE, SPOT, now).is_empty() and Wild.dig_up(sim, PLACE, SPOT, now).is_empty() and not Wild.let_grow(sim, PLACE, SPOT, now), "and nothing wild is taken for it")
 	Wild.look_after(sim, now + 1e7)
