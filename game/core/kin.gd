@@ -213,6 +213,13 @@ static func _at_home(sim: Sim, id: String) -> bool:
 	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool: return i.id == id and not House.is_up(Sim.tile_of(i)))
 
 
+## Whether a bowl or a nest it has yet to try stands where it can get to it. Then there is nothing left to make: it goes there
+## by itself (play/kin.gd).
+static func stands(sim: Sim, what: String) -> bool:
+	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool:
+		return i.id == HOUSE.get(what, "") and i.get("look") is Dictionary and not i.get("egg", false) and not House.is_up(Sim.tile_of(i)))
+
+
 ## The one of these that stands on a floor above, where nobody can use it, or {}. A nest with an egg in it is where it should be.
 static func upstairs(sim: Sim, id: String) -> Dictionary:
 	for item: Dictionary in Rooms.garden(sim).items:
@@ -256,7 +263,7 @@ static func _has_food(sim: Sim, c: Dictionary) -> bool:
 static func wants_made(sim: Sim) -> String:
 	for c: Dictionary in about(sim):
 		var what := wish(sim, c)
-		if HOUSE.has(what) and sim.stored_count(HOUSE[what]) == 0 and upstairs(sim, HOUSE[what]).is_empty():
+		if HOUSE.has(what) and not stands(sim, what) and sim.stored_count(HOUSE[what]) == 0 and upstairs(sim, HOUSE[what]).is_empty():
 			return what
 	return ""
 
