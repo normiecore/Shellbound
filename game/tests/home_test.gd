@@ -45,7 +45,7 @@ func rich(sim: Sim) -> void:
 
 
 func _initialize() -> void:
-	for test: String in ["first_clothes", "wear_and_hang", "sun_dried", "line_moves", "sewing", "dyeing", "every_pot", "every_plant", "something_new", "apron", "eating", "tables",
+	for test: String in ["first_clothes", "wear_and_hang", "sun_dried", "line_moves", "sewing", "dyeing", "every_pot", "every_plant", "something_new", "apron", "eating", "kinds_of_meal", "stew_finds", "tables",
 			"warm_finds", "iceberg", "clock_backwards", "older_home", "saving"]:
 		var before := failures
 		call("test_" + test)
@@ -253,6 +253,41 @@ func test_eating() -> void:
 		var after := float(plant.stage_ready_utc) - START
 		check(is_equal_approx(after / before, 2.0 / 3.0 if fed else 0.75), "watering, fed %s: %s" % [fed, after / before])
 		sim.state.home.plants.erase(plant)
+
+
+func test_kinds_of_meal() -> void:
+	for id: String in Kitchen.dishes():
+		check(Kitchen.dishes()[id].get("good") in Kitchen.GOODS + ["luck"], "%s is good for something" % id)
+	var sim := opening()
+	check(Kitchen.eaten(sim, START, "ginger_tea") == "drink" and sim.is_warm(START + H * 3.9) and not sim.is_warm(START + H * 4.1), "tea keeps warm for as long as the meal lasts")
+	check(Kitchen.eaten(sim, START + H, "berry_cakes") == "sweet" and sim.is_warm(START + H * 3.9), "and cake after it takes nothing away")
+	check(Kitchen.does(sim, "drink", START + H * 3.9) and Kitchen.does(sim, "sweet", START + H * 4.9) and not Kitchen.does(sim, "drink", START + H * 4.1), "each has its own time")
+	check(Kitchen.eaten(sim, START + H * 2, "fig_cake") == "", "more of the same goes on longer and begins nothing")
+	check(Kitchen.care(sim, START + H * 2) == Kitchen.FED_CARE, "cake is still a meal")
+	Kitchen.eaten(sim, START + H * 2, "cliff_salad")
+	check(Kitchen.care(sim, START + H * 5.9) == 0.5 and Kitchen.care(sim, START + H * 6.1) == 0.25, "greens make watering do more")
+	var had := {}
+	for i in 60:
+		var other := opening()
+		other.rng.seed = i
+		had[Kitchen.eaten(other, START, "pot_luck")] = true
+	check(had.size() == 4 and not had.has(""), "pot luck can be any of them: %s" % [had.keys()])
+	var older := opening()
+	older.state.kitchen = {"dishes": {}, "recipes_utc": {}, "fed_until_utc": START + H, "hot_until_utc": null}
+	check(not Kitchen.does(older, "stew", START) and Kitchen.care(older, START) == Kitchen.FED_CARE, "a meal from before does what it did")
+
+
+func test_stew_finds() -> void:
+	for least: String in ["driftwood", "stone", "fibre"]:
+		var sim := opening()
+		sim.state.crab.place = "washing_cove"
+		sim.state.bag.materials = {"driftwood": 9, "stone": 9, "fibre": 9}
+		sim.state.bag.materials[least] = 2
+		Kitchen.eaten(sim, START, "shore_stew")
+		var usual := sim.pickups("washing_cove", START).size()
+		sim.go_ashore(START)
+		var found := sim.pickups("washing_cove", START)
+		check(found.size() == usual + 1 and found[-1].kind == least, "one more, and it is %s" % least)
 
 
 func test_tables() -> void:

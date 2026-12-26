@@ -53,8 +53,15 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 
 func _touch_table(table: Dictionary, at: Vector2) -> void:
 	var place := place_at(table, at)
-	if not Meals.dish_at(table, place).is_empty():
-		eat_at(table, place)
+	var dish := Meals.dish_at(table, place)
+	if not dish.is_empty():
+		var offers := [["eat", eat_at.bind(table, place)], ["take", func() -> void:
+			go_to(table, func() -> void:
+				if Meals.dish_at(still(table), place) == dish:
+					take_off(still(table), place), false)]]
+		if how_many(table) < room(table) and not _choices(table).is_empty():
+			offers.append(["add", choose.bind(table)])
+		game.arrange.ask(table, offers)
 	elif _sits_at(table) >= 0:  # Without getting up.
 		choose(table)
 	else:

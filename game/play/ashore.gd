@@ -656,6 +656,7 @@ func beach_middle() -> Vector3:
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.crabs.hurry():
 		return
+	game.wild.leave()
 	var shore: Shore = game.shore
 	var sim: Sim = game.sim
 	for one: Array in _under_finger(at, origin, ray):
@@ -735,7 +736,7 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 				add.call(_gap_to(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at), reach, _go_and.bind(area.pickup_tile(i), _take.bind(area, i)))
 		for id: String in area.patches:
 			if area.patches[id].gift.visible:
-				add.call(_gap_to(area.patch_middle(id), at), reach, _go_and.bind(area.spot(id), _take_patch.bind(area, id)))
+				add.call(_gap_to(area.patch_middle(id), at), reach, game.wild.ask_patch.bind(area, id) if game.content.plants.has(area.patches[id].kind) else _go_and.bind(area.spot(id), _take_patch.bind(area, id)))
 	var loose := not out.is_empty()
 	if shore in here:  # Everybody belongs to the landing, also who stands further in.
 		for who: String in shore.people:
@@ -1261,6 +1262,8 @@ func _take(area: Shore, index: int) -> void:
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
 	var named: String = {"driftwood": "Wood", "fibre": "Long grass"}.get(kind, kind.capitalize())
+	if game.sim.state.places[area.place].spots[index].get("stew") == true:
+		named = (game.words.meal.find as String).format({"what": named})
 	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) if many > 1 else named))
 
 

@@ -4,7 +4,7 @@ extends Node
 ## words while one is being done, and has its two buttons: what comes next, in the middle under a thumb, and the way out in
 ## the satchel's place. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
 const BESIDE := 108.0  ## Kept clear for the other one on both sides, so that it stays in the middle for either hand.
@@ -269,18 +269,24 @@ func use(thing: Dictionary) -> bool:
 
 func tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	if game.together.in_company():  # With friends about, a touch on the ground is for walking there with them.
-		return false
+		if not game.together.hosting() or minf(named("cup").gap_to(at), named("sea_room").gap_to(at)) > 1.0:
+			return false
+		game.together.say("company_waits", {}, 5.0)
+		return true
 	return _begun(all.any(func(p: Pastime) -> bool: return p.tap_home(at, origin, ray)))
 
 
 func gap_ashore(at: Vector2) -> float:
-	return INF if game.together.in_company() else all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
+	return all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
 
 
 ## The nearest to the finger goes first. Two of them can stand close together.
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	if game.together.in_company():
-		return false
+	if game.together.in_company():  # A friend may have come by themselves, so whoever touches something here hears why it waits.
+		if gap_ashore(at) > game.REACH:
+			return false
+		game.together.say("company_waits", {}, 5.0)
+		return true
 	var order := range(all.size()).map(func(i: int) -> Array: return [all[i].gap_ashore(at), i])
 	order.sort()
 	if not game.is_sure() and order[0][0] <= game.REACH:

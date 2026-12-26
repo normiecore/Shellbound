@@ -164,6 +164,14 @@ static func find_code(typed: String) -> String:
 	return ""
 
 
+## Whether there is a code in it from a game before visits at any time. Those have eight letters, and open nothing now.
+static func has_old_code(typed: String) -> bool:
+	if read_code(typed, Gate.LONG) != "":
+		return true
+	var each := RegEx.create_from_string("(?<![A-Za-z0-9])[%s]{4}[ -]?[%s]{4}(?![A-Za-z0-9])".replace("%s", LETTERS))
+	return each.search_all(typed).any(func(m: RegExMatch) -> bool: return read_code(m.get_string(), Gate.LONG) != "")
+
+
 ## In threes, which is how people read them out. An invitation is in fours, so nobody takes one for the other.
 static func written(code: String) -> String:
 	var n := code.length() / 3
@@ -730,6 +738,13 @@ static func read_gate(text: String, sim: Sim, whose: String) -> Dictionary:
 		"turn": _whole(json.data.get("turn")), "own": json.data.own if json.data.get("own") is String and json.data.own.length() < 1000 else ""}
 
 
+## Whether it was kept by a game newer than this one, which knows records up to `known`. Then it is this game that has to be
+## brought up to date, and nothing is wrong with what was kept.
+static func is_newer(text: String, known: int) -> bool:
+	var json := JSON.new()
+	return json.parse(text) == OK and json.data is Dictionary and _whole(json.data.get("v")) > known
+
+
 ## Whether it is theirs. A friend from before there were locks is known by the first one they show.
 static func is_theirs(sim: Sim, pal: Dictionary, shut: String) -> bool:
 	if not pal.has("shut") and shut != "":
@@ -1021,6 +1036,7 @@ static func is_from(text: String, code: String) -> bool:
 
 ## Reads one of the notes at my door. Returns what came of it: {pal, new, invited, gifts, watered, printed}, {knock} for
 ## somebody who would like to be let in, or {} for nothing new. `invited`: they are a friend since, by an invitation.
+## `newer`: a parcel waits that only a newer game can open.
 static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictionary:
 	var room := Rooms.step_out(sim)  # They called at the garden, also while the player is in a room.
 	var news := _read_note(sim, slot, text, now)
@@ -1065,7 +1081,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		pal.has = has
 		sim.dirty = true
 	var crab: String = json.data.crab if sim.crabs.kinds.has(json.data.get("crab")) else ""
-	var out := {"pal": pal, "new": fresh, "invited": invited, "gifts": 0, "sent": false, "watered": [], "printed": false, "wrote": false}
+	var out := {"pal": pal, "new": fresh, "invited": invited, "gifts": 0, "sent": false, "watered": [], "printed": false, "wrote": false, "newer": false}
 	var acts := Friends._list(json.data.get("acts")).slice(0, 50)
 	acts = acts.filter(func(a: Variant) -> bool: return a is Dictionary and _whole(a.get("n"), -1) > int(place.n) and _whole(a.n) <= LATEST)
 	acts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _whole(a.n) < _whole(b.n))
@@ -1077,6 +1093,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 				if out.gifts == 0:
 					var parcel := Friends.leave_parcel(sim, act.gift, _tile(act), name, now) if Friends.can_be_given(sim.content, act.get("gift")) else {}
 					if parcel.is_empty():
+						out.newer = Friends.is_too_new(sim.content, act.get("gift"))
 						break
 					parcel.pal = int(pal.uid)  # Two friends can have the same name.
 					out.gifts = 1
@@ -1104,7 +1121,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 				sim.state.friends.hosted = int(sim.state.friends.hosted) + 1
 		place.n = _whole(act.n)
 		sim.dirty = true
-	return out if fresh or out.gifts > 0 or not out.watered.is_empty() or out.printed or out.wrote else {}
+	return out if fresh or out.gifts > 0 or not out.watered.is_empty() or out.printed or out.wrote or out.newer else {}
 
 
 ## The page of whoever this note is from, begun if there is none yet, with what else they did.

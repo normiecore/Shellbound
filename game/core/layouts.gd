@@ -135,7 +135,7 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 	var jobs := []
 	for i in wants.size():
 		if found.has(i):
-			jobs.append(found[i].merged({"id": wants[i].id if Hanging.can(wants[i].id) else str(found[i].thing.id), "tile": wants[i].tile, "turn": wants[i].turn}))
+			jobs.append(found[i].merged({"id": wants[i].id if Hanging.can(wants[i].id) and Hanging.of(wants[i].id) == Hanging.of(found[i].thing.id) else Hanging.of(found[i].thing.id), "tile": wants[i].tile, "turn": wants[i].turn}))
 		elif wants[i].id not in STAYS and not Sites.is_site(wants[i].id):
 			out.missing.append(wants[i].id)
 	for thing: Dictionary in left:
@@ -170,11 +170,11 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 
 
 static func _is_like(thing: Dictionary, part: Dictionary, close: int) -> bool:
-	if Hanging.of(thing.id) != Hanging.of(part.id) and not (close == 0 and Sites.MARK + str(thing.id) == part.id):  # Finished since.
+	if Sizes.kind(Hanging.of(thing.id)) != Sizes.kind(Hanging.of(part.id)) and not (close == 0 and Sites.MARK + str(thing.id) == part.id):  # Finished since.
 		return false
 	match close:
 		0: return int(thing.uid) == part.uid
-		1: return ("" if thing.get("skin") == null else str(thing.skin)) == part.skin
+		1: return Hanging.of(thing.id) == Hanging.of(part.id) and ("" if thing.get("skin") == null else str(thing.skin)) == part.skin
 	return true
 
 

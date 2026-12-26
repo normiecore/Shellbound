@@ -38,7 +38,7 @@ static func unplant(sim: Sim, plant: Dictionary) -> bool:
 	return true
 
 
-## Water a plant. Works once per stage and takes a quarter off what is left of it, or a third after a meal.
+## Water a plant. Works once per stage and takes a quarter off what is left of it, a third after a meal, or half after greens.
 static func care(sim: Sim, plant: Dictionary, now: float) -> bool:
 	if not sim.can_care(plant):
 		return false
@@ -48,7 +48,7 @@ static func care(sim: Sim, plant: Dictionary, now: float) -> bool:
 		plant.stage_ready_utc = now + 75.0
 	else:
 		var left: float = maxf(0.0, plant.stage_ready_utc - now)
-		plant.stage_ready_utc = now + left * (1.0 - (Kitchen.FED_CARE if Kitchen.is_fed(sim, now) else sim.content.rules.care_cuts_remaining_stage_by))
+		plant.stage_ready_utc = now + left * (1.0 - Kitchen.care(sim, now))
 	sim.mark_seen("water")
 	sim.dirty = true
 	return true

@@ -3,6 +3,7 @@ extends Node
 ## Working a field by touch, a row at a time: mending the plough, ploughing, sowing, watering, picking, and what each
 ## place adds of its own. The rules are in core/fields.gd, and world/field.gd draws it.
 
+const PICKS := "row"  ## What Pick does here: a row at a time.
 const PACE := 0.42  ## Seconds a bed takes to plough.
 
 var game: Node
@@ -111,12 +112,19 @@ func _use_plough(place: String, _which: String) -> void:
 	game.nipper.knows("field")
 	if Fields.has_plough(sim):
 		_plough(place)
-	elif Fields.mend_plough(sim):
+	elif _missing() == "":
+		var v := view(place)
+		game.wild.ask(game.ashore.part(), func() -> Vector3: return v.plough.global_position + Vector3(0, 0.35, 0), [["mend", game.words.fields.mend, _mend.bind(place)]])
+		game.hud.say(game.words.fields.can_mend, 6.0)
+	else:
+		game.hud.say(game.words.fields.broken % _missing(), 7.0)
+
+
+func _mend(place: String) -> void:
+	if here() == place and Fields.mend_plough(game.sim):
 		_do("hammer", "make")
 		_after(place)
 		game.hud.say(game.words.fields.mended, 6.0)
-	else:
-		game.hud.say(game.words.fields.broken % _missing(), 7.0)
 
 
 func _missing() -> String:
@@ -184,6 +192,14 @@ func _use_weed(place: String, _which: String) -> void:
 	if best < 0:
 		game.hud.say(game.words.fields.weed_none if Fields.beds(sim, place).is_empty() else game.words.fields.weed_enough, 6.0)
 		return
+	var v := view(place)
+	game.wild.ask(game.ashore.part(), func() -> Vector3: return v.weed.global_position + Vector3(0, 0.2, 0), [["rake", game.words.fields.weed_rake, _rake_in.bind(place, best)]])
+
+
+func _rake_in(place: String, best: int) -> void:
+	var sim: Sim = game.sim
+	if here() != place or not view(place).weed.visible:
+		return
 	var from: Vector3 = view(place).weed.global_position
 	Fields.rake_in(sim, best, game.clock.now())
 	_do("dig", "scoop")
@@ -246,8 +262,8 @@ func _use_bed(place: String, b: String) -> void:
 	var id: String = Fields.beds(sim, place)[b].id
 	if Fields.stage(sim, place, b, now) < 0:  # From a newer build.
 		game.hud.say(words.growing, 5.0)
-	elif Fields.has_gift(sim, place, b, now):
-		_pick(place, row)
+	elif is_ripe(place, b):
+		game.sound.play("tap")  # Pick all lies beside it.
 	elif Fields.can_water(sim, place, b, now):
 		for each: String in Fields.beds(sim, place).keys():
 			if Fields.row_of(each) == row:
@@ -350,6 +366,14 @@ func plant_at(place: String, b: String) -> Array:
 	var now: float = game.clock.now()
 	var at := Fields.stage(game.sim, place, b, now)
 	return [] if at < 0 else [Fields.beds(game.sim, place)[b].id, at, Fields.waits(game.sim, place, b, now)]
+
+
+func is_ripe(place: String, b: String) -> bool:
+	return Fields.has_gift(game.sim, place, b, game.clock.now())
+
+
+func pick_ripe(place: String, b: String) -> void:
+	_pick(place, Fields.row_of(b))
 
 
 ## Returns the step that `undo` takes back.
