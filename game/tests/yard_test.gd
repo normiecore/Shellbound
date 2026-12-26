@@ -64,6 +64,9 @@ func machine_rules() -> void:
 		Refine.mend(one, said)
 		check(Refine.load_of(one) == (2 if bad.n is int and bad.n == 2 else 0) and (Refine.load_of(one) == 0 or Refine.is_done(s, one, T0)), "a damaged one is mended: %s" % [one])
 	check(Friends._tidy_look({"id": "kiln", "look": {"n": 400, "done_utc": T0, "walks": 3, "x": "words"}}) == {"n": 8, "done_utc": T0}, "friends see no more than they need")
+	var table := {"id": "dining_table", "look": {"on": [{"kind": "dish", "id": "honey", "t": T0, "done": 9}, {"kind": "dish", "id": "honey", "t": T0}]}}
+	var given: Array = Friends._tidy_look(table).on
+	check(given[0].get("done") == 3 and not given[1].has("done"), "what was eaten at a table is not a meal again for a friend")
 
 
 func order_rules() -> void:

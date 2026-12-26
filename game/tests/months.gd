@@ -1085,7 +1085,7 @@ func ledger() -> Dictionary:
 		for id: String in Shelf.shows(item):
 			add.call("find", id)
 		for held: Variant in [item.get("holds")] + Holds.on(item):
-			if held != null:
+			if held != null and not held.has("done"):  # What was eaten at the table is gone, and only its plate is left.
 				add.call({"keepsake": "find", "dish": "bowl", "gift": "gift", "thing": "thing"}[held.kind], held.id)
 	for plant: Dictionary in Rooms.plants(sim) + sim.state.bag.get("potted", []):
 		add.call("plant", plant.id)
