@@ -910,7 +910,7 @@ static func last_time(sim: Sim) -> Dictionary:
 		var what := "planted" if thing.has("stage") else "made"
 		var at: Variant = thing.get("planted_utc" if what == "planted" else "placed_utc")
 		var found: bool = sim.content.objects.get(thing.id, {}).get("found", false)  # Come upon or given, not made.
-		if at == null or found or thing.get("memory") == "here_before" or at <= sim.state.created_utc or at >= sim.state.visit.started_utc:
+		if at == null or found or thing.get("memory") == "here_before" or at <= sim.state.created_utc or at < sim.last_came_utc or at >= sim.state.visit.started_utc:
 			continue
 		if what == "made" and sim.content.objects.get(thing.id, {"found": true}).get("found", false):  # Come upon, or given.
 			continue
