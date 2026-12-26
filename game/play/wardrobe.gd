@@ -681,7 +681,8 @@ func give(friend: Dictionary, item: Dictionary) -> bool:
 	if not Wardrobe.fits(item.id, friend.slots) and not Wardrobe.taste(friend.who, friend.kind).get("bare", false):
 		game.sound.effect("tap", 0.7, 0.7)
 		var own: String = Wardrobe.taste(friend.who, friend.kind).get("own", says.no_head)
-		var fits: String = says.fits[friend.slots[0] if friend.slots.size() == 1 else "both"]
+		var sewn: Array = friend.slots.filter(func(at: String) -> bool: return at in Wardrobe.FITS_ANYONE)
+		var fits: String = says.fits[sewn[0] if sewn.size() == 1 else "both"]
 		_says(own if slot in Wardrobe.FITS_ANYONE else (says["no_body" if Knitted.is_knitted(item.id) else "too_big"] as String).replace("{fits}", fits), friend, item)
 		return false
 	if how != "wont" and item.at == "friend" and item.get("who") == friend.who:
