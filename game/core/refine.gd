@@ -162,7 +162,8 @@ static func next(sim: Sim) -> String:
 ## What that one still waits for: [[the line about it in data/home/yard.json, whether it has come]].
 static func waits_for(sim: Sim, id: String) -> Array:
 	return sim.content.objects[id].get("after", []).map(func(want: Dictionary) -> Array:
-		return ["wait_%s_%s" % [Deeds.kind_of(want), str(want[Deeds.kind_of(want)]).replace(":", "_")], Deeds.holds(sim, want)])
+		var named: Dictionary = want.any[0] if want.get("any") is Array else want  # Of several ways, the first is the one to tell.
+		return ["wait_%s_%s" % [Deeds.kind_of(named), str(named[Deeds.kind_of(named)]).replace(":", "_")], Deeds.holds(sim, want)])
 
 
 ## Where to get something that is made: {how, place, when} as Sim.where_is() has it. `how` is "ready" with some waiting at the
