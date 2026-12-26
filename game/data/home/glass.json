@@ -1,0 +1,4 @@
+{"things": [
+{"id": "large_glasshouse", "name": "Large glasshouse", "pocket": "garden", "cost": {"stone": 14}, "size": [4, 3], "under": [4, 5, 6, 7], "tags": ["planter"], "after": [{"made": "glasshouse"}, {"seen": "made:planks"}],
+ "about": "Two long beds and a walk between them, with the weather kept outside."}
+], "say": {}}
