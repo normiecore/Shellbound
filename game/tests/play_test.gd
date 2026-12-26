@@ -765,18 +765,17 @@ func find_pocket(id: String) -> void:
 		await wait(0.3)
 
 
-## In a full satchel, most of what there is a lot of lies in a pouch.
-func open_pouch(kind: String, id: String) -> void:
+## In a full satchel, the kinds of things lie along the top, and one of them leaves less to slide past.
+func open_shelf(kind: String) -> void:
 	var cloth: Cloth = main.hud.cloth
-	if cloth.things.any(func(t: Dictionary) -> bool: return t.kind == kind and t.id == id):
+	var shelf := Shelves.of(kind)
+	if not cloth.chips.all.any(func(c: Dictionary) -> bool: return c.id == shelf):
 		return
-	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "pouch" and t.id == kind and id in t.holds)
-	if at < 0:
-		return
-	cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
-	await process_frame
-	await tap_at(cloth.middle_of(at))
+	cloth.chips.on = shelf
+	cloth.show_chip()
+	await tap_at(cloth.middle_of_chip(shelf))
 	await wait(0.3)
+	check(main.satchel.only == shelf, "only that kind is laid out")
 
 
 ## Opens the satchel, slides along the cloth to a thing, and either pulls it up or, for settings, taps it.
@@ -804,7 +803,7 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 			await tap_at(cloth.middle_of_page(i))
 			await until(func() -> bool: return main.hud.is_open(), "%s opens" % kind)
 			return true
-	await open_pouch(kind, id)
+	await open_shelf(kind)
 	if kind == "made" and not cloth.things.any(func(t: Dictionary) -> bool: return t.id == id and t.kind == kind):
 		await find_pocket(id)
 	var index := -1

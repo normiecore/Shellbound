@@ -119,6 +119,7 @@ func _furnish(now: float) -> void:
 	Hoard.ensure(self)
 	Layouts.ensure(self)
 	Handy.ensure(self)
+	Recent.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.

@@ -248,12 +248,13 @@ func pages() -> void:
 			main.postcards.close()
 			main.hud.close()
 	main.satchel.open()
-	var pouches := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "pouch" and t.id == "stored")
-	check(pouches.size() == 1 and pouches[0].holds.size() > 40, "the satchel really was full")
-	check(cloth.things.size() <= 20, "a full satchel is still a short cloth: %d things" % cloth.things.size())
-	var last: String = pouches[0].holds[0]
+	var stored := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "stored")
+	check(stored.size() > 40, "the satchel really was full")
+	var last: String = stored[-1].id
 	main.satchel.open("", last)
-	check(cloth.things.any(func(t: Dictionary) -> bool: return t.id == last and t.kind == "stored"), "asked for something in a pouch, it opens the pouch")
+	await wait(0.8)
+	var there := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == last and t.kind == "stored")
+	check(cloth.chosen == there and Rect2(0, 0, 390, 844).has_point(cloth.middle_of(there)), "asked for something, it lies there chosen: %s" % cloth.middle_of(there))
 	cloth.open = false
 	sim.state.bag.stored_items = packed
 	await wait(1.0)
