@@ -16,6 +16,16 @@ func stand(tile: Vector2i, towards: Vector3) -> void:
 	main.arrivals.know_all()
 
 
+## Whoever would rather sit is asked only once, and can sit there again with the flowers still in the satchel.
+func case_who_would_rather_sit() -> void:
+	await with_flowers()
+	await touch_eye()
+	await press(main.words.steps.present.sit)
+	await until(func() -> bool: return main.travel.seated, "they sit down by its eyes", 15.0)
+	check(int(sim.state.bag.gifts.pigface) == 2, "and keep the flowers")
+	check(not main.travel.offer_present(), "it doesn't ask again in this visit")
+
+
 # --- A present ----------------------------------------------------------------------------------------------------
 
 
@@ -24,6 +34,7 @@ func with_flowers() -> void:
 		s.visit.number = 2
 		s.crab.gifts = 0
 		s.bag.gifts = {"pigface": 2})
+	main.travel._not_now = 0
 	main.ideas_on = true
 	main.nipper._rethink()
 	main.nipper.choose(main.nipper.key_of(["give"]))

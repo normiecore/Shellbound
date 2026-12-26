@@ -25,6 +25,7 @@ var _time := 0.0
 var _level := 0.0  ## Height of the seat, for the view.
 var _felt := 0.0  ## Seconds left of looking round at whoever just touched it.
 var _felt_visit := 0  ## The visit in which it last had something said about that.
+var _not_now := 0  ## The visit in which somebody would rather sit than give it something.
 var _run := 0  ## Goes up when the player leaves the seat, so that what was going on there knows to stop.
 
 
@@ -107,9 +108,11 @@ func touch_shell(where: Vector3, what := "shell") -> void:
 
 
 ## While a present is what is asked for, its face is where people take it. Returns whether that was the thing to do.
+## Whoever would rather not isn't asked again in that visit, and an eye is for sitting by and stroking as always.
 func offer_present() -> bool:
 	var gifts: Dictionary = game.sim.state.bag.gifts
-	if not game.ideas_on or game.nipper.idea.get("id", "") != "give" or gifts.is_empty() or game.hud.is_open() or game.hands.busy():
+	if not game.ideas_on or game.nipper.idea.get("id", "") != "give" or gifts.is_empty() or game.hud.is_open() or game.hands.busy() \
+			or _not_now == int(game.sim.state.visit.number):
 		return false
 	var id: String = game.nipper.idea.get("show", "")
 	if not gifts.has(id):
@@ -123,8 +126,16 @@ func offer_present() -> bool:
 			game.hud.close()
 			if game.sim.state.bag.gifts.has(id):
 				game.hands.hold_out(id)],
-		[lines.stay if seated else lines.sit, game.hud.close if seated else go]], game.hud.close)
+		[lines.stay if seated else lines.sit, _rather_not]], game.hud.close)
 	return true
+
+
+func _rather_not() -> void:
+	_not_now = int(game.sim.state.visit.number)
+	if seated:
+		game.hud.close()
+	else:
+		go()
 
 
 ## A hand on its eye or its face, from the seat in front of it. Once a visit there are words for that.
