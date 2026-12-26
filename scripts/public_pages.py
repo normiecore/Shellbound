@@ -1,4 +1,5 @@
-"""Makes privacy.html and support.html, the two public pages the App Store asks for, in a folder of their own.
+"""Makes the public pages in a folder of their own: privacy.html and support.html, which the App Store asks for, and
+visit.html, which the link in an invitation opens.
 
     python3 scripts/public_pages.py OUT_FOLDER
 
@@ -8,6 +9,7 @@ on for players goes in: the switches are read from game/project.godot. pages.yml
 import html
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -43,6 +45,38 @@ SUPPORT = [
     ("What happens if I delete the game?", "The homes on that phone go with it. If you want to keep one, turn on Save to iCloud in Settings first."),
     ("What does it cost?", "Nothing. There are no ads and nothing to buy."),
 ]
+
+
+# The code of the invitation is after a # in the address, which browsers keep to themselves, so GitHub never gets it. The
+# page only hands it to the game, and only if it looks like a code. Messages shows the picture and the title under the link.
+VISIT = """<meta property="og:title" content="Come and see my home in Teacup Tide">
+<meta property="og:description" content="An invitation to visit, whether I'm in or out.">
+<meta property="og:image" content="https://normiecore.github.io/teacuptide/poster.jpg">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<style>
+main{text-align:center}img{width:100%;max-width:15rem;aspect-ratio:1;object-fit:cover;object-position:50% 74%;border-radius:1.25rem;display:block;margin:0 auto 1.5rem}
+.open{display:block;max-width:19rem;margin:1.5rem auto;padding:1rem;border-radius:1rem;background:#1c4d55;color:#fdf6e6;border:2px solid #fdf6e6;outline:1px solid #1c4d55;
+font-size:1.25rem;font-weight:bold;text-decoration:none}
+.small{font-size:1rem}[hidden]{display:none}
+</style></head><body><main>
+<img src="poster.jpg" alt="A giant hermit crab at sea with a small garden on its back">
+<h1>You're invited</h1>
+<div id="whole" hidden><p>A friend would like you to see their home.</p>
+<a class="open" id="open" href="#">Open Teacup Tide</a>
+<p class="small">Nothing happens? You need Teacup Tide on this iPhone first. Then come back and touch the button again.</p>
+<p class="small">You can also type this in the game, in Friends, under Add a friend: <b id="code"></b></p></div>
+<p id="broken">Part of this link is missing. Ask your friend to send the invitation again.</p>
+<script>
+const code = decodeURIComponent(location.hash.slice(1)).toUpperCase();
+if (/^[A-Z0-9]{12}$/.test(code)) {
+  document.getElementById("open").href = "teacuptide://visit/" + code;
+  document.getElementById("code").textContent = code.match(/.{4}/g).join(" ");
+  document.getElementById("whole").hidden = false;
+  document.getElementById("broken").hidden = true;
+}
+</script>
+<footer class="small"><a href="privacy.html">Privacy policy</a></footer></main></body></html>
+"""
 
 
 def switches():
@@ -82,9 +116,14 @@ def support():
     return "\n".join(out)
 
 
+def visit():
+    return HEAD.format(title="An invitation to Teacup Tide").replace("</head><body><main>\n", "") + VISIT
+
+
 OUT.mkdir(parents=True, exist_ok=True)
-for name, page in {"privacy": privacy(), "support": support()}.items():
-    if re.search(r"shellbound|\{\w+\}|\[", page.split("</style>")[1], re.I):
+for name, page in {"privacy": privacy(), "support": support(), "visit": visit()}.items():
+    if re.search(r"shellbound|\{\w+\}|\[", page.split("<main>")[1].split("<script>")[0], re.I):
         sys.exit(f"{name}: the old name or an unfilled gap is in it")
     (OUT / f"{name}.html").write_text(page)
     print(f"{name}.html written")
+shutil.copy(GAME.parent / "web/poster.jpg", OUT / "poster.jpg")

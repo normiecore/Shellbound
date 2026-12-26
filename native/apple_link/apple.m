@@ -10,6 +10,7 @@
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
 //          crafted {id, ok, open, shut, text}, the answer to the three about locks
+//          opened {url}, when the game was opened by a link such as teacuptide://visit/CODE. It comes without being asked for
 //          shared {done, to} | share_failed | file {text, found, chosen}
 //          phone {heat 0 to 3, saving, battery 0 to 1 or -1, charging, model, system, other_sound, less_motion, text,
 //          used and room, in MB: the memory in use, and how much more iOS would give before it closes the game}
@@ -488,11 +489,43 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 
 @end
 
+// --- Opened by a link ----------------------------------------------------------------------------------------------
+
+// Godot hands on what iOS tells the app to whoever has put themselves on its list, but keeps no link itself.
+@interface AppleLinkOpened : NSObject <UIApplicationDelegate, UIWindowSceneDelegate>
+@end
+
+@implementation AppleLinkOpened
+
+- (void)take:(NSSet<UIOpenURLContext *> *)links {
+	for (UIOpenURLContext *link in links) {
+		if (link.URL.absoluteString.length < 200) tell(@"opened", @{@"url": link.URL.absoluteString});
+	}
+}
+
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options {
+	[self take:options.URLContexts];  // The game wasn't running.
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)links {
+	[self take:links];
+}
+
+@end
+
+// Before the app starts, because the link that starts it is told only once. Godot's list is made in its +load, and all of
+// those come before this.
+__attribute__((constructor)) static void listen_for_links(void) {
+	happened = [NSMutableArray new];
+	Class godot = NSClassFromString(@"GDTAppDelegate");
+	SEL add = NSSelectorFromString(@"addService:");
+	if ([godot respondsToSelector:add]) ((void (*)(id, SEL, id))[godot methodForSelector:add])(godot, add, [AppleLinkOpened new]);
+}
+
 bool link_ask(const char *what, const char *with) {
 	static AppleLinkSide *side;
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{
-		happened = [NSMutableArray new];
 		side = [AppleLinkSide new];
 	});
 	NSString *name = @(what);

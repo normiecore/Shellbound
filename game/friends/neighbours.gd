@@ -43,6 +43,7 @@ var _prints := []  ## Nodes of the tracks at home, beside what each says: [node,
 var _shown_prints := ""
 var _shells_lit := false
 var _tick := 0.0
+var _link_waits := 0.0  ## Seconds that a link has been waiting for the player to be free.
 
 
 func _init(main: Node) -> void:
@@ -90,6 +91,8 @@ func step(dt: float) -> void:
 		_tick = 1.0
 		_every_second()
 	_show_far()
+	if game.backup.link != "":
+		_look_at_link(dt)
 
 
 func woke() -> void:
@@ -913,7 +916,7 @@ func invite() -> void:
 		hud.open_choice(_why_not(), [["Try again", invite], ["Close", hud.close]])
 		return
 	open_page()
-	send(Friends.say("invitation", {"code": Visits.written(one.code)}))
+	send(Friends.say("invitation", {"link": Visits.link_to(one.code)}))
 
 
 ## What to say when something couldn't go.
@@ -1042,7 +1045,7 @@ func _ask_stop() -> void:
 func _add_friend(words := "friend_code", typed := "") -> void:
 	var hud: Hud = game.hud
 	var field := LineEdit.new()
-	field.placeholder_text = "The code in it"
+	field.placeholder_text = "Their message, or a code"
 	field.text = typed
 	field.max_length = 600  # The whole message can be pasted, and the code is found in it.
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1064,6 +1067,44 @@ func _add_friend(words := "friend_code", typed := "") -> void:
 		if Visits.find_code(field.text) != "":
 			use.call(), 20)
 	hud.open_parts([hud._answer("Send an invitation", invite), hud._line(Friends.say(words), 18), field, hud._side_by_side([paste, hud._answer("Go", use, 20)], 2), hud._answer("Back", open_page, 18)], hud.close)
+
+
+## The game was opened by the link in an invitation. The player touched it a moment ago, so it goes before any page that is
+## open, but not before a story or a visit.
+func _look_at_link(dt: float) -> void:
+	if game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING] or game.keeper.holding or game.stories.is_showing() or game.postcards.is_open():
+		return
+	var free: bool = game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.rooms.on() and not game.hands.busy() and not game.travel.busy and not game.build.on \
+			and not game.together._turning and (game.together.party == null or game.together.meeting.is_on())
+	if not free:
+		if _link_waits == 0.0:
+			say("link_waits", {}, 6.0)
+		_link_waits += dt
+		return
+	_link_waits = 0.0
+	var code := Visits.code_in_link(game.backup.link)
+	game.backup.link = ""
+	if code != "":
+		_open_link(code)
+
+
+## Any page on the web could open the game like this, so nobody becomes a friend before the player has said so.
+func _open_link(code: String) -> void:
+	var hud: Hud = game.hud
+	if Visits.of(game.sim).invites.any(func(i: Dictionary) -> bool: return i.code == code):
+		hud.open_choice(Friends.say("code_mine"), [["Close", hud.close]])
+		return
+	hud.open_choice(Friends.say("link_ask"), [["Say yes", _say_yes.bind(code)], ["Not now", hud.close]])
+
+
+## Whatever has to be asked before the first visit is asked on the way.
+func _say_yes(code: String) -> void:
+	if Friends.shown(game.sim) == "":
+		game.together._choose_name(_say_yes.bind(code))
+	elif not is_open():
+		_ask_first(_say_yes.bind(code))
+	else:
+		use_code(code)
 
 
 ## An invitation takes me there. A friend code, as on a postcard, is a knock.

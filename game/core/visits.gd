@@ -51,6 +51,8 @@ const LETTERS := "23456789BCDFGHJKLMNPQRSTVWXYZ"  ## No vowels, so no code is a 
 const LONG := 9  ## The last letter is worked out from the others, so a slip of the thumb is noticed.
 const PLACES := 12  ## The most friends.
 const SLOTS := 24  ## Places by each door. More than friends, as whoever was let go or turned away may leave their note standing.
+const PAGE := "https://normiecore.github.io/teacuptide/visit.html"
+const OPENS := "teacuptide://visit/"
 const INVITE_LONG := 12
 const INVITE_FOR := 14.0 * 86400.0
 const INVITE_LEFT := 7.0 * 86400.0  ## One with less time than this isn't sent any more.
@@ -166,6 +168,17 @@ static func find_code(typed: String) -> String:
 static func written(code: String) -> String:
 	var n := code.length() / 3
 	return "%s %s %s" % [code.substr(0, n), code.substr(n, n), code.substr(2 * n)] if code != "" else ""
+
+
+## An invitation as a link. It opens a page of ours with a button that opens the game (scripts/public_pages.py). The code is
+## after a #, which stays on the phone: whoever keeps that page never gets it.
+static func link_to(code: String) -> String:
+	return PAGE + "#" + code
+
+
+## The code in a link that opened the game, or "". Only an invitation: a friend code is for knocking, which people do themselves.
+static func code_in_link(url: String) -> String:
+	return read_code(url.trim_prefix(OPENS), INVITE_LONG) if url.begins_with(OPENS) else ""
 
 
 ## The gate.
