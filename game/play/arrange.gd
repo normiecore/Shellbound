@@ -11,7 +11,7 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "door": "Doorway", "fill": "Fill in"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "door": Color("c9793f"), "fill": Color("c9793f"), "clear": Color("b0763c"), "grow": Color("4f9070")}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "door": Color("c9793f"), "fill": Color("c9793f"), "clear": Color("b0763c"), "grow": Color("4f9070"), "cut": Color("4f9070")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -934,7 +934,7 @@ func _look_for_bed(plant: Dictionary, count: int, way: Vector2i) -> void:
 	var most := 0
 	for to: Vector2i in ([way] if way != Vector2i.ZERO else []) + WAYS:
 		var n := 0
-		while n < 6 and _takes_seed(tile + to * (n + 1), tile):
+		while n < 6 and _takes_seed(plant.id, tile + to * (n + 1), tile):
 			n += 1
 		if n > most:
 			most = n
@@ -945,8 +945,8 @@ func _look_for_bed(plant: Dictionary, count: int, way: Vector2i) -> void:
 		lay = {"id": plant.id, "tile": tile + way, "turn": 0, "way": way, "after": int(plant.uid), "count": count, "left": LAID, "wait": 0.3, "node": null, "plant": true}
 
 
-func _takes_seed(tile: Vector2i, beside: Vector2i) -> bool:
-	return game.sim.can_plant(tile) and game.sim.terrace_of(tile) == game.sim.terrace_of(beside)
+func _takes_seed(id: String, tile: Vector2i, beside: Vector2i) -> bool:
+	return game.sim.can_plant(tile, -1, id) and game.sim.terrace_of(tile) == game.sim.terrace_of(beside)
 
 
 func _has_seed(id: String) -> bool:
@@ -955,7 +955,7 @@ func _has_seed(id: String) -> bool:
 
 func _can_lay() -> bool:
 	if lay.has("plant"):
-		return _has_seed(lay.id) and game.sim.can_plant(lay.tile)
+		return _has_seed(lay.id) and game.sim.can_plant(lay.tile, -1, lay.id)
 	return can_more(lay.id) and game.sim.can_place(lay.id, lay.tile, lay.turn)
 
 
@@ -1100,7 +1100,7 @@ func draw_for(layer: Control, buttons: Array, words: Array, clear: float) -> voi
 			"dig": _spade(clear)
 			"back": _back(clear)
 			"clear": _sickle(clear)
-			"grow": _sprout(clear)
+			"grow", "cut": _sprout(clear)
 		_word(token.at + Vector2(0, SIZE * _scale()), token.says, 15, clear)
 	for word: Array in words:
 		_word(word[0], word[1], word[2], clear)

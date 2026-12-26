@@ -63,7 +63,13 @@
   {"id": "fig", "name": "Fig tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "figs", "tags": ["tree", "fruit", "tall", "food"]},
   {"id": "lychee", "name": "Lychee tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "lychees", "tags": ["tree", "fruit", "tall", "food"]},
   {"id": "starfruit", "name": "Starfruit tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "starfruit", "tags": ["tree", "fruit", "tall", "food"]},
-  {"id": "papaya", "name": "Papaya tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "papayas", "tags": ["tree", "fruit", "tall", "food"]}
+  {"id": "papaya", "name": "Papaya tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "papayas", "tags": ["tree", "fruit", "tall", "food"]},
+  {"id": "beach_hibiscus", "name": "Beach hibiscus", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 48, "gift": "hibiscus flowers", "tags": ["tree", "flower", "tall"]},
+  {"id": "tree_fern", "name": "Tree fern", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 48, "gift": "curled fronds", "tags": ["tree", "leaf", "damp", "tall"]},
+  {"id": "tea_tree", "name": "Coast tea tree", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 24, "gift": "tea tree sprigs", "tags": ["tree", "flower", "tall"]},
+  {"id": "boronia", "name": "Pink boronia", "area": "home", "phase": "first", "grow_hours": 48, "bear_hours": 24, "gift": "pink bells", "tags": ["flower", "nectar", "low"]},
+  {"id": "white_boronia", "name": "White boronia", "area": "home", "phase": "first", "grow_hours": 48, "bear_hours": 24, "gift": "white bells", "tags": ["flower", "nectar", "low"]},
+  {"id": "mangrove", "name": "Mangrove", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 48, "gift": "mangrove pods", "tags": ["tree", "leaf", "tall"]}
  ],
  "objects": [
   {"id": "tarp_shelter", "name": "Tarp shelter", "phase": "first", "cost": {"driftwood": 3, "fibre": 2}, "tags": ["shelter"], "size": [2, 2]},

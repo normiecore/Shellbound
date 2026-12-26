@@ -806,7 +806,7 @@ func add_dish(id: String) -> void:
 
 func add_seed(id: String) -> void:
 	var count := int(game.sim.state.bag.seeds[id])
-	_add("seed", id, game.hud.thumbs.get("seed:" + id), "seed" if count == 1 else "%d seeds" % count, game.content.name_of(id))
+	_add("seed", id, game.hud.thumbs.get("seed:" + id), Cuttings.seed_word(id) if count == 1 else "%d %s" % [count, Cuttings.seed_word(id, count)], game.content.name_of(id))
 
 
 func add_potted(id: String) -> void:
@@ -1173,6 +1173,8 @@ func tell_bare(thing: Dictionary, more := 1) -> bool:
 func _not_here(thing: Dictionary) -> String:
 	if thing.kind not in ["seed", "potted"]:
 		return game.words.hints.only_home % game.crab_name()
+	if thing.id in Cuttings.IN_WATER:
+		return game.words.cuttings.water
 	return game.words.hints.bed_here if game.beds.has_room(thing.id) or game.field.has_room(thing.id) else game.words.hints.plant_later
 
 

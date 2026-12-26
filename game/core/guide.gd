@@ -481,12 +481,14 @@ static func _nice_to_try(sim: Sim, out: Array) -> void:
 
 
 static func _seed_words(sim: Sim) -> Dictionary:
-	return {"thing": sim.content.name_of(_next_seed(sim)).to_lower()}
+	var id := _next_seed(sim)
+	return {"thing": "%s %s" % [sim.content.name_of(id).to_lower(), Cuttings.seed_word(id)], "what": Cuttings.seed_word(id)}
 
 
 ## A seed to suggest: something not growing at home yet, if there is one.
 static func _next_seed(sim: Sim) -> String:
-	var seeds: Array = sim.state.bag.seeds.keys()
+	var pond: bool = sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == Groundwork.WATER)
+	var seeds: Array = sim.state.bag.seeds.keys().filter(func(id: String) -> bool: return pond or id not in Cuttings.IN_WATER)
 	for id: String in seeds:
 		if not _grows_here(sim, id):
 			return id

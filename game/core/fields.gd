@@ -142,7 +142,7 @@ static func pace(sim: Sim, place: String, id: String) -> float:
 
 ## In the dunes only what stands the wind takes, until there is shelter. Anywhere else everything does.
 static func suits(sim: Sim, place: String, id: String) -> bool:
-	return sim.content.plants.has(id) and (place != "dunes" or Revive.suits(sim, place, id))
+	return sim.content.plants.has(id) and id not in Cuttings.IN_WATER and (place != "dunes" or Revive.suits(sim, place, id))
 
 
 ## Seconds in each of its two stages here.

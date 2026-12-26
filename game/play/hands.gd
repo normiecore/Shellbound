@@ -423,7 +423,7 @@ func _places_for(job: Dictionary) -> Array:
 			if crew.size() > 1:
 				if not Groups.fits(game.sim, job.way, _moves_to(job, crew, t)):
 					continue
-			elif not (game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
+			elif not (game.sim.can_plant(t, job.uid, job.id) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
 				continue
 			out.append(t)
 			if not job.plant and House.is_across(game.sim, game.sim.cells(job.id, t, job.turn)):
@@ -964,6 +964,8 @@ func _why_not(job: Dictionary) -> String:
 			return hints.indoors_house
 		if game.content.layer_of(job.id) in [Content.LAND, Content.SURFACE] or job.id == Land.SEED:
 			return hints.indoors_ground
+	if job.plant and job.id in Cuttings.IN_WATER:
+		return game.words.cuttings.water
 	if job.id == Land.SEED:
 		return hints.no_boards if Land.map(game.sim).is_empty() else hints.all_sown
 	if job.id == Land.BOARDS:

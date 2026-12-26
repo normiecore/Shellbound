@@ -137,6 +137,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Swap.mend(state, said)
 	if state.has("wild"):
 		Wild.mend(state, said)
+	if state.has("cuttings"):
+		Cuttings.mend(state, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
@@ -362,9 +364,9 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	for plant: Dictionary in g.plants:
 		_plant(plant, stages, now, said)
 		var tile: Variant = Sim.tile_of(plant) if stands.call(plant) else null
-		if tile == null or not sim.can_plant(tile):
+		if tile == null or not sim.can_plant(tile, -1, plant.id):
 			said.append("%s.tile" % plant.id)
-			tile = _free_bed(sim)
+			tile = _free_bed(sim, plant.id)
 		if tile == null:
 			state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
 			continue
@@ -650,14 +652,14 @@ static func _plant(plant: Dictionary, stages: int, now: float, said: PackedStrin
 		plant["gift_ready_utc" if grown else "stage_ready_utc"] = now
 
 
-static func _free_bed(sim: Sim) -> Variant:
+static func _free_bed(sim: Sim, plant_id := "") -> Variant:
 	for id: String in sim.state.home.terraces:
 		var r: Rect2i = Content.TERRACE_RECTS.get(id, Rect2i())
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
-				if sim.can_plant(Vector2i(x, y)):
+				if sim.can_plant(Vector2i(x, y), -1, plant_id):
 					return Vector2i(x, y)
 		for tile in Content.land_tiles(id):
-			if sim.can_plant(tile):
+			if sim.can_plant(tile, -1, plant_id):
 				return tile
 	return null

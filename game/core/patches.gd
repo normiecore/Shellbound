@@ -104,3 +104,4 @@ static func shift(sim: Sim, by: float) -> void:
 		for id: String in place.get("picked", {}):
 			place.picked[id] += by
 	Wild.shift(sim, by)
+	Cuttings.shift(sim, by)

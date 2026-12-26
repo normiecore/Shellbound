@@ -149,6 +149,8 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 		return "out"
 	if what in PIECES:
 		return _lay_piece(sim, what, tile, now) if laid else "far"
+	if what != "water" and is_wet(sim, tile) and not sim.plant_at(tile).is_empty():  # A mangrove, which has to have it.
+		return "full"
 	var piece := sim.item_at(tile, true)
 	var on_top: bool = piece.get("id", "") in PIECES
 	if what == REMOVE:

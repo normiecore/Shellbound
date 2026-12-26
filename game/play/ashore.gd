@@ -968,9 +968,26 @@ func _look_at(tile: Vector2i) -> void:
 	for part: Shore in game.shore.grounds():
 		var lines: Array = game.words.steps.look_at.get(part.kinds.get(tile, ""), [])
 		if not lines.is_empty():
-			game.hud.say(lines[_looked % lines.size()])
-			_looked += 1
+			var foot: Vector3 = game.shore.global_transform * game.shore.at(tile)
+			_say_with(lines, game.wild.touched_tree(part, _tree_on(part, tile), foot, LOW.get(part.kinds[tile], 2.6)))
 			return
+
+
+## A line about something, and what else there is to say of it. What has buttons beside it now says enough.
+func _say_with(lines: Array, more: String) -> void:
+	if game.wild.has_tree():
+		return
+	game.hud.say(lines[_looked % lines.size()] + ("" if more == "" else " " + more), 0.0 if more == "" else 6.0)
+	_looked += 1
+
+
+## What stands on a tile, by the name it has in Cuttings.AT. The bushes in the Middle are of several sorts.
+func _tree_on(area: Shore, tile: Vector2i) -> String:
+	if area.place == Middle.PLACE and area.kinds.get(tile) == "bush":
+		for bush: Array in Middle.BUSHES:
+			if Vector2i(bush[0], bush[1]) + area._origin == tile:
+				return bush[2]
+	return area.kinds.get(tile, "")
 
 
 ## What a touch is on that is only there to be looked at, as [what, where in the world, the tile to see it from], or
@@ -1020,8 +1037,7 @@ func _say_about(what: String, there: Vector3) -> void:
 	game.person.rotation.y = atan2(way.x, way.z) - game.shore.rotation.y
 	var lines: Array = game.words.steps.look_at[what]
 	if game.hud.toast_text() == "":
-		game.hud.say(lines[_looked % lines.size()])
-		_looked += 1
+		_say_with(lines, game.wild.touched_tree(part(), what, there, 2.2))
 
 
 ## The small thing a touch is right on, as [what, where in the world], or nothing. `ground` is how far away the sand
