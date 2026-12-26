@@ -23,6 +23,7 @@ const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about 
 var game: Node
 const LASTING := ["dish", "stored", "potted", "keepsake", "seed"]  ## What gets a daisy when it is new in the satchel.
 const SUGGESTED := 6  ## At most this many things to make lie in the satchel itself. All of them are behind "Make".
+const MOST_COUNTS := 5  ## Counts of materials that lie side by side at their full size.
 const CROWDED := 6  ## With more than this in the satchel, and more than one kind, the kinds of things lie along its top.
 const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it comes loose. Sooner, it slides the rows.
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
@@ -178,7 +179,7 @@ func _lay_out() -> void:
 	cloth.stuff = pictures
 	cloth.purse_of = bag.materials
 	for m: String in Materials.shown(game.sim):
-		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0))])
+		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0)), m])
 	if mode != "":
 		match mode:
 			"sewing": game.dressing.fill(cloth)
@@ -191,6 +192,7 @@ func _lay_out() -> void:
 			"field": game.field.fill(cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
+		_count_what_it_takes(cloth)
 		cloth.most = maxi(cloth.most, cloth.things.size())
 		if mode != "making":  # Its pockets are kinds already.
 			_kinds_for_a_job(cloth)
@@ -287,6 +289,17 @@ func _sort_out(cloth: Cloth) -> void:
 	else:
 		only = ""
 	cloth.most = maxi(cloth.most, cloth.things.size())
+
+
+## Thirteen counts in one row were too small to tell apart. With more than fit, only what these things are made of is counted.
+func _count_what_it_takes(cloth: Cloth) -> void:
+	if cloth.piles.size() <= MOST_COUNTS:
+		return
+	var takes := {}
+	for t: Dictionary in cloth.things:
+		takes.merge(t.get("cost", {}))
+	if not takes.is_empty():
+		cloth.piles = cloth.piles.filter(func(pile: Array) -> bool: return takes.has(pile[2]))
 
 
 ## The same along the top of a tray laid out for cooking, sewing or filling a shelf. What isn't a thing, such as the way to
@@ -972,7 +985,7 @@ func _touch(event: InputEvent) -> void:
 				_choose(cloth.things[_pull], _pull)
 			elif cloth.pile_at(_from) >= 0:
 				game.sound.effect("tap", 1.0, 0.5)
-				_tell_stuff(Materials.shown(game.sim)[cloth.pile_at(_from)])
+				_tell_stuff(cloth.piles[cloth.pile_at(_from)][2])
 		_let_go()
 
 

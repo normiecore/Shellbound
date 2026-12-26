@@ -24,6 +24,9 @@ var PAGES := {
 	"make_up": func() -> void:
 		main.satchel.open("making")
 		main.hud.cloth.pull_up(true),
+	"make_full": func() -> void:
+		_fill(99)
+		main.satchel.open("making"),
 	"make_first": func() -> void: main.satchel.open("making"),
 	"make_last": func() -> void:
 		main.satchel.pocket = main.satchel._pockets()[-1].id
