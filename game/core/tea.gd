@@ -10,6 +10,7 @@ extends RefCounted
 const MOST := 3  ## Things in the pot at once.
 const REMEMBERED := 60  ## Blends kept in the save. The oldest go first, and n goes on counting.
 const KEPT := 12
+const POTS := ["tea_tray"]  ## What can stand in the middle of a dining table to pour from. Kept whole on it as look.tea.
 ## What opens at how many different blends. Nothing that was possible before there was any blending waits for a number.
 const OPENS := {"two": 1, "three": 4, "keep": 8, "cold": 14, "dye": 22}
 ## What of that there is in the game so far. Nobody is told about the rest.
@@ -218,6 +219,78 @@ static func again(sim: Sim, of_blend: String, now: float) -> Array:
 			return []
 		out.append({"id": id, "dry": have[i].dry})
 	return out
+
+
+# --- The pot on a table ---------------------------------------------------------------------------------------------------
+
+
+static func is_pot(item: Dictionary) -> bool:
+	return item.get("id", "") in POTS
+
+
+## The pot that stands on a dining table, or {}.
+static func pot_on(table: Dictionary) -> Dictionary:
+	var look: Variant = table.get("look")
+	return look.tea if table.get("id", "") in Meals.TABLES and look is Dictionary and look.get("tea") is Dictionary and is_pot(look.tea) else {}
+
+
+## Whether something is where a pot would stand. A later build may know pots that this one doesn't.
+static func has_pot(table: Dictionary) -> bool:
+	return table.get("look") is Dictionary and table.look.has("tea")
+
+
+## The pots that could be put on a table: those in the satchel, one of each look, then those standing in the same room.
+static func pots(sim: Sim) -> Array:
+	var out := {}
+	for pot: Dictionary in sim.state.bag.stored_items:
+		if is_pot(pot):
+			out[Sim.look_key(pot)] = pot
+	return out.values() + sim.state.home.items.filter(is_pot)
+
+
+## Out of the satchel, or from where it stands, and onto the table.
+static func put_pot(sim: Sim, table: Dictionary, pot: Dictionary) -> bool:
+	if table.get("id", "") not in Meals.TABLES or has_pot(table) or not is_pot(pot):
+		return false
+	if pot.has("uid"):
+		if not is_same(sim.by_uid(int(pot.uid)), pot):
+			return false
+		sim.put_away(pot)
+		pot = sim.state.bag.stored_items[-1]
+	var one := take_stored(sim, pot)
+	if one.is_empty():
+		return false
+	one.erase("fresh")
+	if not table.get("look") is Dictionary:
+		table.look = {}
+	table.look.tea = one
+	sim.dirty = true
+	return true
+
+
+## Back into the satchel. Returns the pot, or {}.
+static func take_pot(sim: Sim, table: Dictionary) -> Dictionary:
+	if table.get("id", "") not in Meals.TABLES or not has_pot(table):
+		return {}
+	var pot: Variant = table.look.tea
+	table.look.erase("tea")
+	if table.look.is_empty():  # Empty, it is just like any other of its kind again.
+		table.erase("look")
+	sim.dirty = true
+	if not pot is Dictionary or not pot.get("id") is String:
+		return {}
+	sim.state.bag.stored_items.append(pot)
+	return pot
+
+
+## One that looks like this out of the satchel, or {}.
+static func take_stored(sim: Sim, pot: Dictionary) -> Dictionary:
+	var stored: Array = sim.state.bag.stored_items
+	for i in range(stored.size() - 1, -1, -1):
+		if stored[i].id == pot.get("id") and Sim.look_key(stored[i]) == Sim.look_key(pot):
+			sim.dirty = true
+			return stored.pop_at(i)
+	return {}
 
 
 ## Fills in what is missing and drops what is broken. Blends of a newer build are left as they are.
