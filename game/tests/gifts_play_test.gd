@@ -215,11 +215,11 @@ func line_drops() -> void:
 	# Ben goes out of reach with a present from Ann on its way. She hears both that he has gone and that she has it back.
 	var ann: Node = phones.ann.main
 	await until(func() -> bool: return ann.together.party.people.has("ben") and not ann.together.party.has_slipped("ben"), "Ben is there again", 40.0)
-	var stone := int(ann.sim.state.bag.materials.stone)
+	var wood_of_ann := int(ann.sim.state.bag.materials.driftwood)
 	wire.cut["ben"] = true
-	ann.together.giving.give_to("ben", {"kind": "bundle", "id": "bundle", "holds": [{"kind": "material", "id": "stone", "many": 1}]})
-	check(int(ann.sim.state.bag.materials.stone) == stone - 1, "a stone is on its way")
+	ann.together.giving.give_to("ben", {"kind": "bundle", "id": "bundle", "holds": [{"kind": "material", "id": "driftwood", "many": 1}]})
+	check(int(ann.sim.state.bag.materials.driftwood) == wood_of_ann - 1, "a piece of wood is on its way")
 	ann.together.party.lost("ben")
-	check(int(ann.sim.state.bag.materials.stone) == stone, "and back again")
+	check(int(ann.sim.state.bag.materials.driftwood) == wood_of_ann, "and back again")
 	check(Friends.say("gift_back") in ann.nipper._queue, "which she hears once there is a moment")
 	wire.cut.erase("ben")
