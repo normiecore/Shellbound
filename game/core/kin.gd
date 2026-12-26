@@ -249,7 +249,8 @@ static func wish(sim: Sim, c: Dictionary) -> String:
 
 static func _has_food(sim: Sim, c: Dictionary) -> bool:
 	var can := likes(c)
-	return sim.state.bag.gifts.keys().any(func(id: String) -> bool: return id in can) or Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id in can and sim.is_grown(p))
+	var now := float(sim.state.last_seen_utc)  # What is grown but not ripe yet can't be picked for anybody.
+	return sim.state.bag.gifts.keys().any(func(id: String) -> bool: return id in can) or Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id in can and sim.has_gift(p, now))
 
 
 ## What the wheel should make next: "bowl" or "nest" for whoever is waiting for one, or "".
