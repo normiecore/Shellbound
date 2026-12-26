@@ -636,7 +636,7 @@ func come_out(at: String, now: float) -> bool:
 
 ## With `was_away`, days may have gone by with the phone put down on the beach.
 func come_home(now: float, was_away := false) -> void:
-	Carry.pack(self)
+	Carry.come_home(self)
 	ashore = false
 	walked_in = ""
 	_advance_crab(now, was_away)

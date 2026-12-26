@@ -8,11 +8,15 @@ extends RefCounted
 ## can be used, and what is at home goes first. Ashore there is only what is in the satchel.
 ##
 ## Nothing is ever refused. Over what the satchel holds the player walks slower, by as much as it is over, down to a floor.
+## Whoever makes a backpack, and then a framed pack, can carry more: state.packs has those they have, {id: true}. The largest
+## is the one on their back. The storehouse holds more with each of its stages (core/stages.gd).
 ## A storehouse has room for so much, and what doesn't fit lies on the pile, where it is just as good.
 ## How much: "gathering" in content.json.
 
 const PILE := "loose_pile"
 const STORE := "storehouse"
+const SATCHEL := "satchel"
+const PACKS := ["backpack", "framed_pack"]  ## In the order they are made.
 const PILE_FROM := 12  ## So many pieces there are before they are worth a pile.
 const WEIGHT := {"fibre": 1, "reeds": 1, "shells": 1, "wax": 1, "bark": 1, "glass": 1, "stone": 3, "sandstone": 3, "bricks": 3}  ## Anything else is 2.
 const SLOWEST := 0.55  ## It never gets slower than this part of a walk.
@@ -20,14 +24,17 @@ const WITH_GIANT := 0.6
 
 
 static func ensure(sim: Sim) -> void:
-	sim.state.get_or_add("pack", {})  # Older homes have everything at home.
+	sim.state.get_or_add("pack", {})  # Older homes have everything at home,
+	sim.state.get_or_add("packs", {})  # and only the satchel.
 
 
 ## Drops what can't be. Kinds from a newer build stay.
 static func mend(state: Dictionary, said: PackedStringArray) -> void:
-	if not state.has("pack"):
-		return
-	for kind: Variant in state.pack.keys():
+	for id: Variant in state.get("packs", {}).keys():
+		if not state.packs[id] is bool:
+			said.append("packs.%s" % id)
+			state.packs.erase(id)
+	for kind: Variant in state.get("pack", {}).keys():
 		var n: Variant = state.pack[kind]
 		if not (n is int or n is float) or not is_finite(n) or n < 0:
 			said.append("pack.%s" % kind)
@@ -90,11 +97,13 @@ static func part(sim: Sim) -> float:
 
 ## What the pack they have holds, and the storehouse as far as it is built.
 static func pack_room(sim: Sim) -> int:
-	return int(sim.content.rules.gathering.pack_holds)
+	return holds(sim, on_back(sim))
 
 
 static func store_room(sim: Sim) -> int:
-	return int(sim.content.rules.gathering.store_holds) if stands(sim, STORE) else 0
+	var store := where(sim, STORE)
+	var each: Array = sim.content.rules.gathering.store_holds
+	return int(each[clampi(Stages.built(store), 1, each.size()) - 1]) if not store.is_empty() else 0
 
 
 ## How full it looks: 0 with room in it, 1 from half, 2 once there is too much in it.
@@ -111,6 +120,67 @@ static func is_heavy(sim: Sim) -> bool:
 static func pace(sim: Sim) -> float:
 	var free: float = 1.0 if sim.state.get("fishing", {}).get("giant", {}).is_empty() else WITH_GIANT
 	return clampf(2.0 - part(sim), SLOWEST, free)
+
+
+# --- Something larger to carry it in ------------------------------------------------------------------------------
+
+
+static func has(sim: Sim, id: String) -> bool:
+	return is_same(sim.state.packs.get(id), true)
+
+
+## The pack they wear, or "" for the satchel alone.
+static func on_back(sim: Sim) -> String:
+	for i in range(PACKS.size() - 1, -1, -1):
+		if has(sim, PACKS[i]):
+			return PACKS[i]
+	return ""
+
+
+## The same as part of what somebody wears, for PersonModel.dress.
+static func worn(sim: Sim) -> Dictionary:
+	var id := on_back(sim)
+	return {} if id == "" else {"back": {"id": id, "dye": ""}}
+
+
+static func holds(sim: Sim, id: String) -> int:
+	var rules: Dictionary = sim.content.rules.gathering
+	return int(rules.packs[id].holds if id != "" else rules.pack_holds)
+
+
+## The next one, once there is a reason for it, or "". What they have has been too heavy, or there is a place to fill.
+static func offer(sim: Sim) -> String:
+	var next := PACKS.find(on_back(sim)) + 1
+	return PACKS[next] if next < PACKS.size() and Deeds.met(sim, sim.content.rules.gathering.packs[PACKS[next]].after) else ""
+
+
+## What it still needs: {material: how many more}. Empty once it can be made.
+static func needs(sim: Sim, id: String) -> Dictionary:
+	var cost: Dictionary = sim.content.rules.gathering.packs[id].cost
+	var out := {}
+	for m: String in cost:
+		if int(cost[m]) > at_hand(sim, m):
+			out[m] = int(cost[m]) - at_hand(sim, m)
+	return out
+
+
+## Makes it, and it is on their back at once with all they had in the last one.
+static func make(sim: Sim, id: String) -> bool:
+	if id == "" or offer(sim) != id or not needs(sim, id).is_empty():
+		return false
+	var cost: Dictionary = sim.content.rules.gathering.packs[id].cost
+	for m: String in cost:
+		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(cost[m])
+	sim.state.packs[id] = true
+	sim.dirty = true
+	return true
+
+
+## They come home. If it was too much for what they have, that is a reason to make something larger.
+static func come_home(sim: Sim) -> void:
+	pack(sim)
+	if is_heavy(sim):
+		sim.mark_seen("heavy:" + (on_back(sim) if on_back(sim) != "" else SATCHEL))
 
 
 # --- At home ------------------------------------------------------------------------------------------------------
