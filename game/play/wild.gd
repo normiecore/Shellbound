@@ -172,7 +172,7 @@ func _show(area: Shore, id: String, seconds: float) -> void:
 		for offer: Array in _asks.offers:
 			tokens.append({"kind": offer[0], "says": offer[1], "do": offer[2], "at": Vector2.INF, "press": 0.0})
 	elif _bed:
-		kinds = ["all", "dig"] if _bed.is_ripe(area.place, id) else ["dig"]
+		kinds = ["all", "dig"] if _bed.is_ripe(area.place, id) else ["sow", "dig"] if _bed.can_sow_on(area.place, id) else ["dig"]
 	elif Wild.is_young(game.sim, area.place, id):
 		kinds = ["clear"]
 	elif Wild.is_gone(game.sim, area.place, id):
@@ -183,7 +183,7 @@ func _show(area: Shore, id: String, seconds: float) -> void:
 		if _may(area, id):
 			kinds.append_array(["clear"] if Wild.kind_of(game.sim, area.place, id) == Wild.GRASS else ["dig", "clear"])
 	for kind: String in kinds:
-		tokens.append({"kind": "back" if kind == "undo" else kind, "says": game.words.wild[_bed.PICKS if kind == "all" else kind], "at": Vector2.INF, "press": 0.0})
+		tokens.append({"kind": "back" if kind == "undo" else kind, "says": game.words.wild[_bed.PICKS if kind == "all" else _bed.SOWS if kind == "sow" else kind], "at": Vector2.INF, "press": 0.0})
 
 
 ## Of the plant that has buttons beside it, if it stands in a bed.
@@ -400,6 +400,9 @@ func _act(kind: String) -> void:
 			game.walker.go([area.spot(id)] as Array[Vector2i], true, game.ashore._take_patch.bind(area, id))
 		"all":
 			_bed.pick_ripe(area.place, id)
+			touched_bed(_bed, area, id)
+		"sow":
+			_bed.sow_on(area.place, id)
 			touched_bed(_bed, area, id)
 		"dig", "clear":
 			if _bed:
