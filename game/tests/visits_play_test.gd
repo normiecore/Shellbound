@@ -374,7 +374,7 @@ func shells() -> void:
 	await wait(1.0)
 	await close_up("ben", main.home.things[int(half.uid)].global_position, "shell_lit")
 	await tap_thing("ben", int(half.uid))
-	await until(func() -> bool: return toast("ben").contains("was home today"), "the shell says who is home")
+	await until(func() -> bool: return toast("ben").contains("was home not long ago"), "the shell says who is home")
 	var kept: Variant = pal("ben").seen_utc
 	pal("ben").seen_utc = 5.0
 	await wait(2.5)
