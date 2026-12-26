@@ -91,9 +91,9 @@ func _jug() -> void:
 	await tap_thing("clay_jug", Vector3(0, 0.2, 0))
 	await until(func() -> bool: return sim.seen("said:jug"), "with nothing thirsty it is filled")
 	await wait(2.0)
-	for at: Vector2i in [Vector2i(2, 3), Vector2i(4, 4), Vector2i(6, 3)]:
+	for at: Vector2i in [Vector2i(2, 3), Vector2i(4, 4), Vector2i(1, 1)]:
 		sim.state.bag.seeds["taro"] = 1
-		sim.plant_seed("taro", at, main.clock.now() - 200000.0)
+		sim.plant_seed("taro", at, main.clock.now())
 	sim.tick(main.clock.now())
 	main.home.refresh()
 	var dry: int = sim.state.home.plants.filter(func(p: Dictionary) -> bool: return sim.can_care(p)).size()
@@ -115,7 +115,7 @@ func _jar() -> void:
 	sim.state.patterns_days.n = int(sim.state.patterns_days.n) + ClayThings.QUIET_DAYS
 	await until(func() -> bool: return ClayThings.lodger(thing("clay_jar")) != "", "after some days somebody does")
 	check(not sim.seen("met:jar"), "and nothing says so")
-	var second := stands("jar", Vector2i(6, 6))
+	var second := stands("jar", Vector2i(1, 1))
 	second.stood_day = 0
 	await wait(3.0)
 	check(ClayThings.lodger(second) == "", "one home has one such jar")
@@ -130,7 +130,7 @@ func _jar() -> void:
 	var kept: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.get("lodger") == kind)
 	check(kept.size() == 1, "it comes along into the satchel")
 	check(Presents.stays(sim, "stored", "clay_jar", kept[0]) == "stays_lodger", "and is no present")
-	var shelf := put("tall_shelf", Vector2i(1, 1))
+	var shelf := put("tall_shelf", Vector2i(3, 3))
 	check(Shelf.set_at(sim, shelf, 0, "stored", Sim.look_key(kept[0])) and ClayThings.lodger(Shelf.at(shelf, 0).thing) == kind, "and onto a shelf")
 	check(ClayThings.jars(sim).filter(func(j: Dictionary) -> bool: return ClayThings.lodger(j) != "").size() == 1, "where it still counts as the one")
 
@@ -167,7 +167,7 @@ func _teapot() -> void:
 	main.home.refresh()
 	stands("teapot", Vector2i(3, 3))
 	var near := stands("cup", Vector2i(4, 3))
-	var far := stands("cup", Vector2i(7, 3))
+	var far := stands("cup", Vector2i(1, 1))
 	await tap_thing("clay_teapot", Vector3(0, 0.15, 0))
 	await until(func() -> bool: return ClayThings.is_full(near), "on the ground it pours into a cup close by")
 	await wait(2.0)
@@ -178,8 +178,8 @@ func _fountain() -> void:
 	var fountain := stands("fountain", Vector2i(3, 3))
 	check(main.home.part_of(int(fountain.uid), "water") != null, "water falls in it")
 	await tap_thing("clay_fountain", Vector3(0, 0.3, 0.4))
-	await until(func() -> bool: return main.furniture.sets.garden.life.are_at(thing("clay_fountain")) > 0, "a hand in the water, and birds come")
 	await until(func() -> bool: return main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind == "flow"), "the water can be turned off beside it")
+	await until(func() -> bool: return main.furniture.sets.garden.life.are_at(thing("clay_fountain")) > 0, "a hand in the water, and birds come")
 	clay().switch(thing("clay_fountain"))
 	check(not ClayThings.runs(thing("clay_fountain")) and main.home.part_of(int(fountain.uid), "water") == null, "off, it is still")
 	await tap_thing("clay_fountain", Vector3(0, 0.3, 0.4))
@@ -215,7 +215,7 @@ func _saved() -> void:
 	var table := put("table", Vector2i(5, 3))
 	on_table(table, "cup", 1)
 	ClayThings.fill(sim, ClayThings.on_table(table, 1), true)
-	var fountain := stands("fountain", Vector2i(1, 5))
+	var fountain := stands("fountain", Vector2i(1, 1))
 	clay().switch(fountain)
 	var back: Dictionary = JSON.parse_string(JSON.stringify(sim.state))
 	Mend.home(back, main.content, main.clock.now())

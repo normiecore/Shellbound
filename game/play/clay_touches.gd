@@ -379,6 +379,9 @@ func _pour(piece: Dictionary) -> void:
 			ClayThings.fill(game.sim, cup.thing, true)
 			into.mesh = PotteryModels.of(cup.thing)  # The home is drawn again once the pot is back.
 			_steam(into.global_transform * Vector3(0, 0.14, 0), 5.0)
+	for cup: Dictionary in cups:  # Also when the table was drawn afresh meanwhile and the pot never got round to it.
+		if _is_there(cup):
+			ClayThings.fill(game.sim, cup.thing, true)
 	if is_instance_valid(part):
 		await _glide(part, rest, 0.35)
 		game.sound.effect("place_clay", 1.4, 0.3)
@@ -424,6 +427,7 @@ func _fountain(fountain: Dictionary) -> void:
 		game.sound.effect("splash", 1.1, 0.6)
 		game.home.pop(int(fountain.uid), 0.03, false)
 	game.drip(set_of.node_of(fountain).global_position + Vector3(0, 0.6, 0))
+	game.hands.keep_warm(int(fountain.uid))  # So that turning the water off lies beside it.
 	await _pause(1.2)
 	if ClayThings.runs(fountain) and set_of.node_of(fountain) != null:
 		game.furniture.sets.garden.birds_to(fountain)
