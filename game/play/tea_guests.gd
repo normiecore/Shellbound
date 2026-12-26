@@ -208,9 +208,15 @@ func invite(who: Dictionary, place := -1) -> bool:
 		there[other.id] = other.place
 	g.place = TeaParty.place_for(game.sim, g.id, _free(table), there, across, place)
 	var gives := TeaParty.gives_way(g.id, g.place, there, across)
+	g.node = _borrow(g)
+	var drawn := g.node == null
+	if drawn:
+		g.node = _draw(g.kind, g.id)
 	_find_seat(g, table)
 	if g.tile.x <= -99:
 		game.hud.say(words("no_chair"), 4.0)
+		if drawn:
+			g.node.free()
 		return false
 	_fetch(g)
 	guests.append(g)
@@ -251,39 +257,38 @@ func _find_seat(g: Guest, table: Dictionary) -> void:
 					g.tile = t
 
 
-func _kind_of(g: Guest) -> String:
-	return Kin.by_uid(game.sim, int(g.id)).get("id", "") if g.kind == "kin" else g.id if g.kind == "folk" else NeighbourSpots.model(g.id)
-
-
 func _at_table() -> GDScript:
 	return load(ANIMALS) if ResourceLoader.exists(ANIMALS) else null
 
 
 func _fits_on_chair(g: Guest) -> bool:
-	return g.kind == "folk" or _at_table() == null or _at_table().on_chair(_kind_of(g))
+	return g.kind == "folk" or _at_table() == null or _at_table().on_chair(g.node)
+
+
+## The animal itself, if it lives here and is about, or null.
+func _borrow(g: Guest) -> Node3D:
+	if g.kind != "kin":
+		return null
+	var from: KinPlay = game.housemates if game.rooms.on() else game.kin
+	g.one = from._one_of(int(g.id))
+	return g.one.node if g.one != null and is_instance_valid(g.one.node) else null
 
 
 ## Puts them a few steps off, or takes them from where they are if they live here.
 func _fetch(g: Guest) -> void:
-	if g.kind == "kin":
+	if g.one != null:
 		var from: KinPlay = game.housemates if game.rooms.on() else game.kin
-		g.one = from._one_of(int(g.id))
-		if g.one != null and is_instance_valid(g.one.node):
-			g.among = from.out
-			from.out.ones.erase(g.one)
-			from._errand.erase(int(g.id))
-			g.node = g.one.node
-			g.came_from = _home.tile_at(g.node.position)
-			if not game.open_at_home(g.came_from):
-				g.came_from = game.free_tile_near(g.came_from)
-			var one := _spots.put(g.id, g.came_from, g.node.rotation.y, g.node)
-			one.mine = false
-			return
-		g.one = null
-		if game.rooms.on():
-			game.housemates._wait = game.housemates._wait.filter(func(c: Dictionary) -> bool: return int(c.uid) != int(g.id) or not c.has("from"))
+		g.among = from.out
+		from.out.ones.erase(g.one)
+		from._errand.erase(int(g.id))
+		g.came_from = _home.tile_at(g.node.position)
+		if not game.open_at_home(g.came_from):
+			g.came_from = game.free_tile_near(g.came_from)
+		_spots.put(g.id, g.came_from, g.node.rotation.y, g.node)
+		return
+	if g.kind == "kin" and game.rooms.on():
+		game.housemates._wait = game.housemates._wait.filter(func(c: Dictionary) -> bool: return int(c.uid) != int(g.id) or not c.has("from"))
 	g.came_from = _way_in(g.tile)
-	g.node = _draw(g.kind, g.id)
 	_hide_others(g)
 	if g.kind == "folk":
 		_home.add_child(g.node)
@@ -391,9 +396,8 @@ func _seat_of(g: Guest) -> Transform3D:
 		var seat: Array = ObjectModels.seat(chair.id)
 		return Transform3D(_home.way_out(chair) * Basis(Vector3.UP, seat[1]), rest.origin + _home.way_out(chair) * (seat[0] as Vector3))
 	var way := -Meals.side(game.sim, table, g.place)
-	var high: float = Cosy.UP[chair.id] + (_at_table().seat_height(_kind_of(g)) if _at_table() else 0.0)
-	var on := Basis(Vector3.UP, atan2(way.x, way.y))
-	return Transform3D(on, rest.origin + Vector3(0, high, 0) + on * Vector3(0, 0, 0.08))
+	var high: float = _at_table().seat_height(g.node) if _at_table() else Cosy.UP[chair.id]
+	return Transform3D(Basis(Vector3.UP, atan2(way.x, way.y)), rest.origin + Vector3(0, high, 0))
 
 
 func _sit_down(g: Guest) -> void:
@@ -417,6 +421,8 @@ func _sit_down(g: Guest) -> void:
 		g.node.sit_at_table(true)
 	elif g.kind == "folk":
 		g.node.set("cup", true)
+	if g.place >= 0 and _tea.has_method("lift"):  # They have it in front of them, or in their hand.
+		_tea.lift(g.place, true)
 	g.there = true
 	g.next = 2.5
 	g.since = 0.0
@@ -438,6 +444,8 @@ func _stand_by(g: Guest, table: Dictionary) -> void:
 
 
 func _get_up(g: Guest) -> void:
+	if g.there and g.place >= 0 and _tea.has_method("lift"):
+		_tea.lift(g.place, false)
 	g.there = false
 	if g.node.has_method("sit_at_table"):
 		g.node.sit_at_table(false)
@@ -577,7 +585,7 @@ func _drink(g: Guest, dt: float) -> void:
 	g.since += dt
 	if g.next <= 0.0 and not game.close.is_on():
 		g.next = randf_range(SIPS[0], SIPS[1])
-		if _tea.sip(g.place) or g.place < 0:
+		if g.place < 0 or not _tea.cup_at(g.place) or _tea.sip(g.place):
 			g.sips += 1
 			g.since = 0.0
 			if g.node.has_method("sip"):
@@ -599,12 +607,16 @@ func _is_quiet() -> bool:
 
 func _notice(g: Guest) -> void:
 	var table: Dictionary = game.sim.by_uid(_table)
-	var what := TeaParty.notices(game.sim, g.id, {"blend": _tea.blend(), "dish": not Meals.dish_at(table, g.place).is_empty(), "flowers": _flowers_by(g)})
+	var what := TeaParty.notices(game.sim, g.id, {"blend": _tea.blend(), "dish": _dish_by(g, table), "flowers": _flowers_by(g)})
 	TeaParty.has_come(game.sim, g.id)
 	if what == "":
 		return
 	var lines: Array = TeaParty.data.notices[what]
 	game.hud.say((lines[absi(hash(g.id)) % lines.size()] as String).format({"name": g.name}), 4.5)
+
+
+func _dish_by(g: Guest, table: Dictionary) -> bool:
+	return range(Holds.ROOM[table.id]).any(func(p: int) -> bool: return g.place >= 0 and (p == g.place or TeaParty.is_beside(p, g.place, Meals.across(table))) and not Meals.dish_at(table, p).is_empty())
 
 
 func _flowers_by(g: Guest) -> bool:

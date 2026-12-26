@@ -75,13 +75,19 @@ func touch_chair(table: Dictionary, place: int) -> void:
 
 
 func choose(id: String) -> void:
-	await until(func() -> bool: return main.hud.cloth.open and main.hud.cloth.out > 0.95, "who could come is laid out")
-	var i: int = main.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == id)
-	check(i >= 0, "%s is among them: %s" % [id, main.hud.cloth.things.map(func(t: Dictionary) -> String: return t.id)])
+	var cloth: Cloth = main.hud.cloth
+	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "who could come is laid out")
+	var i := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "guest" and t.id == id)
+	check(i >= 0, "%s is among them: %s" % [id, cloth.things.map(func(t: Dictionary) -> String: return t.id)])
+	for n in 12:
+		var x := cloth.middle_of(i).x
+		if i < 0 or x > 50.0 and x < 340.0:
+			break
+		var by := clampf(195.0 - x, -250.0, 250.0)
+		await drag(Vector2(195 - by * 0.5, cloth.middle_of(i).y), Vector2(195 + by * 0.5, cloth.middle_of(i).y))
+		await until(func() -> bool: return cloth.glide == 0.0, "the cloth stops sliding")
 	if i >= 0:
-		main.hud.cloth.show_thing(i)
-		await wait(0.5)
-		await tap_at(main.hud.cloth.middle_of(i))
+		await tap_at(cloth.middle_of(i))
 
 
 func sits(id: String) -> void:
@@ -140,7 +146,7 @@ func case_a_person_and_a_story() -> void:
 	check(main.tea_guests.invite({"kind": "folk", "id": "nell", "name": "Nell"}), "a person comes too")
 	await sits("nell")
 	var nell: Variant = guests()[-1]
-	check(nell.id == "nell" and nell.node.action == "sit", "and sits on the chair")
+	await until(func() -> bool: return nell.id == "nell" and nell.node.action == "sit", "and sits on the chair")
 	check(main.tea_guests._free(table).is_empty(), "now every chair is taken")
 	pot.clear()
 	await until(func() -> bool: return guests().is_empty(), "with the table cleared they go", 40.0)
