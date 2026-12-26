@@ -3,13 +3,14 @@ extends RefCounted
 ## small things a ferry crab has about: a ticket punch and a tin.
 ##
 ## `of` is {part: material}, "" for a part that is still missing. It may also hold "polish": "wax" for metal that was rubbed
-## bright, "open": true for the find opened up so that its works are seen, and "still": false to leave out what moves at home.
+## bright, "open": true for the find opened up so that its works are seen, and "still": false to leave out what moves at home,
+## and "calm": true for a globe with no snow in the air.
 ## Those pieces are drawn round their own pivot by the functions named after them, and stand at the *_AT below.
 
 const Kitchenware := preload("res://look/models/home/kitchen.gd")
 
-const TALL := {"washed_bell": 0.34, "washed_trumpet": 0.42, "washed_board": 0.75, "washed_lamp": 0.55, "ticket_punch": 0.07, "tin_box": 0.12}
-const FLOWER_AT := {"diver_boots": [Vector3(-0.091, 0.305, -0.030), Vector3(0.091, 0.305, -0.030)]}  ## Where a stem stands in each.
+const TALL := {"washed_bell": 0.34, "washed_trumpet": 0.39, "washed_board": 0.75, "washed_lamp": 0.55, "ticket_punch": 0.07, "tin_box": 0.12}
+const FLOWER_AT := {"diver_boots": [Vector3(-0.081, 0.320, -0.030), Vector3(0.081, 0.320, -0.030)]}  ## Where a stem stands in each.
 const HAND_AT := Vector3(0, 0.196, 0.0545)  ## The middle of the weather glass's face, which leans back by FACE_LEAN.
 const FACE_LEAN := 0.22  ## Give the hand's node rotation Vector3(-FACE_LEAN, 0, turn).
 const SAYS := {"storm": 1.15, "cloud": 0.0, "sun": -1.15}  ## How far the hand is turned to point at each.
@@ -61,8 +62,17 @@ static func _metal(m: MeshKit, color: Color, of: Dictionary) -> Color:
 	if of.get("polish", "") == "wax":
 		m.stuff = "eye"
 		return color.lerp(Color(1.0, 0.86, 0.50) if color.g > 0.55 else Color(1.0, 0.62, 0.38), 0.42)
-	m.stuff = "brass"
-	return color.lerp(Color("6f5a44"), 0.24)
+	m.stuff = "smooth"
+	return color.lerp(Color("6f5a44"), 0.20)
+
+
+## The same for something large: where the sea was longest it has gone green, unless it was rubbed bright.
+static func _aged(m: MeshKit, color: Color, of: Dictionary, size := 26.0) -> Callable:
+	var c := _metal(m, color, of)
+	var bright: bool = of.get("polish", "") == "wax"
+	return func(_u: float, _v: float, p: Vector3) -> Color:
+		var spot := sin(p.x * size + 1.0) * sin(p.y * size * 0.8 + 2.0 * sin(p.z * size * 0.5)) + 0.5 * sin(p.z * size * 1.3 + p.x * size * 0.6)
+		return c if bright else c.lerp(Color("7fa58a"), 0.50 * smoothstep(0.65, 1.25, spot))
 
 
 static func _place(m: MeshKit, at: Transform3D, what: Callable) -> void:
@@ -88,6 +98,18 @@ static func _ring(m: MeshKit, at: Vector3, n: Vector3, r: float, thick: float, c
 		return at + out * (r + thick * cos(u * TAU)) + n * thick * sin(u * TAU), color, true)
 
 
+## A line that goes once round something and meets itself. `on` gives where it is at each angle.
+static func _loop(m: MeshKit, on: Callable, thick: float, color: Color, sides := 6, round_ := 22) -> void:
+	var middle: Vector3 = (on.call(0.0) + on.call(PI * 0.5) + on.call(PI) + on.call(PI * 1.5)) * 0.25
+	m.surf(sides, round_, func(u: float, v: float) -> Vector3:
+		var a := fposmod(v, 1.0) * TAU
+		var at: Vector3 = on.call(a)
+		var d: Vector3 = (on.call(a + 0.05) - on.call(a - 0.05)).normalized()
+		var out := (at - middle)
+		out = (out - d * out.dot(d)).normalized()
+		return at + (out * cos(u * TAU) + out.cross(d) * sin(u * TAU)) * thick, color, true)
+
+
 ## A round plate looking along `n`, a little higher in its middle.
 static func _disc(m: MeshKit, at: Vector3, n: Vector3, r: float, dome: float, color: Variant, round_ := 24, rows := 3) -> void:
 	var b := _sides(n)
@@ -111,8 +133,8 @@ static func _cord(m: MeshKit, path: Array, thick: float, what: String, of: Dicti
 		"rope", "fibre":
 			m.stuff = "rope" if what == "rope" else "straw"
 			var color: Color = ROPE if what == "rope" else GRASS
-			var strands := 2 if what == "rope" else 3
-			var curve := _curve(path, along * 2)
+			var strands := 2
+			var curve := _curve(path, along if thick < 0.0070 else roundi(along * 1.6))
 			var turns := along * 0.42
 			for k in strands:
 				var way := []
@@ -121,12 +143,12 @@ static func _cord(m: MeshKit, path: Array, thick: float, what: String, of: Dicti
 					var b := _sides(d)
 					var a := float(i) / (curve.size() - 1) * turns * TAU + k * TAU / strands
 					way.append(curve[i] + (b[0] * cos(a) + b[1] * sin(a)) * thick * (0.62 if what == "rope" else 0.55))
-				_line(m, way, thick * (0.72 if what == "rope" else 0.50), color.darkened(0.16) if k == 0 else color.lightened(0.10 * k), 5, curve.size() - 1)
+				_line(m, way, thick * (0.72 if what == "rope" else 0.62), color.darkened(0.16) if k == 0 else color.lightened(0.10 * k), 4 if thick < 0.0070 else 5, curve.size() - 1)
 		"reeds":  # Three flat blades side by side.
 			m.stuff = "straw"
 			var curve := _curve(path, along)
 			for k in 3:
-				m.surf(4, curve.size() - 1, func(u: float, v: float) -> Vector3:
+				m.surf(4 if thick > 0.0070 else 3, curve.size() - 1, func(u: float, v: float) -> Vector3:
 					var i := roundi(v * (curve.size() - 1))
 					var d: Vector3 = (curve[mini(i + 1, curve.size() - 1)] - curve[maxi(i - 1, 0)]).normalized()
 					var side := d.cross(out).normalized()
@@ -152,24 +174,26 @@ static func _curve(path: Array, count: int) -> Array:
 static func _gleam(m: MeshKit, at: Transform3D, r: float, dome := 0.0) -> void:
 	var was := m.stuff
 	m.stuff = "eye"
+	m.glow = -3.0  # As bright from every side.
 	_place(m, at, func() -> void:
 		var on := func(x: float, y: float, high: float) -> Vector3: return Vector3(x, high + dome * (1.0 - (x * x + y * y) / (r * r)), -y)
 		Relief.stroke(m, Relief.arc(Vector2.ZERO, r * 0.80, 112, 166, 6), [0.02, 0.06, 0.075, 0.08, 0.075, 0.06, 0.02].map(func(w: float) -> float: return w * r), 0.0015, SHINE, on)
 		Relief.stroke(m, Relief.arc(Vector2.ZERO, r * 0.80, 178, 188, 2), [0.03 * r, 0.05 * r, 0.03 * r], 0.0015, SHINE, on)
 		Relief.stroke(m, Relief.arc(Vector2.ZERO, r * 0.82, -48, -18, 4), [0.01 * r, 0.03 * r, 0.035 * r, 0.03 * r, 0.01 * r], 0.0015, SEA_GLASS.lightened(0.45), on))
+	m.glow = 0.0
 	m.stuff = was
 
 
 ## A scallop lying on its back at the kit's own place, its hinge towards the front, bulging up.
-static func _scallop(m: MeshKit, at: Transform3D, r: float, color := PEARL, line := ROSE, high := 0.35) -> void:
+static func _scallop(m: MeshKit, at: Transform3D, r: float, color := PEARL, line := ROSE, high := 0.35, ribs := 22) -> void:
 	m.stuff = "smooth"
 	_place(m, at, func() -> void:
-		m.surf(22, 5, func(u: float, v: float) -> Vector3:
+		m.surf(ribs, 5, func(u: float, v: float) -> Vector3:
 			var a := lerpf(-0.18, PI + 0.18, u)
-			var rib := 1.0 if roundi(u * 22) % 2 else 0.90
+			var rib := 1.0 if roundi(u * ribs) % 2 else 0.90
 			var far := v * (rib if v > 0.9 else 1.0)
-			return Vector3(cos(a) * r * far, r * high * sin(minf(v * 1.12, 1.0) * PI) * (1.0 if roundi(u * 22) % 2 else 0.86) + 0.001, r * 0.55 - sin(a) * r * 1.25 * far),
-			func(u: float, v: float, _p: Vector3) -> Color: return color.lerp(line, (0.75 if roundi(u * 22) % 2 == 0 else 0.12) * smoothstep(0.05, 0.5, v) + (0.25 if v > 0.55 and v < 0.75 else 0.0)), false))
+			return Vector3(cos(a) * r * far, r * high * sin(minf(v * 1.12, 1.0) * PI) * (1.0 if roundi(u * ribs) % 2 else 0.86) + 0.001, r * 0.55 - sin(a) * r * 1.25 * far),
+			func(u: float, v: float, _p: Vector3) -> Color: return color.lerp(line, (0.75 if roundi(u * ribs) % 2 == 0 else 0.12) * smoothstep(0.05, 0.5, v) + (0.25 if v > 0.55 and v < 0.75 else 0.0)), false))
 
 
 # --- A diver's boots --------------------------------------------------------------------------------------------------
@@ -206,7 +230,7 @@ static func _boot(m: MeshKit, of: Dictionary, s: float) -> void:
 	var toes: String = of.get("toes", "")
 	var laces: String = of.get("laces", "")
 	m.stuff = "clay"
-	m.surf(22, 24, func(u: float, v: float) -> Vector3: return _on_boot(v, u * TAU), func(_u: float, v: float, p: Vector3) -> Color:
+	m.surf(18, 18, func(u: float, v: float) -> Vector3: return _on_boot(v, u * TAU), func(_u: float, v: float, p: Vector3) -> Color:
 		if toes == "" and v > 0.80:
 			return DARK if v > 0.83 else Color("e0b184")
 		return LEATHER.lerp(Color("6e3a27"), 0.55 * smoothstep(0.13, 0.05, p.y)).lerp(Color("c98250"), 0.5 * smoothstep(0.22, 0.32, p.y)), true)
@@ -217,8 +241,7 @@ static func _boot(m: MeshKit, of: Dictionary, s: float) -> void:
 	m.stuff = "cloth"
 	m.surf(18, 2, func(u: float, v: float) -> Vector3: return _on_boot(0.012, u * TAU, lerpf(0.93, 0.0, v)) - Vector3(0, 0.012 + 0.05 * v, 0), DARK, true)
 	m.stuff = "clay"
-	var rim := range(19).map(func(i: int) -> Vector3: return _on_boot(0.004, i * TAU / 18.0, 0.99))
-	_line(m, rim, 0.0085, Color("d9a266"), 6, 18)
+	_loop(m, func(a: float) -> Vector3: return _on_boot(0.004, a, 0.99), 0.0085, Color("d9a266"), 6, 18)
 	# The sole, as thick as a brick and shod with brass.
 	var edge := func(a: float, out: float) -> Vector2:
 		var z := 0.044 + sin(a) * 0.142
@@ -261,24 +284,24 @@ static func _boot(m: MeshKit, of: Dictionary, s: float) -> void:
 			for side: float in [-1.0, 1.0] if i < rows - 1 else [1.0]:
 				var a: Vector3 = hole.call(i, side)
 				var c: Vector3 = hole.call(i + 1 if i < rows - 1 else i, -side)
-				_cord(m, [a, (a + c) * 0.5 + Vector3(0, 0, 0.012 + 0.004 * side), c], thick, laces, of, Vector3.BACK, 4)
+				_cord(m, [a, (a + c) * 0.5 + Vector3(0, 0, 0.012 + 0.004 * side), c], thick, laces, of, Vector3.BACK, 3)
 		var knot: Vector3 = _on_boot(0.055, PI * 0.5, 1.0) + Vector3(0, 0.004, 0.020)
 		for side: float in [-1.0, 1.0]:  # A bow.
-			_cord(m, [knot, knot + Vector3(side * 0.030, 0.020, 0.010), knot + Vector3(side * 0.050, 0.002, 0.012), knot + Vector3(side * 0.028, -0.010, 0.012), knot], thick, laces, of, Vector3.BACK, 8)
-			_cord(m, [knot, knot + Vector3(side * 0.018, -0.026, 0.010), knot + Vector3(side * 0.026, -0.058, 0.004)], thick, laces, of, Vector3.BACK, 4)
+			_cord(m, [knot, knot + Vector3(side * 0.030, 0.020, 0.010), knot + Vector3(side * 0.050, 0.002, 0.012), knot + Vector3(side * 0.028, -0.010, 0.012), knot], thick, laces, of, Vector3.BACK, 5)
+			_cord(m, [knot, knot + Vector3(side * 0.018, -0.026, 0.010), knot + Vector3(side * 0.026, -0.058, 0.004)], thick, laces, of, Vector3.BACK, 3)
 	if toes == "copper":
 		m.part(3, "set")
 		var c := _metal(m, COPPER, of)
-		m.surf(20, 9, func(u: float, v: float) -> Vector3: return _on_boot(lerpf(0.70, 1.0, v), u * TAU, 1.0 if v == 0.0 else 1.10) + Vector3(0, 0, 0.007 * v), c.lightened(0.05), true)
+		m.surf(18, 7, func(u: float, v: float) -> Vector3: return _on_boot(lerpf(0.70, 1.0, v), u * TAU, 1.0 if v == 0.0 else 1.10) + Vector3(0, 0, 0.007 * v), c.lightened(0.05), true)
 		for i in 6:
 			m.ball(_on_boot(0.725, 0.45 + i * 0.45, 1.12), 0.0065, _metal(m, BRASS, of), 6, 4)
 	elif toes == "shells":
 		m.part(3, "set")
 		m.stuff = "smooth"
-		m.surf(36, 9, func(u: float, v: float) -> Vector3:
-			var rib := roundi(u * 36) % 3 == 0
+		m.surf(30, 6, func(u: float, v: float) -> Vector3:
+			var rib := roundi(u * 30) % 3 == 0
 			return _on_boot(lerpf(0.69 if rib else 0.715, 1.0, v), u * TAU, 1.0 if v == 0.0 else (1.07 if rib else 1.16)) + Vector3(0, 0, 0.008 * v),
-			func(u: float, v: float, _p: Vector3) -> Color: return PEARL.lerp(ROSE, 0.9 if roundi(u * 36) % 3 == 0 else (0.35 if roundi(v * 9) in [3, 6] else 0.0)), true)
+			func(u: float, v: float, _p: Vector3) -> Color: return PEARL.lerp(ROSE, 0.9 if roundi(u * 30) % 3 == 0 else (0.35 if roundi(v * 6) in [2, 4] else 0.0)), true)
 
 
 # --- A globe with an island in it -------------------------------------------------------------------------------------
@@ -321,11 +344,13 @@ static func island(m: MeshKit) -> void:
 ## Its weather: flakes in the air under the glass, round the globe's middle GLOBE, so that they can be turned about it.
 static func snow(m: MeshKit) -> void:
 	m.stuff = "smooth"
+	m.glow = -3.0
 	for i in 26:
 		var a := i * 2.399
 		var y := lerpf(0.0, 0.098, fposmod(i * 0.618, 1.0))
 		var r := sqrt(maxf(0.0, pow(GLOBE_R * 0.88, 2.0) - y * y)) * lerpf(0.55, 1.0, fposmod(i * 0.37, 1.0))
 		m.ball(Vector3(cos(a) * r, y, sin(a) * r), 0.0030 + 0.0014 * (i % 3), Color("ffffff"), 5, 3)
+	m.glow = 0.0
 
 
 static func _globe(m: MeshKit, of: Dictionary) -> void:
@@ -373,7 +398,7 @@ static func _globe(m: MeshKit, of: Dictionary) -> void:
 			return GLOBE + way * r,
 			func(u: float, v: float, _p: Vector3) -> Color: return PEARL.lerp(ROSE, (0.85 if roundi(u * 26) % 2 == 0 else 0.10) * (1.0 - 0.6 * v) + (0.25 if roundi(v * 9) in [3, 6] else 0.0)), false, false)
 		m.ball(Vector3(0, SEA_AT - 0.006, -wide - 0.004), Vector3(0.040, 0.014, 0.014), ROSE, 12, 6)
-	if dome != "" and of.get("still", true):
+	if dome != "" and of.get("still", true) and not of.get("calm", false):
 		_place(m, Transform3D(Basis.IDENTITY, GLOBE), func() -> void: snow(m))
 	m.part(3, "set")
 	match foot:
@@ -383,8 +408,8 @@ static func _globe(m: MeshKit, of: Dictionary) -> void:
 				return CREAM if v > 0.62 else Color("cf6a45"), 28)
 		"planks":  # Sawn boards, one across the other.
 			m.stuff = "wood"
-			Kitchenware.slab(m, Vector3(0, 0.014, 0), Vector3(0.215, 0.028, 0.190), Kitchenware.grain(m, PLANK), 12.0, Vector3.ZERO, 24)
-			Kitchenware.slab(m, Vector3(0, 0.041, 0), Vector3(0.150, 0.026, 0.150), Kitchenware.grain(m, PLANK.lightened(0.14), false), 12.0, Vector3.ZERO, 24)
+			Kitchenware.slab(m, Vector3(0, 0.014, 0), Vector3(0.215, 0.028, 0.190), Kitchenware.grain(m, PLANK), 12.0, Vector3.ZERO, 20)
+			Kitchenware.slab(m, Vector3(0, 0.041, 0), Vector3(0.150, 0.026, 0.150), Kitchenware.grain(m, PLANK.lightened(0.14), false), 12.0, Vector3.ZERO, 20)
 			for i in 4:
 				var a := (i + 0.5) * TAU / 4.0
 				Kitchenware.slab(m, Vector3(cos(a) * 0.066, 0.072, sin(a) * 0.066), Vector3(0.030, 0.048, 0.030), PLANK.darkened(0.10), 9.0, Vector3(0, -a, 0), 12)
@@ -403,23 +428,24 @@ static func _globe(m: MeshKit, of: Dictionary) -> void:
 				return Vector3(cos(u * TAU) * r, [0.0, 0.020, 0.052, 0.078][roundi(v * 3)] + (0.008 * (roundi(u * 14) % 2) if v == 0.0 else 0.0), sin(u * TAU) * r), Color("8f8a80"), true)
 
 
-## Clear glass over the island. Things in the game are solid or not there, so this is only what one sees of glass: a pale line
-## where it bends away and the light lying on it, from every side.
+## Glass over the island. Things in the game are solid or not there, so the far half of it is a pale sky, and the near half is
+## only what one sees of clear glass: its edge and the light that lies on it.
 static func _glass_dome(m: MeshKit) -> void:
 	m.stuff = "eye"
-	var on := func(turn: float) -> Callable:
-		return func(x: float, y: float, high: float) -> Vector3:
-			return GLOBE + Vector3(sin(x + turn) * cos(y), sin(y), cos(x + turn) * cos(y)) * (GLOBE_R + high)
-	for i in 4:
-		var place: Callable = on.call(i * PI * 0.5)
-		Relief.stroke(m, range(9).map(func(k: int) -> Vector2: return Vector2(-0.62 + 0.10 * sin(k / 8.0 * PI), lerpf(0.06, 0.92, k / 8.0))), [0.012, 0.05, 0.075, 0.09, 0.095, 0.09, 0.08, 0.055, 0.015], 0.0014, SHINE, place)
-		Relief.stroke(m, [Vector2(-0.60, -0.10), Vector2(-0.61, -0.04)], 0.035, 0.0014, SHINE, place)
-		Relief.stroke(m, range(6).map(func(k: int) -> Vector2: return Vector2(0.72, lerpf(-0.05, 0.50, k / 5.0))), [0.008, 0.022, 0.028, 0.028, 0.022, 0.008], 0.0014, SEA_GLASS.lightened(0.30), place)
-	for i in 2:
-		_line(m, range(13).map(func(k: int) -> Vector3:
-			var a := lerpf(-0.24, PI + 0.24, k / 12.0)
-			return GLOBE + Basis(Vector3.UP, i * PI * 0.5) * Vector3(cos(a), sin(a), 0) * GLOBE_R), 0.0022, SEA_GLASS, 4, 24)
-	m.ball(GLOBE + Vector3(0, GLOBE_R, 0), Vector3(0.010, 0.005, 0.010), SEA_GLASS.lightened(0.3), 10, 4)
+	var low := -0.255
+	m.surf(24, 10, func(u: float, v: float) -> Vector3:
+		var a := lerpf(PI, TAU, u)
+		var up := lerpf(low, PI * 0.5, v)
+		return GLOBE + Vector3(cos(a) * cos(up), sin(up), sin(a) * cos(up)) * GLOBE_R,
+		func(_u: float, v: float, _p: Vector3) -> Color: return Color("d9f4ea").lerp(Color("62b9d3"), smoothstep(0.10, 0.95, v)), false, false)
+	_line(m, range(17).map(func(k: int) -> Vector3:
+		var a := lerpf(low, PI - low, k / 16.0)
+		return GLOBE + Vector3(cos(a), sin(a), 0) * GLOBE_R), 0.0036, Color("c9f3ea"), 6, 32)
+	var on := func(x: float, y: float, high: float) -> Vector3: return GLOBE + Vector3(sin(x) * cos(y), sin(y), cos(x) * cos(y)) * (GLOBE_R + high)
+	m.glow = -3.0
+	Relief.stroke(m, range(9).map(func(k: int) -> Vector2: return Vector2(-1.12 + 0.06 * sin(k / 8.0 * PI), lerpf(0.16, 0.86, k / 8.0))), [0.010, 0.035, 0.055, 0.066, 0.070, 0.066, 0.055, 0.035, 0.010], 0.0014, SHINE, on)
+	Relief.stroke(m, [Vector2(-1.13, -0.04), Vector2(-1.13, 0.03)], 0.035, 0.0014, SHINE, on)
+	m.glow = 0.0
 
 
 # --- A musical box ----------------------------------------------------------------------------------------------------
@@ -437,12 +463,12 @@ static func _musical_box(m: MeshKit, of: Dictionary) -> void:
 	m.stuff = "clay"
 	if open:  # Four sides and a floor.
 		for s: float in [-1.0, 1.0]:
-			Kitchenware.slab(m, Vector3(0, foot + half.y, s * (half.z - wall * 0.5)), Vector3(BOX.x, BOX.y, wall), RED, 30.0, Vector3.ZERO, 16)
-			Kitchenware.slab(m, Vector3(s * (half.x - wall * 0.5), foot + half.y, 0), Vector3(wall, BOX.y, BOX.z - 0.004), RED, 30.0, Vector3.ZERO, 16)
+			Kitchenware.slab(m, Vector3(0, foot + half.y, s * (half.z - wall * 0.5)), Vector3(BOX.x, BOX.y, wall), RED, 30.0, Vector3.ZERO, 12)
+			Kitchenware.slab(m, Vector3(s * (half.x - wall * 0.5), foot + half.y, 0), Vector3(wall, BOX.y, BOX.z - 0.004), RED, 30.0, Vector3.ZERO, 12)
 		m.stuff = "cloth"
 		m.box(Vector3(0, foot + 0.040, 0), Vector3(BOX.x - wall, 0.07, BOX.z - wall), Color("24404e"), Vector3.ZERO, 0.0)
 	else:
-		Kitchenware.slab(m, Vector3(0, foot + half.y, 0), BOX, RED, 30.0, Vector3.ZERO, 24)
+		Kitchenware.slab(m, Vector3(0, foot + half.y, 0), BOX, RED, 30.0, Vector3.ZERO, 20)
 	var brass := _metal(m, BRASS, of)
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
@@ -475,8 +501,8 @@ static func _musical_box(m: MeshKit, of: Dictionary) -> void:
 		_metal(m, BRASS, of)
 		m.box(Vector3(0, 0.004, half.z * 2.0 + 0.009), Vector3(0.040, 0.022, 0.008), brass, Vector3.ZERO, 0.0)
 		if open:
-			m.stuff = "cloth"
-			m.box(Vector3(0, -0.001, half.z), Vector3(BOX.x - 0.03, 0.004, BOX.z - 0.03), Color("e7b75c"), Vector3.ZERO, 0.0)
+			m.stuff = "plaster"
+			m.box(Vector3(0, -0.001, half.z), Vector3(BOX.x - 0.03, 0.004, BOX.z - 0.03), Color("f3dcae"), Vector3.ZERO, 0.0)
 	_place(m, Transform3D(Basis(Vector3.RIGHT, -1.75 if open else 0.0), Vector3(0, up, -half.z)), lid)
 	if open:
 		_music_works(m, of)
@@ -514,7 +540,7 @@ static func crank(m: MeshKit, of: Dictionary) -> void:
 
 ## Under its lid: a drum with pins on it, and the row of notes that they pluck.
 static func _music_works(m: MeshKit, of: Dictionary) -> void:
-	var at := Vector3(0, 0.142, -0.038)
+	var at := Vector3(0, 0.150, -0.038)
 	var brass := _metal(m, BRASS, of)
 	m.tube([at + Vector3(-0.108, 0, 0), at + Vector3(0.108, 0, 0)], [0.036, 0.036], brass, 18, 1)
 	for s: float in [-1.0, 1.0]:
@@ -524,7 +550,7 @@ static func _music_works(m: MeshKit, of: Dictionary) -> void:
 	for i in 26:
 		var a := -0.5 + 2.2 * fposmod(i * 0.618, 1.0)
 		m.ball(at + Vector3(-0.092 + 0.0074 * i, sin(a) * 0.037, cos(a) * 0.037), 0.0040, Color("fff3c8"), 5, 3)
-	var bed := Vector3(0, 0.120, 0.056)
+	var bed := Vector3(0, 0.130, 0.056)
 	_metal(m, BRASS, of)
 	Kitchenware.slab(m, bed, Vector3(0.226, 0.022, 0.046), brass.darkened(0.18), 14.0, Vector3.ZERO, 12)
 	m.part(2, "set")
@@ -539,7 +565,7 @@ static func _music_works(m: MeshKit, of: Dictionary) -> void:
 				m.ball(bed + Vector3(x, 0.024, 0.008), Vector3(0.008, 0.005, 0.008), brass.lightened(0.2), 8, 4)
 		"shells":
 			for i in 7:
-				_scallop(m, Transform3D(Basis(Vector3.RIGHT, 0.10), bed + Vector3(-0.093 + 0.031 * i, 0.012, 0.004)), 0.0185 - 0.0006 * i, PEARL if i % 2 else Color("fff4ea"), ROSE if i % 2 else Color("e8b98c"), 0.42)
+				_scallop(m, Transform3D(Basis(Vector3.RIGHT, 0.85), bed + Vector3(-0.093 + 0.031 * i, 0.026, 0.006)), 0.0205 - 0.0007 * i, PEARL if i % 2 else Color("fff4ea"), ROSE if i % 2 else Color("e8b98c"), 0.30, 16)
 		_:
 			m.stuff = "cloth"
 			for x: float in [-0.07, 0.0, 0.07]:
@@ -559,18 +585,18 @@ static func _weather_glass(m: MeshKit, of: Dictionary) -> void:
 	var facing := Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - FACE_LEAN), HAND_AT)  # What lies flat and looks up faces the front.
 	# A wooden cradle.
 	m.stuff = "wood"
-	Kitchenware.slab(m, Vector3(0, 0.017, 0), Vector3(0.230, 0.034, 0.135), Kitchenware.grain(m, Color("7c4a30")), 5.0, Vector3.ZERO, 24)
+	Kitchenware.slab(m, Vector3(0, 0.017, 0), Vector3(0.230, 0.034, 0.135), Kitchenware.grain(m, Color("7c4a30")), 5.0, Vector3.ZERO, 20)
 	for s: float in [-1.0, 1.0]:
 		m.tube([Vector3(s * 0.070, 0.026, 0.026), Vector3(s * 0.092, 0.062, 0.040), Vector3(s * 0.118, 0.098, 0.034)], [0.018, 0.016, 0.011], Color("8a5535"), 8, 6)
 	m.tube([Vector3(0, 0.03, -0.030), Vector3(0, 0.12, -0.044)], [0.026, 0.018], Color("7c4a30"), 8, 3)
 	var brass := _metal(m, BRASS, of)
 	_place(m, facing, func() -> void:
-		HomeKit.turned(m, Vector3.ZERO, [[-0.062, 0.0], [-0.062, 0.110], [-0.050, 0.136], [-0.020, 0.146], [0.0, 0.150], [0.012, 0.158], [0.022, 0.152], [0.022, 0.142], [0.008, 0.134], [-0.002 if not open else -0.040, 0.132]], brass, 36)
+		HomeKit.turned(m, Vector3.ZERO, [[-0.062, 0.0], [-0.062, 0.110], [-0.050, 0.136], [-0.020, 0.146], [0.0, 0.150], [0.012, 0.158], [0.022, 0.152], [0.022, 0.142], [0.008, 0.134], [-0.002 if not open else -0.040, 0.132]], _aged(m, BRASS, of), 36)
 		_ring(m, Vector3(0, 0.0, -0.166), Vector3.UP, 0.017, 0.0055, brass, 6, 14)
 		if not open:
 			_dial(m, of)
 			return
-		m.stuff = "cloth"
+		m.stuff = "smooth"
 		_disc(m, Vector3(0, -0.041, 0), Vector3.UP, 0.134, 0.001, Color("2b3a46"), 28, 1)
 		_weather_works(m, of))
 	if open:  # Its face stands beside it.
@@ -776,8 +802,8 @@ static func _compass(m: MeshKit, of: Dictionary) -> void:
 	var half := CASE * 0.5
 	m.stuff = "wood"
 	for s: float in [-1.0, 1.0]:
-		Kitchenware.slab(m, Vector3(0, 0.080, s * (half - 0.010)), Vector3(CASE, 0.150, 0.020), Kitchenware.grain(m, wood), 40.0, Vector3.ZERO, 16)
-		Kitchenware.slab(m, Vector3(s * (half - 0.010), 0.080, 0), Vector3(0.020, 0.150, CASE - 0.004), Kitchenware.grain(m, wood, false), 40.0, Vector3.ZERO, 16)
+		Kitchenware.slab(m, Vector3(0, 0.080, s * (half - 0.010)), Vector3(CASE, 0.150, 0.020), Kitchenware.grain(m, wood), 40.0, Vector3.ZERO, 12)
+		Kitchenware.slab(m, Vector3(s * (half - 0.010), 0.080, 0), Vector3(0.020, 0.150, CASE - 0.004), Kitchenware.grain(m, wood, false), 40.0, Vector3.ZERO, 12)
 	Kitchenware.slab(m, Vector3(0, 0.011, 0), Vector3(CASE + 0.026, 0.022, CASE + 0.026), Kitchenware.grain(m, wood.darkened(0.12)), 26.0, Vector3.ZERO, 20)
 	m.stuff = "cloth"
 	m.box(Vector3(0, 0.090, 0), Vector3(CASE - 0.03, 0.02, CASE - 0.03), DARK, Vector3.ZERO, 0.0)
@@ -789,9 +815,16 @@ static func _compass(m: MeshKit, of: Dictionary) -> void:
 	for s: float in [-1.0, 1.0]:
 		m.ball(Vector3(s * (half + 0.004), 0.110, 0), Vector3(0.007, 0.017, 0.017), brass, 10, 6)
 		_line(m, [Vector3(s * (half + 0.008), 0.110, -0.030), Vector3(s * (half + 0.012), 0.076, -0.024), Vector3(s * (half + 0.012), 0.070, 0.0), Vector3(s * (half + 0.012), 0.076, 0.024), Vector3(s * (half + 0.008), 0.110, 0.030)], 0.0050, brass, 6, 12)
+	m.stuff = "smooth"  # A star let into the front.
+	_place(m, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.084, half)), func() -> void:
+		var flat := Relief.flat()
+		Relief.disc(m, Vector2.ZERO, 0.046, 0.0020, Color("1f6f86"), flat, 0.0, null, 24)
+		Relief.blob(m, range(16).map(func(k: int) -> Vector2: return Vector2.from_angle(k * TAU / 16.0) * [0.040, 0.012, 0.026, 0.012][k % 4]), 0.0040, CREAM, flat, Vector2.ZERO, 0.0018))
+	brass = _metal(m, BRASS, of)
+	_ring(m, Vector3(0, 0.084, half), Vector3.BACK, 0.047, 0.0040, brass, 6, 24)
 	# The bowl and the card with its star.
 	var card := 0.158
-	HomeKit.turned(m, Vector3.ZERO, [[0.095, 0.080], [0.140, 0.112], [0.170, 0.117], [0.174, 0.113], [0.172, 0.107], [card, 0.106]], brass, 32)
+	HomeKit.turned(m, Vector3.ZERO, [[0.095, 0.080], [0.140, 0.112], [0.170, 0.117], [0.174, 0.113], [0.172, 0.107], [card, 0.106]], _aged(m, BRASS, of), 32)
 	m.stuff = "smooth"
 	_disc(m, Vector3(0, card, 0), Vector3.UP, 0.107, 0.001, Color("fdf3d8"), 32, 2)
 	var on := func(x: float, y: float, high: float) -> Vector3: return Vector3(x, card + 0.0008 + high, -y)
@@ -804,8 +837,6 @@ static func _compass(m: MeshKit, of: Dictionary) -> void:
 		var side := Vector2(-d.y, d.x)
 		for s: float in [-1.0, 1.0]:
 			var tint: Color = [[Color("1f6f86"), Color("8cc8cb")], [Color("d9a03c"), Color("f4d489")]][i % 2][0 if s > 0.0 else 1]
-			if i == 0:
-				tint = Color("c4392f") if s > 0.0 else Color("ee8a6d")
 			var lift := 0.0016 + (0.0012 if i % 2 == 0 else 0.0)
 			var a: Vector3 = on.call(0.0, 0.0, lift)
 			var b: Vector3 = on.call(d.x * long, d.y * long, lift)
@@ -892,7 +923,7 @@ static func _bell(m: MeshKit, of: Dictionary) -> void:
 	if bracket == "copper":
 		m.part(1, "post")
 		var c := _metal(m, COPPER, of)
-		Kitchenware.slab(m, Vector3(-0.128, 0.195, 0), Vector3(0.014, 0.250, 0.050), c.darkened(0.08), 5.0, Vector3.ZERO, 16)
+		Kitchenware.slab(m, Vector3(-0.128, 0.195, 0), Vector3(0.014, 0.250, 0.050), c.darkened(0.08), 5.0, Vector3.ZERO, 12)
 		for y: float in [0.100, 0.290]:
 			m.ball(Vector3(-0.120, y, 0), Vector3(0.006, 0.010, 0.010), _metal(m, BRASS, of).lightened(0.1), 9, 5)
 		c = _metal(m, COPPER, of)
@@ -908,9 +939,10 @@ static func _bell(m: MeshKit, of: Dictionary) -> void:
 		_ring(m, Vector3(0.045, 0.292, 0), Vector3.RIGHT, 0.018, 0.005, ROPE, 5, 14)
 	m.part(1, "hang")
 	var brass := _metal(m, BRASS, of)
+	var aged := _aged(m, BRASS, of, 34.0)
 	_ring(m, top + Vector3(0, 0.008, 0), Vector3.BACK, 0.013, 0.0045, brass, 6, 14)
-	HomeKit.turned(m, top, [[-0.030, 0.0], [-0.128, 0.074], [-0.139, 0.090], [-0.141, 0.095], [-0.134, 0.097], [-0.112, 0.080], [-0.085, 0.066], [-0.060, 0.061], [-0.035, 0.055], [-0.016, 0.042], [-0.005, 0.020], [0.0, 0.0]], func(_u: float, v: float, _p: Vector3) -> Color:
-		return DARK if v < 0.10 else (brass.lightened(0.18) if v > 0.60 and v < 0.67 else brass), 28)
+	HomeKit.turned(m, top, [[-0.030, 0.0], [-0.128, 0.074], [-0.139, 0.090], [-0.141, 0.095], [-0.134, 0.097], [-0.112, 0.080], [-0.085, 0.066], [-0.060, 0.061], [-0.035, 0.055], [-0.016, 0.042], [-0.005, 0.020], [0.0, 0.0]], func(u: float, v: float, p: Vector3) -> Color:
+		return DARK if v < 0.10 else (brass.lightened(0.18) if v > 0.60 and v < 0.67 else aged.call(u, v, p)), 28)
 	_ring(m, top - Vector3(0, 0.104, 0), Vector3.UP, 0.0755, 0.0034, brass.darkened(0.15), 5, 28)
 	if pull != "":
 		m.part(2, "rope")
@@ -950,37 +982,35 @@ static func _on_horn(t: float, a: float, out := 0.0) -> Vector3:
 
 
 static func _trumpet(m: MeshKit, of: Dictionary) -> void:
-	var c := _metal(m, Color("b8623a"), of)
-	m.surf(22, 40, func(u: float, v: float) -> Vector3: return _on_horn(v, u * TAU), func(_u: float, v: float, p: Vector3) -> Color:
-		return c.lerp(c.lightened(0.18), smoothstep(0.70, 1.0, v)).darkened(0.14 * smoothstep(0.10, 0.03, p.y)), true, true)
+	m.xf = m.xf * Transform3D(Basis.from_scale(Vector3.ONE * 1.13), Vector3(0, -0.028, 0))
+	var c := _metal(m, Color("c0602f"), of)
+	var aged := _aged(m, Color("c0602f"), of, 30.0)
+	m.surf(22, 40, func(u: float, v: float) -> Vector3: return _on_horn(v, u * TAU), func(u: float, v: float, p: Vector3) -> Color:
+		return (aged.call(u, v, p) as Color).lerp(c.lightened(0.18), 0.5 * smoothstep(0.70, 1.0, v)).darkened(0.14 * smoothstep(0.10, 0.03, p.y)), true, true)
 	m.stuff = "smooth"
-	m.surf(22, 5, func(u: float, v: float) -> Vector3: return _on_horn(lerpf(1.0, 0.80, v), u * TAU, lerpf(-0.003, -0.012, v)), func(_u: float, v: float, _p: Vector3) -> Color: return Color("8a4530").lerp(DARK, smoothstep(0.0, 0.9, v)), true)
-	var hole := range(23).map(func(i: int) -> Vector3: return _on_horn(1.0, i * TAU / 22.0))
+	m.surf(22, 5, func(u: float, v: float) -> Vector3: return _on_horn(lerpf(1.0, 0.66, v), u * TAU, lerpf(-0.003, -0.012, minf(v * 2.0, 1.0)) if v < 1.0 else -0.045), func(_u: float, v: float, _p: Vector3) -> Color: return Color("b56a45").lerp(Color("3a2023"), smoothstep(0.0, 0.8, v)), true)
 	var brass := _metal(m, BRASS, of)
-	_line(m, hole, 0.0075, brass, 7, 44)
-	for t: float in [0.13, 0.40, 0.62]:
-		_line(m, range(13).map(func(i: int) -> Vector3: return _on_horn(t, i * TAU / 12.0)), 0.0048, brass, 5, 24)
+	_loop(m, func(a: float) -> Vector3: return _on_horn(1.0, a), 0.0075, brass, 7, 36)
+	for t: float in [0.13, 0.36]:
+		_loop(m, func(a: float) -> Vector3: return _on_horn(t, a), 0.0048, brass, 5, 20)
 	m.stuff = "smooth"  # The end that goes in the ear.
 	var ear := _on_horn(0.0, 0.0, -0.010)
 	m.tube([ear - Vector3(0, 0.012, 0), ear + Vector3(0, 0.010, 0), ear + Vector3(0, 0.026, 0), ear + Vector3(0, 0.040, 0)], [0.013, 0.0155, 0.022, 0.015], CREAM, 14, 8)
-	# A small rest to stand on, so that it doesn't roll.
 	brass = _metal(m, BRASS, of)
-	for s: float in [-1.0, 1.0]:
-		_line(m, [Vector3(0.020, 0.030, 0.010 + s * 0.010), Vector3(0.020, 0.012, 0.012 + s * 0.045), Vector3(0.020, 0.006, 0.012 + s * 0.066)], 0.0062, brass, 6, 6)
 	# The split down its front, from the mouth.
-	var zig := range(12).map(func(i: int) -> Vector2: return Vector2(lerpf(1.0, 0.66, i / 11.0), PI * 0.5 - 0.10 + (0.075 if i % 2 else -0.075)))
+	var zig := range(12).map(func(i: int) -> Vector2: return Vector2(lerpf(0.985, 0.46, i / 11.0), PI * 0.5 - 0.10 + (0.10 if i % 2 else -0.10)))
 	m.part(2, "set")
 	match String(of.get("split", "")):
 		"copper":  # A strip of new copper, riveted on.
-			c = _metal(m, Color("f0935a"), of).lightened(0.12)
-			m.surf(6, 12, func(u: float, v: float) -> Vector3: return _on_horn(lerpf(0.995, 0.62, v), PI * 0.5 - 0.10 + (u - 0.5) * 0.62 * lerpf(1.0, 1.35, v), 0.0050 if u > 0.05 and u < 0.95 else 0.0), c, false, true)
+			c = _metal(m, Color("ffb07a"), of).lightened(0.15)
+			m.surf(6, 12, func(u: float, v: float) -> Vector3: return _on_horn(lerpf(0.985, 0.44, v), PI * 0.5 - 0.10 + (u - 0.5) * 0.74 * lerpf(1.0, 1.35, v), 0.0050 if u > 0.05 and u < 0.95 else 0.0), c, false, true)
 			for i in 6:
 				for s: float in [-1.0, 1.0]:
-					var t := lerpf(0.965, 0.65, i / 5.0)
-					m.ball(_on_horn(t, PI * 0.5 - 0.10 + s * 0.20 * lerpf(1.0, 1.35, i / 5.0), 0.006), 0.0052, brass.lightened(0.15), 6, 4)
+					var t := lerpf(0.94, 0.49, i / 5.0)
+					m.ball(_on_horn(t, PI * 0.5 - 0.10 + s * 0.27 * lerpf(1.0, 1.35, i / 5.0), 0.006), 0.0052, brass.lightened(0.15), 6, 4)
 		"wax":
 			m.stuff = "smooth"
-			_line(m, zig.map(func(p: Vector2) -> Vector3: return _on_horn(p.x, p.y, 0.0015)), 0.0105, HONEY.lightened(0.08), 8, 33)
+			m.tube(zig.map(func(p: Vector2) -> Vector3: return _on_horn(lerpf(0.46, 0.955, inverse_lerp(0.46, 0.985, p.x)), p.y, 0.001)), range(12).map(func(i: int) -> float: return lerpf(0.0135, 0.0060, i / 11.0)), HONEY.lightened(0.08), 8, 33)
 			for i in 4:  # Where it ran before it set.
 				var p: Vector2 = zig[1 + i * 2]
 				var from := _on_horn(p.x, p.y, 0.004)
@@ -988,16 +1018,16 @@ static func _trumpet(m: MeshKit, of: Dictionary) -> void:
 				m.tube([from, (from + to) * 0.5, to], [0.0080, 0.0056, 0.0085], Color("ffc85e"), 7, 5)
 		"shells":
 			for i in 8:
-				var t := lerpf(0.965, 0.66, i / 7.0)
+				var t := lerpf(0.94, 0.48, i / 7.0)
 				var a := PI * 0.5 - 0.10 + (0.05 if i % 2 else -0.05)
 				var at := _on_horn(t, a, 0.001)
 				var up := (_on_horn(t, a, 0.02) - at).normalized()
 				var along := (_on_horn(t + 0.03, a) - at)
 				along = (along - up * along.dot(up)).normalized()
-				_scallop(m, Transform3D(Basis(along.cross(up) * -1.0, up, -along), at), lerpf(0.026, 0.0155, i / 7.0), PEARL if i % 2 else Color("fff6ec"), ROSE, 0.40)
+				_scallop(m, Transform3D(Basis(along.cross(up) * -1.0, up, -along), at), lerpf(0.030, 0.0175, i / 7.0), PEARL if i % 2 else Color("fff6ec"), ROSE, 0.40)
 		_:
 			m.stuff = "cloth"
-			var wide := func(v: float) -> float: return lerpf(0.17, 0.02, v)
+			var wide := func(v: float) -> float: return lerpf(0.20, 0.05, v)
 			m.surf(2, 11, func(u: float, v: float) -> Vector3:
 				var p: Vector2 = zig[roundi(v * 11)]
 				return _on_horn(p.x, p.y + (u - 0.5) * wide.call(v) * 2.0, 0.0022), DARK, false, true)
@@ -1017,9 +1047,9 @@ static func _board(m: MeshKit, of: Dictionary) -> void:
 		"planks":
 			m.part(1, "post")
 			m.stuff = "wood"
-			Kitchenware.slab(m, Vector3(0, 0.375, -0.004), Vector3(0.050, 0.750, 0.042), Kitchenware.grain(m, PLANK, false), 24.0, Vector3.ZERO, 16)
-			Kitchenware.slab(m, Vector3(0, 0.014, 0), Vector3(0.300, 0.028, 0.055), Kitchenware.grain(m, PLANK.darkened(0.12)), 20.0, Vector3.ZERO, 16)
-			Kitchenware.slab(m, Vector3(0, 0.040, 0), Vector3(0.055, 0.028, 0.240), Kitchenware.grain(m, PLANK.darkened(0.06), false), 20.0, Vector3.ZERO, 16)
+			Kitchenware.slab(m, Vector3(0, 0.375, -0.004), Vector3(0.050, 0.750, 0.042), Kitchenware.grain(m, PLANK, false), 24.0, Vector3.ZERO, 12)
+			Kitchenware.slab(m, Vector3(0, 0.014, 0), Vector3(0.300, 0.028, 0.055), Kitchenware.grain(m, PLANK.darkened(0.12)), 20.0, Vector3.ZERO, 12)
+			Kitchenware.slab(m, Vector3(0, 0.040, 0), Vector3(0.055, 0.028, 0.240), Kitchenware.grain(m, PLANK.darkened(0.06), false), 20.0, Vector3.ZERO, 12)
 		"driftwood":
 			m.part(1, "post")
 			m.stuff = "wood"
@@ -1040,7 +1070,7 @@ static func _board(m: MeshKit, of: Dictionary) -> void:
 	m.part(2, "hang")
 	var lean := -0.035 if tie != "" else -0.12
 	_place(m, Transform3D(Basis(Vector3.BACK, lean), at), func() -> void:
-		m.stuff = "boards"
+		m.stuff = "smooth"
 		var blue := Color("2d7f8e")
 		Relief.slab(m, Vector3.ZERO, size, func(_u: float, _v: float, p: Vector3) -> Color:
 			var worn := smoothstep(0.50, 0.95, sin(p.x * 17.0 + 1.3) * sin(p.y * 31.0 + p.x * 9.0)) * 0.35 + smoothstep(0.218, 0.232, absf(p.x)) * 0.5
@@ -1100,8 +1130,8 @@ static func _lamp(m: MeshKit, of: Dictionary) -> void:
 		m.stuff = "iron"
 		for each: Array in [[-1.0, 0.95], [1.0, 1.05]]:
 			_place(m, Transform3D(Basis(Vector3.RIGHT, each[0] * each[1]), Vector3(0, 0.084, each[0] * 0.138)), func() -> void:
-				Kitchenware.slab(m, Vector3(0, 0.0, each[0] * 0.040), Vector3(0.200, 0.008, 0.084), Color("3d5160").lightened(0.06), 7.0, Vector3.ZERO, 16))
-		m.stuff = "cloth"
+				Kitchenware.slab(m, Vector3(0, 0.0, each[0] * 0.040), Vector3(0.200, 0.008, 0.084), Color("3d5160").lightened(0.10), 30.0, Vector3.ZERO, 12))
+		m.stuff = "smooth"
 		_disc(m, Vector3(0, 0.040, 0), Vector3.UP, 0.126, 0.001, DARK, 24, 1))
 	_place(m, Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.24), Vector3(0, 0.300, 0)), func() -> void: _blue_pane(m, pane))
 	# Something to turn it by.
@@ -1133,16 +1163,16 @@ static func _blue_pane(m: MeshKit, pane: String) -> void:
 			_disc(m, Vector3(0, 0.060, 0), Vector3.UP, 0.130, 0.024, func(u: float, v: float, _p: Vector3) -> Color:
 				return Color("7fa6df").lerp(Color("a9c6ee"), 0.5 + 0.5 * sin(u * TAU * 2.0 + v * 9.0)), 30, 7)
 			m.stuff = "smooth"
-			for i in 6:
-				var a := PI * 0.5 + (i - 2.5) * 0.36
-				m.tube([Vector3(cos(a) * 0.104, 0.074, sin(a) * 0.104), Vector3(cos(a) * 0.136, 0.092, sin(a) * 0.136), Vector3(cos(a) * (0.150 + 0.006 * (i % 3)), 0.092, sin(a) * (0.150 + 0.006 * (i % 3)))], [0.010, 0.011, 0.0135], Color("8fb3e6"), 7, 5)
+			for i in 7:
+				var a := PI * 0.5 + (i - 3) * 0.27
+				m.ball(Vector3(cos(a) * 0.117, 0.068, sin(a) * 0.117), Vector3(0.021, 0.012 + 0.004 * (i % 2), 0.021), Color("8fb3e6"), 9, 5)
 		"shells":  # Thin ones, laid like tiles.
 			m.stuff = "smooth"
 			_disc(m, Vector3(0, 0.056, 0), Vector3.UP, 0.130, 0.014, Color("2c53a5"), 28, 2)
 			for ring: Array in [[8, 0.094, 0.040], [5, 0.050, 0.034]]:
 				for i in ring[0]:
 					var a: float = i * TAU / ring[0]
-					_scallop(m, Transform3D(Basis(Vector3.UP, a + PI) * Basis(Vector3.RIGHT, 0.22), Vector3(sin(a), 0, cos(a)) * ring[1] + Vector3(0, 0.070 if ring[0] == 8 else 0.084, 0)), ring[2], Color("8fc0f0") if i % 2 else Color("6ea6e6"), Color("2c5fc0"), 0.20)
+					_scallop(m, Transform3D(Basis(Vector3.UP, a + PI) * Basis(Vector3.RIGHT, 0.22), Vector3(sin(a), 0, cos(a)) * ring[1] + Vector3(0, 0.070 if ring[0] == 8 else 0.084, 0)), ring[2], Color("8fc0f0") if i % 2 else Color("6ea6e6"), Color("2c5fc0"), 0.20, 16)
 			m.ball(Vector3(0, 0.098, 0), Vector3(0.018, 0.010, 0.018), Color("e8f3ff"), 10, 5)
 		_:  # One corner of the old blue, and the crack that ran across it.
 			m.stuff = "eye"
@@ -1160,13 +1190,13 @@ static func _punch(m: MeshKit, of: Dictionary) -> void:
 	var brass := _metal(m, BRASS, of)
 	for s: float in [-1.0, 1.0]:  # Two handles, crossed at a pin, and two short jaws.
 		m.tube([Vector3(-0.105, 0.016, s * 0.050), Vector3(-0.070, 0.017, s * 0.046), Vector3(-0.020, 0.018, s * 0.020), Vector3(0.018, 0.018, -s * 0.004), Vector3(0.050, 0.018, -s * 0.020)], [0.0090, 0.0100, 0.0095, 0.0110, 0.0095], brass.darkened(0.10) if s > 0.0 else brass, 8, 16)
-		Kitchenware.slab(m, Vector3(0.062, 0.018, -s * 0.019), Vector3(0.046, 0.022, 0.017), brass.lightened(0.06), 6.0, Vector3(0, s * 0.10, 0), 14)
+		Kitchenware.slab(m, Vector3(0.062, 0.018, -s * 0.019), Vector3(0.046, 0.022, 0.017), brass.lightened(0.06), 6.0, Vector3(0, s * 0.10, 0), 12)
 		m.ball(Vector3(-0.108, 0.016, s * 0.051), 0.0130, brass, 9, 6)
 	m.ball(Vector3(0.012, 0.028, 0), Vector3(0.013, 0.007, 0.013), brass.lightened(0.2), 12, 5)
 	m.stick(Vector3(0.070, 0.018, 0.012), Vector3(0.070, 0.018, -0.012), 0.0065, brass.lightened(0.1), 7)
 	m.stuff = "smooth"
 	_place(m, Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.085, 0.004, 0.072)), func() -> void:
-		Kitchenware.slab(m, Vector3.ZERO, Vector3(0.090, 0.005, 0.046), Color("f39a78"), 12.0, Vector3.ZERO, 14)
+		Kitchenware.slab(m, Vector3.ZERO, Vector3(0.090, 0.005, 0.046), Color("f39a78"), 12.0, Vector3.ZERO, 12)
 		var on := func(x: float, y: float, high: float) -> Vector3: return Vector3(x, high + 0.0026, -y)
 		Relief.stroke(m, [Vector2(-0.034, 0.010), Vector2(0.006, 0.010)], 0.0022, 0.0008, CREAM, on)
 		Relief.stroke(m, [Vector2(-0.034, 0.0), Vector2(-0.006, 0.0)], 0.0022, 0.0008, CREAM, on)
@@ -1181,15 +1211,14 @@ static func _tin(m: MeshKit, of: Dictionary) -> void:
 	var half := size * 0.5
 	var bright := _metal(m, Color("c9c4b4"), of)
 	var ring := func(k: float, y: float, u: float, corner: float) -> Vector3:
-		var a := (u + 0.5 / 32) * TAU
-		var r := pow(pow(absf(cos(a)), corner) + pow(absf(sin(a)), corner), -1.0 / corner)
-		return Vector3(cos(a) * r * half.x * k, y, sin(a) * r * half.z * k)
+		var a := u * TAU
+		return Vector3(signf(cos(a)) * pow(absf(cos(a)), 2.0 / corner) * half.x * k, y, signf(sin(a)) * pow(absf(sin(a)), 2.0 / corner) * half.z * k)
 	m.stuff = "smooth"
 	var rows := [[0.0, 0.0], [0.97, 0.0], [1.0, 0.006], [1.0, size.y], [0.94, size.y], [0.94, 0.030], [0.0, 0.030]]
 	m.surf(32, 6, func(u: float, v: float) -> Vector3: return ring.call(rows[roundi(v * 6)][0], rows[roundi(v * 6)][1], u, 9.0), func(_u: float, v: float, _p: Vector3) -> Color: return paint if v < 0.55 else bright.darkened(0.30 if v > 0.75 else 0.1), true)
 	for s: float in [-1.0, 1.0]:  # The wave.
 		_place(m, Transform3D((Basis.IDENTITY if s > 0.0 else Basis(Vector3.UP, PI)) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.036, s * half.z)), func() -> void:
-			Relief.stroke(m, range(15).map(func(i: int) -> Vector2: return Vector2(-0.070 + 0.010 * i, 0.007 * sin(i * PI * 0.5))), 0.0036, 0.0016, CREAM, Relief.flat()))
+			Relief.stroke(m, range(29).map(func(i: int) -> Vector2: return Vector2(-0.070 + 0.005 * i, 0.007 * sin(i * PI * 0.25))), 0.0036, 0.0016, CREAM, Relief.flat()))
 	_metal(m, BRASS, of)
 	var brass := _metal(m, BRASS, of)
 	if open:

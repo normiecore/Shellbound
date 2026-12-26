@@ -3,12 +3,17 @@ extends RefCounted
 ## a frog in the helmet, a hand that turns. The finds themselves are drawn in finds.gd and finds_more.gd.
 
 const Finds := preload("res://look/models/home/finds.gd")
+const More := preload("res://look/models/home/finds_more.gd")
 const Kitchenware := preload("res://look/models/home/kitchen.gd")
 const LAMPS := {"washed_jar": [Vector3(0, 0.26, 0.0), 0.50]}
 const STARTS_OFF := {"washed_jar": true}
-const SLOTS := {"washed_bottle": [Finds.FLOWER_AT.washed_bottle], "washed_tin": [Finds.THINGS_AT.washed_tin], "diver_boots": [Vector3(-0.10, 0.32, 0), Vector3(0.10, 0.32, 0)]}  ## Where whatever is kept in one stands. See Holds.
+const SLOTS := {"washed_bottle": [Finds.FLOWER_AT.washed_bottle], "washed_tin": [Finds.THINGS_AT.washed_tin], "diver_boots": More.FLOWER_AT.diver_boots}  ## Where whatever is kept in one stands. See Holds.
 const GLOBE := [Vector3(0, 0.19, 0), 0.085]  ## The middle of what is under the dome, and how far flakes fall from it.
 const FLAKES := 16
+
+## What turns: its name, where its middle is, how it leans, and which way it lies until something turns it.
+const TURNS := {"weather_glass": ["hand", More.HAND_AT, Vector3(-More.FACE_LEAN, 0, 0)], "ship_compass": ["needle", More.NEEDLE_AT, Vector3.ZERO],
+	"musical_box": ["crank", More.CRANK_AT, Vector3(0.9, 0, 0)]}
 
 static var _small := {}
 
@@ -29,6 +34,8 @@ static func _once(key: String, draw: Callable) -> ArrayMesh:
 ## Puts whatever is in a find on `node`, which is the find itself. What moves is a Node3D of its own with a name.
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
 	var own: Dictionary = thing.look if thing.get("look") is Dictionary else {}
+	if TURNS.has(thing.id):
+		_turning(node, thing, look)
 	match thing.id:
 		"washed_bottle", "diver_boots":
 			for i in SLOTS[thing.id].size():
@@ -47,6 +54,9 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			if sim.is_on(thing):
 				look.put_mesh(candle(), node, Finds.CANDLE_AT.washed_jar, false)
 		"sea_globe":
+			if node.get_child_count() > 0 and node.get_child(0) is MeshInstance3D:  # It only snows when it has been touched.
+				var made := Finds.own_look(thing)
+				(node.get_child(0) as MeshInstance3D).mesh = _once("sea_globe" + made, func(m: MeshKit) -> void: Finds.draw(m, "sea_globe", (JSON.parse_string(made) as Dictionary).merged({"calm": true})))
 			var sky := Node3D.new()
 			sky.name = "snow"
 			sky.position = GLOBE[0]
@@ -77,6 +87,26 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 				for part: GeometryInstance3D in frog.find_children("*", "GeometryInstance3D", true, false):
 					part.set_meta("no_shadow", true)
 					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Takes what turns out of the drawing, and hangs it in its place on a node of its own.
+static func _turning(node: Node3D, thing: Dictionary, look: Look) -> void:
+	var own := Finds.own_look(thing)
+	var of: Dictionary = JSON.parse_string(own)
+	var it: Array = TURNS[thing.id]
+	if node.get_child_count() == 0 or not node.get_child(0) is MeshInstance3D:
+		return
+	(node.get_child(0) as MeshInstance3D).mesh = _once(thing.id + own, func(m: MeshKit) -> void: Finds.draw(m, thing.id, of.merged({"still": false})))
+	var part := Node3D.new()
+	part.name = it[0]
+	part.position = it[1]
+	part.rotation = it[2]
+	part.set_meta("stays", true)
+	node.add_child(part)
+	var draw: Callable = {"hand": More.hand, "needle": More.needle, "crank": More.crank}[it[0]]
+	look.put_mesh(_once(it[0] + own, func(m: MeshKit) -> void:
+		m.keep_shape = true
+		draw.call(m, of)), part, Vector3.ZERO, false)
 
 
 ## A stub of candle, 0.08 high, and its flame.

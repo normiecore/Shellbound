@@ -958,7 +958,10 @@ func _find_picture(id: String) -> Texture2D:
 
 
 func _paint_find(id: String) -> void:
-	var mesh: ArrayMesh = Finds.own_mesh(id, JSON.stringify(Finds.USUAL[id].keys().map(func(_part: String) -> String: return "")))
+	var bare := {}
+	for part: String in Finds.USUAL[id]:
+		bare[part] = ""
+	var mesh: ArrayMesh = Finds.own_mesh(id, JSON.stringify(bare))
 	var box := mesh.get_aabb()
 	await Thumbs.add(game.hud.thumbs, game.look, self, "found:" + id, [[mesh], box.size.length() * 0.85, box.end.y], game.hud.thumbs.get("lump"))
 	if game.hud.cloth.open and mode == "":

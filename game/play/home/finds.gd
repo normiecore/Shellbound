@@ -204,7 +204,7 @@ func _animate(thing: Dictionary, dt: float) -> void:
 			if needle:
 				var swing := move_toward(float(_swing.get(uid, 0.0)), 0.0, dt * 0.4)
 				_swing[uid] = swing
-				var to: float = game.furniture.sets.play._way_to_go(node_of(thing)) + 0.03 * sin(_time * 1.1 + uid) + swing * 1.6 * sin(_time * 6.0)
+				var to: float = PI + game.furniture.sets.play._way_to_go(node_of(thing)) + 0.03 * sin(_time * 1.1 + uid) + swing * 1.6 * sin(_time * 6.0)
 				needle.rotation.y = lerp_angle(needle.rotation.y, to, 1.0 - exp(-dt * 5.0))
 
 
