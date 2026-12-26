@@ -1226,7 +1226,7 @@
     "from": "Seen at {place}",
     "animal": "They come by themselves once these are in the garden. First for a look round, and some days later to stay.",
     "heard_of": {"tree_frog": "Nipper has heard one calling by the river, and it would like a home.", "hawk_moths": "Nipper has seen them by the river, after dark."},
-    "comes": "Give it a few days to settle in",
+    "comes": "It settles in when it's ready",
     "favour": "{who} asked for this.",
     "tell": "Tell {who}",
     "took": "Take it from {who}",
