@@ -115,6 +115,8 @@ static func clear(sim: Sim, machine: Dictionary) -> void:
 		return
 	if collect(sim, machine, float(sim.state.last_seen_utc)) == 0:
 		take_back(sim, machine)
+	else:  # What waits for the first planks or bricks need not wait for the next.
+		sim.mark_seen("made:" + str(MACHINES[machine.id].to))
 
 
 static func shift(sim: Sim, by: float) -> void:

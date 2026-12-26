@@ -233,8 +233,18 @@ static func cost_of(makes: String) -> Dictionary:
 	return NEST_COST if makes == "nest" else COST
 
 
+## What this home pays: a lump of real clay does as well as a stone, once the stones are gone.
+static func price(sim: Sim, makes: String) -> Dictionary:
+	var cost := cost_of(makes).duplicate()
+	var bag: Dictionary = sim.state.bag.materials
+	if int(bag.get("stone", 0)) < int(cost.stone) and int(bag.get("clay", 0)) >= int(cost.stone):
+		cost.clay = cost.stone
+		cost.erase("stone")
+	return cost
+
+
 static func can_pay(sim: Sim, makes := "pot") -> bool:
-	var cost := cost_of(makes)
+	var cost := price(sim, makes)
 	return cost.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(cost[m]))
 
 
@@ -283,13 +293,13 @@ static func becomes(look: Dictionary) -> String:
 static func fire(sim: Sim, look: Dictionary, makes := "pot") -> Dictionary:
 	if not can_pay(sim, makes):
 		return {}
-	var cost := cost_of(makes)
+	var cost := price(sim, makes)
 	for m: String in cost:
 		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(cost[m])
 	var pot := tidy(look)
 	if makes != "pot":
 		pot = tidy(pot.merged({"rings": fit(pot.rings, makes)}, true))
-	var item := {"id": becomes(pot) if makes == "pot" else MAKES[makes], "from_place": sim.state.bag.material_sources.get("stone", sim.state.crab.place), "skin": null, "look": pot}
+	var item := {"id": becomes(pot) if makes == "pot" else MAKES[makes], "from_place": sim.state.bag.material_sources.get("clay" if cost.has("clay") else "stone", sim.state.crab.place), "skin": null, "look": pot}
 	sim.state.bag.stored_items.append(item)
 	if Wares.kind_of(pot.get("ware", "")) != "":
 		sim.mark_seen("ware_" + Wares.kind_of(pot.ware))
