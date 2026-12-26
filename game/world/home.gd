@@ -3,7 +3,7 @@ extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
 ## It draws what the rules say is there. The floor above a terrace is HouseView.STOREY higher. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
+const TOP := {"above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7, "room_loft": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -483,6 +483,12 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
 				_look.put_mesh(ClothesModels.hung(worn.id, worn.dye), node, ObjectModels.peg(peg))
+		if Loft.built(thing) > Loft.COTTAGE:  # TEMPORARY until core/stages.gd
+			for c in node.get_children(): c.queue_free()
+			var m := MeshKit.new(5)
+			for n in range(1, Loft.built(thing) + 1): BuildModels._cottage_up(m, n, Loft.built(thing))
+			_look.put_mesh(m.mesh(), node)
+			if Loft.built(thing) == Loft.ROOF: _look.put_mesh(BuildModels.vane(), node, BuildModels.VANE)
 		if Sites.is_site(thing.id):
 			for piece: Dictionary in SiteModels.up(sim.content, thing):
 				_look.put_mesh(piece.mesh, node)

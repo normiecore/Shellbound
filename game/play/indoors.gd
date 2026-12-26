@@ -7,6 +7,7 @@ var game: Node
 var room: Room  ## The one the player is in, or null.
 var _garden: Home
 var _house := -1  ## The uid of the house it is in.
+var moving_stairs := false  ## The next touch on the floor says where they go.
 var _hidden := []
 var _turns := 0  ## Goes up each time it is said that they are outside, so that nobody goes in after all.
 var _missed := []  ## What happened outside meanwhile, to be told at the door.
@@ -61,6 +62,50 @@ func _go_in(house: Dictionary, n: int, first: bool) -> void:
 		game.hud.say(game.content.said.indoors.walls, 5.0)
 
 
+## The number of the room they are in, or 0.
+func number() -> int:
+	return int(Layouts.here(game.sim)) if on() else 0
+
+
+func is_upstairs() -> bool:
+	return on() and room.level == Loft.LEVEL
+
+
+## Up the stairs in a cottage, or down again, without going out.
+func climb() -> void:
+	if not on() or game.mode == game.Mode.MOVING:
+		return
+	var here := number()
+	var to := Loft.below(here) if Loft.is_above(here) else Loft.above(here)
+	if not Rooms.all(game.sim).has(str(to)):
+		return
+	game.hands.cancel()
+	game.hud.close()
+	game.hud.hush()
+	game.sound.play("step")
+	game.set_mode(game.Mode.MOVING)
+	var turn := _turns
+	await game._turn_page(func() -> void:
+		if turn == _turns and on() and Rooms.all(game.sim).has(str(to)):
+			_change_floor(to))
+	if game.mode != game.Mode.MOVING:
+		return
+	game.set_mode(game.Mode.HOME)
+	if is_upstairs():
+		var said := "deck" if Loft.is_deck(game.sim.state.home) else "loft"
+		if not game.sim.seen("told:" + said):
+			game.sim.mark_seen("told:" + said)
+			game.hud.say(game.content.said.indoors[said], 5.0)
+
+
+func _change_floor(n: int) -> void:
+	_let_go()
+	var was := room
+	Rooms.leave(game.sim)
+	_stand_in(_house, n)
+	was.queue_free()
+
+
 func _put_up(uid: int, n: int) -> void:
 	game.arrange.clear()
 	game.furniture.finish()
@@ -76,6 +121,12 @@ func _put_up(uid: int, n: int) -> void:
 			node.visible = false
 	game.look.show_outside(false)
 	game.sound.indoors = true
+	_stand_in(uid, n)
+
+
+## Takes the room with this number for the home, and puts the player in it: inside the door, or at the head of the stairs.
+func _stand_in(uid: int, n: int) -> void:
+	var from := number()
 	Rooms.enter(game.sim, n)
 	room = Room.new()
 	game.add_child(room)
@@ -87,8 +138,10 @@ func _put_up(uid: int, n: int) -> void:
 	game.person.action = ""
 	game.person.visible = true
 	game.person.reparent(room, false)
-	game.walker.enter(game.free_tile_near(room.door_tile()), room.tile_middle, game.open_at_home)
-	game.person.rotation.y = -PI * 0.5
+	var stair: Variant = Loft.stair(game.sim.state.home)
+	var climbed: bool = stair != null and (from > 0 or room.level == Loft.LEVEL)
+	game.walker.enter(_beside_stairs(stair) if climbed else game.free_tile_near(room.door_tile()), room.tile_middle, game.open_at_home)
+	game.person.rotation.y = 0.0 if climbed else -PI * 0.5
 	game.hud.set_goal("")
 	game.hud.cog_wants = 0.0
 	game._called = {}
@@ -96,6 +149,27 @@ func _put_up(uid: int, n: int) -> void:
 	game.view.recentre()
 	game.view.cut()
 	game.view.environment.background_color = RoomModels.BEHIND[game.light_now()]
+
+
+## Whatever was going on in here is over.
+func _let_go() -> void:
+	moving_stairs = false
+	game.housemates.go_out()
+	game.shelf.finish()
+	game.hands.cancel()
+	game.arrange.clear()
+	game.hud.cloth.open = false
+	game.walker.stop()
+	game.person.action = ""
+	game._called = {}
+
+
+## A free tile next to the stairs, the one in front of them if it can be.
+func _beside_stairs(stair: Vector2i) -> Vector2i:
+	for way: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+		if game.open_at_home(stair + way) and House.can_cross(game.sim, stair, way):
+			return stair + way
+	return game.free_tile_near(stair)
 
 
 ## Through the door again.
@@ -117,14 +191,7 @@ func out_now() -> void:
 	_turns += 1
 	if not on():
 		return
-	game.housemates.go_out()
-	game.shelf.finish()
-	game.hands.cancel()
-	game.arrange.clear()
-	game.hud.cloth.open = false
-	game.walker.stop()
-	game.person.action = ""
-	game._called = {}
+	_let_go()
 	Rooms.leave(game.sim)
 	game.home = _garden
 	_garden.visible = true
@@ -250,6 +317,11 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.housemates.tap(at, minf(34.0, near - 6.0)):
 		return
 	var tile: Variant = room.tile_under(origin, ray)
+	if moving_stairs:
+		moving_stairs = false
+		if tile != null:
+			_move_stairs(tile)
+		return
 	if tile != null:
 		var ready := sim.plant_at(tile)
 		if not ready.is_empty() and game.content.plants.has(ready.id) and (sim.has_gift(ready, game.clock.now()) or sim.can_care(ready)):
@@ -258,6 +330,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	for point in room.door_points():
 		if game.screen_gap(room.to_global(point), at) < minf(30.0, near):
 			_to_door()
+			return
+	for point in room.stair_points():
+		if game.screen_gap(room.to_global(point), at) < minf(26.0, near):
+			_to_stairs()
 			return
 	if game.person.action == "" and game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, near):
 		game.view.recentre()
@@ -326,6 +402,30 @@ func _at_window() -> void:
 		game.hud.say(say.curtains_dark if game.light_now() in ["dusk", "night"] else say.curtains, 4.5)
 
 
+func _to_stairs() -> void:
+	var stair: Variant = Loft.stair(game.sim.state.home)
+	if stair != null:
+		game.walker.go([stair] as Array[Vector2i], true, climb)
+
+
+## They stand where it was touched, on both floors, or it is said why not.
+func _move_stairs(tile: Vector2i) -> void:
+	if not Loft.move(game.sim, number(), tile):
+		game.hud.say(game.content.said.indoors.stairs_no, 4.5)
+		return
+	room.dress()
+	room.light_up(game.light_now())
+	_look_at_walls()
+	if not game.open_at_home(game.walker.tile):
+		game.walker.enter(_beside_stairs(tile), room.tile_middle, game.open_at_home)
+	game.sound.effect("wood", 0.8, 0.9)
+	game.buzz(0.2)
+	game.save()
+
+
 func _to_door() -> void:
+	if is_upstairs():
+		_to_stairs()
+		return
 	var to: Array[Vector2i] = [room.door_tile()]
 	game.walker.go(to, not game.open_at_home(to[0]), leave)

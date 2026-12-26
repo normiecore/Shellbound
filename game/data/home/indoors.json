@@ -51,6 +51,12 @@
 "floor_shells": "Pale floor",
 "floor_cabin": "Dark floor",
 "floor_under": "only the floor",
+"loft": "A room up under the roof. You can hear the weather think.",
+"deck": "Up on the new floor. No walls yet, so the view's included.",
+"stairs": "Move the stairs",
+"stairs_under": "to another corner",
+"stairs_where": "Touch the floor where the stairs should stand.",
+"stairs_no": "The stairs need that square free on both floors, with a way to walk to them.",
 "kept": "What's inside stays inside, exactly as you left it. To use it elsewhere, touch the house in your satchel, then Empty it.",
 "no_tales": "Mostly tide tables, and a book about knots. There is room for letters.",
 "stove": "The stove ticks as it warms up. Touch it again to cook."

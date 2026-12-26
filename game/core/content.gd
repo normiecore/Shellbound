@@ -10,7 +10,7 @@ const TERRACE_RECTS := {
 	"terrace_3": Rect2i(-2, -10, 6, 6),
 }
 ## The floors inside the houses, on tiles no garden has. See core/rooms.gd. Kept apart, so that no friend's garden can have them.
-const ROOM_RECTS := {"room_hut": Rect2i(20, 0, 4, 4), "room_cottage": Rect2i(28, 0, 6, 5)}
+const ROOM_RECTS := {"room_hut": Rect2i(20, 0, 4, 4), "room_cottage": Rect2i(28, 0, 6, 5), "room_loft": Rect2i(36, 0, 6, 5)}
 
 ## Where boards can be laid beside each terrace to make more of it: over the bulge of the shell, clear of the rod on the left
 ## and the ladder in front. What is laid there is part of that terrace (core/land.gd). These are permanent as well.

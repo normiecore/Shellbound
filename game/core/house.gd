@@ -159,8 +159,10 @@ static func _work_out(sim: Sim) -> Dictionary:
 	if tiles.is_empty():
 		var level: String = sim.state.home.terraces[0] if sim.state.home.get("terraces") else ""
 		if Content.ROOM_RECTS.has(level):  # A hut or a cottage has walls of its own, and only what is put up inside it is known here.
-			var r := Content.rect_of(level)
-			_with_inner(out, Inner.work_out(sim, [sim.tiles_of(level)], {Vector2i(r.end.x - 1, r.position.y + Room.DOOR_ROW[level]): true}))
+			var stair: Variant = Loft.stair(sim.state.home)
+			if stair != null:
+				out.stairs[stair] = stair  # They lead to another room, not to another tile.
+			_with_inner(out, Inner.work_out(sim, [sim.tiles_of(level)], {stair if level == Loft.LEVEL and stair != null else Room.door_of(level): true}))
 		return out
 	var there := sim.standing()
 	_solid = there[0]
