@@ -169,6 +169,7 @@ func _pot(pot: Dictionary) -> bool:
 		game.satchel.open()
 	else:  # Straight to what was dug up.
 		game.satchel.open("", bag.potted[0].id)
+	game.satchel.into = int(pot.uid)
 	game.hud.say(game.words.home.pot, 4.0)
 	return true
 
@@ -349,6 +350,8 @@ func _table(table: Dictionary, at: Vector2) -> void:
 			return
 		var bag: Dictionary = game.sim.state.bag
 		if first and on == Shelf.at(table, 0):
+			if on.kind == "dish" and game.cooking.mouth_full():
+				return
 			game.shelf.take(table, 0)
 			if on.kind == "dish":
 				game.cooking.eat(on.id)

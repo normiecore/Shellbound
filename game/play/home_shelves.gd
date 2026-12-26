@@ -133,6 +133,8 @@ func take(thing: Dictionary, i: int) -> void:
 	var node := node_of(thing)
 	var from: Vector3 = node.global_transform * (slots_of(thing.id)[i] as Vector3)
 	var was := at_place(thing, i)
+	if was.get("kind") == "dish" and game.cooking.mouth_full():
+		return
 	if Shelf.room(thing) > 0:
 		Shelf.take(game.sim, thing, i)
 	else:
@@ -147,6 +149,22 @@ func take(thing: Dictionary, i: int) -> void:
 	game.look.put_mesh(FoodModels.keepsake(was.id) if was.kind == "keepsake" else preload("res://look/models/home/kitchen.gd").upright(was.id) if was.id in Holds.STEMS else PlantModels.gift(was.id), flying)
 	flying.global_position = from
 	game.into_satchel(flying, flying.queue_free)
+
+
+## What was laid out by mistake need not be eaten: all of it goes back at one touch. It comes first, as at the fire: behind a
+## dozen dishes nobody would see it.
+func offer_back(cloth: Cloth, thing: Dictionary) -> void:
+	var n := how_many(thing)
+	if n > 0:
+		cloth.things.push_front({"kind": "back", "id": "back", "picture": game.hud.thumbs.get("satchel"), "under": "all %d" % n if n > 1 else "just one", "name": "Take back"})
+
+
+func give_back(thing: Dictionary) -> void:
+	Holds.clear(game.sim, thing)
+	game.home.refresh()
+	game.sound.play("pick")
+	game.hud.bump()
+	game.hud.cloth.open = false
 
 
 ## Let go over it out of the satchel.
