@@ -3,7 +3,7 @@ extends RefCounted
 ## for what these constants mean.
 
 const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055,
-	"rope_walk": 2.16, "awning": 2.30, "net_bed": 1.0, "hanging_bridge": 1.36}
+	"rope_walk": 2.03, "awning": 2.30, "net_bed": 1.0, "hanging_bridge": 1.36}
 const SEATS := {
 	"pergola": [[Vector3(-0.85, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.85, 0.18, 0.0), -PI * 0.5, "sit"]],
 	"tiled_pool": [[Vector3(0, 0.17, 0.74), PI, "sit"], [Vector3(0, 0.17, -0.74), 0.0, "sit"]],
@@ -542,13 +542,13 @@ static func _walk_roof(m: MeshKit) -> void:
 	for x: float in [-1.02, 1.32]:
 		m.stick(Vector3(x, 1.60, -0.37), Vector3(x, 1.60, 0.37), 0.030, WOOD, 5)
 		for s: float in [-1.0, 1.0]:
-			m.stick(Vector3(x, 1.57, s * 0.37), Vector3(x, 1.99, 0), 0.028, WOOD, 5)
+			m.stick(Vector3(x, 1.57, s * 0.37), Vector3(x, 1.86, 0), 0.028, WOOD, 5)
 	m.stuff = "straw"
 	for row in 3:  # Three courses a side, the lowest first.
 		m.part(3 + row, "lay")
 		for s: float in [-1.0, 1.0]:
-			var low := Vector2(0.585 - row * 0.19, 1.51 + row * 0.172)
-			var high := low + Vector2(-0.29, 0.262)
+			var low := Vector2(0.585 - row * 0.19, 1.51 + row * 0.131)
+			var high := low + Vector2(-0.29, 0.200)
 			m.surf(26, 3, func(u: float, v: float) -> Vector3:
 				var at := roundi(v * 3.0)  # Down the inside, over the thick edge and up the outside.
 				var ragged := 0.020 * sin(u * 71.0 + row * 2.0) + 0.012 * sin(u * 163.0 + s) if at in [1, 2] else 0.0
@@ -557,10 +557,10 @@ static func _walk_roof(m: MeshKit) -> void:
 				return Vector3(lerpf(-1.42, 1.50, u), across.y + thick, s * 0.76 * (across.x + thick * 0.4)),
 				func(u: float, v: float, _p: Vector3) -> Color: return STRAW.darkened(0.34) if v < 0.5 else STRAW.lerp(Color("b98d45"), 0.5 * absf(sin(u * 97.0 + row)) + 0.18 * absf(sin(u * 31.0))), false, s < 0.0)
 	m.part(6, "rope")
-	m.tube([Vector3(-1.46, 2.045, 0), Vector3(-0.5, 2.06, 0), Vector3(0.6, 2.05, 0), Vector3(1.49, 2.045, 0)], [0.080, 0.088, 0.084, 0.080], STRAW.darkened(0.10), 7, 6)
+	m.tube([Vector3(-1.46, 1.910, 0), Vector3(-0.5, 1.925, 0), Vector3(0.6, 1.915, 0), Vector3(1.49, 1.910, 0)], [0.080, 0.088, 0.084, 0.080], STRAW.darkened(0.10), 7, 6)
 	m.stuff = "rope"
 	for i in 5:
-		m.tube(range(7).map(func(k: int) -> Vector3: return Vector3(-1.22 + i * 0.63, 2.05 + cos(k * TAU / 6.0) * 0.100, sin(k * TAU / 6.0) * 0.100)), range(7).map(func(_k: int) -> float: return 0.020), HomeKit.CORAL, 4, 8)
+		m.tube(range(7).map(func(k: int) -> Vector3: return Vector3(-1.22 + i * 0.63, 1.915 + cos(k * TAU / 6.0) * 0.100, sin(k * TAU / 6.0) * 0.100)), range(7).map(func(_k: int) -> float: return 0.020), HomeKit.CORAL, 4, 8)
 	m.stuff = ""
 
 
@@ -661,7 +661,7 @@ static func _awning(m: MeshKit) -> void:
 			var at: Vector3 = (corners[0] as Vector3).lerp(corners[1], u).lerp((corners[3] as Vector3).lerp(corners[2], u), v)
 			var in_u := 4.0 * u * (1.0 - u)
 			var in_v := 4.0 * v * (1.0 - v)
-			at.y += -0.05 * in_u * in_v - 0.03 * in_u + (0.012 if top else 0.0)
+			at.y += -0.05 * in_u * in_v - 0.03 * in_u + (0.0 if top else 0.030)
 			at.z += (0.5 - v) * -0.20 * in_u  # The edges are drawn in between the corners.
 			at.x += (0.5 - u) * 0.16 * in_v
 			return at, paint, false, top)
