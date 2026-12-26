@@ -3,9 +3,14 @@ extends RefCounted
 ## What goes along to fish with: the rod off its foot, held in two hands, a small float and a small bucket. In metres.
 
 const TIP := Vector3(0, 0.34, 1.95)  ## Of the rod, from where the front hand holds it. It points along +z.
+const FAR_TIP := Vector3(0, 0.58, 2.85)  ## The same for the longer one.
+const NET := 1.5  ## From the hand to the middle of the net.
 const RIM := 0.165  ## How wide the bucket is at its water,
 const DEEP := 0.20  ## and how high that stands.
 const TALL := 0.27
+const PAIL_RIM := 0.215  ## The wooden pail, which is wider and a little higher.
+const PAIL_DEEP := 0.235
+const PAIL_TALL := 0.31
 
 static var _made := {}
 
@@ -18,16 +23,40 @@ static func _keep(id: String, draw: Callable) -> ArrayMesh:
 	return _made[id]
 
 
-static func rod() -> ArrayMesh:
-	return _keep("rod", func(m: MeshKit) -> void:
+static func rod(far := false) -> ArrayMesh:
+	return _keep("rod_far" if far else "rod", func(m: MeshKit) -> void:
 		var line := [Vector3(0, -0.10, -0.42), Vector3(0, 0, 0), Vector3(0, 0.15, 0.75), Vector3(0, 0.29, 1.45), TIP]
+		if far:  # Two canes, with a rope wound round where they meet.
+			line = [Vector3(0, -0.12, -0.52), Vector3(0, 0, 0), Vector3(0, 0.20, 1.05), Vector3(0, 0.42, 2.10), FAR_TIP]
+			m.tube([Vector3(0, 0.17, 0.90), Vector3(0, 0.235, 1.22)], [0.030, 0.027], SeaCupModels.CORD, 8, 4)
+			m.ball(FAR_TIP, Vector3.ONE * 0.016, SeaCupModels.BRICK, 7, 5)
 		m.tube(line, [0.027, 0.025, 0.019, 0.013, 0.008], func(u: float, v: float, _p: Vector3) -> Color:
 			var ring := absf(fposmod(v * 9.0, 1.0) - 0.5)
 			return SeaCupModels.BAMBOO.lerp(Color("8f9a55"), 0.35 + 0.35 * sin(v * 9.0 + u * 3.0)).lerp(Color("7a5a35"), smoothstep(0.42, 0.47, ring)), 8, 30)
 		m.tube([Vector3(0, -0.075, -0.32), Vector3(0, 0.02, 0.10)], [0.034, 0.032], SeaCupModels.CORD, 8, 3)  # Cord wound round the grip.
 		for z: float in [-0.32, 0.10]:
 			m.ball(Vector3(0, 0.02 if z > 0.0 else -0.075, z), Vector3(0.037, 0.037, 0.016), SeaCupModels.BRICK, 8, 6)
-		m.ball(TIP, Vector3.ONE * 0.016, SeaCupModels.BRICK, 7, 5))
+		if not far:
+			m.ball(TIP, Vector3.ONE * 0.016, SeaCupModels.BRICK, 7, 5))
+
+
+## A bag of knotted grass on a bent stick. Its handle comes from -z, and the middle of its mouth is at NET.
+static func net() -> ArrayMesh:
+	return _keep("net", func(m: MeshKit) -> void:
+		var wood := Color("a67c4d")
+		var grass := Color("d8c68a")
+		m.tube([Vector3(0, 0, -0.35), Vector3(0, 0.01, 0.5), Vector3(0, 0, NET - 0.19)], [0.020, 0.018, 0.016], wood, 8, 10)
+		m.tube([Vector3(0, 0, NET - 0.32), Vector3(0, 0, NET - 0.17)], [0.024, 0.024], SeaCupModels.CORD, 8, 2)
+		var ring := range(17).map(func(i: int) -> Vector3: return Vector3(sin(i * TAU / 16.0) * 0.19, 0, NET - cos(i * TAU / 16.0) * 0.19))
+		m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.012), wood, 6, 32)
+		var at := func(a: float, k: float) -> Vector3:  # Down the bag, from the mouth to the bottom.
+			var r := 0.185 * cos(k * 1.35)
+			return Vector3(sin(a) * r, -0.20 * sin(k * PI * 0.5), NET - cos(a) * r)
+		for i in 12:
+			var a := TAU * i / 12.0
+			for way: float in [-1.0, 1.0]:  # Two rounds of threads that lean across each other are knots enough.
+				var thread := range(6).map(func(n: int) -> Vector3: return at.call(a + way * n * 0.16, n / 5.0))
+				m.tube(thread, thread.map(func(_p: Vector3) -> float: return 0.0042), grass, 4, 6))
 
 
 ## It sits in the water at 0, half in and half out.
@@ -58,6 +87,42 @@ static func bucket() -> ArrayMesh:
 		m.tube([Vector3(-0.20, 0.22, 0), Vector3(-0.17, 0.35, 0.03), Vector3(0, 0.43, 0.05), Vector3(0.17, 0.35, 0.03), Vector3(0.20, 0.22, 0)], [0.012, 0.012, 0.012, 0.012, 0.012], SeaCupModels.CORD, 6, 16))
 
 
+## Staves of the player's own planks with two copper hoops round them. Two staves are longer and hold the rope.
+static func pail() -> ArrayMesh:
+	return _keep("pail", func(m: MeshKit) -> void: _pail(m, Vector3.ZERO, 1.0))
+
+
+const STAVES := 14
+
+
+static func _pail(m: MeshKit, at: Vector3, k: float) -> void:
+	var woods := [Color("b98a55"), Color("a97a48"), Color("c49a64"), Color("9f7143")]
+	for i in STAVES:
+		var ear := i % 7 == 0
+		var mid := TAU * i / STAVES
+		var half := TAU / STAVES * 0.47
+		var high := PAIL_TALL + (0.055 if ear else 0.004 * sin(i * 2.3))
+		var wood: Color = woods[(i * 5) % 4]
+		var shape := [Vector2(0.168, 0.0), Vector2(0.206, high * 0.55), Vector2(0.232, high), Vector2(0.214, high + 0.002), Vector2(0.190, high * 0.55), Vector2(0.150, 0.02)]
+		m.surf(4, 15, func(u: float, v: float) -> Vector3:
+			var p := SeaCupModels._along(shape, v * 5.0)
+			var a := mid + (0.5 - u) * 2.0 * half
+			return at + Vector3(cos(a) * p.x, p.y, sin(a) * p.x) * k,
+			func(u: float, _v: float, p: Vector3) -> Color:
+				var grain := 0.06 * sin((p.y - at.y) / k * 38.0 + i * 1.7 + u * 5.0)
+				return wood.lightened(maxf(0.0, grain)).darkened(maxf(0.0, -grain) + 0.18 * smoothstep(0.32, 0.5, absf(u - 0.5))))
+	for hoop: Array in [[0.055, 0.1765], [0.235, 0.2215]]:
+		m.surf(28, 4, func(u: float, v: float) -> Vector3:
+			var way := v * TAU
+			var r: float = hoop[1] + 0.006 * cos(way)
+			return at + Vector3(cos(-u * TAU) * r, hoop[0] - 0.014 * sin(way), sin(-u * TAU) * r) * k,
+			func(_u: float, _v: float, _p: Vector3) -> Color: return Color("c77f4e"), true)
+	m.surf(20, 1, func(u: float, v: float) -> Vector3: return at + Vector3(cos(u * TAU) * v * 0.172, 0.022, sin(u * TAU) * v * 0.172) * k, Color("8f6840"), true, false)
+	for s: float in [-1.0, 1.0]:
+		m.ball(at + Vector3(s * 0.236, 0.333, 0) * k, Vector3(0.018, 0.020, 0.020) * k, SeaCupModels.CORD, 8, 6)
+	m.tube([Vector3(-0.236, 0.333, 0), Vector3(-0.21, 0.44, 0.03), Vector3(0, 0.52, 0.05), Vector3(0.21, 0.44, 0.03), Vector3(0.236, 0.333, 0)].map(func(p: Vector3) -> Vector3: return at + p * k), [0.012 * k, 0.012 * k, 0.012 * k, 0.012 * k, 0.012 * k], SeaCupModels.CORD, 6, 16)
+
+
 static func water() -> ArrayMesh:
 	return _keep("water", func(m: MeshKit) -> void:
 		m.surf(24, 4, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * v * RIM, 0, sin(u * TAU) * v * RIM),
@@ -65,12 +130,16 @@ static func water() -> ArrayMesh:
 
 
 ## For the satchel: the rod over the bucket.
-static func together() -> ArrayMesh:
-	return _keep("together", func(m: MeshKit) -> void:
+static func together(with_pail := false) -> ArrayMesh:
+	return _keep("together_pail" if with_pail else "together", func(m: MeshKit) -> void:
 		m.tube([Vector3(-0.62, 0.02, 0.10), Vector3(-0.1, 0.55, 0.12), Vector3(0.45, 1.02, 0.10), Vector3(0.72, 1.12, 0.10)], [0.040, 0.034, 0.024, 0.016], SeaCupModels.BAMBOO, 8, 16)
 		m.tube([Vector3(-0.62, 0.02, 0.10), Vector3(-0.36, 0.29, 0.11)], [0.052, 0.050], SeaCupModels.CORD, 8, 2)
 		m.tube([Vector3(0.72, 1.12, 0.10), Vector3(0.74, 0.62, 0.12)], [0.008, 0.008], SeaCupModels.CORD, 5, 1)
 		m.ball(Vector3(0.74, 0.55, 0.12), Vector3(0.075, 0.085, 0.075), SeaCupModels.BRICK, 12, 9)
+		if with_pail:
+			_pail(m, Vector3(0.18, 0, -0.12), 1.5)
+			m.surf(24, 1, func(u: float, v: float) -> Vector3: return Vector3(0.18 + cos(u * TAU) * v * 0.30, 0.36, -0.12 + sin(u * TAU) * v * 0.30), Color("2f8f98"), true, false)
+			return
 		m.surf(24, 8, func(u: float, v: float) -> Vector3:
 			var r := lerpf(0.24, 0.33, v)
 			return Vector3(0.18 + cos(u * TAU) * r, v * 0.44, -0.12 + sin(u * TAU) * r),
@@ -82,19 +151,36 @@ static func together() -> ArrayMesh:
 class Bucket extends Node3D:
 	var look: Look
 	var folk: Array[Animal] = []
+	var is_pail := false
 	var _t := 0.0
+	var _made_of: Array[Node3D] = []
 
 	func _init(with: Look) -> void:
 		look = with
-		look.put_mesh(FishingModels.bucket(), self)
-		look.put_mesh(FishingModels.water(), self, Vector3(0, DEEP, 0), false)
+		_build()
 
-	func fill(fish: Array) -> void:
+	func _build() -> void:
+		for each in _made_of:
+			each.queue_free()
+		_made_of = [look.put_mesh(FishingModels.pail() if is_pail else FishingModels.bucket(), self), look.put_mesh(FishingModels.water(), self, Vector3(0, deep(), 0), false)]
+		if is_pail:
+			_made_of[1].scale = Vector3(PAIL_RIM / RIM * 0.96, 1.0, PAIL_RIM / RIM * 0.96)
+
+	func deep() -> float:
+		return PAIL_DEEP if is_pail else DEEP
+
+	func tall() -> float:
+		return PAIL_TALL if is_pail else TALL
+
+	func fill(fish: Array, pail_ := false) -> void:
+		if pail_ != is_pail:
+			is_pail = pail_
+			_build()
 		for one in folk:
 			one.queue_free()
 		folk.clear()
 		for f: Dictionary in fish:
-			if folk.size() < Fishing.ROOM and Fishing.is_fish(f.id):
+			if folk.size() < (Fishing.PAIL_ROOM if is_pail else Fishing.ROOM) and Fishing.is_fish(f.id):
 				var one := Animal.make(look, f.id)
 				one.play("go")
 				one.scale = Vector3.ONE * clampf(float(f.cm) * 0.006, 0.13, 0.24) / FishKit.UNIT
@@ -107,7 +193,8 @@ class Bucket extends Node3D:
 		_t += dt
 		for i in folk.size():
 			var a := _t * (0.55 + 0.08 * i) + i * TAU / folk.size()
-			folk[i].position = Vector3(cos(a) * 0.088, DEEP + 0.004 * sin(_t * 1.3 + i), sin(a) * 0.088)
+			var r := 0.128 if is_pail else 0.088
+			folk[i].position = Vector3(cos(a) * r, deep() + 0.004 * sin(_t * 1.3 + i), sin(a) * r)
 			folk[i].rotation.y = atan2(-sin(a), cos(a))
 			folk[i].pace = 0.1
 			folk[i].step(dt)
