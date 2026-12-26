@@ -8,6 +8,7 @@ extends HomeSet
 
 const SEAT := "tea_guests"
 const STEPS := 5  ## How far off somebody who comes from elsewhere is first seen.
+const WALKS := 0.95  ## How far the slowest get in a second when there is tea.
 const SIPS := [9.0, 19.0]  ## Seconds between one sip and the next.
 const TELLS_AFTER := 2.6  ## Seconds after a sip before somebody speaks.
 const ANIMALS := "res://look/models/at_table.gd"
@@ -31,6 +32,7 @@ class Guest:
 	var sips := 0
 	var since := 0.0  ## Seconds since the last sip.
 	var noticed := false
+	var size := 1.0  ## What their node is scaled by, once they are quite here.
 
 
 var guests: Array[Guest] = []
@@ -286,6 +288,7 @@ func _fetch(g: Guest) -> void:
 		if not game.open_at_home(g.came_from):
 			g.came_from = game.free_tile_near(g.came_from)
 		_spots.put(g.id, g.came_from, g.node.rotation.y, g.node)
+		g.size = g.node.scale.x
 		return
 	if g.kind == "kin" and game.rooms.on():
 		game.housemates._wait = game.housemates._wait.filter(func(c: Dictionary) -> bool: return int(c.uid) != int(g.id) or not c.has("from"))
@@ -298,6 +301,7 @@ func _fetch(g: Guest) -> void:
 	else:
 		_spots.add_child(g.node)
 		_spots.put(g.id, g.came_from, 0.0, g.node)
+	g.size = g.node.scale.x
 	if not game.view.still:
 		var big := g.node.scale
 		g.node.scale = big * 0.05
@@ -372,8 +376,8 @@ func _go_to_seat(g: Guest) -> void:
 		g.walker.go([g.tile] as Array[Vector2i], g.chair >= 0, sits)
 		return
 	if g.chair < 0:
-		if not _spots.go(g.id, g.tile, sits):
-			_spots.along(g.id, [_home.tile_middle(g.tile)], "go", g.tile, sits)
+		if not _spots.go(g.id, g.tile, sits, _pace(g)):
+			_spots.along(g.id, [_home.tile_middle(g.tile)], "go", g.tile, sits, _pace(g))
 		return
 	var best := Vector2i(-99, 0)
 	var least := INF
@@ -383,9 +387,14 @@ func _go_to_seat(g: Guest) -> void:
 		if gap < least and t != game.walker.tile:
 			least = gap
 			best = t
-	var up := func() -> void: _spots.along(g.id, [_seat_of(g).origin], "go", NeighbourSpots.NOWHERE, sits)
-	if best.x <= -99 or not _spots.go(g.id, best, up):
+	var up := func() -> void: _spots.along(g.id, [_seat_of(g).origin], "go", NeighbourSpots.NOWHERE, sits, _pace(g))
+	if best.x <= -99 or not _spots.go(g.id, best, up, _pace(g)):
 		up.call()
+
+
+## Even a slow one doesn't take half a minute over five steps.
+func _pace(g: Guest) -> float:
+	return maxf(1.0, WALKS / maxf(float(g.node.about.get("speed", 0.4)) * g.size, 0.05))
 
 
 ## Where somebody sits, in the home's own space.
@@ -485,8 +494,8 @@ func _leave(g: Guest) -> void:
 		var round_it := _round(g.tile).filter(func(t: Vector2i) -> bool: return t != game.walker.tile)
 		from = round_it[0] if not round_it.is_empty() else to
 	_spots.along(g.id, [_home.tile_middle(from)], "go", from, func() -> void:
-		if g.one != null or not _spots.go(g.id, to, gone):
-			gone.call())
+		if g.one != null or not _spots.go(g.id, to, gone, _pace(g)):
+			gone.call(), _pace(g))
 
 
 func _gone(g: Guest) -> void:
