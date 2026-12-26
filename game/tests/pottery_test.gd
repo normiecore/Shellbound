@@ -219,8 +219,10 @@ func test_firing() -> void:
 	for i in 20:
 		wide = Pottery.push(wide, 7.0, 0.002, 0.004)
 	check(Pottery.fire(sim, {"rings": wide}).id == "clay_pot", "a wide one is to plant in")
-	check(int(sim.state.bag.materials.stone) == 0 and sim.state.bag.stored_items.size() == 1, "it costs a stone and is in the satchel")
-	check(Pottery.fire(sim, {"rings": wide}).is_empty() and sim.state.bag.stored_items.size() == 1, "no clay, no pot")
+	check(int(sim.state.bag.materials.stone) == 1 and sim.state.bag.stored_items.size() == 1, "the first is of the clay that came with the wheel")
+	Pottery.fire(sim, {"rings": wide})
+	check(int(sim.state.bag.materials.stone) == 0 and sim.state.bag.stored_items.size() == 2, "the next costs a stone and is in the satchel")
+	check(Pottery.fire(sim, {"rings": wide}).is_empty() and sim.state.bag.stored_items.size() == 2, "no clay, no pot")
 	sim.state.bag.materials.stone = 1
 	var slim := Pottery.lump()
 	for i in 20:

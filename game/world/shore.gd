@@ -275,6 +275,8 @@ const SPOTS := {
 ## in front. Nothing is left there for them to find.
 const OUT_OF_SIGHT := {"long_sand": [[7, 7], [8, 7]], "river_mouth": [[1, 5]], "grass_shoulder": [[3, 9]], "sounding_caves": [[10, 8]], "washing_cove": [[6, 11], [7, 11]]}
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
+## What has a front, and which way that looks. From behind or beside it nobody could tell what they had been brought to.
+const FACES := {"grass_shoulder": {"front_door": Vector3(-0.55, 0, 0.835), "secret": Vector3(0, 0, 1)}}
 ## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
 const HOOK := Vector3(5.2, 11.75, 20.6)
 const PLANKS := Vector3(5.45, 9.72, 17.7)  ## The middle of what hangs from the same branch, further in.
@@ -310,6 +312,7 @@ var nudged := {}  ## Tiles where people walk a little to one side of the middle,
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
+var _big := []  ## What the camera looks over: see looks_over.
 var _more_trees: MeshInstance3D  ## Those from world/dress.
 var leaves: MeshInstance3D  ## What a place has on its trees that throws no shadow of its own.
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
@@ -586,6 +589,8 @@ func _dress_more(id: String) -> void:
 				Look.lighten_shadow(node, node == nodes[Nature.SINKS])
 	_more_trees = nodes[Nature.SINKS]
 	_small = nodes[Nature.SMALL]
+	if nodes[Nature.STANDS]:
+		looks_over(nodes[Nature.STANDS])
 
 
 ## Whether a point is over the tiles, and not on the land around them.
@@ -601,7 +606,7 @@ func hides(what: Vector3, eye: Vector3) -> bool:
 	for i in range(1, 40):  # As far as anything reaches up into the line.
 		var p := from + way * i * 0.25
 		var t := tile_under(p.x, p.z)
-		if t != own and kinds.has(t) and p.y < at(t).y + REACH.get(kinds[t], 1.2):
+		if t != own and kinds.has(t) and p.y < at(t).y + REACH.get(kinds[t], 1.2) or p.y < Headland.high(self, p.x, p.z):
 			return true
 	return false
 
@@ -620,7 +625,40 @@ func floor_at(x: float, z: float) -> float:
 
 ## How high the camera must look over at a point: the ground, or what stands on it.
 func sight_floor(x: float, z: float) -> float:
-	return maxf(floor_at(x, z), Headland.high(self, x, z))
+	var top := maxf(floor_at(x, z), Headland.high(self, x, z))
+	for part in drawn():
+		for big: Array in part._big:
+			if big[2].has_point(Vector2(x, z)) and big[0].is_visible_in_tree():
+				var high := _top_of(big[1], x, z)
+				if high > top:  # Posts and ropes are too thin to look over. It has to be as wide both ways.
+					high = minf(high, maxf(_top_of(big[1], x - 0.3, z), _top_of(big[1], x + 0.3, z)))
+					top = maxf(top, minf(high, maxf(_top_of(big[1], x, z - 0.3), _top_of(big[1], x, z + 0.3))))
+	return top
+
+
+static func _top_of(shape: TriangleMesh, x: float, z: float) -> float:
+	var hit := shape.intersect_segment(Vector3(x, 40, z), Vector3(x, 0, z))
+	return hit.position.y if hit else 0.0
+
+
+## Which way a spot looks, if it has a front. `what` is its name in SPOTS, as an idea has it.
+func front_of(what: String) -> Vector3:
+	return FACES.get(place, {}).get(what.trim_prefix("spot:"), Vector3.ZERO)
+
+
+## Whether the front of it can be seen from there. True for whatever has none.
+func shows_front(at: String, eye: Vector3) -> bool:
+	var face := front_of(at)
+	if face == Vector3.ZERO:
+		return true
+	var way := to_local(eye) - self.at(spot(at.trim_prefix("spot:")))
+	return Vector2(way.x, way.z).normalized().dot(Vector2(face.x, face.z)) > 0.35
+
+
+## Something drawn here that is neither the ground nor sinks when it is in front of somebody: the camera looks over it.
+func looks_over(node: MeshInstance3D) -> void:
+	var box := node.get_aabb()
+	_big.append([node, node.mesh.generate_triangle_mesh(), Rect2(box.position.x, box.position.z, box.size.x, box.size.z)])
 
 
 func is_blocked(at_: Vector3) -> bool:

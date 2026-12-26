@@ -76,6 +76,7 @@ var hopes := HopePlay.new(self)
 var arrivals := Arrivals.new(self)
 var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
+var showing := LookIn.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
 var field := FieldPlay.new(self)
@@ -617,6 +618,7 @@ func _process(dt: float) -> void:
 	postcards.step(dt)
 	crab_button.step(dt)
 	turn_button.step(dt)
+	showing.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
@@ -925,7 +927,7 @@ func _aim_view(dt: float) -> void:
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
-		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
+		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
 	var close_to: bool = close.has_view() and is_instance_valid(close.node)
 	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close_to else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
@@ -1147,6 +1149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if build.takes(event) or trying.takes(event) or arrange.takes(event) or wild.takes(event):
 			return
+		if showing.is_on():
+			showing.touched()
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
 			if event is InputEventScreenDrag and _slid > TAP_SLIP or event is InputEventScreenTouch and event.pressed and not _touches.is_empty():
@@ -1289,6 +1293,7 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 
 
 func _tap(at: Vector2) -> void:
+	showing.tapped(at)
 	if postcards.framing:
 		if hud.dial_has(at):
 			turn_light()
@@ -1655,7 +1660,7 @@ func _land_behind(at: Vector2) -> bool:
 
 ## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
 ## no log or rock on the beach hides that either, and no ice stands in the way.
-func _clear_of_crab(to: float, world: Vector3) -> float:
+func _clear_of_crab(to: float, world: Vector3, at := "") -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
 	var half := 1.0 / view.get_camera_projection().x.x  # Of the picture's width, one step away.
@@ -1675,6 +1680,7 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					hidden += 2 * int(Iceberg.hides(shore.to_local(p), shore.to_local(from)))
 			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
+			hidden += 3 * int(not shore.shows_front(at, from))
 			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
 			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.
 				hidden += 3
@@ -1695,7 +1701,8 @@ func is_behind_us(world: Vector3, from: Vector3) -> bool:
 
 ## Brings something into the picture by turning round the player.
 ## `aside` keeps the player from standing right in front of something near, on the side further from the crab's legs.
-func turn_towards(world: Vector3, aside := 0.0) -> void:
+## `at` is the spot it is, for what has a front (Shore.FACES).
+func turn_towards(world: Vector3, aside := 0.0, at := "") -> void:
 	if not view.can_move():
 		return
 	var away: Vector3 = person.global_position - world
@@ -1705,11 +1712,13 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 		aside = 0.0
 	if wrapf(atan2(from_crab.x, from_crab.z) - atan2(away.x, away.z), -PI, PI) < 0.0:
 		aside = -aside
+	if shore and shore.front_of(at) != Vector3.ZERO:
+		away = away.normalized() + shore.global_basis * shore.front_of(at)
 	var to: float = atan2(away.x, away.z) - base - view.want().yaw + aside
 	if view.shot == "cave":  # The view stays on the open side, or it would be of the back of a wall.
 		to = clampf(wrapf(to, -PI, PI), -0.3, 0.3)
 	elif shore and world != crab.position:
-		to = _clear_of_crab(to, world)
+		to = _clear_of_crab(to, world, at)
 	view.swing(to, 0.9)
 
 

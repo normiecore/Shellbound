@@ -641,6 +641,8 @@ func _in_view() -> bool:
 		return false  # The player is in front of it.
 	if game.shore and game.shore.berg and Iceberg.hides(game.shore.to_local(at + Vector3(0, 0.4, 0)), game.shore.to_local(game.view.global_position)):
 		return false
+	if game.shore and not game.shore.shows_front(idea.at, game.view.global_position):
+		return false
 	if game.shore and (game.shore.hides(at + Vector3(0, 0.15, 0), game.view.global_position) or game.is_behind_us(at, game.view.global_position)):
 		return false
 	return not game.view.is_position_behind(at) and Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(at))
@@ -783,7 +785,7 @@ func lead() -> bool:
 	game.sound.play("chirp")
 	game.walker.go([_goal_tile() if not _path.is_empty() else _tile] as Array[Vector2i], true, func() -> void:
 		if game.shore and is_ashore(idea.get("at", "")):  # So that neither of us hides it.
-			game.turn_towards(body.get_parent().global_transform * _middle(_goal_tile()), 0.6))
+			game.turn_towards(body.get_parent().global_transform * _middle(_goal_tile()), 0.6, idea.at))
 	return true
 
 
@@ -943,7 +945,7 @@ func _walk_there() -> bool:
 	var key := _key(idea)
 	var ground: Object = game.shore
 	game.walker.go([to] as Array[Vector2i], at not in WAYS_ON and not at.begins_with("spot:prints"), func() -> void:
-		if game.shore == ground and _key(idea) == key and not game.hud.is_open():
+		if game.shore == ground and _key(idea) == key and not game.hud.is_open() and game._touches.is_empty():  # Never under their finger.
 			show_it())
 	return true
 
@@ -998,6 +1000,9 @@ func _where_from() -> String:
 
 ## Turns the view so that what he is talking about can be seen, unless it already can.
 func show_it() -> void:
+	if game.showing.is_on():
+		game.showing.look_round()
+		return
 	if _in_view():
 		return
 	var to := Vector3.INF
@@ -1019,7 +1024,7 @@ func show_it() -> void:
 		_:
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
-		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6)
+		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6, idea.at)
 
 
 ## Turns the view to something in the garden that isn't his idea.

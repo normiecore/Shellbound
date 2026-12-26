@@ -203,6 +203,7 @@ static func _surface(sim: Sim, what: String, tile: Vector2i, now: float) -> Stri
 				return "short"
 	for key: String in new_under:
 		_give(sim, key, -int(new_under[key]))
+		sim.mark_seen(Refine.USED)
 	for key: String in cost:
 		_give(sim, key, -int(cost[key]))
 	for key: String in owed:
