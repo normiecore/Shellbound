@@ -9,6 +9,7 @@ const PAINTING := 2.0  ## Seconds.
 const WEAVING := 0.75
 
 var potting: Potting
+var fires: Fires  ## What has gone from the wheel into the fire ring or the kiln.
 var making: Making
 var _bench := {}  ## The workbench stood at.
 var _just := {}  ## What was made there last, for Put back: {items, job, of, flying}.
@@ -19,6 +20,8 @@ var _pot_part: MeshInstance3D
 var _open := 1.0
 var _wobble := 0.0
 var _whirl := 0.0
+var _spun := 0.0  ## How far a finger has turned it since the last frame.
+var _extra: MeshInstance3D  ## Handles, lids and lines on the clay.
 var _heard := 0.0
 var _seated := false
 var _redraw := false
@@ -37,6 +40,12 @@ var _easel_t := 0.0
 
 func _ready() -> void:
 	Models.sim = game.sim
+	fires = Fires.new(self)
+	add_child(fires)
+
+
+func new_home() -> void:
+	fires.new_home()
 
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
@@ -99,6 +108,7 @@ func _look_closer(thing: Dictionary) -> void:
 
 
 func step(dt: float) -> void:
+	fires.step(dt)
 	for uid: int in _slowing.keys():
 		_slowing[uid] -= dt * 2.2
 		var head: Node3D = game.home.part_of(uid, "head")
@@ -175,15 +185,24 @@ func _begin(uid: int) -> void:
 	_seated = false
 	_slowing.erase(uid)
 	game.sound.effect("clay", 0.9, 0.7)
-	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe, Wares.known(game.sim), Wares.newest(game.sim))
+	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe, _fires_there() + Wares.known(game.sim), Wares.newest(game.sim))
 	potting.flowers = game.hud.thumbs
+	potting.said = game.content.said.craft
+	potting.has = game.sim.state.bag.materials
+	potting.lumps = Firing.lumps(game.sim)
+	potting.price = func(look: Dictionary, what: String) -> Dictionary: return Firing.price(game.sim, what, look)
+	potting.knows = func(id: String) -> bool: return Glazes.knows(game.sim, id)
+	potting.around = _round_the_clay
+	potting.ways = [Firing.TWO, Firing.DRAW, Firing.WAX].filter(func(way: String) -> bool: return Firing.knows(game.sim, way))
+	potting.steps = Firing.ahead(game.sim) if potting.lumps > 0 else []
+	potting.spun.connect(func(by: float) -> void: _spun += by * 0.012)
 	potting.place = func(y: float) -> Vector2: return game.view.unproject_position(node_of(_pot).to_global(Models.HEAD + Vector3(0, y, 0)))
 	potting.changed.connect(_changed)
 	potting.felt.connect(_felt)
 	potting.done.connect(_leave)
 	potting.kept.connect(_keep_pot)
 	potting.turned_into.connect(_says_what)
-	potting.could = Pottery.MAKES.keys().filter(func(what: String) -> bool: return what != "nest" or Kin.makes_for(game.sim))  # Nobody else needs a nest.
+	potting.could = Pottery.MAKES.keys().filter(func(what: String) -> bool: return (what != "nest" or Kin.makes_for(game.sim)) and Firing.knows(game.sim, what))  # Nobody else needs a nest.
 	var was: Variant = own(wheel, "makes")
 	if was is String and Pottery.MAKES.has(was):
 		potting.makes = was
@@ -203,9 +222,28 @@ func _begin(uid: int) -> void:
 	_clear_the_way(wheel, Models.HEAD, 0.42)
 
 
+## The fires as kinds of their own at the wheel, once there is any mixing. Without one at home the fire ring is still shown,
+## and says what is missing.
+func _fires_there() -> Array:
+	if not Firing.knows(game.sim, Firing.MIX):
+		return []
+	var there := Firing.there(game.sim)
+	return (there if not there.is_empty() else ["ring"]).map(func(fire: String) -> Dictionary: return {"id": Potting.FIRE + fire, "name": line("short_" + fire)})
+
+
+## How far round the clay, from 0 to 1, something is that lies so far to the right of the side that faces the camera.
+func _round_the_clay(phi: float) -> float:
+	var head := part_of(_pot, "head")
+	var back: Vector3 = game.view.global_basis.z
+	back.y = 0.0
+	var way := back.normalized().rotated(Vector3.UP, phi)
+	var on := head.global_basis.inverse() * way
+	return atan2(on.z, on.x) / TAU
+
+
 ## A plate is seen from higher up, or the pattern on it wouldn't show.
 func _see_clay() -> void:
-	_come_close(_pot, node_of(_pot).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, 0.62 if potting.makes == "plate" else 0.30)
+	_come_close(_pot, node_of(_pot).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, potting.tilt())
 
 
 ## The small pictures of what can go on the clay, one at a time while they shape it.
@@ -213,6 +251,8 @@ func _paint_wares() -> void:
 	var page := potting
 	var ids := [Wares.PLAIN]
 	for kind: Dictionary in page.kinds:
+		if kind.id.begins_with(Potting.FIRE):
+			continue
 		ids.append_array(kind.get("wares", []).map(func(w: Dictionary) -> String: return w.id))
 	for id: String in ids:
 		if not is_instance_valid(page):
@@ -267,9 +307,11 @@ func _turn_wheel(dt: float) -> void:
 	if head == null:
 		return
 	_keep_aim(_pot, dt)
-	_hum("wheel")
-	_whirl = lerpf(_whirl, SPIN, 1.0 - exp(-dt * 3.0))
-	head.rotation.y = fposmod(head.rotation.y + _whirl * dt, TAU)
+	if potting.tool == "":
+		_hum("wheel")
+	_whirl = lerpf(_whirl, SPIN if potting.tool == "" else 0.0, 1.0 - exp(-dt * (3.0 if potting.tool == "" else 9.0)))  # It stands still to be drawn on.
+	head.rotation.y = fposmod(head.rotation.y + _whirl * dt + _spun, TAU)
+	_spun = 0.0
 	var depth: float = maxf(0.6, -(game.view.global_transform.affine_inverse() * node.to_global(Models.HEAD)).z)
 	potting.scale_to = 2.0 * depth * tan(deg_to_rad(game.view.fov) * 0.5) / potting.get_viewport_rect().size.y
 	if _open < 1.0 and (_redraw or _open > 0.0):  # The first touch opens the lump.
@@ -284,11 +326,23 @@ func _turn_wheel(dt: float) -> void:
 		return
 	if _redraw:
 		_redraw = false
-		_pot_part.mesh = PotteryModels.clay(potting.looks(), {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured, "plate": potting.makes == "plate", "flat": 1.0, "glow": PotteryModels.WET})
+		var looks := potting.looks()
+		var tiles := potting.makes == "tiles"
+		_pot_part.mesh = ClayParts.tile(looks) if tiles else PotteryModels.clay(looks, {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured, "plate": potting.makes == "plate", "flat": 1.0,
+			"glow": PotteryModels.WET, "lip": ClayParts.LIP if potting.makes == "jug" else 0.0})
+		if not is_instance_valid(_extra):
+			_extra = MeshInstance3D.new()
+			_pot_part.add_child(_extra)
+			_extra.material_override = game.look.joined
+		var more: Mesh = null if tiles or _open < 1.0 else ClayParts.on(potting.makes, looks, 1.0)
+		if potting.makes == "fountain" and _open >= 1.0:
+			var rest := ClayParts.fountain(looks, 1.0)
+			more = rest if more == null else ClothesModels.joined([more, rest])
+		_extra.mesh = more
 	_wobble = maxf(0.0, _wobble - dt * 2.4)
 	var sway := 0.0045 * _wobble
 	_pot_part.position = Models.HEAD * Vector3(0, 1, 0) + Vector3(sway * sin(game.time() * 21.0), 0, sway * cos(game.time() * 17.0))
-	_pot_part.scale = Vector3(1.0 + sway, 1.0 - sway * 2.0, 1.0 + sway)
+	_pot_part.scale = Vector3(1.0 + sway, 1.0 - sway * 2.0, 1.0 + sway) * (0.46 if potting.makes == "tiles" else 1.0)
 	_hands(node)
 
 
@@ -514,10 +568,14 @@ func _keep_pot() -> void:
 	var from := node_of(_pot).to_global(Models.HEAD)
 	var wheel := _pot
 	var makes := potting.makes
-	var pot := Pottery.fire(game.sim, potting.clay(), makes)
-	if pot.is_empty():
-		potting.help = line("no_grass" if makes == "nest" and Pottery.can_pay(game.sim) else "no_clay")
+	var clay := potting.clay()
+	var into_fire := Firing.needs(clay)
+	potting.help = _why_not(clay, makes, into_fire)
+	if potting.help != "":
+		game.sound.effect("tap", 0.8, 0.5)
 		return
+	var entry := Firing.put_in(game.sim, clay, makes, game.clock.now()) if into_fire != "" else {}
+	var pot: Dictionary = Pottery.fire(game.sim, clay, makes) if into_fire == "" else entry.item
 	var flying := Node3D.new()
 	game.add_child(flying)
 	game.look.put_mesh(PotteryModels.made(pot.id, pot.look), flying).scale = Vector3.ONE / (Pottery.NEST_GROWS if makes == "nest" else Pottery.GROWS)
@@ -530,6 +588,14 @@ func _keep_pot() -> void:
 		wheel.look.erase(part)
 	game.sim.dirty = true
 	game.home.refresh()
+	if into_fire != "":
+		flying.queue_free()
+		fires.goes_in(entry, from)
+		game.sound.effect("clay", 0.8, 0.8)
+		game.buzz(0.3)
+		say(("in_the_%s" if not fires.a_fire(into_fire).is_empty() else "in_the_%s_outside") % into_fire, 6.0, {"crab": game.crab_name()})
+		game.save()
+		return
 	game.sound.effect("make", 1.0, 0.8)
 	game.hands.puff(from, 0.4)
 	game.buzz(0.4)
@@ -537,7 +603,26 @@ func _keep_pot() -> void:
 	t.tween_property(flying, "global_position", from + Vector3(0, 0.22, 0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_interval(0.25)
 	t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+	if pot.id not in ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest"]:
+		say("kept_" + makes)
+		return
 	say({"clay_pot": "kept_pot", "clay_vase": "kept_vase", "clay_bowl": "kept_bowl", "clay_plate": "kept_plate", "clay_nest": "kept_nest"}[pot.id])
+
+
+## What stands in the way of keeping it, in words, or "".
+func _why_not(clay: Dictionary, makes: String, into_fire: String) -> String:
+	var lacks := Firing.lacks(game.sim, Firing.price(game.sim, makes, clay))
+	if lacks.has("stone"):
+		return line("no_clay")
+	if makes == "nest" and lacks.has("fibre") and into_fire == "":
+		return line("no_grass")
+	for m: String in lacks:
+		return line("lacks").format({"n": lacks[m], "what": line("of_" + m) if line("of_" + m) != "" else m, "where": game.where_from(m)})
+	if into_fire != "" and into_fire not in Firing.there(game.sim):
+		return line("no_" + into_fire)
+	if into_fire != "" and not Firing.has_room(game.sim, into_fire):
+		return line("full_" + into_fire)
+	return ""
 
 
 ## Round once on its foot, and it settles.

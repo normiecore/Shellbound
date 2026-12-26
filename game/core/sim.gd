@@ -125,6 +125,7 @@ func _furnish(now: float) -> void:
 	Layouts.ensure(self)
 	Handy.ensure(self)
 	Recent.ensure(self)
+	Firing.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -244,6 +245,7 @@ func _shift_pending(by: float) -> void:
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
 	Holds.shift(self, by)
+	Firing.shift(self, by)
 	Berg.shift(self, by)
 	Cups.shift(self, by)
 	Bond.shift(self, by)

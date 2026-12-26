@@ -33,7 +33,9 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 			if not game.stories.hang(thing):
 				game.dressing.touch_line(thing, at)
 		"sewing_basket": game.dressing.touch_basket(thing)
-		"fire_ring": game.cooking.touch_fire(thing)
+		"fire_ring":
+			if not game.furniture.sets.craft.fires.touch(thing):  # Pots that are done come out first.
+				game.cooking.touch_fire(thing)
 		"lantern", "door_lamp": _lantern(thing)
 		"water_bowl", "small_pond": _splash(thing)
 		"table", "long_table": _table(thing, at)

@@ -36,17 +36,19 @@ static func of(thing: Dictionary) -> ArrayMesh:
 
 ## Whatever came off the wheel, by what it is.
 static func made(id: String, look: Dictionary) -> ArrayMesh:
-	if id not in ["clay_bowl", "clay_plate", "clay_nest"]:
+	if id in ["clay_pot", "clay_vase"]:
 		return pot(look)
 	var key := id + JSON.stringify(look)
 	if not _made.has(key):
-		var parts := [shell_of(id, look)]
+		var parts := [shell_of(id, look)] if id != "clay_tile" else [ClayParts.tile(Pottery.tidy(look))]
 		var m := MeshKit.new(6)
 		var line := Pottery.outline(Pottery.tidy(look).rings, 24)
 		if id == "clay_nest":
 			_bedding(m, line)
 			parts.append(m.mesh())
-		elif look.get("full", false):
+		elif id == "clay_fountain":
+			parts.append(ClayParts.fountain(Pottery.tidy(look), grows_of(id)))
+		elif look.get("full", false) and id == "clay_bowl":
 			_water(m, line)
 			parts.append(m.mesh())
 		if _made.size() > 200:
@@ -57,15 +59,27 @@ static func made(id: String, look: Dictionary) -> ArrayMesh:
 
 ## Only the clay of it.
 static func shell_of(id: String, look: Dictionary) -> ArrayMesh:
-	return clay(Pottery.tidy(look), {"grows": Pottery.NEST_GROWS if id == "clay_nest" else Pottery.GROWS, "plate": id == "clay_plate"})
+	var tidy := Pottery.tidy(look)
+	var makes := Pottery.made_as(id)
+	var grows := grows_of(id)
+	var shell := clay(tidy, {"grows": grows, "plate": id == "clay_plate", "lip": ClayParts.LIP if makes == "jug" else 0.0})
+	var more := ClayParts.on(makes, tidy, grows, Pottery.FLAT)
+	return shell if more == null else ClothesModels.joined([shell, more])
+
+
+## How much larger than on the wheel something stands in the garden.
+static func grows_of(id: String) -> float:
+	return {"clay_nest": Pottery.NEST_GROWS, "clay_cup": 0.80, "clay_teapot": 1.15, "clay_jug": 1.20, "clay_great_jar": 2.30, "clay_fountain": 2.60}.get(id, Pottery.GROWS)
 
 
 ## The clay as it is, finished or still on the wheel. `how` is as in draw() and WareModels.draw(). A plate nobody has
 ## glazed is drawn as bare clay by WareModels, which knows how to draw one.
 static func clay(look: Dictionary, how := {}) -> ArrayMesh:
+	if look.has("over"):
+		how = how.merged({"over": look.over, "over_glaze": look.get("over_glaze", "")})
 	if look.has("ware"):
 		return WareModels.draw(look.rings, look.ware, how.merged({"glaze": look.glaze}))
-	if how.get("plate", false):
+	if how.get("plate", false) or look.has("over") or look.has("lines") or look.has("wax") or how.get("lip", 0.0) > 0.0:
 		return WareModels.draw(look.rings, Wares.PLAIN, how.merged({"glaze": look.glaze}))
 	return draw(look.rings, look.glaze, look.bands, {"sides": 22, "glow": DRY if look.glaze == "" and look.bands.is_empty() else WET}.merged(how, true))
 
@@ -73,7 +87,7 @@ static func clay(look: Dictionary, how := {}) -> ArrayMesh:
 ## Half as wide and as high as one stands in the garden, for whatever is put on it or in it: x and y.
 static func size_of(id: String, look: Dictionary) -> Vector2:
 	var rings: Array = Pottery.tidy(look).rings
-	return Vector2(Pottery.widest(rings), Pottery.height(rings) * (Pottery.FLAT if id == "clay_plate" else 1.0)) * (Pottery.NEST_GROWS if id == "clay_nest" else Pottery.GROWS)
+	return Vector2(Pottery.widest(rings), Pottery.height(rings) * (Pottery.FLAT if id == "clay_plate" else 1.0)) * grows_of(id)
 
 
 ## How high the floor of a plate is in the garden. It is flat over more than half its width.
