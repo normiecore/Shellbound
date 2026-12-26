@@ -17,6 +17,9 @@ const UNSEEN := [[0xAD, 0xAD], [0x61C, 0x61C], [0x115F, 0x1160], [0x17B4, 0x17B5
 ## And of marks that stand over or under the letter before them.
 const MARKS := [[0x300, 0x36F], [0x483, 0x489], [0x591, 0x5BD], [0x610, 0x61A], [0x64B, 0x65F], [0xE31, 0xE31], [0xE34, 0xE3A], [0xE47, 0xE4E], [0xEB1, 0xEB1], [0xEB4, 0xEBC],
 	[0xEC8, 0xECE], [0x1AB0, 0x1AFF], [0x1DC0, 0x1DFF], [0x20D0, 0x20FF], [0xFE20, 0xFE2F]]
+const LINE := 120  ## Letters in what somebody writes to a friend.
+const FIGURES := ["zero", "oh", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+const MOST_DIGITS := 5  ## In a row, in what somebody writes. A phone number has more.
 const MOST_MARKS := 3  ## On one letter. Every language has enough with that.
 
 static var _rude: Dictionary = _read()
@@ -34,7 +37,7 @@ static func _read() -> Dictionary:
 	for word: String in inside:
 		for ending: String in ENDINGS:
 			parts[word + ending] = true
-	return {"inside": inside, "whole": data.whole.map(_turned), "parts": parts, "good": data.good, "pairs": data.good_pairs, "letters": letters}
+	return {"said_fine": data.said_fine.map(_turned), "said_never": data.said_never.map(func(r: String) -> String: return " ".join(Array(r.split(" ")).map(_turned))), "inside": inside, "whole": data.whole.map(_turned), "parts": parts, "good": data.good, "pairs": data.good_pairs, "letters": letters}
 
 
 static func _turned(word: String) -> String:
@@ -42,6 +45,88 @@ static func _turned(word: String) -> String:
 	for letter: String in word:
 		out += String.chr((letter.unicode_at(0) - 97 + 13) % 26 + 97)
 	return out
+
+
+## The same for something somebody has written to a friend: one line, and nothing that means something in our words.
+static func tidy_line(typed: Variant) -> String:
+	if not typed is String:
+		return ""
+	var out := ""
+	for letter: String in typed.left(LINE * 4).replace("\n", " ").replace("\t", " "):
+		var code := letter.unicode_at(0)
+		if code == 0x200D or code >= 0x20 and code != 0x7F and not (code >= 0x80 and code < 0xA0) and not (code >= 0x2028 and code <= 0x202E) and not (code >= 0x2060 and code <= 0x206F):
+			out += letter
+	return out.strip_edges().left(LINE).strip_edges()
+
+
+## Whether a friend may be shown it. In a sentence more words are harmless than in a name, and a number may be long if it
+## counts something. It can't catch everything, so a line can be reported, and nobody has to read anybody.
+static func can_be_said(text: String) -> bool:
+	if text == "" or text != tidy_line(text) or is_blank(text) or _has_tower(text) or _leads_away(text):
+		return false
+	var words := _words(_without_marks(text))
+	var run := " " + " ".join(words) + " "
+	if _rude.said_never.any(func(r: String) -> bool: return " " + r + " " in run):
+		return false
+	for w: String in words:
+		if w not in _rude.said_fine and _is_rude(w):
+			return false
+	return not _is_spelled_out(words)
+
+
+## Without the marks a word ends with: in a name one of them may stand for a letter.
+static func _without_marks(text: String) -> String:
+	return " ".join(Array(text.split(" ", false)).map(func(w: String) -> String: return w.rstrip("!|")))
+
+
+static func _has_tower(text: String) -> bool:
+	var marks := 0
+	for letter: String in text:
+		marks = marks + 1 if _is_in(letter.unicode_at(0), MARKS) else 0
+		if marks > MOST_MARKS:
+			return true
+	return false
+
+
+## A web page, an address, somebody's name elsewhere, or a phone number, in figures or in words.
+static func _leads_away(text: String) -> bool:
+	var plain := " ".join(_plain(text).split(" ", false))
+	if "@" in plain or "://" in plain or "http" in plain or (" " + plain).contains(" www") or PLACES.any(func(p: String) -> bool: return p in plain):
+		return true
+	for i in plain.length():
+		if plain[i] == "." and not _is_short_for(plain, i) and not (plain[i - 1].is_valid_int() and plain[i + 1].is_valid_int()):
+			return true
+	var digits := 0
+	for word: String in _plain_words(plain):
+		if word in FIGURES:
+			digits += 1
+		elif word.is_valid_int():
+			digits += word.length()
+		else:
+			digits = 0
+		if digits > MOST_DIGITS:
+			return true
+	return false
+
+
+static func _plain_words(plain: String) -> PackedStringArray:
+	var out := ""
+	for letter: String in plain:
+		out += " " if letter in " -.,()+/_*:;" else letter
+	return out.split(" ", false)
+
+
+## A rude word with a gap after each letter. Whole words side by side are left alone: a sentence is full of them.
+static func _is_spelled_out(words: PackedStringArray) -> bool:
+	var run := ""
+	for w: String in Array(words) + ["  "]:
+		if w.length() == 1:
+			run += w
+			continue
+		if run.length() > 2 and _is_rude(run):
+			return true
+		run = ""
+	return false
 
 
 static func is_fit(name: String) -> bool:

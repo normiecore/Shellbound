@@ -796,7 +796,7 @@ func craft(busy: float) -> void:
 		var dish := Kitchen.cook(sim, mix, t, hot) if not mix.is_empty() else ""
 		if dish != "":
 			if r.randf() < 0.7 and Kitchen.take_bowl(sim, dish):
-				Kitchen.eaten(sim, t)
+				Kitchen.eaten(sim, t, dish)
 			elif likes("giant"):
 				sim.give_dish(dish)
 	var clothes: Array = Wardrobe.garments().keys().filter(func(id: String) -> bool: return Wardrobe.can_sew(sim, id) and not Wardrobe.has(sim, id))

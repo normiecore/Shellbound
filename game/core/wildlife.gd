@@ -260,6 +260,23 @@ static func who_comes_for(sim: Sim, ground: String, light: String, weather: Stri
 	return {"id": can[0][1], "kind": _kind(sim, can[0][1], r), "spot": can[0][2].spot, "on": ground, "count": 1}
 
 
+## Somebody who comes for crumbs in the garden, as about() gives it, or {}. One already known, if there is any that isn't here.
+static func who_comes_for_crumbs(sim: Sim, light: String, weather: String, seats: Dictionary, has: Callable, but: Array, seed_: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_
+	var can := candidates("home", light, weather, seats, has)
+	var best := ""
+	var most := 0.0
+	for id: String in can:
+		if id in but or can[id].spot.ends_with("_door") or not has_met(sim, id) and (has_news(sim, "home") or is_held_back(sim, id) or all()[id].often == "rare"):
+			continue
+		var worth := (100.0 if has_met(sim, id) else 0.0) + float(OFTEN[all()[id].often]) * r.randf()
+		if worth > most:
+			most = worth
+			best = id
+	return {} if best == "" else {"id": best, "kind": _kind(sim, best, r), "spot": can[best].spot, "on": can[best].get("on", ""), "count": 1}
+
+
 ## Call each time after about() has been asked who is there: keeps count of how long nobody new has come.
 static func landed(sim: Sim, here: Array) -> void:
 	var w := of(sim)

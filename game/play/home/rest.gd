@@ -170,6 +170,7 @@ func _bathe(bath: Dictionary) -> void:
 		_take(bath)
 		_bath = int(bath.uid)
 		_warm_in = 0.6
+		game.wash_day.bathing()
 		_soaked = 0
 		await get_tree().create_timer(0.3).timeout
 		if riding(bath) and node_of(bath):

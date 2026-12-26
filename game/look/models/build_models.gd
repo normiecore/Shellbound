@@ -7,7 +7,7 @@ const DARK_WOOD := Color("7f624c")
 const ROPE := Color("e2cfa4")
 const STONE := Color("b8b2a6")
 const HEIGHT := {"hut": 2.75, "cottage": 3.1, "perch_post": 1.25, "small_pond": 0.2, "burrow_box": 0.6, "shell_chime": 1.55, "arbour": 2.25, "low_wall": 0.5,
-	"steps": 0.1, "little_boat": 0.7, "keepsake_shelf": 1.2}
+	"steps": 0.1, "little_boat": 0.7, "keepsake_shelf": 1.2, "low_shelf": 0.74, "tall_shelf": 1.66, "wide_shelf": 1.2}
 const SEATS := {
 	"little_boat": [Vector3(0, 0.33, 0.08), 0.0, "sit"],
 	"low_wall": [Vector3(0, 0.13, 0.06), 0.0, "sit"],
@@ -18,7 +18,15 @@ const PANES := {"hut": [[Vector3(0.78, 1.12, 1.045), Vector3(0.40, 0.46, 0.04)]]
 const UPSTAIRS := [[Vector3(-0.80, 2.86, 1.115), Vector3(0.56, 0.60, 0.04)], [Vector3(0.80, 2.86, 1.115), Vector3(0.56, 0.60, 0.04)]]  ## The windows of the floor above in a cottage.
 const CHIMNEY := {"hut": Vector3(-0.75, 2.75, -0.45), "cottage": Vector3(1.15, 3.1, -0.35)}
 ## Where things stand on the shelf.
-const SHELF := [Vector3(-0.20, 1.03, 0), Vector3(0.20, 1.03, 0), Vector3(-0.20, 0.57, 0.02), Vector3(0.20, 0.57, 0.02)]
+const SHELF := {"keepsake_shelf": [Vector3(-0.20, 1.03, 0), Vector3(0.20, 1.03, 0), Vector3(-0.20, 0.57, 0.02), Vector3(0.20, 0.57, 0.02),
+		Vector3(-0.20, 0.13, 0.02), Vector3(0.20, 0.13, 0.02)],  # The two on the lowest board come last, so what stood on the others stays where it was.
+	"low_shelf": [Vector3(-0.66, 0.57, 0.02), Vector3(-0.22, 0.57, 0.02), Vector3(0.22, 0.57, 0.02), Vector3(0.66, 0.57, 0.02),
+		Vector3(-0.66, 0.13, 0.02), Vector3(-0.22, 0.13, 0.02), Vector3(0.22, 0.13, 0.02), Vector3(0.66, 0.13, 0.02)],
+	"tall_shelf": [Vector3(-0.20, 1.49, 0.02), Vector3(0.20, 1.49, 0.02), Vector3(-0.20, 1.03, 0.02), Vector3(0.20, 1.03, 0.02),
+		Vector3(-0.20, 0.57, 0.02), Vector3(0.20, 0.57, 0.02), Vector3(-0.20, 0.13, 0.02), Vector3(0.20, 0.13, 0.02)],
+	"wide_shelf": [Vector3(-0.66, 1.03, 0.02), Vector3(-0.22, 1.03, 0.02), Vector3(0.22, 1.03, 0.02), Vector3(0.66, 1.03, 0.02),
+		Vector3(-0.66, 0.57, 0.02), Vector3(-0.22, 0.57, 0.02), Vector3(0.22, 0.57, 0.02), Vector3(0.66, 0.57, 0.02),
+		Vector3(-0.66, 0.13, 0.02), Vector3(-0.22, 0.13, 0.02), Vector3(0.22, 0.13, 0.02), Vector3(0.66, 0.13, 0.02)]}
 
 
 static func has(id: String) -> bool:
@@ -440,13 +448,32 @@ static func _little_boat(m: MeshKit) -> void:
 
 
 static func _keepsake_shelf(m: MeshKit) -> void:
-	for x: float in [-0.42, 0.42]:
-		m.part(1 if x < 0.0 else 2, "post")
-		m.stick(Vector3(x, 0, -0.10), Vector3(x, 1.20, -0.10), 0.035, DARK_WOOD, 7)
-		m.stick(Vector3(x, 0, 0.14), Vector3(x, 1.02, 0.12), 0.030, DARK_WOOD, 7)
-	for y: float in [0.54, 1.00]:
-		m.part(3 if y < 0.8 else 4, "lay")
-		m.box(Vector3(0, y, 0.02), Vector3(0.98, 0.05, 0.34), Color("c4a57c"))
-	m.part(5, "lay")
-	m.box(Vector3(0, 0.14, 0.02), Vector3(0.92, 0.05, 0.30), Color("b0926b"))
-	m.box(Vector3(0, 1.16, -0.12), Vector3(0.98, 0.10, 0.03), Color("4f7f86"))
+	_boards(m, 0.98, [0.10, 0.54, 1.00])
+
+
+static func _low_shelf(m: MeshKit) -> void:
+	_boards(m, 1.86, [0.10, 0.54])
+
+
+static func _tall_shelf(m: MeshKit) -> void:
+	_boards(m, 0.98, [0.10, 0.54, 1.00, 1.46])
+
+
+static func _wide_shelf(m: MeshKit) -> void:
+	_boards(m, 1.86, [0.10, 0.54, 1.00])
+
+
+## Boards on posts, with a painted one along the back of the top.
+static func _boards(m: MeshKit, wide: float, at: Array[float]) -> void:
+	var top: float = at[-1] + 0.20
+	for s: float in [-1.0, 1.0] if wide < 1.2 else [-1.0, 0.0, 1.0]:
+		var x := s * (wide * 0.5 - 0.07)
+		m.part(1 if s < 0.0 else 2, "post")
+		m.stick(Vector3(x, 0, -0.10), Vector3(x, top, -0.10), 0.035, DARK_WOOD, 7)
+		if s != 0.0:
+			m.stick(Vector3(x, 0, 0.14), Vector3(x, top - 0.18, 0.12), 0.030, DARK_WOOD, 7)
+	for i in at.size():
+		m.part(3 + i, "lay")
+		m.box(Vector3(0, at[i], 0.02), Vector3(wide, 0.05, 0.34) if i else Vector3(wide - 0.06, 0.05, 0.30), Color("c4a57c") if i else Color("b0926b"))
+	m.box(Vector3(0, top - 0.04, -0.12), Vector3(wide, 0.10, 0.03), Color("4f7f86"))
+

@@ -266,7 +266,7 @@ func home() -> void:
 	check(main.light_now() == "night" and main.person.visible, "staying in until night")
 	main.light_override = "day"
 	var shelf := made("keepsake_shelf")
-	check(Shelf.shows(shelf).size() == 4, "the shelf holds four finds")
+	check(Shelf.shows(shelf).size() == 4, "the shelf shows its four finds")
 	var kept: int = sim.state.bag.keepsakes.size()
 	sim.put_away(shelf)
 	check(sim.state.bag.keepsakes.size() == kept + 4, "putting the shelf away gives them back")
