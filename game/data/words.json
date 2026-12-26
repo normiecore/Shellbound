@@ -348,6 +348,13 @@
  "guide": {
   "tide": {"goal": "See what the tide has left", "say": "The tide's left something over there. It wasn't there last time. Touch it and we'll see.", "stuck": "What the tide left is the thing that sparkles. Touch it."},
   "friends": {"goal": "Ask a friend over", "say": "It's looking nice up here. We could have somebody over. It's in the satchel, under Friends.", "stuck": "Open the satchel and touch Friends, along the top. Up to three can be here at once."},
+  "lump": {"goal": "Fetch the lump at the water's edge", "say": "There's a lump in the shallows, with barnacles all over it. Touch it and we'll see what it is.", "stuck": "The lump is right at the water's edge. Touch it."},
+  "lump_home": {"goal": "Fetch the lump at the water's edge", "say": "The sea's left a lump at the edge of the beach. It has barnacles all over it. Touch the beach and we'll go and look."},
+  "lump_clean": {"goal": "Rub the lump clean at the workbench", "say": "That lump will rub clean, and the workbench is the place to do it. Touch the bench.", "stuck": "This is the workbench. Touch it, and we'll get the lump out."},
+  "lump_mend": {"goal": "Mend the {thing}", "say": "The {thing}'s clean, and there's a bit of it missing. It can be mended at the workbench. Touch the bench.", "stuck": "This is the workbench. Touch it, and we'll mend the {thing}."},
+  "lump_inside": {"goal": "Go in to the workbench", "say": "The workbench is indoors, through here. That's the place for the lump."},
+  "lump_bench": {"goal": "Put a workbench in the garden", "say": "The lump wants a workbench to be cleaned on, and there isn't one out."},
+  "lump_back": {"goal": "{line}", "say": "{line}. It's in your satchel."},
   "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
   "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
   "bench": {"goal": "Make {thing}", "say": "I counted what's in the bag. There's enough for {thing}. The bench is free, too.", "stuck": "It's made here, at the bench. Touch it and look along the row at the top."},
@@ -1236,6 +1243,14 @@
     "see": "Have a look at {place}",
     "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "later": "Another day, you said. It'll keep.", "with": "{who} could use a hand",
       "flag": "Put the flag up on the post by the water, then come back another time"},
+    "lump": {
+     "title": "A lump from the sea",
+     "fetch": "Fetch the lump at the water's edge",
+     "clean": "Rub it clean at the workbench",
+     "mend": "Mend the {thing}",
+     "note": "It'll keep for as long as it takes.",
+     "keeps": "It came out of the sea, and it's mended."
+    },
     "fields": {
      "title": "Plant a whole row at Long Sand",
      "mend": "Mend the old plough",
@@ -1430,6 +1445,13 @@
   "file_opens": "This file is whole. It holds %s's home, last played %s, with %d things in it. %s stays in the list if you go there.",
   "too_new": "That home was played in a newer version of the game. Update the game to open it.",
   "unnamed": "An unnamed crab"
+ },
+ "sea_lumps": {
+  "name": "Lump from the sea",
+  "where": "The workbench at home would do for getting it clean.",
+  "about": "A lump from the sea, barnacles and all. It'll rub clean at the workbench at home.",
+  "mend": "It can be mended at the workbench.",
+  "bench": "To the workbench"
  },
  "tides": {
   "letters": [

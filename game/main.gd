@@ -60,6 +60,7 @@ var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
+var sea_lumps := SeaLumps.new(self)
 var quiet := Quiet.new(self)
 var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
@@ -166,7 +167,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, sea_lumps, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -288,6 +289,7 @@ func _start(begin_again := false) -> void:
 		_nipper_aside()
 	stories.begin()
 	tides.begin()
+	sea_lumps.begin()
 	pastimes.begin()
 	weather.begin()
 	islanders.begin()
@@ -603,6 +605,7 @@ func _process(dt: float) -> void:
 	residents.step(dt)
 	stories.step(dt)
 	tides.step(dt)
+	sea_lumps.step(dt)
 	pastimes.step(dt)
 	quiet.step(dt)
 	islanders.step(dt)
@@ -805,6 +808,7 @@ func _come_back(now: float) -> void:
 	_start_close(changed)
 	stories.begin()
 	tides.begin()
+	sea_lumps.begin()
 	pastimes.begin()
 	islanders.begin()
 	whereabouts.begin()

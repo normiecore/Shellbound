@@ -16,6 +16,8 @@ extends RefCounted
 ## and "polish" when it was rubbed with beeswax as well, which can be done once POLISH_AT are whole.
 
 const PART := "sea_finds"  ## Its turn in core/unfold.gd.
+const BENCH := "workbench"  ## Where they are cleaned and mended.
+const GUIDED := 2  ## So many are led to step by step. After that somebody knows, and they only lie there.
 const ACROSS := 12
 const DOWN := 8
 const CLEAN := 0.8  ## How much of it has to be rubbed by hand.

@@ -16,6 +16,9 @@ const FAR := "far"
 const ABOUT := "about"  ## With somebody who is on one beach today and another tomorrow.
 const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
 
+const LUMP := "lump"  ## The id of the one about whatever the sea has brought (core/sea_finds.gd). There is one at a time.
+const LUMP_BACK := "lump_back_"  ## In front of the id of a find that goes back to somebody.
+
 const Norris := preload("res://world/neighbours/norris.gd")
 
 static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json")).tasks
@@ -40,6 +43,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_beds(sim, words, out)
 	_fields(sim, words, out)
 	_fruits(sim, words, out)
+	_lump(sim, words, out)
 	_unseen(sim, words, out)
 	Rooms.step_in(sim, room)
 	return out
@@ -413,6 +417,47 @@ static func _fruits(sim: Sim, words: Dictionary, out: Array) -> void:
 			continue
 		var line: String = words.fruits.plant.format({"tree": sim.content.name_of(id).to_lower()})
 		_add(out, "fruit_" + id, HOME, "grow", line, [_step(line, Fruits.is_planted(sim, id))])
+
+
+## The lump from the sea: fetched, rubbed clean, mended. Each step shows once the one before is done. After the first few it is
+## only here, and isn't asked for. Then whatever belongs to somebody, until they have it and after.
+static func _lump(sim: Sim, words: Dictionary, out: Array) -> void:
+	var said: Dictionary = words.mind.lump
+	var it := SeaFinds.lump(sim)
+	if not it.is_empty():
+		var bag := SeaFinds.in_bag(sim)
+		var clean := SeaFinds.is_clean(it)
+		var bench := "" if not bag else _at_bench(sim, "lump_mend" if clean else "lump_clean")
+		var steps := [_step(said.fetch, bag, "lump")]
+		if bag:
+			steps.append(_step(said.clean, clean, bench))
+		if clean:
+			steps.append(_step(said.mend.format({"thing": str(SeaFinds.all()[it.id].name).to_lower()}), false, bench))
+		_add(out, LUMP, HOME if bag or sim.is_walking() else str(sim.state.crab.place), "find", said.title, steps, {"note": said.note})
+	var back := SeaFinds.carried(sim)
+	var given: Dictionary = SeaFinds.of(sim).given
+	for id: String in given.keys() + ([back.id] if not back.is_empty() else []):
+		if SeaFinds.is_owned(id):
+			var one: Dictionary = SeaFinds.all()[id]
+			_add(out, LUMP_BACK + id, lives(sim, one.to), "meet", one.line, [_step(one.line, given.has(id), "lump_back")], {"when": float(given.get(id, 0.0)), "note": said.keeps})
+
+
+static func _at_bench(sim: Sim, idea: String) -> String:
+	return idea if sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == SeaFinds.BENCH) else Guide.leads_to(Rooms.house_with(sim, SeaFinds.BENCH), "lump_inside", "lump_bench")
+
+
+## Where to look for somebody, whether they are one of the people or an animal with a name: a place, HOME or ABOUT.
+static func lives(sim: Sim, who: String) -> String:
+	if who in Named.all():
+		return where_now(sim, who)
+	if Folk.is_aboard(sim, who) or Folk.caller(sim) == who:
+		return HOME
+	var place := Folk.look_for(sim, who)
+	return place if place != "" else ABOUT
+
+
+static func who_is(sim: Sim, who: String) -> String:
+	return Named.about(who).name if who in Named.all() else Folk.called(who, sim)
 
 
 ## The dunes, one step at a time.
