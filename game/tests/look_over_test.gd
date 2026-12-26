@@ -38,6 +38,7 @@ func _initialize() -> void:
 				await process_frame
 			if not await does_as_it_says(text):
 				failures.append("%s: %s doesn't do what it says" % [page, text])
+	_names_fit()
 	if not small:
 		await _keeps_clear()
 	for dye: String in Wardrobe.dyes():  # A colour without its flower could only be told by the colour.
@@ -54,6 +55,23 @@ func _initialize() -> void:
 func _is_out() -> bool:
 	return is_instance_valid(main.crabs.book) or main.hud.is_open() or main.hud.cloth.open or main.build.on or main.hud.note.open or main.postcards.is_open() \
 			or is_instance_valid(main.hud._reading) or main.hud.toast_text() != ""
+
+
+## What things are called has room under them on the tray, at every size of words.
+func _names_fit() -> void:
+	var names := {}
+	for all: Dictionary in [main.content.objects, main.content.plants, Kitchen.dishes()]:
+		for id: String in all:
+			names[str(all[id].get("name", ""))] = true
+	for id: String in Wardrobe.garments():
+		names[str(Wardrobe.about(id).name)] = true
+	for id: String in Satchel.KEPT:
+		names[Satchel.KEPT[id]] = true
+	for size: float in Paper.SIZES:
+		Paper.text = size
+		for called: String in names:
+			if Paper.font("Alegreya", 700).get_string_size(Cloth.short(called), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALLEST).x > Cloth.each():
+				failures.append("%s doesn't fit under its picture at words of %s" % [called, size])
 
 
 ## In a home so full that nothing near the player is free, Nipper stood in the middle of them.

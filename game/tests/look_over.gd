@@ -74,6 +74,10 @@ var PAGES := {
 		main.cups.page.look_back(old),
 	"kin": func() -> void: main.kin.open_page(),
 	"kin_one": func() -> void: main.kin.open_page(int(Kin.mine(main.sim)[0].uid)),
+	"recipes": func() -> void: main.satchel.open_shelf("recipes"),
+	"recipes_one": func() -> void:
+		main.satchel.open_shelf("recipes")
+		main.crabs.book.show_one(Kitchen.known(main.sim)[0]),
 	"postcard": func() -> void: main.postcards.open(),
 	"settings": func() -> void: main.open_settings(),
 	"volume": func() -> void: main.open_volume(),
@@ -82,6 +86,7 @@ var PAGES := {
 	"runs": func() -> void: main._on_settings("runs"),
 	"credits": func() -> void: main._on_settings("credits"),
 	"privacy": func() -> void: main._on_settings("privacy"),
+	"moving": func() -> void: main._on_settings("moving"),
 	"homes": func() -> void: main._on_settings("homes"),
 	"again": func() -> void: main.backup.ask_new(),
 	"homes_many": func() -> void:
@@ -103,6 +108,18 @@ var PAGES := {
 		main.together.open_page(),
 	"friends_words": func() -> void: main.together.open_words(),
 	"visits": func() -> void: main.together.neighbours.open_page(),
+	"pals_ask": func() -> void: _pals(-1, "open_page"),
+	"pals_none": func() -> void: _pals(0, "open_page"),
+	"pals": func() -> void: _pals(3, "open_page"),
+	"pals_many": func() -> void: _pals(9, "open_page"),
+	"pals_more": func() -> void: _pals(3, "_open_more"),
+	"pals_add": func() -> void: _pals(3, "_add_friend"),
+	"pals_wrong": func() -> void: _pals(3, "_add_friend", ["code_wrong", "ABC"]),
+	"pals_knock": func() -> void: _pals(3, "_open_knock", [Visits.code_for(_shut(20))]),
+	"pal": func() -> void: _pals(3, "_open_pal", [0]),
+	"pal_waits": func() -> void: _pals(3, "_open_pal", [2]),
+	"pal_more": func() -> void: _pals(3, "_open_pal_more", [0]),
+	"pals_stop": func() -> void: _pals(3, "_ask_stop"),
 	"guests": func() -> void:
 		_guests()
 		main.together.guests.open_page(),
@@ -143,8 +160,91 @@ var PAGES := {
 		bubble.put("We've stopped at a beach. Touch the sand and I will help you down.")
 		bubble.remind(),
 	"question": func() -> void: main.hud.open_choice("Would you send us how smoothly Teacup Tide runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]]),
+	"wrap": func() -> void:
+		_fill(99)
+		_pals(3, "_send_gift", [0]),
+	"wrap_some": func() -> void:
+		_fill(99)
+		_pals(3, "_send_gift", [0])
+		for t in [0, 3, 3, 8]:
+			main.together.giving.page._put_in(main.together.giving.page._tiles[t]),
+	"parcel": func() -> void:
+		main.together.giving.page.open({"id": "parcel", "uid": 1, "from": "=Wilhelmina Rose", "gift": Presents.as_one([{"kind": "gift", "id": "pigface", "many": 3}, {"kind": "stored", "id": "washing_line"}, {"kind": "material", "id": "driftwood", "many": 12},
+			{"kind": "seed", "id": "grass_tree"}, {"kind": "dish", "id": Kitchen.dishes().keys()[0], "many": 2}, {"kind": "stored", "id": "lantern"}, {"kind": "keepsake", "id": "k_glass_float"}])}),
+	"bag_few": func() -> void:
+		_pack(main.sim, 2, false)
+		main.satchel.open(),
+	"bag_full": func() -> void:
+		_fill(99)
+		main.satchel.open(),
+	"bag_full_half": func() -> void:
+		_fill(99)
+		main.satchel.open()
+		main.hud.cloth.begin(2),
+	"bag_full_up": func() -> void:
+		_fill(99)
+		main.satchel.open()
+		main.hud.cloth.pull_up(true),
+	"bag_chosen": func() -> void:
+		_fill(99)
+		main.satchel.open()
+		main.satchel._choose(main.hud.cloth.things[1], 1),
+	"bag_plants": func() -> void:
+		_fill(99)
+		main.satchel.open()
+		main.satchel.show_shelf("plants"),
+	"bag_materials": func() -> void:
+		_fill(99)
+		main.satchel.open()
+		main.satchel.show_shelf("material")
+		main.hud.cloth.pull_up(true),
+	"cook_up": func() -> void:
+		_fill(99)
+		main.satchel.open("cooking")
+		main.hud.cloth.pull_up(true),
+	"sew_up": func() -> void:
+		main.satchel.open("sewing")
+		main.hud.cloth.pull_up(true),
+	"dress_up": func() -> void:
+		main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c))
+		main.hud.cloth.pull_up(true),
+	"shelf": func() -> void:
+		_fill(99)
+		main.satchel.open("shelf"),
 }
 var _is_home := false
+var _to := ""  ## The folder a picture goes in, under the first argument.
+
+
+func _shut(n: int) -> String:
+	return ("%x" % (n + 10)).repeat(Visits.SHUT_LONG).left(Visits.SHUT_LONG)
+
+
+func _fill(most: int) -> void:
+	_pack(main.sim, most, true)
+
+
+## This many friends: one is at home, one has a long name, and one hasn't answered yet. Then one of their pages. A number
+## stands for one of the friends. -1 for somebody who hasn't said yes to visits.
+func _pals(many: int, page: String, with := []) -> void:
+	var sim: Sim = main.sim
+	Visits.switched_on = true
+	Friends.call_me(sim, "Fern")
+	sim.state.friends.shown = true
+	Friends.ensure(sim)
+	sim.state.friends.erase("away")
+	var d := Visits.of(sim)
+	if many >= 0:
+		Visits.take_lock(sim, {"open": "a", "shut": _shut(0)})
+	for i in many:
+		var pal := Visits._new_pal(sim, Visits.code_for(_shut(i + 1)), ["=Wilhelmina Rose", "Maple", "=Bo"][i % 3], main.clock.now())
+		if i % 3 == 0:
+			pal.seen_utc = main.clock.now()
+		if i % 3 == 2:
+			pal.wait = true
+	if many > 0:
+		d.knocks.append({"code": Visits.code_for(_shut(20)), "name": "=Bartholomew", "slot": 1, "since_utc": main.clock.now()})
+	main.together.neighbours.callv(page, with.map(func(w: Variant) -> Variant: return d.pals[w] if w is int else w))
 
 
 ## Somebody with a long typed name who did everything there is to do, and a page left with them.
@@ -178,6 +278,15 @@ func _initialize() -> void:
 		Season.want = float(OS.get_environment("DAY_OF_YEAR"))
 	for shot: String in args.slice(1):
 		seed(7)
+		if "@" in shot:  # NAME@390x844@62,34@0.85@day: several phones, sizes of words and lights from one game.
+			var as_on := shot.split("@")
+			shot = as_on[0]
+			root.size = Vector2i(int(as_on[1].get_slice("x", 0)), int(as_on[1].get_slice("x", 1)))
+			OS.set_environment("NOTCH", as_on[2])
+			OS.set_environment("TEXT", as_on[3])
+			OS.set_environment("LIGHT", as_on[4])
+			main.light_override = as_on[4]
+			_to = "/".join(as_on.slice(5))
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		if PAGES.has(shot):
 			await _turn_to(shot)
@@ -193,12 +302,12 @@ func _initialize() -> void:
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], shot])
+		root.get_texture().get_image().save_png("%s/%s/%s.png" % [args[0], _to, shot])
 		for wrong: String in look_at(root):
-			print("FOUND %s: %s" % [shot, wrong])
+			print("FOUND %s %s: %s" % [_to, shot, wrong] if _to else "FOUND %s: %s" % [shot, wrong])
 		if PAGES.has(shot):
 			for wrong: String in ways_out(shot):
-				print("FOUND %s: %s" % [shot, wrong])
+				print("FOUND %s %s: %s" % [_to, shot, wrong] if _to else "FOUND %s: %s" % [shot, wrong])
 		print("TAKEN %s" % shot)
 	quit()
 
@@ -320,6 +429,8 @@ func ways_out(page: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	var top: Control = main.crabs.book if is_instance_valid(main.crabs.book) else main.hud._reading if is_instance_valid(main.hud._reading) else null
 	if top == null or not top.is_visible_in_tree():
+		if main.hud._sheet and main.hud._sheet.has_meta("tray") and not main.hud._outside.is_valid() and (_named(main.hud._sheet, "Back") or _named(main.hud._sheet, "Close")):
+			out.append("has a way out, and neither the world nor the round button closes it")
 		return out
 	var room := root.get_viewport().get_visible_rect().size
 	var close := _named(top, "Close")

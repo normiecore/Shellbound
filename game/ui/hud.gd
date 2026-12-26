@@ -713,11 +713,26 @@ func _open(parts: Array, outside := Callable(), sheet: VBoxContainer = null, spo
 			if b.text != "" and b.modulate.a > 0.0:
 				Tray.dress(b)
 	_root.add_child(_sheet)
+	if not _sheet is SettingsFold and not _sheet is Bubble:
+		_keep_in(_root.get_viewport_rect().size.x)
 	if not again:
 		_fresh = 0.25
 		_root.move_child(_catch, -1)
 	_place_sheet()
 	_place_sheet.call_deferred()
+
+
+## One long name in large words made the whole sheet smaller. It takes two lines instead, and what a field asks for shrinks.
+func _keep_in(wide: float) -> void:
+	var width := minf(wide - 52.0, 440.0)
+	for b: Button in _sheet.find_children("*", "Button", true, false):
+		if b.get_combined_minimum_size().x > width:
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for field: LineEdit in _sheet.find_children("*", "LineEdit", true, false):
+		var points := field.get_theme_font_size("font_size")
+		while points > 11 and field.get_theme_font("font").get_string_size(field.placeholder_text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > width - 28.0:
+			points -= 1
+		field.add_theme_font_size_override("font_size", points)
 
 
 func _place_sheet() -> void:
@@ -879,7 +894,14 @@ func open_choice(question: String, options: Array, outside := Callable(), note :
 		var answer := _answer(o[0], o[1])
 		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		parts.append(answer)
-	_open(parts, outside)
+	_open(parts, outside if outside.is_valid() else _way_out(options))
+
+
+## One way to close everywhere: where an answer only closes, or goes back to another page, the world, a pull and the round
+## button close as well. Where every answer does something, one has to be chosen, and a stray touch doesn't end a wait.
+func _way_out(options: Array) -> Callable:
+	var waits: bool = options.size() == 1 and options[0][0] not in ["Back", "Close"]
+	return close if not waits and options.any(func(o: Array) -> bool: return o[1] == close or o[0] == "Back") else Callable()
 
 
 ## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same. While a name is
@@ -1019,7 +1041,7 @@ func open_rows(title: String, note: String, rows: Array, under: Array) -> void:
 func open_note(text: String, answers: Array) -> void:
 	var words := _line(text, 17)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_open([words] + answers.map(func(a: Array) -> Control: return _answer(a[0], a[1])))
+	_open([words] + answers.map(func(a: Array) -> Control: return _answer(a[0], a[1])), _way_out(answers))
 
 
 func open_credits(done: Callable, pieces := []) -> void:
