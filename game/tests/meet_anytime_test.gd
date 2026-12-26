@@ -135,6 +135,10 @@ func side_by_side() -> void:
 	await picture("ann", "guest_card")
 	await fits("ann", "a guest")
 	check(button("ann", "Send them home") != null and button("ann", "Give a gift") != null and button("ann", "Visit") == null, "she can give him something or send him home")
+	await press("ann", "More")
+	check(button("ann", "Stop being friends") != null, "the rest is behind More")
+	await press("ann", "Back")
+	check(button("ann", "Send them home") != null, "and back from there she is with him again")
 	await press("ann", "Back")
 	await press("ann", "Close")
 

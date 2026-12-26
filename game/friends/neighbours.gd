@@ -988,7 +988,7 @@ func _open_pal(pal: Dictionary) -> void:
 		hud._side_by_side([hud._answer("More", _open_pal_more.bind(pal), 18), hud._answer("Back", open_page, 18)], 2)], hud.close)
 
 
-func _open_pal_more(pal: Dictionary) -> void:
+func _open_pal_more(pal: Dictionary, back := _open_pal.bind(pal)) -> void:
 	var name := called(pal)
 	var hud: Hud = game.hud
 	hud.open_choice(game.together._start_name(name), [["Stop being friends", func() -> void:
@@ -996,7 +996,7 @@ func _open_pal_more(pal: Dictionary) -> void:
 			copies.erase(int(pal.uid))
 			Visits.let_go(game.sim, pal)
 			_next = minf(_next, 1.0)
-			open_page()], ["Keep them", open_page]])]] + ([["Report this name", func() -> void: game.together.report([pal.name], open_page)]] if Friends.is_typed(pal.name) else []) + [["Back", _open_pal.bind(pal)]])
+			open_page()], ["Keep them", open_page]])]] + ([["Report this name", func() -> void: game.together.report([pal.name], open_page)]] if Friends.is_typed(pal.name) else []) + [["Back", back]])
 
 
 ## A friend who is standing in my garden.
@@ -1008,7 +1008,7 @@ func _open_guest(id: String) -> void:
 		return
 	var name: String = together._card(id).name
 	game.hud.open_choice(together._start_name(Friends.say("with", {"names": together.called(id) + " is"})), [["Give a gift", together.giving.page._wrap_for.bind(id)], ["Send them home", together.pages._ask_to_go.bind(id)]]
-		+ ([["Stop being friends", func() -> void: _open_pal_more(here[id])]] if not here[id].is_empty() else ([["Report this name", func() -> void: together.report([name], open_page)]] if Friends.is_typed(name) else [])) + [["Back", open_page]])
+		+ ([["More", func() -> void: _open_pal_more(here[id], _open_guest.bind(id))]] if not here[id].is_empty() else ([["Report this name", func() -> void: together.report([name], open_page)]] if Friends.is_typed(name) else [])) + [["Back", open_page]])
 
 
 ## A parcel for a friend's garden, wrapped here. It goes with my next note to them.
@@ -1049,6 +1049,7 @@ func _add_friend(words := "friend_code", typed := "") -> void:
 	field.custom_minimum_size.y = 54
 	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
 	field.add_theme_font_size_override("font_size", Paper.pt(24))
+	field.add_theme_color_override("font_placeholder_color", Color(Paper.INK, 0.62))
 	var use := func() -> void:
 		var code := Visits.find_code(field.text)
 		var d := Visits.of(game.sim)
