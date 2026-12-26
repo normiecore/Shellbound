@@ -472,8 +472,6 @@ func _draw_count() -> void:
 	var picture: Texture2D = _game.hud.thumbs.get("find:" + next_picture)
 	if picture:
 		draw_texture_rect(picture, Rect2(at - Vector2(20, 21), Vector2.ONE * 40.0), false, Color(0.02, 0.09, 0.12))
-	var special := SeaFinds.all().keys().filter(func(id: String) -> bool: return SeaFinds.all()[id].kind != "everyday")
-	BenchJobs.word(self, _said.number % (special.find(next_picture) + 1), Rect2(158, y + 6, 58, 44), 17, Color(CREAM, 0.85))
 
 
 ## What the barnacles and the weed left behind, on its way to the satchel.

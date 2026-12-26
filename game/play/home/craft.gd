@@ -8,6 +8,7 @@ const SPIN := 5.5  ## Radians a second.
 const PAINTING := 2.0  ## Seconds.
 const WEAVING := 0.75
 const FIND := Vector3(-0.13, 0, 0.02)  ## From where things are made, to where something from the sea lies: clear of the boat.
+const PLATES := Vector3(-0.15, 0, 0.02)  ## The same for the tray with a broken plate.
 const FIND_FAR := 2.3
 const FIND_AIM := 0.10
 
@@ -377,6 +378,7 @@ func _to_bench(uid: int) -> void:
 	game.hud.framing = true
 	game.hud.show_dial(false)
 	if SeaFinds.in_bag(game.sim):
+		_side = _beside_the_face()
 		_to_find()
 	else:
 		_to_make()
@@ -386,11 +388,48 @@ func _to_bench(uid: int) -> void:
 ## The jobs that have a page of their own, round those of the workshop. Each is opened in _to_job().
 func _jobs() -> BenchJobs:
 	var first := ["find"] if SeaFinds.in_bag(game.sim) else []
-	return BenchJobs.new(first + Workshop.jobs(game.sim), first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
+	var last := ["plate"] if Plates.met(game.sim) and not game.rooms.on() and not game.together.in_company() else []
+	return BenchJobs.new(first + Workshop.jobs(game.sim) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
+
+
+## A little to one side or the other, so that the big crab's face isn't right behind what lies there, and to the right of it
+## where there is a choice.
+func _beside_the_face() -> float:
+	var node := node_of(_bench)
+	var at := node.to_global(Models.BENCH + FIND)
+	var best := _side
+	var most := -INF
+	for lean: float in [0.30, 0.0, -0.30]:
+		var side := lean if absf(_side) < PI * 0.5 else PI - lean
+		var out := (node.global_basis * Vector3(sin(side), 0, cos(side))).normalized()
+		var to: Vector3 = game.crab.face() - (at + out * FIND_FAR)
+		var off := atan2(to.dot(out.rotated(Vector3.UP, PI * 0.5)), to.dot(-out))  # From the middle of the picture, more to the right.
+		var good := minf(absf(off), 0.7) + (0.15 if off > 0.0 else 0.0)
+		if good > most + 0.02:
+			most = good
+			best = side
+	return best
+
+
+## A plate is mended with the tray stood on the bench: the same page and the same plate as at the tray in the garden.
+func _to_plate() -> void:
+	var bench := _bench
+	var from_front := absf(_side) < PI * 0.5
+	var was := _was
+	used(bench)
+	_leave_bench()
+	if game.view._easing:
+		game.view._easing.kill()
+	for what: String in was:  # The view that is come back to afterwards is the garden's, and not the one from close by.
+		game.view.set(what, was[what])
+	game.pastimes.named("mending").start_at(int(bench.uid), Models.BENCH + PLATES, 0.0 if from_front else PI)
 
 
 ## From one job to another without stepping back from the bench.
 func _to_job(job: String) -> void:
+	if job == "plate":
+		_to_plate()
+		return
 	_put_page_away()
 	match job:
 		"find": _to_find()

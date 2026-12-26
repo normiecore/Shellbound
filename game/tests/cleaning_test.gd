@@ -33,6 +33,7 @@ func play() -> void:
 	await somebodys()
 	await small_phone()
 	await still_picture()
+	await plates()
 
 
 ## Brings one ashore and into the satchel.
@@ -115,6 +116,8 @@ func rubbed_and_mended() -> void:
 	await picture("set_down")
 	main.hands.cancel()
 	main.arrange.clear()
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "workbench")  # Or a touch on the bench might mean the bottle.
+	main.home.refresh()
 	await wait(1.0)
 
 
@@ -253,6 +256,87 @@ func fits(where: String) -> void:
 	check(all.encloses(p.mend_box()), "%s: so is the button" % where)
 	for i in p._choices().size():
 		check(p.of_middle(i).x + p.pick_wide() * 0.5 <= p.mend_box().position.x + 2.0 and p.pick_wide() >= 44.0, "%s: material %d is clear of it" % [where, i])
+
+
+func mending() -> Pastime:
+	return main.pastimes.named("mending")
+
+
+## Slides one loose piece where it belongs.
+func place_one() -> void:
+	var m := mending()
+	var i: int = m._order[0]
+	var board: Transform3D = m._tray().global_transform * Transform3D(Basis(), MendingModels.PLACE)
+	var from := on_screen(board * m._at[i])
+	var to := on_screen(board * Vector3(m._break.middles[i].x, 0.012, m._break.middles[i].y)) + Vector2(0, m.ABOVE)
+	var way := [from, from + Vector2(20, -30)]
+	for k in 12:
+		way.append((from + Vector2(20, -30)).lerp(to, (k + 1) / 12.0))
+	touch(from, true)
+	for k in range(1, way.size()):
+		slide_to(way[k], way[k - 1])
+		await wait(0.1)
+	await wait(0.6)
+	touch(to, false)
+	await wait(1.0)
+
+
+## A broken plate at the bench is the one on the tray in the garden, wherever it is mended.
+func plates() -> void:
+	SeaFinds.of(sim).lump = null
+	var m := mending()
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "workbench")
+	main.home.refresh()
+	await open_bench()
+	check("plate" not in craft().making.jobs, "nobody who hasn't met the plates is asked to mend one")
+	await away()
+	put("mending_tray", Vector2i(4, 5) if sim.can_place("mending_tray", Vector2i(4, 5), 0) else main.quiet.beside_player("mending_tray"))
+	m.begin()
+	await wait(1.0)
+	var garden: Node3D = m._tray()
+	var view: Dictionary = main.view.kept()
+	for time in 2:
+		await open_bench()
+		var row: BenchJobs = craft().making.row
+		check(row.ids[-1] == "plate", "a broken plate is a job at the bench")
+		row.bring("plate", craft().making.jobs_box())
+		await tap_at(craft().making.job_box(row.ids.size() - 1).get_center())
+		await until(func() -> bool: return m.on, "a touch on it begins")
+		await wait(2.0)
+		check(craft().making == null and m._tray() != garden and m._tray().get_parent() == main.home.things[int(thing("workbench").uid)], "with the tray on the bench")
+		check(m._order.size() == 6 - time * 2, "and the plate as it was left: %d" % m._order.size())
+		for i: int in m._order:
+			var at := on_screen(m._pieces[i].global_position)
+			check(Rect2(20, 80, 350, 680).has_point(at), "piece %d can be reached: %s" % [i, at])
+		await picture("plate_%d" % time)
+		await place_one()
+		check(m._order.size() == 5 - time * 2, "a piece goes in: %d" % m._order.size())
+		main.pastimes.leave()
+		await wait(2.0)
+		check(m._tray() == garden and m._is_laid_out(garden) and not is_instance_valid(m._on_bench) and main.mode == main.Mode.HOME, "left, it lies on the tray in the garden")
+		check(absf(main.view.zoom - view.zoom) < 0.05 and not main.hud.framing, "seen as before: %.2f, %.2f" % [main.view.zoom, view.zoom])
+		m.use(thing("mending_tray"))
+		await until(func() -> bool: return m.on, "and can be mended there")
+		await wait(2.0)
+		check(m._order.size() == 5 - time * 2, "just as it was left at the bench")
+		await place_one()
+		main.pastimes.leave()
+		await wait(1.0)
+	# With the tray in the satchel the bench does without it, to the last piece.
+	sim.put_away(thing("mending_tray"))
+	main.home.refresh()
+	await open_bench()
+	craft()._to_job("plate")
+	await wait(2.0)
+	while not m._order.is_empty() and failures.is_empty():
+		await place_one()
+	check(m._order.is_empty(), "every piece goes in at the bench")
+	await until(func() -> bool: return m.kept().plates.size() == 1, "mended to the last piece at the bench")
+	await wait(3.0)
+	await picture("plate_whole")
+	main.pastimes.leave()
+	await wait(1.0)
+	check(m._tray() == null and Plates.at_tray(sim).size() == 1, "it is kept, with no tray about")
 
 
 ## With less movement nothing hops, and it comes to the same.
