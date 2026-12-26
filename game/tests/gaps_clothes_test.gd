@@ -6,7 +6,7 @@ extends "res://tests/faults_animals_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["sewing_ashore", "a_colour_it_has_already", "a_flower_from_the_satchel", "onto_the_scarecrow", "what_fits_whom", "what_is_short_says_where", "saved_is_not_sent"]))
+		OS.set_environment("ONLY", ",".join(["sewing_ashore", "a_colour_it_has_already", "a_flower_from_the_satchel", "onto_the_scarecrow", "what_fits_whom", "what_is_short_says_where", "saved_is_not_sent", "a_crown_leaves_the_last"]))
 
 
 func says() -> String:
@@ -132,3 +132,12 @@ func case_saved_is_not_sent() -> void:
 	main.postcards._on_apple({"e": "shared", "done": true, "to": "com.apple.UIKit.activity.Message"})
 	check(main.postcards.page._hint.text == main.words.postcards.sent, "sent")
 	main.postcards.close()
+
+
+func case_a_crown_leaves_the_last() -> void:
+	await set_up()
+	sim.state.bag.gifts = {"midnight_glory": 1, "sea_daisy": 3}
+	Wardrobe.sew(sim, "flower_crown", 0.0)
+	check(int(sim.state.bag.gifts.get("midnight_glory", 0)) == 1, "the only one of its kind is left while there are more of another")
+	sim.state.bag.gifts = {"midnight_glory": 1, "sea_daisy": 1}
+	check(not Wardrobe.sew(sim, "flower_crown", 0.0).is_empty(), "and used if there is nothing else")
