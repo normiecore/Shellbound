@@ -54,6 +54,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.lump = [[LumpModels.ashore()], 0.62, 0.40]
 	jobs.tides = [[TideModels.find("bottle")], 0.62, 0.40]
 	jobs.recipes = [[FoodModels.bowl("green_soup")], 0.50, 0.24]
+	jobs.glazes = [[GlazeTiles.plain()], 0.36, 0.36]
 	jobs.guests = [[SharedModels.book_alone()], 0.56, 0.40]
 	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]

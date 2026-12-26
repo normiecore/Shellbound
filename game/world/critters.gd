@@ -487,7 +487,7 @@ func step(dt: float, now: Dictionary) -> void:
 				one.node.step(one.owed, gone)
 				one.owed = 0.0
 		_note(one, seen, dt)
-		if n < many.instance_count and one.node.visible and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch", "bowl", "basin", "nest", "hollow", "reeds", "nest_door", "hollow_door", "bank_door"]:
+		if n < many.instance_count and one.node.visible and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch", "bowl", "bath", "stool", "basin", "nest", "hollow", "reeds", "nest_door", "hollow_door", "bank_door"]:
 			var s := one.size * 0.78 * (1.0 - 0.5 * clampf(one.hop * 3.0, 0.0, 1.0))
 			many.set_instance_transform(n, Transform3D(Basis(Vector3.UP, one.node.rotation.y).scaled_local(Vector3(s * 0.8, 1, s)), one.node.position - Vector3(0, one.hop, 0)))
 			n += 1
@@ -675,6 +675,11 @@ func lose_seat(one: One) -> void:
 		_fly_to(one, other[_r.randi() % other.size()])
 		return
 	_leave(one)  # Whoever lives in what has gone goes with it.
+
+
+## Seats that aren't there any more are for nobody who is still to come.
+func unseat(had: Array) -> void:
+	_free = _free.filter(func(s: Dictionary) -> bool: return s not in had or s in seats)
 
 
 func _is_seat_free(seat: Dictionary, but: One) -> bool:

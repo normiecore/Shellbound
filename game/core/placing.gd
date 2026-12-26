@@ -139,6 +139,7 @@ static func place_stored(sim: Sim, id: String, tile: Vector2i, turn: int, now: f
 		sim.mark_seen("unpacked")
 	item.merge({"uid": sim._uid(), "tile": [tile.x, tile.y], "turn": turn})
 	item.merge({"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null})
+	ClayThings.stands(sim, item)
 	if id == "feeder" and item.get("look") is Dictionary:
 		item.look.eats_utc = null  # Nobody could come to it in the satchel.
 	sim.state.home.items.append(item)
@@ -215,6 +216,8 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
 	kept.id = Hanging.of(kept.id)
+	if kept.id == ClayThings.CUP and ClayThings.is_full(kept):
+		ClayThings.fill(sim, kept, false)
 	sim.state.bag.stored_items.append(kept)
 	sim.dirty = true
 
@@ -282,7 +285,7 @@ static func _check_terraces(sim: Sim, now: float) -> void:
 		return
 	for id: String in sim.content.terraces:
 		var opens: Variant = sim.content.terraces[id].opens
-		if id in sim.state.home.terraces or opens == null:
+		if id in sim.state.home.terraces or opens == null or opens.has("wants"):  # Those grow as a ledge first (core/ledge.gd).
 			continue
 		if things_placed(sim) >= opens.things_placed:
 			sim.state.home.terraces.append(id)

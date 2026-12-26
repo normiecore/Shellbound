@@ -263,7 +263,7 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var best := nipper._tile
 	var least := INF
 	# Anywhere at home: in a full garden there may be nothing free close by.
-	var where := Rect2i(nipper._tile - Vector2i(6, 6), Vector2i(13, 13)) if game.shore else Rect2i(-2, -10, 9, 17)
+	var where := Rect2i(nipper._tile - Vector2i(6, 6), Vector2i(13, 13)) if game.shore else Content.GARDEN
 	for x in range(where.position.x, where.end.x):
 		for y in range(where.position.y, where.end.y):
 			var t := Vector2i(x, y)
