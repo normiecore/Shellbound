@@ -4,7 +4,7 @@ extends "res://tests/gaps_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":  # The file this goes on from has asked for its own.
-		OS.set_environment("ONLY", ",".join(["two_quick_touches_on_put_back"]))
+		OS.set_environment("ONLY", ",".join(["two_quick_touches_on_put_back", "a_recipe_keeps_to_what_is_in_it"]))
 
 
 class Cloud extends Node:
@@ -37,3 +37,15 @@ func case_two_quick_touches_on_put_back() -> void:
 	await wait(0.5)
 	check(sim.has_gift(plant, main.clock.now()), "it is put back")
 	check(Sim.tile_of(plant) == Vector2i(3, 2), "and the second touch does nothing to where it stands: %s" % [plant.tile])
+
+
+func case_a_recipe_keeps_to_what_is_in_it() -> void:
+	await open_home(with_dishes(garden([["fire_ring", 5, 3]], []), ["shore_stew"]))
+	sim.state.bag.gifts = {"taro": 1, "sea_spinach": 1}
+	check(main.cooking.why_not("shore_stew") == "", "it can be made")
+	main.cooking.again("shore_stew")
+	await process_frame
+	check(main.walker.is_walking(), "there is a way to go")
+	sim.give_gift("sea_spinach")  # To the crab, out of the satchel, on the way.
+	await wait(8.0)
+	check(int(sim.state.bag.gifts.get("taro", 0)) == 1 and Kitchen.bowls(sim, "roast_taro") == 0, "nothing else is made of what is left: %s" % [sim.state.kitchen.dishes])

@@ -271,6 +271,10 @@ func again(dish: String) -> void:
 	game.walker.go(game.sim.cells(fire.id, Sim.tile_of(fire), int(fire.turn)), true, func() -> void:
 		if game.sim.by_uid(int(fire.uid)).is_empty() or busy():
 			return
+		var why := why_not(dish)
+		if why != "":  # Some of it was given away on the way there. What is left would make something else.
+			game.hud.say(why, 4.0)
+			return
 		_fire = int(fire.uid)
 		if not game.sim.is_on(fire):
 			_switch(fire)
