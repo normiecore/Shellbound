@@ -347,14 +347,22 @@ func _tell(got: Dictionary) -> void:
 			return
 		game.hud.open_talk(Tides.all()[got.id].name, lines, func() -> void:
 			game.hud.close()
+			_say_what_came(got)
 			if got.has("garment") or got.has("keepsake") or got.has("letter"):
 				game.hud.bump()
 			if got.has("letter") and not Tides.replies(int(got.letter)).is_empty() and int(got.letter) < game.words.tides.letters.size():
 				_offer_reply(int(got.letter)))
 	else:
 		game.hud.say(line, 5.5)
+		_say_what_came(got)
 	if first_ever:
 		game.nipper.later(game.words.tides.nipper)
+
+
+## What went into the satchel, by the names it has there, as with everything else that is picked up.
+func _say_what_came(got: Dictionary) -> void:
+	if got.has("materials"):
+		game.hud.got(Satchel.list(got.materials))
 
 
 ## The bottle can go back with a note in it. P. answers in the next one.
