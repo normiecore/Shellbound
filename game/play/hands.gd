@@ -241,7 +241,7 @@ func step(dt: float) -> void:
 ## another that stands there already: turned the same way, and in its colour if it is made new.
 func take_out(how: String, id: String, like := {}) -> bool:
 	if how == "made":
-		if not game.sim.make(id):
+		if not game.sim.make(id, like.get("other", false) if like.has("id") else null):  # Another like it is of the same.
 			return false
 		if like.get("skin") != null:
 			for i in int(game.content.objects[id].get("gives", 1)):
