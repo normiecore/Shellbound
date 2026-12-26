@@ -66,6 +66,11 @@ static func is_too_new(content: Content, gift: Variant) -> bool:
 	return lines(gift).any(func(l: Dictionary) -> bool: return not knows(content, l) and (l.kind not in KINDS or l.id != Friends.PARCEL))
 
 
+## Whether there is something in it that has been built on in stages. Older games would make it a plain one again.
+static func is_built_on(gift: Variant) -> bool:
+	return lines(gift).any(func(l: Dictionary) -> bool: return l.has("built") or l.has("given"))
+
+
 ## The same present with only what belongs to each thing, as it is kept and sent.
 static func tidy(content: Content, gift: Dictionary) -> Dictionary:
 	return as_one(lines(gift).slice(0, MOST_LINES).map(func(l: Dictionary) -> Dictionary: return _tidy_line(content, l)))
