@@ -50,7 +50,7 @@ func pet_visitor(p: SmallCrabs.Pal) -> void:
 
 ## The player has petted one of their own, which stops where it is. The guests see that.
 func petted(p: SmallCrabs.Pal) -> void:
-	if not together.hosting():
+	if not together.hosting() or together.my_place() != 0:  # One that has come into a room is seen only there.
 		return
 	if not p.path.is_empty():
 		_pal_went(p, p.tile, {})
@@ -69,7 +69,7 @@ func _pals() -> Array:
 
 func _tell_pals() -> void:
 	var group: SmallCrabs = game.crabs.at_home
-	if not is_instance_valid(group):
+	if not is_instance_valid(group) or together.my_place() != 0:  # They rest while the host is in a room.
 		return
 	group.went = _pal_went
 	var who := str(group.pals.map(func(p: SmallCrabs.Pal) -> Array: return [p.c.uid, p.looks]))
@@ -107,7 +107,7 @@ func _pal_went(p: SmallCrabs.Pal, to: Vector2i, next: Dictionary) -> void:
 ## Now and then somebody's crab and another one go up to each other and play.
 func _let_crabs_meet() -> void:
 	var group: SmallCrabs = game.crabs.at_home
-	if not is_instance_valid(group) or game.shore:
+	if not is_instance_valid(group) or game.shore or together.my_place() != 0:
 		return
 	var idle := group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.path.is_empty() and p.hop.is_empty() and p.perch.is_empty() and not p.held and not p.stay)
 	var guests := idle.filter(func(p: SmallCrabs.Pal) -> bool: return p.c.has("by"))
@@ -124,7 +124,7 @@ func _let_crabs_meet() -> void:
 		return
 	for i in 40:
 		await together.get_tree().create_timer(0.25).timeout
-		if together.party == null or not is_instance_valid(group) or a not in group.pals or b not in group.pals:
+		if together.party == null or together.my_place() != 0 or not is_instance_valid(group) or a not in group.pals or b not in group.pals:
 			return
 		if b.path.is_empty() and b.hop.is_empty():
 			break

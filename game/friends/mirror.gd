@@ -7,6 +7,7 @@ const AT_ONCE := 40
 
 var _told := {}  ## What the guests already have: uid to a number that changes with the thing.
 var _parts := {}
+var _rooms := {}  ## What they have of each room: its number to {uids, look}.
 
 
 func _part(state: Dictionary, what: String) -> Variant:
@@ -45,6 +46,48 @@ func changes(state: Dictionary) -> Array:
 		out.append({"put": put.slice(i, i + AT_ONCE)})
 	out[0].gone = gone
 	out[0].parts = parts
+	return out
+
+
+## The same for the rooms in the houses. `rooms` is state.rooms, and `garden` the garden they stand in. With `all`, everything
+## in them is told, for somebody who knows nothing yet, and nothing is noted.
+func room_changes(rooms: Dictionary, garden: Dictionary, all := false) -> Array:
+	var out := []
+	var houses := {}
+	for house: Dictionary in garden.items:
+		if Rooms.has_room(house) and rooms.has(str(int(house.room))):
+			houses[int(house.room)] = int(house.uid)
+			if rooms.has(str(Loft.above(int(house.room)))):
+				houses[Loft.above(int(house.room))] = int(house.uid)
+	for n: int in _rooms.keys():
+		if not houses.has(n):
+			if all or not _rooms[n].is_empty():  # Said once, and again to whoever may have missed it.
+				out.append({"n": n, "gone_room": true})
+			if not all:
+				_rooms[n] = {}
+	for n: int in houses:
+		var room: Dictionary = rooms[str(n)]
+		var look := {"style": int(room.get("style", 0)), "floor": Rooms.floor_of(room), "curtains": room.get("curtains", false) == true}
+		if Loft.stair(room) != null:
+			look.merge({"stair": room.stair, "built": int(room.get("built", Loft.ROOF))})
+		var head := {"n": n, "house": houses[n], "level": room.terraces[0], "look": look}
+		var had: Dictionary = _rooms.get(n, {})
+		var is_new: bool = all or not had.has("uids")
+		var known: Dictionary = {} if is_new else had.uids
+		var now := {}
+		var put := []
+		for thing: Dictionary in room.items + room.plants:
+			var uid := int(thing.uid)
+			now[uid] = thing.hash()
+			if known.get(uid) != now[uid]:
+				put.append(Friends.thing_for(thing))
+		var gone := known.keys().filter(func(uid: int) -> bool: return not now.has(uid))
+		if not all:
+			_rooms[n] = {"uids": now, "head": head.hash()}
+		if not is_new and put.is_empty() and gone.is_empty() and had.head == head.hash():
+			continue
+		for i in range(0, maxi(put.size(), 1), AT_ONCE):
+			out.append(head.merged({"put": put.slice(i, i + AT_ONCE), "gone": gone if i == 0 else [], "all": is_new and i == 0}))
 	return out
 
 

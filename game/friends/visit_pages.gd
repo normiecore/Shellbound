@@ -66,7 +66,7 @@ func open_page() -> void:
 		if names.size() < Party.MOST - 1:
 			parts.append(hud._answer("Invite a friend", together.door.invite))
 			parts.append(hud._answer("Share your code, " + together.door.code_text(), together.door.share))
-		if not names.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME:
+		if not names.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME and together.my_place() == 0:
 			parts.append(hud._answer("Build something together", _choose_build))
 		if not typed_names().is_empty():
 			parts.append(hud._answer("Report a name", report.bind(typed_names(), open_page), 18))
@@ -115,17 +115,17 @@ func _ask_to_go(id: String) -> void:
 	if not together.others().has(id):  # They have gone meanwhile.
 		open_page()
 		return
-	game.hud.open_choice(Friends.say("send_home", {"name": together.called(id)}), [["Send them home", func() -> void:
+	game.hud.open_choice(Friends.say("send_home_hour" if together.meeting.is_on() else "send_home", {"name": together.called(id)}), [["Send them home", func() -> void:
 		game.hud.close()
 		send_home(id)], ["Back", open_page]])
 
 
 ## They hear that the visit is over, as after a goodnight, and can't come back until the home is opened another time.
-func send_home(id: String) -> void:
+func send_home(id: String, out_for := Meeting.OUT_FOR) -> void:
 	if together.hosting() and together.party.people.has(id):
 		together.party.send_home(id)
 		together.door.gate.send_home(id)
-		together.meeting.sent_home(id)
+		together.meeting.sent_home(id, out_for)
 
 
 func _ask_goodnight() -> void:

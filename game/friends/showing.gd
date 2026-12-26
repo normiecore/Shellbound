@@ -162,7 +162,7 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 	if what != "look":
 		return false
 	var target := {"u": Friends.whole(with.get("u"), -1), "c": Friends.yes(with.get("c"))}
-	if visit.company.people.has(id) and _is_here(target) and visit.party.may(id, "look", 1.0, 1.0 / APART):
+	if visit.company.people.has(id) and not visit.company.people[id].down and _is_here(target) and visit.party.may(id, "look", 1.0, 1.0 / APART):
 		_mark(id, target.u, target.c)
 		if game.shore == null:
 			visit.answers.offer(id, Friends.say_in("showing", "go"), go.bind(id), LASTS, true, has.bind(id))
@@ -181,6 +181,8 @@ func use(thing: Dictionary) -> bool:
 
 func _group() -> SmallCrabs:
 	var group: SmallCrabs = visit.away.pals if visit.away.on() else game.crabs.at_home
+	if visit.my_place() != 0:  # They are out in the garden.
+		return null
 	return group if is_instance_valid(group) else null
 
 
@@ -288,6 +290,13 @@ func step(dt: float) -> void:
 			_unmark(id)
 		elif (check or mark.c) and is_instance_valid(mark.ring):  # A crab walks about, and a host can move a thing.
 			mark.ring.position = _where(mark) + Vector3(0, 0.05, 0)
+
+
+## What was meant is on the other side of the door.
+func moved_place() -> void:
+	for id: String in _marks.keys():
+		_unmark(id)
+	_pointing = 0.0
 
 
 func went(id: String) -> void:

@@ -269,18 +269,24 @@ func use(thing: Dictionary) -> bool:
 
 func tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	if game.together.in_company():  # With friends about, a touch on the ground is for walking there with them.
-		return false
+		if not game.together.hosting() or minf(named("cup").gap_to(at), named("sea_room").gap_to(at)) > 1.0:
+			return false
+		game.together.say("company_waits", {}, 5.0)
+		return true
 	return _begun(all.any(func(p: Pastime) -> bool: return p.tap_home(at, origin, ray)))
 
 
 func gap_ashore(at: Vector2) -> float:
-	return INF if game.together.in_company() else all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
+	return all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
 
 
 ## The nearest to the finger goes first. Two of them can stand close together.
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	if game.together.in_company():
-		return false
+	if game.together.in_company():  # A friend may have come by themselves, so whoever touches something here hears why it waits.
+		if gap_ashore(at) > game.REACH:
+			return false
+		game.together.say("company_waits", {}, 5.0)
+		return true
 	var order := range(all.size()).map(func(i: int) -> Array: return [all[i].gap_ashore(at), i])
 	order.sort()
 	if not game.is_sure() and order[0][0] <= game.REACH:
