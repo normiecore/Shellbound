@@ -66,6 +66,11 @@ var PAGES := {
 	"tides_one": func() -> void:
 		main.tides.open_page()
 		main.tides.page.show_one(Tides.met(main.sim)[0]),
+	"tides_letters": func() -> void:
+		Tides.of(main.sim).letters = 2  # The second can be answered.
+		Tides.of(main.sim).erase("replies")
+		main.tides.open_page()
+		main.tides.page.show_mine(),
 	"cups": func() -> void: main.cups.open_page(),
 	"cups_one": func() -> void: main.cups.open_page(Cups.of(main.sim)[0]),
 	"cups_then_one": func() -> void:
