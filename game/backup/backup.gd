@@ -473,6 +473,7 @@ func switch() -> void:
 	_changed = true
 	_write_notes()
 	if on:
+		game.nipper._small_news.erase(game.words.nipper.home_copies)  # He was going to say how, and a touch there would now switch it off.
 		_notes.quiet_until = 0
 		_looked = false
 		_asked = false

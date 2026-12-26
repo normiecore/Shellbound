@@ -1044,11 +1044,12 @@ func can_stand_at_home(tile: Vector2i) -> bool:
 
 
 func free_tile_near(tile: Vector2i) -> Vector2i:
-	for r in 7:
-		for x in range(-r, r + 1):
-			for y in range(-r, r + 1):
-				if open_at_home(tile + Vector2i(x, y)):
-					return tile + Vector2i(x, y)
+	for allowed: Callable in [open_at_home, can_stand_at_home]:  # In a garden with something on every square, among the plants.
+		for r in 7:
+			for x in range(-r, r + 1):
+				for y in range(-r, r + 1):
+					if allowed.call(tile + Vector2i(x, y)):
+						return tile + Vector2i(x, y)
 	return free_tile_near(House.down(tile)) if House.is_up(tile) else tile  # The floor has gone.
 
 
@@ -1100,6 +1101,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		travel.touched()
+		if event is InputEventScreenTouch and event.pressed:
+			hands.hand_over()
 		if not hands.busy():
 			_holder = event.index
 		if event.index == _holder:
@@ -1782,6 +1785,8 @@ func _touch_thing(thing: Dictionary) -> void:
 		lines = [_when_ready(thing), words.plants.get(thing.id, ""), "%s from %s, planted on %s." % [content.name_of(thing.id), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":
 			lines[2] = "Somebody planted it here before you came."
+		elif Fruits.is_one(thing.id):  # No beach has one, so it isn't from where the crab happened to stand.
+			lines[2] = "%s, planted on %s." % [content.name_of(thing.id), date]
 	elif content.objects.has(thing.id):
 		var cost: Dictionary = content.objects[thing.id].cost
 		var stuff: String = "it came" if cost.is_empty() else words.home.stuff_where.what[cost.keys()[0]]

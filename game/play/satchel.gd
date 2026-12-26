@@ -38,6 +38,7 @@ var _touching := false
 var _read := "book"  ## The book that was read last.
 var _finger := -1  ## The one that is on the cloth. Another may be resting somewhere, and what it does is nothing to do with this.
 var _flick := 0.0
+var _slid_at := 0.0  ## When it last moved. One that is held still before it lets go flicks nothing.
 var _spent := false  ## It has pulled the tray up or down, and does nothing more until it is lifted.
 var _sizing := false  ## The finger is pulling the tray to a height.
 var _since := 0.0  ## When the finger came down.
@@ -93,6 +94,7 @@ func _process(dt: float) -> void:
 	if game.mode != game.Mode.LOADING and not is_same(game.sim.state, _counted_in):  # Another home. What is in its satchel has been there a while.
 		_counted_in = game.sim.state
 		_counted = Recent.count(game.sim)
+		_seen_once = false
 	if _zoom < 0.0 or game.mode != game.Mode.HOME:
 		_zoom = -1.0
 		return
@@ -114,6 +116,10 @@ func _process(dt: float) -> void:
 func open(what_for := "", show := "") -> void:
 	if game.hud.is_open() or game.crabs.busy():
 		return
+	if _touching and game.hud.cloth.open:  # Another tray is laid out under a finger. What it was on is gone, and letting go does nothing.
+		lose_finger()
+		_touching = true
+		_moved = true
 	mode = what_for
 	only = ""
 	many = 1
@@ -142,7 +148,9 @@ func open(what_for := "", show := "") -> void:
 		show = game.nipper.idea.get("show", "")
 	if mode == "" and show == "":  # What was made or found last is what they are most likely here for.
 		show = _came_last(cloth)
-	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == show)
+	elif mode == "" and game.nipper.idea.get("id", "") == "give" and show == game.nipper.idea.get("show", ""):  # Not a seed of the same plant.
+		show = "gift:" + show
+	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return show in [t.id, _key(t)])
 	if at > 1:
 		cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
 	if at >= 0 and show != "" and mode in ["", "making"]:  # What somebody was sent here for is chosen already, so the next step is the button.
@@ -453,7 +461,7 @@ func _mark_new(cloth: Cloth) -> void:
 
 func _came_last(cloth: Cloth) -> String:
 	var fresh := cloth.things.filter(func(t: Dictionary) -> bool: return _new_here.has(_key(t)))
-	return fresh[-1].id if not fresh.is_empty() else ""
+	return _key(fresh[-1]) if not fresh.is_empty() else ""
 
 
 # --- The button -----------------------------------------------------------------------------------------------------
@@ -521,6 +529,8 @@ func _do_more(what: String) -> void:
 		many = next[0] if not next.is_empty() else 1
 		game.sound.effect("tap", 1.0 + 0.06 * many, 0.6)
 		_offer()
+	elif what == "cook" and game.cooking.busy():
+		game.hud.say(game.words.recipes.busy, 4.0)
 	elif what == "cook":
 		_leave_with("gift", func(id: String) -> void: game.cooking.start_with(id))
 	elif what == "table":
@@ -617,9 +627,7 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 func _do() -> void:
 	var cloth: Cloth = game.hud.cloth
 	if mode == "cooking":
-		var times := many
-		many = 1
-		game.cooking.start(true, times)
+		game.cooking.start(true, many)
 		return
 	if mode == "home:dining":
 		game.furniture.sets.dining.press()
@@ -640,6 +648,9 @@ func _do() -> void:
 		return
 	if thing.kind == "material":
 		_tell({"kind": "make"})
+		return
+	if thing.kind == "dish" and game.cooking.is_eating():
+		game.hud.say(game.furniture.sets.dining.line("busy"), 4.0)
 		return
 	_used(thing)
 	if thing.kind == "dish":
@@ -879,7 +890,11 @@ static func list(cost: Dictionary) -> String:
 
 func _touch(event: InputEvent) -> void:
 	var cloth: Cloth = game.hud.cloth
+	_pull = _pull if _pull < cloth.things.size() else -1  # Something may have been used up while the finger was on it.
+	_page_on = _page_on if _page_on < cloth.pages.size() else -1
 	if event is InputEventScreenTouch and event.pressed:
+		if _touching and event.index != _finger:  # Another finger takes over. What the first was at ends here, or it would never end.
+			lose_finger()
 		_touching = true
 		cloth.touched = true
 		_finger = event.index
@@ -912,6 +927,7 @@ func _touch(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and _spent:
 		return
 	elif event is InputEventScreenDrag:
+		_slid_at = game.time()
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
 			cloth.page_held = -1
@@ -962,6 +978,8 @@ func _touch(event: InputEvent) -> void:
 			cloth.slide = clampf(cloth.slide - event.relative.x, 0.0, cloth.widest())
 			_flick = event.velocity.x
 	elif event is InputEventScreenTouch:
+		if game.time() - _slid_at > 0.15:
+			_flick = 0.0
 		if _moved and _pull >= 0 and cloth.open:
 			cloth.glide = clampf(_flick, -3000.0, 3000.0)
 		if _sizing:
@@ -977,12 +995,14 @@ func _touch(event: InputEvent) -> void:
 				_pull_up(not cloth.spread or cloth.pull.want < 0.9)
 			elif _page_on >= 0:
 				_tell(cloth.pages[_page_on])
-			elif _on_chip >= 0:
+			elif _on_chip >= 0 and _on_chip < cloth.chips.all.size():  # A friend may have filled the pot meanwhile, and then there are none.
 				game.sound.effect("page", 1.15, 0.5)
 				show_shelf(cloth.chips.all[_on_chip].id)
 			elif _from.y < cloth.position.y:
-				if mode == "cooking" and not game.cooking.pot.is_empty() and game.hands.thing_at(_from).get("id", "") in ["fire_ring", "stove", "bread_oven"]:
-					game.cooking.start()
+				if _from.distance_to(Tray.closer_at(cloth.size.x, cloth.position.y)) <= Tray.CLOSER:  # Whatever lies behind that button.
+					_roll_up()
+				elif mode == "cooking" and not game.cooking.pot.is_empty() and game.hands.thing_at(_from).get("id", "") in ["fire_ring", "stove", "bread_oven"]:
+					_do()
 				elif mode == "shelf" and game.shelf.tap(_from):
 					pass
 				else:

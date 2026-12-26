@@ -394,6 +394,8 @@ static func _fields(sim: Sim, words: Dictionary, out: Array) -> void:
 ## The home's own fruit, until it stands somewhere.
 static func _fruits(sim: Sim, words: Dictionary, out: Array) -> void:
 	for id: String in Fruits.own(sim):
+		if not Fruits.is_planted(sim, id) and int(sim.state.bag.seeds.get(id, 0)) < 1:  # Given away. Another turns up on a later visit.
+			continue
 		var line: String = words.fruits.plant.format({"tree": sim.content.name_of(id).to_lower()})
 		_add(out, "fruit_" + id, HOME, "grow", line, [_step(line, Fruits.is_planted(sim, id))])
 
