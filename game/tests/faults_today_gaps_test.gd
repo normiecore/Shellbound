@@ -4,7 +4,7 @@ extends "res://tests/gaps_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":  # The file this goes on from has asked for its own.
-		OS.set_environment("ONLY", ",".join(["two_quick_touches_on_put_back", "a_recipe_keeps_to_what_is_in_it", "a_stove_indoors_counts"]))
+		OS.set_environment("ONLY", ",".join(["two_quick_touches_on_put_back", "a_recipe_keeps_to_what_is_in_it", "a_stove_indoors_counts", "island_fruit_is_said", "names_fit_in_the_recipes", "no_word_about_copies_already_kept"]))
 
 
 class Cloud extends Node:
@@ -61,3 +61,49 @@ func case_a_stove_indoors_counts() -> void:
 	check(says != main.words.recipes.fire and says != "", "with a stove in the house nobody is told to build a fire: " + says)
 	check(main.cooking.why_not("taro_loaf") == main.words.recipes.needs_oven, "a loaf still needs an oven")
 	sim.state.rooms[str(n)].items.clear()
+
+
+func case_island_fruit_is_said() -> void:
+	await open_home(with_dishes(garden([["fire_ring", 5, 3]], []), ["pot_luck", "island_crumble", "two_island_tart", "far_shores_punch"]))
+	main.satchel.open_shelf("recipes")
+	await wait(0.5)
+	var said := {}
+	for dish: String in Kitchen.known(sim):
+		main.crabs.book.show_one(dish)
+		await process_frame
+		var lines: Array = main.crabs.book._slides.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text.trim_suffix("."))
+		for line: String in lines:
+			check(lines.count(line) == 1, "%s says \"%s\" once" % [dish, line])
+		check(button("Cook it") == null, "no one button makes it")
+		said[main.cooking.made_from(dish)] = true
+	check(said.size() == 4, "each says what went into it: %s" % [said.keys()])
+	main.crabs.close_book()
+
+
+func case_names_fit_in_the_recipes() -> void:
+	await open_home(with_dishes(garden([], []), Kitchen.dishes().keys().filter(func(id: String) -> bool: return id != "honey")))
+	var was := Paper.text
+	for size: float in Paper.SIZES:
+		Paper.text = size
+		main.satchel.open_shelf("recipes")
+		await wait(0.3)
+		for b: Button in main.crabs.book._slides.find_children("*", "Button", true, false):
+			for l: Label in b.find_children("*", "Label", true, false):
+				var wide := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+				check(wide <= b.size.x + 6.0, "%s fits at %s: %d of %d" % [l.text, size, wide, b.size.x])
+		check(main.crabs.book._slides.get_child(0).size.x <= 355.0, "and nothing is pushed off at %s: %d" % [size, main.crabs.book._slides.get_child(0).size.x])
+		main.crabs.close_book()
+	Paper.text = was
+
+
+func case_no_word_about_copies_already_kept() -> void:
+	await open_home(garden([], []))
+	var was: Node = main.backup.apple
+	var cloud := Cloud.new()
+	main.backup.apple = cloud
+	main.nipper.sometime(main.words.nipper.home_copies)
+	main.backup.switch()
+	check(main.words.nipper.home_copies not in main.nipper._small_news, "whoever has switched it on isn't told to: a touch there would switch it off")
+	main.backup.switch()
+	main.backup.apple = was
+	cloud.free()

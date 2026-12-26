@@ -1037,7 +1037,7 @@
     "islands": ["One island's own fruit and anything else, in the pot", "Fruit from two islands, in the pot", "Fruit from three islands, in the pot"],
     "first": "First made on %s.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
     "cook": "Cook it", "bake": "Bake it", "home": "You can make it again at home.", "short": "To make it again, pick {what}.",
-    "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The fire is out in the garden.", "indoors": "You can make it again indoors.", "busy": "Something is on the fire already."},
+    "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The fire is out in the garden.", "indoors": "You can make it again indoors.", "mix": "You can mix it again at the fire.", "busy": "Something is on the fire already."},
   "known": {"once": "You'll only be asked this once. Either is fine.","title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
     "all": "Everything {who} has told you", "you": "You: {what}", "room": "There's room", "day": "{first}, {date}",
     "go": "Go", "to": "Go to {who}", "up": "Climb up to {who}",

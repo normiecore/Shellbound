@@ -249,7 +249,7 @@ func why_not(dish: String) -> String:
 	var says: Dictionary = game.words.recipes
 	var from: Array = Kitchen.about(dish).from
 	if from.is_empty():
-		return made_from(dish) + "."
+		return says.mix
 	if game.shore or game.together.away.on() or game.travel.seated:
 		return says.home
 	if busy() or game.together.sharing_pot():
