@@ -309,7 +309,7 @@ func act(choice: Dictionary) -> void:
 
 
 func takes(thing: Dictionary, how: String, id: String) -> bool:
-	return thing.id == "photo_line" and how == "gift" and "" in Drawn.pegged(thing) or thing.id == "cabinet" and how == "keepsake" and Shelf.shows(thing).size() < Shelf.room(thing)
+	return thing.id == "photo_line" and how == "gift" and "" in Drawn.pegged(thing) or thing.id == "cabinet" and how == "keepsake" and Shelf.first_free(thing, how) >= 0
 
 
 ## A flower let go over the line, or a find over the cabinet.

@@ -828,6 +828,13 @@ func add_keepsake(id: String) -> void:
 	_add("keepsake", id, game.hud.thumbs.get(id), "kept", KEPT.get(id, "Keepsake"))
 
 
+## Something from the wheel that could stand on a shelf. `key` is that of its look.
+func add_pot(key: String, thing: Dictionary) -> void:
+	var dye := FurnitureModels.dye_of(thing)
+	_add("stored", thing.id, picture_of(thing.id, dye), "yours", game.content.name_of(thing.id))
+	game.hud.cloth.things[-1].merge({"key": key, "paint": thing.id if dye == "" else thing.id + ":" + dye})
+
+
 ## The picture and the name of something, as it lies in the satchel.
 func face_of(kind: String, id: String, dye := "") -> Array:
 	var pictures: Dictionary = game.hud.thumbs

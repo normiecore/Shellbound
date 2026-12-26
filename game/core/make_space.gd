@@ -205,7 +205,8 @@ static func _since(before: Dictionary, after: Dictionary) -> Dictionary:
 static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 	var have := _small_things(sim)
 	var bowls := Meals.bowls_in(was.full)
-	if was.held.is_empty() and bowls.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls):
+	var pots := Shelf.pots(was.full).values()
+	if was.held.is_empty() and bowls.is_empty() and pots.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls + pots):
 		return
 	for what: Array in was.held:
 		for i in was.held[what]:
@@ -213,7 +214,7 @@ static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 				"gift": sim.give_away(what[1])
 				"dish": Kitchen.take_bowl(sim, what[1])
 				"keepsake": sim.state.bag.keepsakes.erase(what[1])
-	for part: String in ["holds", "shows", "spots", "look"]:
+	for part: String in ["holds", "shows", "spots", "pots", "look"]:
 		if was.full.has(part):
 			thing[part] = was.full[part]
 	sim.dirty = true

@@ -46,7 +46,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"first_cup": _first_cup(thing)
 		"tin_bath": _tin_bath(thing)
 		"big_teapot": _big_teapot(thing)
-		"keepsake_shelf": _shelf(thing)
+		"keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf": _shelf(thing)
 		Cups.DRESSER: game.cups.open_page()
 		Bond.SHELL: game.bond.take(thing)
 		"burrow_box": return _burrow(thing)
@@ -248,7 +248,7 @@ func _splash(bowl: Dictionary) -> void:
 
 func _shelf(shelf: Dictionary) -> void:
 	game.furniture.sets.show.go_to(shelf, func() -> void:
-		if Shelf.shows(shelf).is_empty() and game.sim.state.bag.keepsakes.is_empty():
+		if not holds_any(shelf) and game.sim.state.bag.keepsakes.is_empty() and Shelf.pots_in_satchel(game.sim).is_empty():
 			game.stories.say("shelf", 4.0)
 		else:
 			game.shelf.open(shelf))

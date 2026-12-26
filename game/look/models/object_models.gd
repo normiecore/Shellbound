@@ -170,7 +170,7 @@ static func shelf(id: String) -> Array:
 	if id == "table":
 		return BESIDE
 	var later: Variant = FurnitureModels.fact("SHELF", id)
-	return later if later != null else (BuildModels.SHELF if not FurnitureModels.has(id) else [])
+	return later if later != null else BuildModels.SHELF.get(id, [])
 
 
 ## Where the thing on a table stands.
@@ -424,10 +424,6 @@ static func _table(m: MeshKit) -> void:
 		m.box(Vector3(0, y, 0), Vector3(0.75, 0.05, 0.65), DARK_WOOD)
 	m.part(4, "lay")
 	m.box(Vector3(0, 0.50, 0), Vector3(0.84, 0.06, 0.74), Color("c4a77f"))
-	m.part(5, "hang")
-	m.tube([Vector3(0.18, 0.53, 0.05), Vector3(0.18, 0.66, 0.05)], [0.07, 0.08], Color("6fa0a8"), 9, 1)
-	m.part(6, "hang")
-	m.ball(Vector3(-0.16, 0.55, -0.06), Vector3(0.15, 0.03, 0.12), Color("f2e4c6"), 9, 5)
 
 
 static func _hammock(m: MeshKit) -> void:
