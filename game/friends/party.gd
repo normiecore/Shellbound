@@ -644,11 +644,10 @@ func step(dt: float) -> void:
 		var silent: float = _clock - people[id].heard
 		var away: float = people[id].away
 		people[id].quiet = slipped >= 0.0 or away >= 0.0 or silent > QUIET
+		var is_up := _clock - slipped > HOLD if slipped >= 0.0 else silent > GONE
 		if away >= 0.0 and id != host:
-			if _clock - away > away_for:
-				lost(id)
-			continue
-		if (_clock - slipped > HOLD if slipped >= 0.0 else silent > GONE) and (id == host or hosting or not people.has(host) or not people[host].quiet):  # If the host goes too, that is all there is to say.
+			is_up = _clock - away > away_for
+		if is_up and (id == host or hosting or not people.has(host) or not people[host].quiet):  # If the host goes too, that is all there is to say.
 			lost(id)
 
 
