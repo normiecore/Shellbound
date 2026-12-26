@@ -10,7 +10,7 @@ extends RefCounted
 
 const MARK := "hung_"
 const CAN := ["painting", "picture_frame", "harbour_clock", "mirror", "keepsake_shelf"]  ## What stands on a floor and can hang as well.
-const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains", "one_wall_shelf", "three_wall_shelf"]  ## What never does anything else.
+const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains", "one_wall_shelf", "three_wall_shelf", "bunch_hook"]  ## What never does anything else.
 const OVER := ["curtains"]  ## What hangs over a window in a drawn house, and nowhere else.
 const WIDE := 0.92  ## How much of a wall one takes.
 const EYE := 1.38  ## How high the middle of most of them is.
