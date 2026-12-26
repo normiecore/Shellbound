@@ -7,7 +7,7 @@ extends Node
 
 const SIZE := Vector2i(632, 760)  ## Of a picture on this phone. About 60 KB each.
 const GOOD := 0.85
-const ENDS := ["nest", "bed", "rug", "chair", "table", "share", "pillow", "carry"]  ## A touch would end these, so it asks first.
+const ENDS := ["nest", "bed", "rug", "chair", "table", "share", "pillow"]  ## A touch would end these, so it asks first.
 const EDGE := 0.04  ## So much of the card on each side doesn't count as being in it,
 const SMALLEST := 0.045  ## nor does somebody who takes up less of its height than this.
 const CARD_IS_HIGHER := 0.2  ## So many metres below their middle the view circles, because the card is above the middle of the screen.

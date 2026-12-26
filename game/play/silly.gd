@@ -36,14 +36,14 @@ var game: Node
 var now := {}  ## The one going on: {what, part, left, group, pal, one, other, thing, at}. `part` 0 is on the way there.
 var _next := 0.0
 var _before := {}  ## The last one, and when it ended, for again().
-var _last := ""
+var _lately := []  ## What there has been, the longest ago first.
 var _clock := 0.0
 var _r := RandomNumberGenerator.new()  ## Its own, so that nothing else goes differently for it.
 
 
 func _init(main: Node) -> void:
 	game = main
-	_r.randomize()
+	_r.seed = hash(GameClock.time())  # And the same in a test each time.
 
 
 func begin() -> void:
@@ -130,13 +130,9 @@ func _tag() -> void:
 
 
 func _start_any() -> bool:
-	var can := CRAB.keys() + ["hat", "share", "pillow"]
-	can.erase(_last)
-	while not can.is_empty():
-		var what: String = can.pop_at(_r.randi() % can.size())
-		if start(what):
-			return true
-	return _last != "" and start(_last)
+	var can: Array = (CRAB.keys() + ["hat", "share", "pillow"]).filter(func(what: String) -> bool: return what not in _lately)
+	_shuffle(can)
+	return (can + _lately).any(start)  # What was longest ago comes first again.
 
 
 ## Begins one by name, if there is somebody for it. True if they have set about it.
@@ -149,7 +145,8 @@ func start(what: String) -> bool:
 		"pillow": begun = _start_pillow()
 		_: begun = _start_crab(what)
 	if begun:
-		_last = what
+		_lately.erase(what)
+		_lately.append(what)
 		now.merge({"what": what, "part": 0, "left": GETS_THERE})
 	return begun
 
