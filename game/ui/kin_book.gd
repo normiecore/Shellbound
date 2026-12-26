@@ -160,6 +160,9 @@ func show_one(uid: int) -> void:
 	var wish := Kin.wish(play.game.sim, c)
 	if _said.wants.has(wish):
 		body.add_child(_words(_said.wants[Kin.line(_said.wants, wish, c)], 18))
+	var misses := Kin.misses(play.game.sim, c)
+	if misses != "":
+		body.add_child(_words(_said.misses.format({"who": "them" if many else "it" if c.name == "" else c.name, "seat": _said.seats[misses]}), 18))
 	if c.knows:
 		body.add_child(_words(_said.favourite.format({"gift": Kin.thing_name(play.game.sim, c.favourite)}), 18))
 	else:

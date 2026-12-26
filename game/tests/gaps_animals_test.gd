@@ -49,6 +49,23 @@ func case_whoever_moved_in_can_be_seen() -> void:
 			check(node.global_position.y - there.y > 2.5, "on top of the pole, not in the air beside it")
 
 
+func case_the_page_says_what_somebody_misses() -> void:
+	await quiet_home([["flat_stone", 3, 3]])
+	var c := Kin._new(sim, "water_dragon", "settled", main.clock.now(), {"creature": "water_dragon", "name": "Slate", "met": true})
+	check(Kin.misses(sim, c) == "", "with a stone there is nothing to say")
+	sim.state.home.items.clear()
+	main.home.refresh()
+	main.wildlife.open_page()
+	await wait(0.3)
+	check(KinBook.tab == KinBook.MINE, "the book opens at whoever lives here")
+	main.crabs.book.show_one(int(c.uid))
+	await wait(0.3)
+	check(words().contains("nowhere for Slate in the garden just now. This would do: a flat stone"), "its page says what would bring it back")
+	main.hud.close()
+	for id: String in Kin.SEATS:
+		check(sim.content.creatures.has(id) and Kin.data.page.seats.has(Kin.SEATS[id]), "there are words for %s" % id)
+
+
 func case_a_resting_crab_is_asked_out_first() -> void:
 	await quiet_home([["crab_nook", 1, 1]])
 	var id: String = sim.crabs.kinds.keys()[0]

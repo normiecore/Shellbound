@@ -109,6 +109,8 @@
   "looks_other": "The markings are from the other side of the family. The temper isn't.",
   "looks_own": "The same markings as {name}, and a temper of its own.",
   "wants": {"bowl": "It has nothing to drink from yet.", "nest": "It sleeps wherever it stops. A nest would be softer.", "water": "Some fresh water would be nice today.", "food": "Something to eat would be nice today.", "stroke": "Behind the ears would be nice today.", "stroke_born": "A stroke would be nice today."},
+  "misses": "There's nowhere for {who} in the garden just now. This would do: {seat}.",
+  "seats": {"water": "some water", "perch": "somewhere to perch", "stone": "a flat stone", "nectar": "flowers with nectar, once they're grown", "line": "a line to hang from", "burrow": "a burrow box"},
   "unknown": "Hasn't shown you its favourite yet. Try things out of your satchel.",
   "unknown_many": "Haven't shown you their favourite yet. Try things out of your satchel.",
   "favourite": "Favourite: {gift}.",
