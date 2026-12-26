@@ -148,8 +148,10 @@ func who_comes() -> void:
 	print("on the stool: %d of %d" % [on.size(), there.ones.size()])
 	check(on.size() == 1, "and sits on it")
 	if not on.is_empty():
+		main.walker.enter(area.spot(SPOT) + Vector2i(1, 2), area.at, area.can_walk)
 		main.view.recentre()
-		await wait(1.0)
+		main.hud.hush()
+		await wait(1.5)
 		check(main.wild.outdoors.is_taken(area, SPOT), "whoever sits there has it")
 		await picture("guest")
 	sim.state.wild[PLACE][SPOT].erase("thing")

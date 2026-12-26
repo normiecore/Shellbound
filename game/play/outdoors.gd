@@ -6,7 +6,6 @@ extends RefCounted
 const SPLASH := 1.1
 
 var game: Node
-var nodes := {}  ## {"place spot": what is drawn there}
 
 
 func _init(main: Node) -> void:
@@ -26,7 +25,6 @@ func lay_out(area: Shore) -> void:
 		area._stands_there.add_child(node)
 		node.position = area.at(area.spot(id))
 		node.rotation.y = _yaw(it)
-		nodes[area.place + " " + id] = node
 		area.patch_tiles[area.spot(id)] = true
 		_draw(node, it)
 		if Outdoors.SEATS.has(it.id):

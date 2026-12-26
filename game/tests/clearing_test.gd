@@ -192,7 +192,7 @@ func by_touch() -> void:
 	await until(func() -> bool: return main.wild._id == "", "Undo goes by itself", 20.0)
 	main.hud.hush()
 	main.wild._look_at(area, RIVER)
-	await until(func() -> bool: return main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["grow", "plant"], "bare ground offers to let it grow, or to plant there", 5.0)
+	await until(func() -> bool: return main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["grow", "plant", "put"], "bare ground offers to let it grow, to plant there, or to put something there", 5.0)
 	await wait(1.0)
 	await picture("3_bare")
 	await press("plant")
