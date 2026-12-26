@@ -33,10 +33,6 @@ var PAGES := {
 		main.satchel.open("making"),
 	"sew": func() -> void: main.satchel.open("sewing"),
 	"cook": func() -> void: main.satchel.open("cooking"),
-	"recipes": func() -> void: main.cooking.open_page(),
-	"recipes_one": func() -> void:
-		main.cooking.open_page()
-		main.crabs.book.show_one(Kitchen.known(main.sim)[0]),
 	"recipes_islands": func() -> void:  # The longest words about what goes in.
 		main.sim.state.kitchen.recipes_utc.island_crumble = main.clock.now()
 		main.cooking.open_page()
@@ -104,7 +100,17 @@ var PAGES := {
 	"privacy": func() -> void: main._on_settings("privacy"),
 	"moving": func() -> void: main._on_settings("moving"),
 	"homes": func() -> void: main._on_settings("homes"),
-	"again": func() -> void: main._on_settings("reset"),
+	"again": func() -> void: main.backup.ask_new(),
+	"homes_many": func() -> void:
+		main.backup.put_by()
+		for i in 5:
+			var other: Dictionary = main.backup.spares()[0].duplicate(true)
+			other.merge({"home": "other%d" % (i / 2), "writer": "other%d" % (i / 2), "crab": ["Pip", "Juniper", "Marmalade Jones"][i / 2], "at": int(main.clock.now()) - 90000 * (i + 1)}, true)
+			main.backup._put_by(other)
+		main.backup.open_page(false),
+	"homes_go": func() -> void: main.backup._confirm(main.backup.by_home()[-1][0], main.backup.open_page.bind(false)),
+	"homes_days": func() -> void: main.backup.open_days(main.backup._id_of(main.backup.by_home()[-1][0]), 0),
+	"backups": func() -> void: main.backup.open_backups(false),
 	"name_crab": func() -> void: main.ask_name(func() -> void: pass),
 	"name_you": func() -> void: main._on_settings("you"),
 	"friends": func() -> void: main.together.open_page(),

@@ -26,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "bundle", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book", "codes_in_words", "invited", "invited_again", "invite_ends", "invite_withdrawn", "two_phones", "stopped_meanwhile", "invite_nonsense", "words_once"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "bundle", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book", "codes_in_words", "invited", "invited_again", "invite_ends", "invite_withdrawn", "two_phones", "stopped_meanwhile", "invite_nonsense", "note_from_the_tablet", "words_once"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -1236,6 +1236,59 @@ func test_invite_nonsense() -> void:
 		note.inv = bad
 		Visits.read_note(ann, 0, JSON.stringify(note), NOW)
 		check(Visits.pals(ann).is_empty(), "nobody comes in with %s" % [bad])
+
+
+## Ben has his home on a phone and on a tablet, which share one place by Ann's door. A note from the tablet takes the place
+## of the one from the phone, and with it goes a present that Ann hasn't seen. Her gate says so, and then it goes again.
+func test_note_from_the_tablet() -> void:
+	for seen_first: bool in [false, true]:
+		ann = home("ann", "n_fern")
+		ben = home("ben", "n_wren")
+		var pal: Dictionary = meet()[0]
+		var phone := ben
+		var tablet := through_disk(ben, NOW)
+		phone.state.bag.stored_items = [{"id": "rug", "from_place": "long_sand", "skin": "pigface"}]
+		check(Visits.leave_gift(phone, pal, {"kind": "stored", "id": "rug"}, Vector2i(3, 4), NOW + 10.0), "Ben leaves a rug")
+		Visits.claim(phone, pal, 0)
+		if seen_first:
+			check(deliver(pal).get("gifts") == 1, "Ann finds it")
+		var other: Dictionary = Visits.pals(tablet)[0]
+		Visits.leave_print(tablet, other, Vector2i(3, 4), NOW + 5000.0)
+		ben = tablet
+		check(deliver(other, NOW + 6000.0).get("printed") == true, "then his tablet's note stands there")
+		ben = phone
+		for day in 2:
+			Visits.take_read(ben, pal, gate())
+			if int(pal.sent) != int(pal.n):
+				Visits.claim(ben, pal, 0)
+				deliver(pal, NOW + 90000.0 * (day + 1))
+				pal.sent = pal.n
+		Visits.take_read(ben, pal, gate())
+		var parcels: Array = ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Friends.PARCEL)
+		check(parcels.size() == 1 and parcels[0].gift.id == "rug" and pal.acts.is_empty(), "one rug has come, seen first or not (%s): %d" % [seen_first, parcels.size()])
+	# If they stop being friends before that, the rug is Ben's again.
+	pal_stops()
+
+
+func pal_stops() -> void:
+	ann = home("ann", "n_fern")
+	ben = home("ben", "n_wren")
+	var pal: Dictionary = meet()[0]
+	var tablet := through_disk(ben, NOW)
+	ben.state.bag.gifts = {"ginger": 1}
+	Visits.leave_gift(ben, pal, {"kind": "gift", "id": "ginger"}, Vector2i(3, 4), NOW + 10.0)
+	Visits.claim(ben, pal, 0)
+	var phone := ben
+	ben = tablet
+	Visits.leave_print(ben, Visits.pals(ben)[0], Vector2i(3, 4), NOW + 5000.0)
+	deliver(Visits.pals(ben)[0], NOW + 6000.0)
+	ben = phone
+	Visits.let_go(ben, pal)
+	for b: Dictionary in Visits.of(ben).back.duplicate():
+		if not Visits.can_tell(ben, b, gate().read, NOW + 7000.0, NOW + 7000.0):
+			check(Visits.can_tell(ben, b, gate().read, NOW + 8000.0, NOW + 8000.0), "a later gate can be believed")
+		Visits.bring_back(ben, b, gate().read)
+	check(int(ben.state.bag.gifts.get("ginger", 0)) == 1, "what Ann never saw is Ben's again")
 
 
 ## JSON keeps only the last of two with one name, so the first would never be said.
