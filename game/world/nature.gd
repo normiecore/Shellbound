@@ -26,6 +26,7 @@ var tall: MeshKit  ## The same, for something that sinks out of the way. Call st
 var small: MeshKit  ## The same, for small things without a shadow.
 var feet := true  ## Whether things get a dark patch where they stand.
 var close := 0.0055  ## How far what is drawn for this place alone may be from its full shape, in metres.
+var apart := false  ## Set to true where so much grows that it is drawn in pieces while somebody stands among it: see CutUp.
 var _shore: Shore
 var _groups := [[], [], []]
 
@@ -112,7 +113,11 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 			continue
 		var node := MeshInstance3D.new()
 		node.name = "nature_%d" % how
-		node.mesh = _join(_groups[how], how == SINKS, how != SMALL)
+		var cuts: bool = apart and _groups[how].reduce(func(so_far: int, thing: Array) -> int: return so_far + CutUp.weight(thing[0]), 0) > CutUp.WORTH
+		if cuts:
+			_cut(node, _groups[how], how == SINKS)
+		if not cuts or how != SMALL:  # Small things are never seen from far off, so only their pieces are.
+			node.mesh = _join(_groups[how], how == SINKS, how != SMALL)
 		node.material_override = look.tall if how == SINKS else look.paint
 		if how == SMALL:
 			node.set_meta("no_shadow", true)
@@ -121,13 +126,62 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 	return out
 
 
+## The same for one large drawing that throws its shadow by a twin.
+static func cut_up(node: MeshInstance3D) -> void:
+	if node.mesh and node.mesh.get_surface_count() > 0 and (node.mesh as ArrayMesh).surface_get_array_index_len(0) / 3 > CutUp.WORTH and node.mesh.has_meta("from"):
+		_cut(node, [[Better.parts_of(node.mesh).slice(0, 2), Transform3D.IDENTITY, Color.WHITE]], false)
+
+
+## Beside the game. The pieces are there a moment later, and until then the whole is drawn.
+static func _cut(node: MeshInstance3D, things: Array, sinks: bool) -> void:
+	var id := node.get_instance_id()
+	var task := [0]
+	task[0] = WorkerThreadPool.add_task(func() -> void:
+		var joins := CutUp.share(things).map(func(piece: Array) -> Join:
+			var j := _joined(piece, sinks)
+			j.copies()
+			return j)
+		_hang.call_deferred(id, joins, task))
+
+
+static func _hang(id: int, joins: Array, task: Array) -> void:
+	WorkerThreadPool.wait_for_task_completion(task[0])
+	var node := instance_from_id(id) as MeshInstance3D
+	if node == null:
+		return
+	for j: Join in joins:
+		var piece := MeshInstance3D.new()
+		piece.mesh = j.mesh()
+		piece.material_override = node.material_override
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.set_meta("no_shadow", true)
+		piece.set_meta("piece", true)
+		if Shore._is_wide(node.mesh):
+			piece.lod_bias = Shore.UP_CLOSE  # As the whole has it for somebody who stands on it.
+		node.add_child(piece)
+	node.set_meta("pieces", true)
+	show_pieces(node, node.layers == 2)
+
+
+## Whether something that was cut is drawn whole, as part of the distance, or in its pieces.
+static func show_pieces(node: MeshInstance3D, far: bool) -> void:
+	node.layers = 2 if far else 1 if node.mesh == null else 0
+	for piece in node.get_children():
+		if piece.has_meta("piece"):
+			piece.visible = not far
+
+
 static func _join(things: Array, sinks: bool, shaded := false) -> ArrayMesh:
+	return _joined(things, sinks, shaded).mesh()
+
+
+static func _joined(things: Array, sinks: bool, shaded := false) -> Join:
 	var j := Join.new()
 	j.sinks = sinks
 	j.shaded = shaded
 	for thing: Array in things:
 		j.add_parts(thing[0], thing[1], -1, thing[2])
-	return j.mesh()
+	return j
 
 
 static func _foot(id: String) -> float:

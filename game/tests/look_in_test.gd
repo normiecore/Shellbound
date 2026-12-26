@@ -8,8 +8,11 @@ func _init() -> void:
 	pictures = args[0] if args.size() else ""
 
 
-func _full() -> void:
-	await open_home(Homes.full(main.content))
+func _full(houses := true) -> void:
+	var state := Homes.full(main.content)
+	if not houses:  # Whether the view ends up under a roof in a home as full as this is chance.
+		state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return not Groundwork.is_drawn(i) and not main.content.objects[i.id].has("set") and i.id not in ["hut", "cottage"])
+	await open_home(state)
 	if Names.at_home(sim, "banana").is_empty():  # Which plants find room is chance.
 		var other: Dictionary = sim.state.home.plants.filter(func(p: Dictionary) -> bool: return Sim.tile_of(p).y < -2)[0]
 		var tile := Sim.tile_of(other)
@@ -96,7 +99,7 @@ func case_everything_at_home_can_be_shown() -> void:
 
 
 func case_a_touch_beside_it_goes_back_and_one_on_it_stays() -> void:
-	await _full()
+	await _full(false)
 	var was: Dictionary = main.view.kept()
 	var tree := await _show_me("banana")
 	await wait(2.6)

@@ -329,6 +329,7 @@ func step(dt: float) -> void:
 	game._leave_out_hidden()
 	game._cut_shadows()
 	crab.leave_out_unseen(game.view)
+	game.look.leave_out_sky(game.view)
 	game._look_into_houses(game.shore == null)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
@@ -498,7 +499,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, game.hands.gap_to_thing) and game.person.action == "":
 		game.view.recentre()
 		return
-	if not thing.is_empty() and game.content.is_ground(thing.id) and thing.id != Friends.BLANKET and (thing.id != "rug" or game.walker.tile != tile):
+	if not thing.is_empty() and game.content.is_ground(thing.id) and thing.id != Friends.BLANKET and (Sizes.kind(thing.id) != "rug" or game.walker.tile != tile):
 		thing = {}
 	if not thing.is_empty():
 		_use(thing)
