@@ -140,9 +140,18 @@ static func give_dish(sim: Sim, dish: String) -> bool:
 	return true
 
 
+## Whether this plant's soil needs nobody: a channel runs past it, or a tree stands over it.
+static func _is_damp(sim: Sim, plant: Dictionary, wet: Dictionary, trees: Array) -> bool:
+	return wet.has(Sim.tile_of(plant)) or Shade.over(sim, trees, Sim.tile_of(plant))
+
+
 static func _advance_plants(sim: Sim, now: float) -> void:
 	var wet := Workshop.watered(sim)
+	var trees := Shade.trees(sim)
+	var outdoors: int = Rooms.garden(sim).plants.size()  # These come first. A room has the same squares, and neither channels nor trees.
+	var i := -1
 	for plant: Dictionary in Rooms.plants(sim):
+		i += 1
 		if not sim.content.plants.has(plant.id):
 			continue
 		while not sim.is_grown(plant) and plant.stage_ready_utc != null and plant.stage_ready_utc <= now:
@@ -158,8 +167,8 @@ static func _advance_plants(sim: Sim, now: float) -> void:
 				sim.happened.emit("grown", str(plant.uid))
 			else:
 				plant.stage_ready_utc = at + _stage_seconds(sim, plant.id) * Workshop.haste(sim, Sim.tile_of(plant), plant)
-				if wet.has(Sim.tile_of(plant)):  # Watered the moment it can be, also while nobody was here.
+				if i < outdoors and _is_damp(sim, plant, wet, trees):  # Watered the moment it can be, also while nobody was here.
 					Workshop.soak(sim, plant, at)
 				sim.happened.emit("stage", str(plant.uid))
-		if wet.has(Sim.tile_of(plant)):
+		if i < outdoors and sim.can_care(plant) and _is_damp(sim, plant, wet, trees):
 			Workshop.soak(sim, plant, now)
