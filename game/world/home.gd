@@ -421,6 +421,8 @@ func _what_is_on(item: Dictionary) -> String:
 func drawn(item: Dictionary) -> String:
 	if Joins.joins(item.id):
 		return _joins.shape_of(item)[0]
+	if PartBuilt.has(item.id):
+		return PartBuilt.drawn(item)
 	return FurnitureModels.drawn(item, sim, ObjectModels.shown_as(item.id, sim.is_on(item)))
 
 
@@ -494,6 +496,10 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		if Sites.is_site(thing.id):
 			for piece: Dictionary in SiteModels.up(sim.content, thing):
 				_look.put_mesh(piece.mesh, node)
+		elif thing.has("given"):
+			var so_far := PartBuilt.up_so_far(sim.content, thing)
+			if so_far != null:
+				_look.put_mesh(so_far, node)
 		if thing.id == Cups.DRESSER and not Cups.on_shelf(sim).is_empty():
 			_look.put_mesh(CupModels.shelf_cups(Cups.on_shelf(sim)), node)
 		var places := ObjectModels.shelf(thing.id)
