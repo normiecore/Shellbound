@@ -32,6 +32,7 @@ class Wire extends Node:
 	var cut := {}  ## Names nobody hears and who hear nobody, though no phone has been told so.
 	var children := []  ## Names whom Apple doesn't let write to others.
 	var asleep := {}  ## Names whose game is in the background. What is sent to them waits.
+	var differ := {}  ## Names of those with another version of the game. Neither side can read the other's.
 	var _last := {}  ## When the last sure message between two phones arrives.
 
 	func post(to: String, e: Dictionary, late := 0.0) -> void:
@@ -41,6 +42,9 @@ class Wire extends Node:
 	func carry(from: String, to: String, text: String, sure: bool) -> void:
 		if cut.has(from) or cut.has(to) or not sure and rng.randf() < loss:
 			return
+		if differ.has(from) or differ.has(to):
+			for key: String in ["v", "g"] if Party.VERSION != Gate.VERSION else ["g"]:
+				text = text.replace("\"%s\":%d" % [key, Party.VERSION], "\"%s\":%d" % [key, Party.VERSION - 1])
 		var late := rng.randf() * (stall if sure else jitter)
 		if sure:
 			var pair := from + ">" + to
