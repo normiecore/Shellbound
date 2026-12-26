@@ -1,0 +1,208 @@
+class_name Fishing
+extends RefCounted
+## The rod with the teacup comes off its foot and goes along in the bag, with a small bucket. Ashore it can be cast
+## wherever there is water, and who bites depends on the place, the light, the time of year and a little luck. Who lives
+## where is under "caught" in data/wildlife.json. Everybody can be met by anybody who goes on looking: after a few in a row
+## that were known already, the next one is new wherever somebody new is left. Nobody caught is ever eaten, sold or lost.
+## They go back in the water or home in the bucket, to live in the crab's shell (play/pastimes/sea_life.gd).
+## Saved in state.fishing as {"along": whether the rod is in the bag, "bucket": [{id, cm, place, light, t}], "best": {id:
+## the largest so far}, "first": {id: where and when}, "dry": how many in a row were known, "n": how many ever, "told"}.
+
+const PART := "fishing"  ## Its turn in core/unfold.gd.
+const ROOM := 3  ## What the small bucket holds.
+const LARGE := 60.0  ## From this length on, in centimetres, one takes two places,
+const TOO_LARGE := 100.0  ## and from this one it doesn't go in at all, unless it curls up.
+const DRY := 4
+const LUCKY := 0.45  ## How often being quick at a pull brings somebody more unusual.
+const TAIL := 0.35  ## Most are of a middling size.
+const OUT_AT_ONCE := 3  ## Rings on the water of one place.
+
+
+static func ensure(sim: Sim) -> void:
+	if not sim.state.get("fishing") is Dictionary:
+		sim.state.fishing = {}
+	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}})
+
+
+static func of(sim: Sim) -> Dictionary:
+	if not sim.state.has("fishing"):
+		ensure(sim)
+	return sim.state.fishing
+
+
+## Whether the player knows that the rod comes off.
+static func is_open(sim: Sim) -> bool:
+	return Unfold.knows(sim, PART)
+
+
+static func is_along(sim: Sim) -> bool:
+	return bool(of(sim).along)
+
+
+static func take_along(sim: Sim, along := true) -> void:
+	of(sim).along = along
+	sim.dirty = true
+
+
+# --- Who can be caught ------------------------------------------------------------------------------------------------
+
+
+static func is_fish(id: String) -> bool:
+	return Wildlife.all().get(id, {}).has("caught")
+
+
+static func all() -> Array:
+	return Wildlife.all().keys().filter(is_fish)
+
+
+static func fits(id: String, place: String, light: String, secret := "") -> bool:
+	var c: Dictionary = Wildlife.all()[id].caught
+	if c.has("secret"):
+		return c.secret == secret
+	return c.where.any(func(w: Dictionary) -> bool: return Wildlife.fits(w, place, light))
+
+
+## Who is at the other end: {id, cm}, or nothing where nobody lives. `n` tells one cast from the next, so that whoever goes
+## away and comes back finds the same shadow under the same ring. `least` asks for somebody at least that long.
+static func plan(sim: Sim, place: String, spot: int, light: String, now: float, n: int, secret := "", least := 0.0) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("fish %s %s %d %d %s %d %d" % [sim.state.save_id, place, spot, Wildlife.tides_since(now), light, n, int(least)])
+	var can := all().filter(func(id: String) -> bool: return fits(id, place, light, secret) and longest(id) >= least)
+	if secret != "" and r.randf() < 0.75:
+		can = can.filter(func(id: String) -> bool: return Wildlife.all()[id].caught.has("secret"))
+	if can.is_empty():
+		return {}
+	var fresh := can.filter(func(id: String) -> bool: return not Wildlife.has_met(sim, id))
+	if int(of(sim).dry) >= DRY and not fresh.is_empty():
+		can = fresh
+	var weight := func(id: String) -> float: return Wildlife.OFTEN[Wildlife.all()[id].often] * Season.favours(now, Wildlife.all()[id])
+	if least > 0.0:  # Somebody quick was asked for, so whoever is everywhere stands back.
+		weight = func(id: String) -> float: return sqrt(Wildlife.OFTEN[Wildlife.all()[id].often])
+	var at: float = r.randf() * can.map(weight).reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	var who: String = can[-1]
+	for id: String in can:
+		at -= weight.call(id)
+		if at <= 0.0:
+			who = id
+			break
+	return {"id": who, "cm": maxf(size(who, r), least)}
+
+
+## In whole centimetres. Middling ones are likeliest, and a very long one is something to tell.
+static func size(id: String, r: RandomNumberGenerator) -> float:
+	var cm: Array = Wildlife.all()[id].caught.cm
+	var k := lerpf(r.randf(), (r.randf() + r.randf() + r.randf()) / 3.0, 1.0 - TAIL)
+	return roundf(lerpf(float(cm[0]), float(cm[1]), k))
+
+
+static func longest(id: String) -> float:
+	return float(Wildlife.all()[id].caught.cm[1])
+
+
+## The line was drawn in just as somebody pulled. Now and then it is somebody more unusual than the shadow looked, never smaller.
+static func quicker(sim: Sim, was: Dictionary, place: String, spot: int, light: String, now: float, n: int, secret := "") -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("quick %s %d %d" % [sim.state.save_id, spot, n])
+	if was.is_empty() or Wildlife.all()[was.id].often == "rare" or r.randf() >= LUCKY:
+		return was
+	var other := plan(sim, place, spot, light, now, n, secret, float(was.cm))
+	return was if other.is_empty() else other
+
+
+# --- Caught -----------------------------------------------------------------------------------------------------------
+
+
+## It has been held up. That is what counts for the book, wherever it goes next. Returns {first, largest}.
+static func caught(sim: Sim, fish: Dictionary, now: float) -> Dictionary:
+	var it := of(sim)
+	var id: String = fish.id
+	var met := Wildlife.meet(sim, id, 0, now)
+	var here := {"cm": fish.cm, "place": fish.place, "light": fish.light, "t": now}
+	var out := {"first": not it.first.has(id), "largest": it.best.has(id) and float(fish.cm) > float(it.best[id].cm)}
+	if out.first:
+		it.first[id] = {"place": fish.place, "light": fish.light, "t": now}
+	if out.first or out.largest:
+		it.best[id] = here
+	it.dry = 0 if met.first else int(it.dry) + 1
+	it.n = int(it.n) + 1
+	sim.dirty = true
+	return out
+
+
+static func takes(fish: Dictionary) -> int:
+	return 2 if float(fish.cm) >= LARGE else 1
+
+
+## Whether it would go in an empty one.
+static func can_go_in(fish: Dictionary) -> bool:
+	return float(fish.cm) < TOO_LARGE or Wildlife.all().get(fish.id, {}).get("caught", {}).get("curls", false)
+
+
+static func bucket(sim: Sim) -> Array:
+	return of(sim).bucket
+
+
+static func filled(sim: Sim) -> int:
+	return bucket(sim).reduce(func(sum: int, f: Dictionary) -> int: return sum + takes(f), 0)
+
+
+static func has_room(sim: Sim, fish: Dictionary) -> bool:
+	return filled(sim) + takes(fish) <= ROOM
+
+
+static func keep(sim: Sim, fish: Dictionary, now: float) -> bool:
+	if not can_go_in(fish) or not has_room(sim, fish):
+		return false
+	bucket(sim).append({"id": fish.id, "cm": fish.cm, "place": fish.place, "light": fish.light, "t": now})
+	sim.dirty = true
+	return true
+
+
+## One goes out of the bucket again, and is returned.
+static func let_go(sim: Sim, i: int) -> Dictionary:
+	sim.dirty = true
+	return bucket(sim).pop_at(i) if i >= 0 and i < bucket(sim).size() else {}
+
+
+## Those a build knows. A newer one may have put somebody in who isn't drawn here yet, and they wait in it.
+static func known_in_bucket(sim: Sim) -> Array:
+	return bucket(sim).filter(func(f: Dictionary) -> bool: return is_fish(f.id))
+
+
+## Which rings are out on the water: numbers of its places, other ones with every tide and light.
+static func out_now(sim: Sim, place: String, how_many: int, light: String, now: float) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("rings %s %s %d %s" % [sim.state.save_id, place, Wildlife.tides_since(now), light])
+	var all_ := range(how_many)
+	var out := []
+	while out.size() < OUT_AT_ONCE and not all_.is_empty():
+		out.append(all_.pop_at(r.randi_range(0, all_.size() - 1)))
+	return out
+
+
+# --- Opening a saved home ---------------------------------------------------------------------------------------------
+
+
+## Whoever a build doesn't know stays: they come from a newer one.
+static func mend(state: Dictionary, said: PackedStringArray) -> void:
+	var it: Dictionary = state.fishing
+	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0}
+	for key: String in usual:
+		var good: bool = Mend.is_number(it.get(key)) if usual[key] is int else typeof(it.get(key)) == typeof(usual[key])
+		if not good:
+			if it.has(key):
+				said.append("fishing." + key)
+			it[key] = usual[key]
+	for i in range(it.bucket.size() - 1, -1, -1):
+		if not _is_fish_record(it.bucket[i], true) or not it.bucket[i].get("id") is String:
+			said.append("fishing.bucket[%d]" % i)
+			it.bucket.remove_at(i)
+	for key: String in ["best", "first"]:
+		for id: String in it[key].keys():
+			if not _is_fish_record(it[key][id], key == "best"):
+				said.append("fishing.%s.%s" % [key, id])
+				it[key].erase(id)
+
+
+static func _is_fish_record(v: Variant, long: bool) -> bool:
+	return v is Dictionary and v.get("place") is String and v.get("light") is String and Mend.is_number(v.get("t")) and (not long or Mend.is_number(v.get("cm")))

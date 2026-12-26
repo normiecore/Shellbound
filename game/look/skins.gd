@@ -89,7 +89,7 @@ static func _changed(bytes: PackedByteArray, from: Image.Format, to: Image.Forma
 static func signature(id: String) -> String:
 	var all := ""
 	var others: Array = Animal.code(id).get_script_constant_map().get("FROM", [])  # Somebody drawn on top of a kind.
-	for path: String in [Animal.FOLDER + id + ".gd"] + others.map(func(o: String) -> String: return Animal.FOLDER + o + ".gd") + ["res://look/figure.gd", "res://look/plumage.gd"]:
+	for path: String in [Animal.FOLDER + id + ".gd"] + others.map(func(o: String) -> String: return o if o.begins_with("res://") else Animal.FOLDER + o + ".gd") + ["res://look/figure.gd", "res://look/plumage.gd"]:
 		all += FileAccess.get_file_as_string(path)
 	if "Face.eyes(" in all:
 		var face := FileAccess.get_file_as_string("res://look/face.gd")  # Only what is about drawing, not the moods.
