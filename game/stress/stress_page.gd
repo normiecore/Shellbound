@@ -219,6 +219,8 @@ func _heat() -> int:
 func _on_apple(event: Dictionary) -> void:
 	if event.get("e") == "phone":
 		_phone = event
+		if part != "" and _phone.get("saving", false):
+			_end("saving")
 
 
 func _notification(what: int) -> void:
@@ -228,6 +230,7 @@ func _notification(what: int) -> void:
 	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
 		_away = false
 		found.come_back()
+		apple.ask("phone")  # Low Power Mode may just have been switched on or off.
 		_before = ticks.call()
 		_settle = SETTLE
 		_stretch = Limits.Stretch.new()

@@ -133,6 +133,7 @@ func _ending() -> String:
 	match data.ended:
 		"done": return "It ran to the end." + away
 		"hot": return "It stopped because the phone was very hot." + away
+		"saving": return "It stopped because Low Power Mode was switched on, which halves the frames." + away
 		"closed": return "The app closed by itself at %s triangles, %d draws." % [_commas(data.now.get("triangles", 0)), int(data.now.get("draws", 0))] + away
 		"away": return "The app was closed while it was put away." + away
 	return "It was stopped by hand." + away
