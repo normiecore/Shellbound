@@ -37,6 +37,7 @@ var cog := Control.new()  ## Settings, top right.
 const COG_FAINT := 0.45  ## How much of it is left during a small quiet thing. It can still be touched.
 var cog_wants := 0.0  ## Above 0 while Nipper is pointing it out.
 var _cog_turn := 0.0
+var meal := MealSign.new()  ## The bowl on the satchel while a meal does good.
 var way_home := WayHome.new()  ## Under the cog, on a beach.
 var _goal := NamedLabel.new()  ## The one thing worth doing now, small and out of the way.
 var _goal_want := ""
@@ -147,6 +148,7 @@ func _ready() -> void:
 	satchel.pivot_offset = Vector2(46, 80)
 	satchel.modulate.a = 0.0
 	_root.add_child(satchel)
+	_root.add_child(meal)
 	_catch.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_catch.visible = false
 	_catch.gui_input.connect(func(e: InputEvent) -> void:
@@ -268,7 +270,7 @@ func _process(dt: float) -> void:
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
 	_lay_aside(dt)
 	var high := _said.get_line_count() * _said.get_line_height()
-	var spare := maxf((cloth.height() + cloth.over() - 56) * cloth.out, under - 56.0)  # Over the button that closes it, too.
+	var spare := maxf(44.0 * meal.modulate.a, maxf((cloth.height() + cloth.over() - 56) * cloth.out, under - 56.0))  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(20))
 	_who.self_modulate.a = _said.self_modulate.a
@@ -328,6 +330,8 @@ func _process(dt: float) -> void:
 	_goal.self_modulate.a = note.line_shows() * (1.0 - goal_gone)
 	_fps.modulate.a = 0.8 * (1.0 - maxf(cloth.out, float(building or note.open or _dish.visible)))  # Or it would lie over the names of things.
 	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and not building and not note.open and _sheet == null and not framing), dt * 6.0)
+	meal.still = still
+	meal.step(dt, satchel.modulate.a * satchel.self_modulate.a, Rect2(satchel.position, satchel.size))
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
 	satchel.scale = satchel.scale.lerp(Vector2(s, 2.0 - s if _bump > 0.0 else s), 1.0 - exp(-dt * 18.0))
 	cloth.out = lerpf(cloth.out, float(cloth.open), 1.0 - exp(-dt * 11.0))

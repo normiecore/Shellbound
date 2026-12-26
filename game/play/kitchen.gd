@@ -20,6 +20,7 @@ var _time := 0.0
 var _bites := 0.0  ## Seconds of eating still to go.
 var _eating := ""
 var _first_meal := false
+var _begun := ""  ## What the meal has begun, of Kitchen.GOODS.
 var _then := Callable()  ## What happens once it is eaten.
 var _hum := 14.0
 var _notes: Array[float] = []
@@ -399,7 +400,49 @@ func step(dt: float) -> void:
 		_bites -= dt
 		if _bites <= 0.0:
 			_finish_eating()
+	_step_sign()
 	_step_hum(dt)
+
+
+## The bowl on the satchel shows the last meal. One eaten before that was written down shows as pot luck.
+func _step_sign() -> void:
+	var left := Kitchen.left(game.sim, game.clock.now()) if _bites <= 0.0 else 0.0
+	var sign: MealSign = game.hud.meal
+	if left > 0.0:
+		if sign.left <= 0.0 or left > sign.left:
+			sign.pop()
+		sign.picture = picture(_last())
+	sign.left = left
+
+
+func _last() -> String:
+	var last: Variant = game.sim.state.kitchen.get("last", "")
+	return last if last is String and Kitchen.dishes().has(last) else "pot_luck"
+
+
+## The bowl on the satchel was touched.
+func tell() -> void:
+	game.sound.effect("tap", 1.0, 0.5)
+	game.hud.meal.pop()
+	game.hud.say(_what_it_does(), 5.0, "", true)
+
+
+## What the last meal does and until when, and in a few words whatever an earlier one still does.
+func _what_it_does() -> String:
+	var says: Dictionary = game.words.meal
+	var now: float = game.clock.now()
+	var good: Variant = game.sim.state.kitchen.get("last_good", "")
+	if not good is String or not good in Kitchen.GOODS:  # Eaten before kinds of dishes differed.
+		good = "any"
+	var until := Guide.meal_lasts(Kitchen.left(game.sim, now) * Kitchen.FED / 3600.0, GameClock.hour_of(now))
+	var line: String = "%s. %s" % [Kitchen.about(_last()).name, says[good].format({"until": until})]
+	var still := Kitchen.GOODS.filter(func(other: String) -> bool: return other != good and Kitchen.does(game.sim, other, now))
+	return line if still.is_empty() else line + " " + says.still.format({"what": Content.listed(still.map(func(other: String) -> String: return says.short[other]))})
+
+
+## What a dish would do, for whoever hasn't eaten it yet.
+func would_do(dish: String) -> String:
+	return (game.words.meal[Kitchen.about(dish).good] as String).format({"until": game.words.meal.hours})
 
 
 func _step_pot(dt: float) -> void:
@@ -501,7 +544,7 @@ func begin(dish: String, held: Mesh, then := Callable()) -> void:
 	_eating = dish
 	_bites = 2.6
 	_first_meal = not game.sim.seen("ate")
-	Kitchen.eaten(game.sim, game.clock.now())  # With the bowl gone it has done its good, even if the game ends before the last bite.
+	_begun = Kitchen.eaten(game.sim, game.clock.now(), dish)  # With the bowl gone it has done its good, even if the game ends before the last bite.
 	game.person.hold_bowl(game.look, held)
 	game.person.eating = 1.0
 	game.munch(4, 1.0, 0.45)
@@ -524,6 +567,12 @@ func _finish_eating() -> void:
 	_hum = 9.0
 	if _first_meal:
 		game.hud.say(game.words.home.ate, 5.0)
+	elif _begun != "" and (not game.sim.seen("good:" + _begun) or _last() == "pot_luck"):  # Once for each kind. After that the bowl says it.
+		game.sim.mark_seen("good:" + _begun)
+		game.hud.say(_what_it_does(), 5.0)
+	if _begun == "sweet":
+		game.wildlife.crumbs()
+	_begun = ""
 
 
 ## Someone who has eaten hums to themselves now and then.

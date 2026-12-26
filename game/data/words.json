@@ -1040,6 +1040,18 @@
     ["With two fingers", 20], ["Spread them to come closer, pinch to go further off, and twist to turn. Slide both to look further along.", 15], ["In the garden, pinch as far as it goes to see the whole crab. Spread your fingers to come back.", 15],
     ["Moving things", 20], ["Hold something in the garden until it lifts, then carry it. Let go to put it down.", 15], ["Put away and Turn are on the round buttons beside a thing. Undo is there for a moment after.", 15],
     ["The satchel", 20], ["Touch it to open it. Drag something out of it to put it in the garden.", 15], ["To close any page, touch Close. To close a tray, touch the world.", 15]],
+  "meal": {
+    "stew": "Ashore you'll find one more of what you're shortest of, {until}.",
+    "greens": "What you water grows much faster {until}.",
+    "drink": "It keeps you warm {until}.",
+    "sweet": "The crumbs bring one more animal to the garden, {until}.",
+    "luck": "Nobody knows what it's good for until they've eaten it.",
+    "any": "What you water grows faster {until}.",
+    "hours": "for a few hours",
+    "still": "There's still {what}, too.",
+    "short": {"stew": "a find ashore", "greens": "faster watering", "drink": "warmth", "sweet": "company for the crumbs"},
+    "find": "{what}, thanks to a good stew"
+  },
   "recipes": {
     "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time", "islands_1": "An island's own fruit and something else, in the pot", "islands_2": "The fruit of two islands, in the pot", "islands_3": "The fruit of three islands, in the pot", "mix": "Choose what goes in yourself, at the fire.",
     "first": "First made on %s.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
@@ -1215,7 +1227,7 @@
     "no_shelf": "It wants a table or a shelf with room on it. You can make one of those.",
     "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
     "pot": "Touch a seed or a plant, then Plant, and it goes in here.",
-    "dish": "For you. Or pull it up, for the table or for %s.", "dish_inside": "For you. Or pull it up, for a table.", "dish_out": "For you. Touch Eat whenever you like.",
+    "dish": "Or pull it up and give it to %s.",
     "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]
   },
  "saving": {
