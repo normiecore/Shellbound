@@ -490,7 +490,7 @@ func tap_home(at: Vector2) -> bool:
 		come_out()
 		return true
 	var step_: Vector3 = game.home.global_transform * (step_at() + Vector3(0, 0.1, 0))
-	if is_instance_valid(_doorstep) and game.screen_gap(step_, at) < game.REACH and not game.hands.hides(step_):
+	if is_instance_valid(_doorstep) and game.screen_gap(step_, at) < minf(game.REACH, game.hands.gap_to_thing) and not game.hands.hides(step_):
 		game.walker.go([Vector2i(0, -10), Vector2i(1, -10)] as Array[Vector2i], false, _brush)
 		return true
 	return tap_sock(at)

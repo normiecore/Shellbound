@@ -364,3 +364,25 @@ func case_a_find_beside_a_bell_stone_does_not_answer_for_it() -> void:
 		check(main.walker._then.is_valid() and main.walker._then.get_object() == each[1], "a touch on it is for it, and not for its neighbour")
 		main.walker.stop()
 		await wait(1.0)
+
+
+## A plant in front of the old doorstep on the third terrace couldn't be tended: the doorstep took every touch near it.
+func case_a_plant_in_front_of_the_doorstep_is_touched_itself() -> void:
+	var state := Homes.full(sim.content)
+	if "terrace_3" not in state.home.terraces:
+		state.home.terraces.append("terrace_3")
+	state.secrets.erase("s_doorway")
+	state.home.items = []
+	state.home.plants = [state.home.plants[0]]
+	state.home.plants[0].tile = [1, -10]
+	await open_home(state)
+	await until(func() -> bool: return is_instance_valid(main.stories._doorstep), "the doorstep lies under its crust")
+	var step_: Vector3 = main.home.global_transform * (main.stories.step_at() + Vector3(0, 0.1, 0))
+	var plant: Dictionary = sim.state.home.plants[0]
+	var at := on_screen(main.home.things[int(plant.uid)].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * 0.5, 0))
+	check(main.screen_gap(step_, at) < main.REACH, "the doorstep is within reach of that touch: %.0f points away" % main.screen_gap(step_, at))
+	check(main.hands.thing_at(at).get("uid") == plant.uid, "the plant is under the finger")
+	check(not main.stories.tap_home(at), "and the touch is for the plant")
+	at = on_screen(step_ + main.home.global_basis * Vector3(-0.4, 0, 0))
+	main.hands.thing_at(at)
+	check(main.stories.tap_home(at), "a touch on the doorstep itself is still for the doorstep")
