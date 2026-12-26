@@ -579,7 +579,7 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") else {}
 	if game.together.away.on():
 		return {"says": says.leave} if Friends.can_be_given(game.content, {"kind": thing.kind, "id": thing.id}) else {}
-	if game.mode == game.Mode.SHORE:  # Everything else is for the garden.
+	if game.mode == game.Mode.SHORE and thing.kind != "sew":  # Everything else is for the garden. Somebody met ashore can be dressed there.
 		return {}
 	if thing.get("short", "") != "":
 		return {"says": says.needs % thing.short.trim_suffix(" more"), "short": true}
