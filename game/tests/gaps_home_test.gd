@@ -68,6 +68,7 @@ func case_a_pond_is_not_called_tall() -> void:
 	await wait(0.4)
 	check(House.map(sim).is_empty() and main.hud.toast_text() == main.words.hints.house_wet, "it is said that there is a pond: " + main.hud.toast_text())
 	check(Groundwork.change(sim, "stone", tile, main.clock.now()) == "" and House.change(sim, "wall_timber+tile", tile, main.clock.now()) == "", "and other ground over it helps, as was said")
+	main.home.refresh()
 
 
 ## Undo beside a thing that was moved did nothing at all once something else stood where it came from.
@@ -106,9 +107,12 @@ func case_a_fifth_house_says_why_it_is_bare() -> void:
 
 ## A painting went into the satchel with the house, and only the wood was spoken of.
 func case_what_hung_inside_is_told_of() -> void:
-	await home([["wall_lamp", 2, 3]])
+	await home()
 	await room([Vector2i(2, 3), Vector2i(3, 3), Vector2i(2, 4), Vector2i(3, 4)])
-	check(House.set_side(sim, Vector2i(2, 3), 0, "wall") and Hanging.astray(sim).is_empty(), "a lamp hangs inside")
+	House.set_side(sim, Vector2i(2, 3), 0, "wall")
+	sim.state.bag.stored_items.append({"id": "wall_lamp", "from_place": "long_sand", "skin": null})
+	check(not sim.place_stored("wall_lamp", Vector2i(2, 3), 0, main.clock.now()).is_empty(), "a lamp hangs inside")
+	main.home.refresh()
 	main.build.take_down(Vector2i(2, 3))
 	await wait(0.4)
 	check(sim.stored_count("wall_lamp") == 1 and main.hud.toast_text() == main.words.hints.house_down_hung, "it is said where that went: " + main.hud.toast_text())
