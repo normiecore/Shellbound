@@ -43,11 +43,11 @@ func refresh() -> void:
 		game.person.dress(worn, rosy)
 
 
-## The page for choosing how you look, from the sewing basket or from Settings.
-func open_looks() -> void:
+## The page for choosing how you look, from the sewing basket or from Settings. `back` is for where it was opened from.
+func open_looks(back := Callable()) -> void:
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
-	game.crabs.book = LooksPage.new(game.crabs, game.hud._safe)
+	game.crabs.book = LooksPage.new(game.crabs, game.hud._safe, back)
 	game.hud.show_page(game.crabs.book)
 
 

@@ -58,7 +58,7 @@ func way_to(task: Dictionary) -> Dictionary:
 	if task.pin != "" and not game.ideas_on:  # There is no line at the top to keep it in.
 		return _way() if not task.pin.begins_with("favour:") else _way_to_whoever(Hopes.id_of(task.pin))
 	if task.pin != "":
-		return _way(game.words.hopes.let_go, let_go) if sim.state.hope == task.pin else _way(game.words.mind.keep, keep.bind(task.pin))
+		return _way(game.words.hopes.let_go, let_go) if sim.state.hope == task.pin else _way(game.words.mind.keep if game.ideas_on else game.words.mind.keep_quietly, keep.bind(task.pin))
 	if task.get("id", "").begins_with("news_") and task.note == "" and game.neighbours.manner(task.id.trim_prefix("news_")) == "talks":
 		return _way("", Callable(), game.words.mind.named.later)  # They were asked to keep it for another day.
 	if task.get("id", "").begins_with("news_") and task.steps.size() == 1:  # As from their page in Who's who, which knows where they are at this hour.
@@ -103,6 +103,12 @@ func _way(answer := "", go := Callable(), says := "") -> Dictionary:
 
 func keep(hope: String) -> void:
 	Hopes.pick(game.sim, hope)
+	if not game.ideas_on and is_instance_valid(page):  # There is no line at the top then, so it is seen to be kept here.
+		page.show_kinds()
+		return
+	if game.hud.note.tucked:  # They asked for it there, so the line comes out again.
+		game.hud.note.tucked = false
+		game._keep_option("tucked", false)
 	game.crabs.close_book()
 
 

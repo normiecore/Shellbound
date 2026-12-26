@@ -1,6 +1,6 @@
 {
   "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way", "tidy": "Tuck this away"},
-  "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
+  "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "inside": ". You'll see it once you're outside", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
  "cards": {
   "not_found": "Not found yet.",
   "home": "Yours is in the garden.",
@@ -158,6 +158,7 @@
   "nudge": "The dry little one, by the rug. Give it a touch.",
   "name": "Ah. That. We live on a giant crab. What shall we call it?",
   "named": "{crab}. Suits it. Everything up here is yours now.",
+  "renamed": "{crab} it is, then.",
   "met": ["Oh! Hello. I'm Nipper. I've been asleep in the shell.", "I know this crab rather well. If you're ever stuck, touch me."],
   "you_hint": "I've never asked what to call you. Touch me, if you'd like to say.",
   "you": "What shall I call you? A nickname will do.",
@@ -1072,6 +1073,8 @@
     "nothing": "Nothing in mind just now. Best part of the day.",
     "none_done": "What you finish is kept here.",
     "kept": "At the top of the screen",
+    "kept_quietly": "What you're keeping in mind",
+    "keep_quietly": "Keep this in mind",
     "home": "At home",
     "here": "{place}, where we are",
     "far": "Not seen yet",
@@ -1221,7 +1224,7 @@
   "no_room": "This phone is full, so your home can't be saved. Make a little room on it, and saving carries on by itself. Until then, what you do here may be gone next time.",
   "all_right": "All right",
   "room_again": "There is room again, and your home is saved.",
-  "start_again": "Start again from the beginning? This home will be kept in Settings, under Homes.",
+  "start_again": "Start again from the beginning? This home will be kept in Settings: touch More, then Homes.",
   "homes": "Homes kept on this phone. The one you have now is put here too, if you open another."
  },
  "backup": {
@@ -1233,8 +1236,8 @@
   "keep_this": "The home that is here",
   "start_new": "Start a new one",
   "later": "Decide later",
-  "stayed": "The other one stays in Settings, under Homes.",
-  "opened": "Here is %s's home. If you had another here, it is in Settings, under Homes.",
+  "stayed": "The other one stays in Settings: touch More, then Homes.",
+  "opened": "Here is %s's home. If you had another here, it is in Settings: touch More, then Homes.",
   "broken": "That copy would not open. Your home here is just as it was.",
   "no_room": "This phone has no room left to do that safely. Your home here is just as it was.",
   "off": "Copies of your home can be kept in your own iCloud, so it comes back on a new phone. This is off.",

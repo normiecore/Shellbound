@@ -26,7 +26,7 @@ func open_volume() -> void:
 	var now: Dictionary = game.sound.loudness.duplicate()
 	if not game.sound.music_on:
 		now.Music = 0.0
-	game.hud.open_volume(now, game.sound.on, _on_volume, _on_settings)
+	game.hud.open_volume(now, game.sound.on, _on_volume, _on_settings, game.sound.others)
 
 
 func _on_volume(part: String, value: float) -> void:
@@ -79,13 +79,18 @@ func _on_settings(what: String) -> void:
 		"settings":
 			open_settings()
 		"name":
-			game.ask_name(func() -> void: pass)
+			var was: String = game.sim.state.crab.name
+			game.ask_name(func() -> void:
+				if game.sim.state.crab.name != was:
+					game.nipper.say(game.words.nipper.renamed))
 		"you":
 			var now_called := Friends.me(game.sim)
 			game.ask_you(game.words.nipper.you if now_called == "" else (game.words.nipper.you_again as String).format({"you": now_called}))
 		"looks":
 			game.pastimes.leave()  # They get up to be looked at.
-			game.dressing.open_looks()
+			game.dressing.open_looks(func() -> void:
+				game.crabs.close_book()
+				open_settings(true))
 		"friends":
 			game.save()
 			game.get_tree().change_scene_to_file("res://friends/friends_test.tscn")
