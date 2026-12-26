@@ -59,8 +59,9 @@ func _crab(out: bool) -> Dictionary:
 	return sim.crabs.mine().filter(func(c: Dictionary) -> bool: return c.out == out)[0]
 
 
+## Not on the largest land: with one of everything thrown down there, nobody could take a step.
 func case_a_small_crab_is_found() -> void:
-	await open_home(Homes.undrawn(Homes.full(sim.content)))
+	await open_home(Homes.undrawn(Homes.full(sim.content, 7, ["terrace_1", "terrace_2", "terrace_3"])))
 	await until(func() -> bool: return not main.crabs.busy() and main.crabs.at_home != null and main.crabs.at_home.pals.size() > 2, "they are out", 60.0)
 	await wait(1.0)
 	main.hud.close()

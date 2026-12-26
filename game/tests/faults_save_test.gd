@@ -156,6 +156,12 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 	var home := Homes.full(sim.content)
 	var file := SaveFile.new(at)
 	file.write(home)
+	check(int(file.read().save_version) == 7, "one that lives on the ground of a grown crab needs the newest")
+	for list: Array in [home.home.items, home.home.plants]:
+		for i in range(list.size() - 1, -1, -1):
+			if Grown.is_new(House.down(Sim.tile_of(list[i]))):
+				list.remove_at(i)
+	file.write(home)
 	check(int(file.read().save_version) == 2, "a home with a floor above needs a build that knows of it")
 	check(int(HomeCopies.new().wrap(home, "iPhone").save_version) == 2, "and so does its copy in iCloud")
 	home.home.items = home.home.items.filter(func(i: Dictionary) -> bool: return not House.is_house(i))
@@ -400,7 +406,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -456,9 +462,13 @@ func _lived_in() -> Dictionary:
 	h.links = {"found": {"bees": now - 100.0}, "seed": {"id": "taro", "tile": [2, 2]}, "seed_utc": now - 50.0, "clouds": 1, "rain": false, "room": {"long_sand": 2}, "shells_utc": now - 10.0}
 	h.revive = {"dunes": {"step": 1, "since_utc": now - 100.0, "planted": {"plot_1": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0}, "plot_2": {"id": "sea_daisy", "t": now - 100.0}}}}
 	h.fields = {"plough": true, "at": {"long_sand": {"rows": 2, "weed_utc": now + 500.0, "beds": {"0_0": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0, "rich": true}, "1_3": {"id": "taro", "t": now - 100.0}}},
-		"grass_shoulder": {"rows": 1, "wind_utc": now - 50.0, "beds": {"0_2": {"id": "banksia", "t": now - 100.0, "from": "grass_shoulder", "blown": true}}}}}
+		"grass_shoulder": {"rows": 12, "wind_utc": now - 50.0, "beds": {"0_2": {"id": "banksia", "t": now - 100.0, "from": "grass_shoulder", "blown": true}, "6_13": {"id": "silver_grass", "t": now - 90000.0, "from": "grass_shoulder", "gift_utc": now + 50.0}, "11_11": {"id": "taro", "t": now - 100.0}}}}}
 	h.swamp = {"look": 1, "visits": 2, "last_utc": now - 400.0, "been": false}
 	h.unfold = {"walks": 2, "last_utc": now - 400.0, "known": {"field": {"t": now - 400.0}}}
+	h.home.terraces = h.home.terraces.filter(func(id: String) -> bool: return id != "terrace_8")
+	for part: String in ["items", "plants"]:
+		h.home[part] = h.home[part].filter(func(t: Dictionary) -> bool: return not Content.TERRACE_RECTS.terrace_8.has_point(House.down(Sim.tile_of(t))))
+	h.ledge = {"id": "terrace_8", "since_utc": now - 900.0, "given": {"bricks": 5, "glass": 2}, "seen": true, "walks": 3}
 	h.fruits = {"own": ["mango", "fig"], "visit": 3, "gave": true}
 	h.swaps = {"waiting": [{"id": "00ab00ab00ab00ab", "gave": [{"kind": "material", "id": "glass", "many": 2}], "want": [{"kind": "seed", "id": "taro", "many": 1}], "t_utc": now - 50.0}], "done": [{"id": "10ab00ab00ab00ab", "gift": {"kind": "seed", "id": "taro"}, "t_utc": now - 60.0}]}
 	h.cuttings = {"middle": {"boronia": {"back_utc": now + 500.0}}, "river_mouth": {"beach_hibiscus": {"back_utc": now - 60.0}}}

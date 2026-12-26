@@ -34,6 +34,7 @@ const SHOTS := {
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
 const LIMITS := {
 	"home": [0.34, 1.7, 0.16, 1.35, 8.0],
+	"home_grown": [0.34, 2.3, 0.16, 1.35, 15.0],  # Of a crab whose shell has grown (core/grown.gd).
 	"room_hut": [0.36, 1.25, 0.20, 1.35, 3.0],
 	"room_cottage": [0.30, 1.25, 0.20, 1.35, 4.0],
 	"room_loft": [0.30, 1.25, 0.20, 1.35, 4.0],
@@ -66,6 +67,7 @@ const QUICK := 1.1  ## Radians a second, above which a sweep is quick.
 
 var _climbed := []  ## What _climb was last asked and what it said.
 var shot := "home"
+var grown := 0  ## How far the giant crab has grown.
 var turn := 0.0  ## Radians round from the starting angle.
 var tilt := 0.0
 var zoom := 1.0
@@ -116,6 +118,8 @@ func want() -> Dictionary:
 
 
 func limits() -> Array:
+	if shot == "home" and grown > 0:
+		return LIMITS.home_grown
 	return reach if shot == "framed" else LIMITS.get(shot, [])
 
 

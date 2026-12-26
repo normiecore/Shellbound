@@ -232,6 +232,7 @@ func _thin_out(kind: String, most: int) -> void:
 ##   4  what hangs on a wall (Hanging.since, which says 6 for the newest), and more squares of garden than Land.PLAIN
 ##   5  a plant that stands in water (Cuttings.IN_WATER), or one of the player's own ashore (Wild.is_own)
 ##   6  a room upstairs in a cottage (Loft.since), or walls of glazed brick (House.SINCE)
+##   7  anything on the ground of a grown crab (Grown.is_lived_on)
 ##   8  a thing of the player's own ashore (Outdoors)
 static func version_of(state: Dictionary) -> int:
 	var out := 1
@@ -240,6 +241,8 @@ static func version_of(state: Dictionary) -> int:
 		if item is Dictionary and House.is_house(item):
 			out = maxi(out, House.version_of(item))
 		squares += int(item is Dictionary and item.get("id") is String and item.id in [Land.BOARDS, Land.LAWN])
+	if Grown.is_lived_on(state.home):
+		out = maxi(out, 7)
 	if squares > Land.PLAIN:
 		out = maxi(out, 4)
 	if state.home.get("plants", []).any(func(p: Variant) -> bool: return p is Dictionary and p.get("id") is String and p.id in Cuttings.IN_WATER) or _has_ashore(state, "own"):
