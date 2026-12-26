@@ -109,10 +109,9 @@ func _offer(p: SmallCrabs.Pal, met: Dictionary, run: int) -> void:
 		question = "%s\n%s\n%s" % [kind.name, crabs.rules.rarity_names[kind.rarity], kind.look]
 	else:
 		question = crabs.say("new_glaze" if met.new_glaze else "again", {"kind": kind.name})
-	var options := [["Bring it home", _bring.bind(p, run)]]
-	if not met.new:
-		options.append(["Wave goodbye", _wave_off.bind(p, run)])
-	options.append(["Not now", _not_now.bind(p, run)])
+	var options := [["Bring it home", _bring.bind(p, run)], ["Not now", _not_now.bind(p, run)]]
+	if not met.new:  # On top: the page stands on its foot, so the two that are always there keep their places under a thumb.
+		options.push_front(["Wave goodbye", _wave_off.bind(p, run)])
 	game.hud.open_choice(question, options)
 
 
@@ -295,7 +294,9 @@ func _wave_off(p: SmallCrabs.Pal, run: int) -> void:
 	game.hud.close()
 	if run != crabs._run:
 		return
-	crabs.rules.wave_off(crabs._where, game.clock.now())
+	var kind: String = crabs._here.kind
+	if crabs.rules.wave_off(crabs._where, game.clock.now()):
+		game.hud.say(crabs.say("waved", {"kind": crabs.rules.kinds[kind].name}), 4.0)
 	_empty_spot()
 	game.person.action = "point"
 	p.joy = 1.0

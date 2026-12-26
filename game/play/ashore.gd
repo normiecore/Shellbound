@@ -3,6 +3,7 @@ extends Node
 ## Going down to the beach and back. The crab turns, wades in, and lowers its small claw as a step. The beach is
 ## always there to see from the garden, so nothing has to be hidden while it happens.
 
+const BurrowsDress := preload("res://world/dress/burrows.gd")
 const PAT := 30.0  ## Seconds in which a second touch on it goes up. Slow hands and slow readers need more than a few.
 const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's middle.
 const CLAW_Z := 13.2
@@ -672,6 +673,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			game.person.play("wave")
 	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
 		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
+	elif _in_round_door(at):  # Anywhere in the opening, not only on the step: through it lies the hill, too steep to climb.
+		game.sound.play("step")
+		game.walker.go([through_from(shore.spot("burrow_door"))] as Array[Vector2i], false)
 	elif shore.place == "grass_shoulder" and sim.walked_in == "" and _touch_old_shell(shore, origin, ray, hit):
 		return
 	elif _bare_patch(at) != "":
@@ -1335,3 +1339,14 @@ func _choose_lamp(option: String) -> void:
 			bartle.play("wave")
 	var said: Dictionary = game.words.choices.c_lamp
 	game.hud.say(said.results[1] if option == "dark" else said.by_day if game.light_now() == "day" else said.results[0], 5.0)
+
+
+func _in_round_door(at: Vector2) -> bool:
+	var middle: Vector3 = game.shore.to_global(BurrowsDress.WAY_IN + Vector3(0, BurrowsDress.UP, 0))
+	return game.sim.here() == "grass_shoulder" and middle.distance_to(game.person.global_position) < CloseUp.FAR and on_round(middle, BurrowsDress.ROUND, at)
+
+
+## Whether a touch is on something round, this wide from its middle.
+func on_round(middle: Vector3, wide: float, at: Vector2) -> bool:
+	var view: View = game.view
+	return not view.is_position_behind(middle) and view.unproject_position(middle).distance_to(at) < view.unproject_position(middle).distance_to(view.unproject_position(middle + view.global_basis.x * wide))

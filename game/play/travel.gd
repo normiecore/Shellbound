@@ -98,10 +98,33 @@ func eye_gap(at: Vector2) -> float:
 ## so it makes no sound and says nothing: a little dust, and both eyes come round to see who it was.
 ## Its moods have already answered for a claw, a leg, an eye or its face.
 func touch_shell(where: Vector3, what := "shell") -> void:
+	if what == "face" and offer_present():
+		return
 	if what not in ["eye", "claw"]:
 		game.crab.slow_blink = 1.5
 	_felt = 3.0
 	game.hands.puff(where, 0.6)
+
+
+## While a present is what is asked for, its face is where people take it. Returns whether that was the thing to do.
+func offer_present() -> bool:
+	var gifts: Dictionary = game.sim.state.bag.gifts
+	if not game.ideas_on or game.nipper.idea.get("id", "") != "give" or gifts.is_empty() or game.hud.is_open() or game.hands.busy():
+		return false
+	var id: String = game.nipper.idea.get("show", "")
+	if not gifts.has(id):
+		id = gifts.keys()[0]
+	var lines: Dictionary = game.words.steps.present
+	var gift: String = game.content.plants.get(id, {}).get("gift", "present")
+	game.sound.play("tap")
+	game.hud.hush()
+	game.hud.open_choice((lines.ask as String).format({"crab": game.sentence_name(), "gift": gift}), [
+		[(lines.give as String).format({"gift": gift}), func() -> void:
+			game.hud.close()
+			if game.sim.state.bag.gifts.has(id):
+				game.hands.hold_out(id)],
+		[lines.stay if seated else lines.sit, game.hud.close if seated else go]], game.hud.close)
+	return true
 
 
 ## A hand on its eye or its face, from the seat in front of it. Once a visit there are words for that.
@@ -328,11 +351,13 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 					_show(p)
 				return
 	if eye_gap(at) < EYE_REACH:
+		if offer_present():
+			return
 		game.moods.touch(at)
 		pet()
 		return
 	var part: String = game.moods.touch(at)
-	if part == "face":
+	if part == "face" and not offer_present():
 		pet()
 	if part != "":
 		return
