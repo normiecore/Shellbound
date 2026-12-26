@@ -3,6 +3,8 @@ extends RefCounted
 ## What goes along to fish with: the rod off its foot, held in two hands, a small float and a small bucket. In metres.
 
 const TIP := Vector3(0, 0.34, 1.95)  ## Of the rod, from where the front hand holds it. It points along +z.
+const FAR_TIP := Vector3(0, 0.58, 2.85)  ## The same for the longer one.
+const NET := 1.5  ## From the hand to the middle of the net.
 const RIM := 0.165  ## How wide the bucket is at its water,
 const DEEP := 0.20  ## and how high that stands.
 const TALL := 0.27
@@ -21,16 +23,40 @@ static func _keep(id: String, draw: Callable) -> ArrayMesh:
 	return _made[id]
 
 
-static func rod() -> ArrayMesh:
-	return _keep("rod", func(m: MeshKit) -> void:
+static func rod(far := false) -> ArrayMesh:
+	return _keep("rod_far" if far else "rod", func(m: MeshKit) -> void:
 		var line := [Vector3(0, -0.10, -0.42), Vector3(0, 0, 0), Vector3(0, 0.15, 0.75), Vector3(0, 0.29, 1.45), TIP]
+		if far:  # Two canes, with a rope wound round where they meet.
+			line = [Vector3(0, -0.12, -0.52), Vector3(0, 0, 0), Vector3(0, 0.20, 1.05), Vector3(0, 0.42, 2.10), FAR_TIP]
+			m.tube([Vector3(0, 0.17, 0.90), Vector3(0, 0.235, 1.22)], [0.030, 0.027], SeaCupModels.CORD, 8, 4)
+			m.ball(FAR_TIP, Vector3.ONE * 0.016, SeaCupModels.BRICK, 7, 5)
 		m.tube(line, [0.027, 0.025, 0.019, 0.013, 0.008], func(u: float, v: float, _p: Vector3) -> Color:
 			var ring := absf(fposmod(v * 9.0, 1.0) - 0.5)
 			return SeaCupModels.BAMBOO.lerp(Color("8f9a55"), 0.35 + 0.35 * sin(v * 9.0 + u * 3.0)).lerp(Color("7a5a35"), smoothstep(0.42, 0.47, ring)), 8, 30)
 		m.tube([Vector3(0, -0.075, -0.32), Vector3(0, 0.02, 0.10)], [0.034, 0.032], SeaCupModels.CORD, 8, 3)  # Cord wound round the grip.
 		for z: float in [-0.32, 0.10]:
 			m.ball(Vector3(0, 0.02 if z > 0.0 else -0.075, z), Vector3(0.037, 0.037, 0.016), SeaCupModels.BRICK, 8, 6)
-		m.ball(TIP, Vector3.ONE * 0.016, SeaCupModels.BRICK, 7, 5))
+		if not far:
+			m.ball(TIP, Vector3.ONE * 0.016, SeaCupModels.BRICK, 7, 5))
+
+
+## A bag of knotted grass on a bent stick. Its handle comes from -z, and the middle of its mouth is at NET.
+static func net() -> ArrayMesh:
+	return _keep("net", func(m: MeshKit) -> void:
+		var wood := Color("a67c4d")
+		var grass := Color("d8c68a")
+		m.tube([Vector3(0, 0, -0.35), Vector3(0, 0.01, 0.5), Vector3(0, 0, NET - 0.19)], [0.020, 0.018, 0.016], wood, 8, 10)
+		m.tube([Vector3(0, 0, NET - 0.32), Vector3(0, 0, NET - 0.17)], [0.024, 0.024], SeaCupModels.CORD, 8, 2)
+		var ring := range(17).map(func(i: int) -> Vector3: return Vector3(sin(i * TAU / 16.0) * 0.19, 0, NET - cos(i * TAU / 16.0) * 0.19))
+		m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.012), wood, 6, 32)
+		var at := func(a: float, k: float) -> Vector3:  # Down the bag, from the mouth to the bottom.
+			var r := 0.185 * cos(k * 1.35)
+			return Vector3(sin(a) * r, -0.20 * sin(k * PI * 0.5), NET - cos(a) * r)
+		for i in 12:
+			var a := TAU * i / 12.0
+			for way: float in [-1.0, 1.0]:  # Two rounds of threads that lean across each other are knots enough.
+				var thread := range(6).map(func(n: int) -> Vector3: return at.call(a + way * n * 0.16, n / 5.0))
+				m.tube(thread, thread.map(func(_p: Vector3) -> float: return 0.0042), grass, 4, 6))
 
 
 ## It sits in the water at 0, half in and half out.

@@ -28,7 +28,7 @@ func is_here() -> bool:
 
 
 func _what() -> int:
-	return hash([Fishing.bucket(game.sim), Fishing.has_pail(game.sim)])
+	return hash([Fishing.bucket(game.sim), Fishing.has(game.sim, "pail")])
 
 
 func _show() -> void:
@@ -41,7 +41,7 @@ func _show() -> void:
 	var now := _what()
 	if now != _shown:
 		_shown = now
-		_node.fill(fish, Fishing.has_pail(game.sim))
+		_node.fill(fish, Fishing.has(game.sim, "pail"))
 
 
 func step(dt: float) -> void:
@@ -71,9 +71,9 @@ func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 		return false
 	if not game.is_sure():
 		return true
-	if Fishing.known_in_bucket(game.sim).is_empty() and not Fishing.wants_pail(game.sim):
+	if Fishing.known_in_bucket(game.sim).is_empty() and Fishing.offer(game.sim) == "":
 		game.sound.effect("clay", 1.2, 0.5)
-		game.hud.say(game.words.fishing.empty_pail if Fishing.has_pail(game.sim) else game.words.fishing.empty, 4.0)
+		game.hud.say(game.words.fishing.empty_pail if Fishing.has(game.sim, "pail") else game.words.fishing.empty, 4.0)
 	else:
 		start()
 	return true
@@ -107,29 +107,37 @@ func also() -> Dictionary:
 	return {} if _tipping or Fishing.known_in_bucket(game.sim).is_empty() else _larger()
 
 
-## Once the bucket has been too small, a pail for twice as many can be made of planks right here.
+## What fishing has shown to be missing can be made right here: a pail, a net or a longer rod, one at a time.
 func _larger() -> Dictionary:
-	return {"say": game.words.fishing.pail, "do": _make_pail} if Fishing.wants_pail(game.sim) else {}
+	var gear := Fishing.offer(game.sim)
+	return {"say": game.words.fishing.gear[gear].make, "do": _make.bind(gear)} if gear != "" else {}
 
 
-func _make_pail() -> void:
-	var words: Dictionary = game.words.fishing
-	if not Fishing.make_pail(game.sim):
-		var short: int = Fishing.pail_needs(game.sim).get("planks", 0)
+func _make(gear: String) -> void:
+	var words: Dictionary = game.words.fishing.gear[gear]
+	var short := Fishing.needs(game.sim, gear)
+	if not Fishing.make(game.sim, gear):
+		var kind: String = short.keys()[0]
 		game.sound.effect("tap", 0.7, 0.7)
-		say("%s %s" % [(words.pail_one if short == 1 else words.pail_short).format({"n": short}), game.where_from("planks")], 7.0)
+		var missing := " and ".join(short.keys().map(func(m: String) -> String: return _count(m, short[m])))
+		say("%s %s" % [words.takes.format({"what": missing}), game.where_from(kind)], 7.0)
 		return
-	_node.fill(Fishing.bucket(game.sim), true)
-	_shown = _what()
 	game.sound.effect("make", 1.0, 0.8)
 	game.save()
-	say(words.pail_made, 6.0)
-	if not game.view.still:
-		_node.scale = Vector3.ONE * 0.7
-		_node.create_tween().tween_property(_node, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if Fishing.known_in_bucket(game.sim).is_empty():
+	say(words.made, 7.0)
+	if gear == "pail":
+		_node.fill(Fishing.bucket(game.sim), true)
+		_shown = _what()
+		if not game.view.still:
+			_node.scale = Vector3.ONE * 0.7
+			_node.create_tween().tween_property(_node, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if Fishing.known_in_bucket(game.sim).is_empty() and Fishing.offer(game.sim) == "":
 		leave.call_deferred()
-		game.hud.say.call_deferred(words.pail_made, 6.0)
+		game.hud.say.call_deferred(words.made, 7.0)
+
+
+func _count(kind: String, n: int) -> String:
+	return "%d %s" % [n, game.words.fishing.pieces[kind][0 if n == 1 else 1]]
 
 
 func _tip(dt: float) -> void:
@@ -162,7 +170,7 @@ func _tip(dt: float) -> void:
 		game.home.add_child(one)
 		_flying.append([one, _node.transform * Vector3(-0.17, _node.tall(), 0), 0.0])
 		_let_in(0)
-		_node.fill(Fishing.bucket(game.sim), Fishing.has_pail(game.sim))
+		_node.fill(Fishing.bucket(game.sim), Fishing.has(game.sim, "pail"))
 		_shown = _what()
 	for each: Array in _flying.duplicate():
 		each[2] += dt

@@ -756,6 +756,8 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 			add.call(_secret_gap(area, at), reach * 1.2, _go_and.bind(area.spot("secret"), _find.bind(area)))
 	for area: Shore in here:
 		for pool: Vector3 in _pools(area):
+			if game.pastimes.named("fishing").has_pool(pool):
+				continue
 			add.call(_gap_to_pool(area, pool, at, origin, ray), reach * 1.2, _look_in.bind(area, pool))
 	add.call(game.tides.gap(at), INF, game.tides.tap_ashore.bind(at))
 	if not is_asked_for(at):  # A small crab may sit in the very tuft of grass.
