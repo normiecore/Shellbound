@@ -20,6 +20,18 @@ const AFTER := {
 	"grass_shoulder": [{"seen": "told:shell"}],
 	"middle": [{"did": "doris:dug", "n": 3}],
 }
+## The trees that can be cleared away once their place lets go of a cutting (core/wild.gd), by the tile they stand on, as in
+## Shore.SPOTS, and what each is in AT. The rest stay: one at the Green Pool holds up the bough that somebody sits on, and
+## others stand where nobody comes near.
+const TREES := {
+	"river_mouth": {"tree_0_6": "broadleaf", "tree_1_3": "broadleaf", "tree_15_5": "broadleaf", "tree_14_3": "broadleaf", "tree_14_12": "mangrove"},
+	"green_pool": {"tree_0_13": "broadleaf", "tree_15_13": "broadleaf", "tree_15_10": "broadleaf", "tree_0_4": "broadleaf", "tree_15_5": "broadleaf",
+		"tree_3_14": "tree_fern", "tree_1_6": "tree_fern", "tree_14_7": "tree_fern"},
+	"grass_shoulder": {"tree_1_8": "wind_tree", "tree_6_2": "wind_tree", "tree_7_1": "wind_tree", "tree_15_6": "wind_tree"},
+	"middle": {"tree_1_2": "broadleaf", "tree_14_1": "broadleaf", "tree_0_6": "tree_fern", "tree_11_1": "tree_fern", "tree_15_4": "tree_fern",
+		"tree_2_5": "shrub_white", "tree_1_9": "shrub_pink", "tree_3_11": "shrub_pink", "tree_11_11": "shrub_white", "tree_14_11": "shrub_white",
+		"tree_10_2": "shrub_pink", "tree_12_4": "shrub_white", "tree_2_14": "shrub_white", "tree_12_14": "shrub_pink"},
+}
 const ALL := ["beach_hibiscus", "tree_fern", "tea_tree", "boronia", "white_boronia", "mangrove"]
 const IN_WATER := ["mangrove"]  ## These stand in a pond and nowhere else.
 const GIVES := {"beach_hibiscus": {"fibre": 2}}  ## Materials that come with what is picked.
@@ -44,6 +56,21 @@ static func seed_word(id: String, many := 1) -> String:
 ## The plant that stands there as `what`, or "".
 static func at(place: String, what: String) -> String:
 	return AT.get(place, {}).get(what, "")
+
+
+## The plant that a tree in TREES is, or "".
+static func tree(place: String, id: String) -> String:
+	return at(place, TREES.get(place, {}).get(id, ""))
+
+
+## Its name in TREES by its tile, counted in its own place, or "" if it stays.
+static func tree_on(place: String, tile: Vector2i) -> String:
+	var id := "tree_%d_%d" % [tile.x, tile.y]
+	return id if TREES.get(place, {}).has(id) else ""
+
+
+static func tile_of(id: String) -> Vector2i:
+	return Vector2i(int(id.get_slice("_", 1)), int(id.get_slice("_", 2)))
 
 
 static func is_open(sim: Sim, place: String) -> bool:

@@ -128,6 +128,11 @@ func at_home() -> void:
 	var mangrove: Dictionary = sim.state.home.plants[-1]
 	var pods := int(sim.state.bag.gifts.get("mangrove", 0))
 	await tap_at(on_screen(main.home.things[int(mangrove.uid)].global_position + Vector3(0, 0.9, 0)))
+	await until(func() -> bool: return main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind == "pick" and t.at != Vector2.INF), "touched, one in the water asks first", 10.0)
+	await wait(0.6)
+	for token: Dictionary in main.arrange.tokens.duplicate():
+		if token.kind == "pick":
+			await tap_at(token.at)
 	await until(func() -> bool: return int(sim.state.bag.gifts.get("mangrove", 0)) > pods, "one in the water can be picked from the bank", 10.0)
 	await wait(1.0)
 	# Tea.
@@ -154,6 +159,7 @@ func go_up_to(kind: String, area: Shore) -> void:
 					main.view.recentre()
 					main.hud.hush()
 					await wait(1.2)
+					main.hud.hush()  # Nothing else may be being said: its word waits for nobody.
 					main.walker.go([tile] as Array[Vector2i], true, main.ashore._look_at.bind(tile))
 					await until(func() -> bool: return not main.walker.is_walking(), "getting to the %s" % kind)
 					return
@@ -172,7 +178,7 @@ func by_touch() -> void:
 	await picture("3_before")
 	finish("river_mouth")
 	await go_up_to("broadleaf", main.shore)
-	await until(func() -> bool: return main.wild.tokens.size() == 1 and main.wild._out >= 1.0, "after it there is something to have", 5.0)
+	await until(func() -> bool: return main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["cut", "clear"] and main.wild._out >= 1.0, "after it there is something to have", 5.0)
 	await wait(0.8)
 	await picture("4_offered")
 	await press("cut")
@@ -186,7 +192,7 @@ func by_touch() -> void:
 	await until(func() -> bool: return main.wild._id == "", "it all goes by itself", 20.0)
 	await go_up_to("broadleaf", main.shore)
 	await until(func() -> bool: return main.wild._id != "" and main.wild._out >= 1.0, "and then the tree says when there is another", 5.0)
-	check(main.wild.tokens.is_empty(), "with nothing to press")
+	check(main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["clear"], "with none to take now")
 	await picture("6_later")
 	await go_up_to("mangrove", main.shore)
 	await press("cut")
