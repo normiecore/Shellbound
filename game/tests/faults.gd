@@ -50,7 +50,7 @@ func _initialize() -> void:
 		var name: String = method.name
 		if not name.begins_with("case_") or not only.is_empty() and name.trim_prefix("case_") not in only:
 			continue
-		if only.is_empty() and (name.trim_prefix("case_") in second_half()) != (OS.get_environment("HALF") == "2"):
+		if only.is_empty() and not second_half().is_empty() and (name.trim_prefix("case_") in second_half()) != (OS.get_environment("HALF") == "2"):
 			continue
 		var before := failures.size()
 		var from := Time.get_ticks_msec()
