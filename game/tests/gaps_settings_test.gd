@@ -67,6 +67,15 @@ func case_music_waits_and_says_so() -> void:
 	main.open_volume()
 	await wait(0.3)
 	check("Music waits" in lines(), "with the news on, it says why Music is quiet")
+	main._keep_option("text", 1.45)
+	main.apply_wishes()
+	main.open_volume()
+	await wait(0.5)
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+	for part: Control in main.hud._sheet.get_children():
+		check(screen.encloses(part.get_global_rect()), "in the largest words it still fits: %s" % part.get_global_rect())
+	main._keep_option("text", 1.0)
+	main.apply_wishes()
 	main.sound.others = false
 	main.hud.close()
 
