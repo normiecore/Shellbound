@@ -13,16 +13,21 @@ page is not about it.
 ## Next build
 
 New
-- Visit friends whenever you like, whether they're in or out. When you're both playing, you see each other.
+- Visit friends whenever you like, whether they're in or out. When you're both playing, you see each other. You both need this version.
 - All your friends are on one page, and an invitation is a link they tap.
-- Give a friend anything from your satchel.
+- Give a friend anything from your satchel, or swap things when you're in the same garden.
+- Every home has a fruit of its own.
 - Things in your satchel are quicker to find, and you can pull it up to see them all.
 - The island hangs together better, with softer ground and hills in a light haze.
 - You can put a flower back after picking it.
 
 Fixed
 - Friends look the same on your phone as they do on their own.
+- Pages have more room, and your homes are in one plain list.
 - Many smaller faults.
+
+Please try
+- With twenty minutes to spare and the phone off its charger: the cog, More, For testing, Test this phone, then the stress test. Your home stays as it is.
 
 ## 20261225.1436
 
