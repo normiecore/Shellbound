@@ -25,7 +25,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	for kind: String in Materials.PLAIN:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	for kind: String in Materials.FOUND + Materials.SPECIAL.keys():
-		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
+		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30] if kind != "copper_crab" else [[PatchModels.gift(kind)], 1.2, 1.0]
 	for kind: String in Materials.MADE:
 		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
