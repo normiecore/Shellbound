@@ -632,7 +632,8 @@ func fill(cloth: Cloth) -> void:
 			"name": "Take it off", "under": Satchel.list({"fibre": 2})}
 		var short := 2 - int(game.sim.state.bag.materials.get("fibre", 0))
 		if short > 0:
-			rug.short = "%d more fibre" % short
+			rug.short = Satchel.list({"fibre": short}) + " more"
+			rug.from = "fibre"
 		cloth.things.append(rug)
 		cloth.things.append({"kind": "unpick", "id": stripes[-1], "picture": _wool(stripes[-1]), "name": "Unpick", "under": "the last one"})
 	if stripes.size() < 5:
