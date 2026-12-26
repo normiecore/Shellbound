@@ -498,6 +498,7 @@ const TOGETHER := [
 	preload("res://world/far_sand.gd"),
 	preload("res://world/field.gd"),
 	preload("res://world/folk_habits.gd"),
+	preload("res://world/given_back.gd"),
 	preload("res://world/going_by.gd"),
 	preload("res://world/ground.gd"),
 	preload("res://world/growth.gd"),

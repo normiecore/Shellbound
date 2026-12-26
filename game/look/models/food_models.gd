@@ -2,7 +2,7 @@ class_name FoodModels
 extends RefCounted
 ## Bowls of food, one shape for them all with its own colours, and one larger thing on top that says what it is.
 
-const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button", "k_sea_glass", "k_kite_bow", "k_paper_boat"]  ## Finds from the headland, the cove, the gull and the tide, and from Wren.
+const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button", "k_sea_glass", "k_kite_bow", "k_paper_boat", "ticket_punch"]  ## Finds from the headland, the cove, the gull and the tide, and from Wren.
 
 ## Dishes with a `form` share one drawing in these two colours, repainted for each, so they add little to the download.
 const FORMS := ["soup", "roast", "cakes", "toasted", "sweets", "pudding", "baked", "salad", "tea", "drink", "parcels", "skewers", "squares", "chips", "loaf",
