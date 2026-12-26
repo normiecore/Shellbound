@@ -11,6 +11,7 @@ extends RefCounted
 ##   PAINT   the colour in it that a flower can change
 ##   MOVES   {part: pivot}: parts that move. `static func _x__part(m)` draws each where it belongs on the thing
 ##   SOIL    how high up a plant stands in it
+##   CEILING how tall a plant can grow in it before it meets a roof
 ##   WATER   how high the water in it is, for whoever sits in it
 ##   MATTER  wood, stone or cloth, for how it lands
 ##   STARTS_OFF  true for something that isn't lit until somebody lights it
@@ -39,6 +40,7 @@ const SETS := {
 	"inner": preload("res://look/models/home/inner.gd"),
 	"parlour": preload("res://look/models/home/parlour.gd"),
 	"yard": preload("res://look/models/home/yard.gd"),
+	"glass": preload("res://look/models/home/glass.gd"),
 }
 
 static var _with_state := {}  ## Which of them have a state(), and a drawn(): asked for everything in the garden, every time it is looked over.

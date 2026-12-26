@@ -90,6 +90,11 @@ func leaves_enough() -> void:
 	check(Jobs.next_load(s, c, T0).is_empty(), "what is being sawn stays there")
 	check(Jobs.next_load(s, c, T0 + 9999.0).get("way") == "out", "and what is done is brought out")
 	check(Jobs.next_load(s, c, T0 + 9999.0, {int(saw.uid): true}).is_empty(), "unless somebody else is at it")
+	var wheel := lay(s, "water_wheel")
+	wheel.built = Wheel.BELT
+	check(Jobs.next_load(s, c, T0 + 9999.0).is_empty(), "nor does it touch the saw while the water wheel's belt works that")
+	Wheel.turn_belt(s, wheel)
+	check(Jobs.next_load(s, c, T0 + 9999.0).get("way") == "out", "but it does with the belt off")
 	c.did = Jobs.A_DAY.carry
 	check(Jobs.next_load(s, c, T0 + 9999.0).is_empty(), "a few times a day is enough")
 

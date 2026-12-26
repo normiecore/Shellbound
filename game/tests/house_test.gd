@@ -83,6 +83,9 @@ func test_glazed() -> void:
 	for i in Land.PLAIN + 1:
 		large.home.items.append({"id": Land.BOARDS, "tile": [i, 20], "turn": 0, "uid": 9000 + i})
 	check(SaveFile.version_of(large) == 6, "and a large garden beside it doesn't make it older")
+	var wet: Dictionary = sim.state.duplicate(true)
+	wet.home.plants.append({"id": Cuttings.IN_WATER[0], "tile": [2, 20]})
+	check(SaveFile.version_of(wet) == 6, "nor does a mangrove")
 	var again: Dictionary = JSON.parse_string(JSON.stringify(House.at(sim, ROOM[0])))
 	check(House.mend(again) and again.wall == "glazed_jun", "it is saved as it is")
 	check(Friends.tidy_thing(again, sim.content).get("wall") == "glazed_jun", "and friends see it")

@@ -91,6 +91,8 @@ func fill(cloth: Cloth) -> void:
 	for i in Rooms.STYLES.size():
 		var look: String = "floor_" + Rooms.STYLES[i]
 		cloth.things.append({"kind": "look", "id": look, "picture": _sample(look), "name": line(look), "under": "how it is now" if i == below else line("floor_under")})
+	if Loft.stair(game.sim.state.home) != null:
+		cloth.things.append({"kind": "stairs", "id": "stairs", "picture": _sample("stairs"), "name": line("stairs"), "under": line("stairs_under")})
 
 
 func _sample(look: String) -> Texture2D:
@@ -103,12 +105,16 @@ func _sample(look: String) -> Texture2D:
 func _paint(look: String) -> void:
 	await Thumbs.add_room(game.hud.thumbs, game.look, self, look)
 	for each: Dictionary in game.hud.cloth.things:
-		if each.kind == "look" and each.id == look:
+		if each.kind in ["look", "stairs"] and each.id == look:
 			each.picture = game.hud.thumbs.get("room:" + look)
 	game.hud.cloth.queue_redraw()
 
 
 func act(choice: Dictionary) -> void:
-	if choice.kind == "look":
+	if choice.kind == "stairs":
+		game.hud.cloth.open = false
+		game.rooms.moving_stairs = true
+		say("stairs_where", 5.0)
+	elif choice.kind == "look":
 		game.hud.cloth.open = false
 		game.rooms.dress(Rooms.STYLES.find(choice.id.trim_prefix("floor_")), choice.id.begins_with("floor_"))

@@ -54,13 +54,13 @@ static func care(sim: Sim, plant: Dictionary, now: float) -> bool:
 	return true
 
 
-## Pick what a grown plant is offering, and one more where bees come. Returns {gift, seed, n, more, crossed} or nothing, and with it
+## Pick what a grown plant is offering, and one more where bees come and one under a round window. Returns {gift, seed, n, more, crossed} or nothing, and with it
 ## what `unpick` needs: `was` and `until`, when it bore and when it will again, and `bloom`, since when the new sort's was open.
 static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	if not sim.has_gift(plant, now):
 		return {}
 	var bag: Dictionary = sim.state.bag
-	var n := int(sim.content.rules.harvest_gives.gift) + int(Links.has_bees(sim, plant)) + int(plant in Links.by_a_lamp(sim))
+	var n := int(sim.content.rules.harvest_gives.gift) + int(Links.has_bees(sim, plant)) + int(plant in Links.by_a_lamp(sim)) + UnderGlass.more(sim, plant)
 	bag.gifts[plant.id] = int(bag.gifts.get(plant.id, 0)) + n
 	var more: Dictionary = Cuttings.GIVES.get(plant.id, {})
 	for m: String in more:
