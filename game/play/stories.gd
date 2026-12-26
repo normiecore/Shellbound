@@ -582,24 +582,55 @@ func _beside(house: Dictionary, step: Vector2i) -> Vector2i:
 	return best
 
 
+## Whether the player is in a drawn room that has a door into this house.
+func is_beside_door(sim: Sim, house: Dictionary) -> bool:
+	var line: Array = House.plan(sim).joins.get(int(house.uid), [])
+	return not line.is_empty() and line[2] == House.INTO[0] and House.plan(sim).rooms.any(func(r: Array) -> bool: return line[0] in r and game.walker.tile in r)
+
+
+## The house that a touch goes into by the door from a drawn room, from inside that room, or {}. A friend's home has rules of
+## its own.
+func house_through(at: Vector2, sim: Sim, home: Home) -> Dictionary:
+	for uid: int in House.plan(sim).joins:
+		var house: Dictionary = sim.by_uid(uid)
+		if house.is_empty() or not is_beside_door(sim, house):
+			continue
+		var line: Array = House.plan(sim).joins[uid]
+		var side: Vector2i = Rims.SIDES[line[1]]
+		var foot: Vector3 = home.tile_middle(line[0]) + Vector3(side.x, 0, side.y) * 0.5
+		if [0.4, 0.9, 1.4].any(func(y: float) -> bool: return game.screen_gap(home.to_global(foot + Vector3(0, y, 0)), at) < minf(28.0, game.hands.gap_to_thing)):
+			return house
+	return {}
+
+
+func tap_between(at: Vector2) -> bool:
+	var house := house_through(at, game.sim, game.home)
+	if not house.is_empty():
+		go_in(house)
+	return not house.is_empty()
+
+
 ## Through the door, into the room behind it (play/indoors.gd). Without one, a light comes on.
 func go_in(house: Dictionary) -> void:
 	var turned := Basis(Vector3.UP, -int(house.turn) * PI * 0.5)
 	var tile := doorstep(house)
-	if game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(house)) or not game.open_at_home(tile):
+	var by_side := is_beside_door(game.sim, house)
+	if by_side:
+		tile = House.plan(game.sim).joins[int(house.uid)][0]
+	elif game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(house)) or not game.open_at_home(tile):
 		tile = _beside(house, tile)
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
 		if not game.home.things.has(int(house.uid)):
 			return
 		game.sound.play("knock")
 		game.home.pop(int(house.uid), 0.03, false)
-		if game.rooms.enter(house):
+		if game.rooms.enter(house, by_side):
 			return
 		game.person.rotation.y = turned.get_euler().y + PI
 		game.person.visible = false
 		inside = int(house.uid)
 		_puff = 1.0
-		_pane = game.look.put_mesh(BuildModels.light(house.id), game.home)
+		_pane = game.look.put_mesh(BuildModels.light(house), game.home)
 		_pane.transform = game.home.rest_of(house)
 		say("inside_full" if Rooms.LEVELS.has(house.id) and not Rooms.has_room(house) else "inside", 6.0)
 		await _wait(1.8)
@@ -640,7 +671,7 @@ func _indoors(dt: float) -> void:
 	if _puff <= 0.0:
 		_puff = 2.4
 		var house: Dictionary = game.sim.by_uid(inside)
-		game.hands.puff(game.home.global_transform * (game.home.rest_of(house) * BuildModels.CHIMNEY[house.id]), 0.5)
+		game.hands.puff(game.home.global_transform * (game.home.rest_of(house) * BuildModels.chimney(house)), 0.5)
 
 
 ## The chime's tune. Honeyeaters who live here have learnt it, nearly.

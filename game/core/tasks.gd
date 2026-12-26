@@ -291,7 +291,7 @@ static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
 	var steps := [_step(said.take, sock != "", "socks")]
 	if sock != "":
 		var house := Rooms.house_with(sim, "washing_line")
-		var up: bool = sock == "pair" or not house.is_empty() or not Tales.line_of(sim).is_empty() or sim.stored_count("washing_line") == 0
+		var up: bool = sock == "pair" or not house.is_empty() or not Tales.line_of(sim).is_empty() or Sizes.stored(sim, "washing_line") == ""
 		if not up:
 			steps.append(_step(said.line, false, "sock_line"))
 		steps.append(_step(said.hang, sock != "held", Guide.leads_to(house, "sock_inside", "sock")))
@@ -370,9 +370,9 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 
 ## Two things that would do each other good, once Nipper has said so, and those that already do.
 static func _links(sim: Sim, words: Dictionary, out: Array) -> void:
-	for link: String in ["bees", "pond", "moths"]:
+	for link: String in ["bees", "pond", "moths", "shade"]:
 		var found := Links.has(sim, link)
-		if found and sim.seen("link:" + link) or not found and link != "moths" and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
+		if found and sim.seen("link:" + link) or not found and link in ["bees", "pond"] and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
 			var said: Dictionary = words.mind.links[link]
 			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, found)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after if found else ""})
 

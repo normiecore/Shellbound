@@ -5,7 +5,7 @@ extends RefCounted
 
 const FINE := 0.016  ## How far a wild plant may be from the one at home, in metres. River Mouth has little to spare.
 
-const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark", "ship_wheel"]
+const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark", "ship_wheel", "ship_window", "copper_crab"]
 
 static var _made := {}
 
@@ -20,7 +20,7 @@ static func gift(kind: String) -> Mesh:
 
 ## Where the star goes over it.
 static func high(kind: String) -> float:
-	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05}
+	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05, "ship_window": 0.95, "copper_crab": 1.0}
 	if Favours.is_lost(kind):
 		return 0.55
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
@@ -352,6 +352,19 @@ static func _bark_gift() -> MeshKit:
 	return m
 
 
+## Down in the long grass, where the wind has dropped it.
+static func _copper_crab_stem() -> MeshKit:
+	return _fibre_stem()
+
+
+## The vane for a cottage's roof (BuildModels.vane), with its rod stuck in the ground.
+static func _copper_crab_gift() -> MeshKit:
+	var m := MeshKit.new(94)
+	m.xf = Transform3D(Basis(Vector3.UP, 0.30) * Basis(Vector3.BACK, 0.24), Vector3(0.0, 0.14, 0.30))
+	BuildModels._draw_vane(m)
+	return m
+
+
 ## Among the driftwood, against the same old root.
 static func _ship_wheel_stem() -> MeshKit:
 	return _driftwood_stem()
@@ -361,4 +374,15 @@ static func _ship_wheel_stem() -> MeshKit:
 static func _ship_wheel_gift() -> MeshKit:
 	var m := MeshKit.new(93)
 	FurnitureModels.SETS.yard.ship_wheel(m, Transform3D(Basis(Vector3.UP, -0.15) * Basis(Vector3.RIGHT, -0.32), Vector3(0.0, 0.50, 0.12)), 0.40)
+	return m
+
+
+static func _ship_window_stem() -> MeshKit:
+	return MeshKit.new(94)
+
+
+## A round window off a ship, leaning in the old boat with the light in it.
+static func _ship_window_gift() -> MeshKit:
+	var m := MeshKit.new(95)
+	FurnitureModels.SETS.glass.round_window(m, Transform3D(Basis(Vector3.UP, -0.95) * Basis(Vector3.RIGHT, -0.38), Vector3(0.0, 0.40, 0.08)), 0.34)
 	return m

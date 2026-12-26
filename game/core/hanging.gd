@@ -80,7 +80,7 @@ static func wall_at(sim: Sim, tile: Vector2i, turn: int) -> String:
 	var level := sim.terrace_of(tile)
 	if Content.ROOM_RECTS.has(level):
 		var r := Content.rect_of(level)
-		if r.has_point(tile + Rims.SIDES[turn]):
+		if r.has_point(tile + Rims.SIDES[turn]) or Loft.is_deck(sim.state.home):
 			return ""
 		var side: String = ["back", "right", "front", "left"][turn]
 		var across := turn % 2 == 0
@@ -89,7 +89,9 @@ static func wall_at(sim: Sim, tile: Vector2i, turn: int) -> String:
 		if turn in [2, 3]:  # Those two are drawn from the other end.
 			along = -along
 		if side == "right":
-			return "door" if tile.y - r.position.y == Room.DOOR_ROW[level] else "wall"
+			return "door" if Room.DOOR_ROW.has(level) and tile.y - r.position.y == Room.DOOR_ROW[level] else "wall"
+		if side == "left" and House.side_door_here(sim) == tile:
+			return "door"
 		var hole := RoomModels.window_of(side, long)
 		return "window" if hole != Vector2.ZERO and absf(along - RoomModels.window_at(side, long).x) < (hole.x + 0.24 + WIDE) * 0.5 else "wall"  # With its frame.
 	var line: Array = House.plan(sim).sides.get(Rims.line(tile, turn), [])

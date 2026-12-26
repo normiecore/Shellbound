@@ -29,7 +29,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		game.sites.touch(thing)
 		return true
 	match Hanging.of(thing.id):
-		"washing_line":
+		"washing_line", "short_washing_line", "long_washing_line":
 			if not game.stories.hang(thing):
 				game.dressing.touch_line(thing, at)
 		"sewing_basket": game.dressing.touch_basket(thing)
@@ -152,7 +152,7 @@ func _big_teapot(pot: Dictionary) -> void:
 ## An empty pot wants a seed. One with a plant in it is touched as a plant, so it never gets here.
 ## Whether a pot or a bed still has room for something to grow.
 func has_soil(pot: Dictionary) -> bool:
-	return game.content.is_planter(pot.id) and game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn)).any(func(t: Vector2i) -> bool: return game.sim.plant_at(t).is_empty())
+	return game.content.is_planter(pot.id) and UnderGlass.beds(game.sim, pot).any(func(t: Vector2i) -> bool: return game.sim.plant_at(t).is_empty())
 
 
 ## Whether the satchel has a seed, or a plant that was dug up.

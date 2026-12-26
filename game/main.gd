@@ -1095,7 +1095,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 func show_shelter(on: bool) -> void:
 	home.houses.visible = on
 	for item: Dictionary in sim.state.home.items:
-		if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"] or FurnitureModels.has(item.id) and ObjectModels.height(item.id) > 1.0:
+		if Sizes.kind(item.id) in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"] or FurnitureModels.has(item.id) and ObjectModels.height(item.id) > 1.0:
 			home.show_thing(int(item.uid), on)
 
 
@@ -1470,7 +1470,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_touch_thing(said)
 		return
 	var thing := hands.thing_at(at)
-	if stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
+	if stories.tap_between(at) or stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
 	if thing.is_empty() and tile != null and _go_in(tile):
@@ -1558,6 +1558,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if thing.is_empty() and tile != null:
 		thing = edge
+	if tile != null and content.is_planter(thing.get("id", "")) and sim.item_at(tile) == thing and not UnderGlass.is_bed(sim, thing, tile) and walker.tile != tile:
+		thing = {}  # Into the walk between the beds.
 	if not thing.is_empty() and thing_to_walk_on(thing) and walker.tile != tile:
 		_call_once(thing)
 		thing = {}  # Paths are for walking on. Tap again when you are standing there.

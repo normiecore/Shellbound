@@ -168,6 +168,11 @@ def brick():
     return dict(tile=1.0, relief=0.7, pool=0.5, coat=0.5, ink=1 - up, ink_color="#e0c8a4", inked=0.32, height=blur(h, 0.8))
 
 
+
+def glazed_brick():
+    return dict(brick(), picture="brick", relief=0.45, pool=0.42, coat=1.1, ink_color="#efe2c4", inked=0.5)
+
+
 def tiles():
     up, which, lean, n = _slabs(4, 4, 0.014, 0.018, 0.0, 4, 1.1, 0.0022)
     h = up * (0.012 + 0.0035 * rng(6).random(n)[which] + lean)

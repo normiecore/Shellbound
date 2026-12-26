@@ -43,7 +43,7 @@ func _show_tufts(id: String) -> void:
 	for x in int(b.size.x) + 1:
 		for y in int(b.size.y) + 1:
 			var tile := from + Vector2i(x, y)
-			if [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return home._covered.has(t)):
+			if [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return home._covered.has(t)) or [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].any(func(t: Vector2i) -> bool: return House.is_room(home.sim, t)):
 				covered[Vector2i(x, y)] = true
 	var now := str(covered.keys())
 	if home._tufts.has(id):

@@ -134,7 +134,7 @@ static func place_stored(sim: Sim, id: String, tile: Vector2i, turn: int, now: f
 	if id == "feeder" and item.get("look") is Dictionary:
 		item.look.eats_utc = null  # Nobody could come to it in the satchel.
 	sim.state.home.items.append(item)
-	if id == "washing_line":
+	if Sizes.kind(id) == "washing_line":
 		Wardrobe.line_placed(sim, int(item.uid), now)
 	if not Sites.is_site(id):
 		sim.was_made(id, now, item.memory != "here_before")

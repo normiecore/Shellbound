@@ -13,9 +13,12 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all"}
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "uses": "Uses"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "sow": Color("4f9070")}
+
+
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "sow": Color("4f9070"), "uses": Color("7d6a9c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -211,6 +214,8 @@ func _fill() -> void:
 		elif not game.sim.is_first_visit() and not _is_new(_uid):
 			want.append({"kind": "move"})
 			want.append({"kind": "dig"})
+			if has_uses(thing):
+				want.append({"kind": "uses"})
 		if _undo_of == _uid or _is_changed(_uid) or game.space.can_undo(_uid) or _is_new(_uid) or _is_picked(_uid):
 			want.append({"kind": "back"})
 	var had := tokens.duplicate()
@@ -305,7 +310,7 @@ func _thing_rect() -> Rect2:
 	if thing.is_empty() or not game.home.things.has(_uid):
 		return Rect2()
 	var plant := thing.has("stage")
-	return _rect_of(game.home.things[_uid], thing.id if not plant else "", PlantModels.height(thing.id, int(thing.stage)) if plant else ObjectModels.height(thing.id))
+	return _rect_of(game.home.things[_uid], thing.id if not plant else "", PlantModels.height(thing.id, int(thing.stage)) if plant else ObjectModels.height_of(thing))
 
 
 ## Below the thing, beside it or above it, in that order, and rather where nothing else is.
@@ -562,6 +567,8 @@ func _act(token: Dictionary) -> void:
 			game.hands.dig_up(thing)
 		"rest":
 			tend_rest()
+		"uses":
+			game.cards.open(thing.id)
 
 
 # --- What a touch asks first --------------------------------------------------------------------------------------
@@ -593,7 +600,14 @@ func ask_plant(plant: Dictionary) -> void:
 	if not game.sim.is_first_visit():
 		offers.append(["move", begin_move.bind(plant)])
 		offers.append(["dig", game.hands.dig_up.bind(plant)])
+		if has_uses(plant):
+			offers.append(["uses", game.cards.open.bind(plant.id)])
 	ask(plant, offers)
+
+
+## Whether its card has anything to tell yet.
+func has_uses(plant: Dictionary) -> bool:
+	return game.content.plants.has(plant.id) and not UsesOf.signs(game.sim, plant.id).is_empty()
 
 
 func _pick(plant: Dictionary) -> void:
@@ -849,7 +863,7 @@ func resize(thing: Dictionary, id: String) -> void:
 	_undo_of = -1
 	_resized(thing)
 	if not was.off.is_empty():
-		game.hud.say(game.words.home.shelf_smaller, 5.0)
+		game.hud.say(game.words.home.line_smaller if was.off[0].kind == "garment" else game.words.home.shelf_smaller, 5.0)
 		game.hud.bump()
 	changed(thing, func() -> void:
 		if Sizes.undo(game.sim, thing, was):
@@ -1334,6 +1348,7 @@ func _picture(kind: String, clear: float) -> void:
 		"eat": _bowl(clear)
 		"add", "lay": _plus(Vector2.ZERO, clear)
 		"mend", "build": _hammer(clear)
+		"uses": _asks(clear)
 		"belt": _loop(clear)
 
 
@@ -1344,6 +1359,13 @@ func _stool(clear: float) -> void:
 	for x: float in [-6.0, 6.0]:
 		_layer.draw_line(Vector2(x, -3), Vector2(x * 1.2, 7), ink, 3.0, true)
 	_layer.draw_line(Vector2(-13, 10), Vector2(13, 10), Color(ink, clear * 0.6), 2.0, true)
+
+
+## A question mark, as beside a name in the guide.
+func _asks(clear: float) -> void:
+	var points := 27
+	var wide := _bold.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	_layer.draw_string(_bold, Vector2(-wide * 0.5, 9.0), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(Hud.CREAM, clear))
 
 
 ## A flower on its stalk.
