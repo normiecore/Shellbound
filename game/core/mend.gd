@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "tea": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "fishing": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "tune": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "fishing": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "tune": {}, "pottery": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -145,6 +145,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Swamp.mend(state, said)
 	if state.has("unfold"):
 		Unfold.mend(state, said)
+	if state.has("pottery"):
+		Firing.mend(state, said)
 	if state.has("fruits"):
 		Fruits.mend(state, said)
 	if state.has("fishing"):
@@ -492,6 +494,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 			said.append("%s.%s" % [item.id, part])
 			item.erase(part)
 	Stages.mend(item, said)
+	ClayThings.mend(item, said)
 
 
 ## What is kept on a thing: each in a place of its own, so a place whose dish or flower can't be read is a free one.

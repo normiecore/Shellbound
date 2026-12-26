@@ -25,6 +25,8 @@ var _tea: MultiMeshInstance3D  ## What is in the cups, drawn at once.
 var _pouring: Tween
 var _pot: Node3D  ## The one that is up in the air.
 var _homes := 0
+var _spout := Models.SPOUT
+var _size := 1.0
 
 
 func _init(main: Node) -> void:
@@ -107,11 +109,17 @@ func fill(at_table: Dictionary, leaves: Array) -> void:
 	game.home.add_child(_holder)
 	_holder.transform = Transform3D(Basis(Vector3.UP, node.rotation.y).scaled(Vector3.ONE * House.scale_under(game.sim, at_table)), node.position)
 	var slots: Array = Models.SLOTS[at_table.id]
+	var own := Tea.own_cups(game.sim)
 	for place in slots.size():
 		if Holds.on(at_table)[place] == null:
-			var cup: Node3D = game.look.put_mesh(Models.tea_cup(place), _holder, slots[place], false)
+			var mine: Array = own.pop_front() if not own.is_empty() else []
+			var cup: Node3D = game.look.put_mesh(Models.tea_cup(place) if mine.is_empty() else PotteryModels.of(mine[1]), _holder, slots[place], false)
 			cup.rotation.y = 0.35 if place < slots.size() / 2 else PI + 0.35  # The handle to the right hand of whoever sits there.
-			_cups[place] = {"node": cup, "full": 0.0, "shown": 0.0}
+			_cups[place] = {"node": cup, "full": 0.0, "shown": 0.0, "own": {}}
+			if not mine.is_empty():  # Out of the cupboard for as long as there is tea.
+				cup.scale = Vector3.ONE * Models.cup_size(mine[1])
+				_cups[place].own = mine[1]
+				Meals.poured.append(mine[0])
 	if _cups.is_empty():
 		clear()
 		return
@@ -125,6 +133,8 @@ func fill(at_table: Dictionary, leaves: Array) -> void:
 	_tea.custom_aabb = AABB(Vector3(-1.5, 0.5, -0.6), Vector3(3.0, 0.6, 1.2))
 	_holder.add_child(_tea)
 	_draw_tea()
+	if not Meals.poured.is_empty():
+		game.home.refresh()
 	_pour(_round(), func() -> void: poured.emit(_table, _blend))
 
 
@@ -140,6 +150,10 @@ func clear() -> void:
 	_tea = null
 	_cups = {}
 	_table = {}
+	if not Meals.poured.is_empty():
+		Meals.poured = []
+		if is_instance_valid(game.home):
+			game.home.refresh()
 	_blend = ""
 
 
@@ -176,7 +190,7 @@ func _draw_tea() -> void:
 	for place in _tea.multimesh.instance_count:
 		var cup: Dictionary = _cups.get(place, {})
 		var there: bool = not cup.is_empty() and cup.node.visible
-		_tea.multimesh.set_instance_transform(place, Transform3D(Basis.IDENTITY, cup.node.position if there else Vector3.ZERO) * Models.tea_in(cup.shown if there else 0.0))
+		_tea.multimesh.set_instance_transform(place, Transform3D(Basis.IDENTITY, cup.node.position if there else Vector3.ZERO) * Models.tea_in(cup.shown if there else 0.0, cup.own if there else {}))
 
 
 ## The places with a cup, in the order the pot goes round: along the edge, so that it needn't cross what stands beside it.
@@ -194,6 +208,8 @@ func _pour(places: Array, then := Callable()) -> void:
 	var node: Node3D = game.home.things.get(int(_table.uid))
 	_pot = node.get_node_or_null("teapot") if node else null
 	_pouring = _holder.create_tween()
+	_spout = Models.spout_of(Tea.pot_on(_table))
+	_size = float(Models.POT_AT[_table.id][2]) * Models.fits(Tea.pot_on(_table))
 	if _pot == null or game.view.still:  # Less movement: the cups fill, and that is all.
 		_pot = null
 		for place: int in places:
@@ -203,7 +219,7 @@ func _pour(places: Array, then := Callable()) -> void:
 		_pot.set_meta("rest", _pot.transform)
 		var slots: Array = Models.SLOTS[_table.id]
 		var at: Array = Models.POT_AT[_table.id]
-		var rest := [_pot.transform * Models.SPOUT, float(at[1]), 0.0]
+		var rest := [_pot.transform * _spout, float(at[1]), 0.0]
 		var runs := maxf(0.24, POURS / places.size() - MOVES - TIPS)
 		var from := rest
 		for place: int in places:
@@ -240,9 +256,8 @@ func _carry(from: Array, to: Array) -> void:
 func _hold(k: float, from: Array, to: Array, hop: float) -> void:
 	if not is_instance_valid(_pot):
 		return
-	var size: float = Models.POT_AT[_table.id][2]
-	_pot.basis = (Basis(Vector3.UP, lerpf(from[1], to[1], k)) * Basis(Vector3.BACK, lerpf(from[2], to[2], k))).scaled(Vector3.ONE * size)
-	_pot.position = (from[0] as Vector3).lerp(to[0], k) + Vector3(0, hop * sin(k * PI), 0) - _pot.basis * Models.SPOUT
+	_pot.basis = (Basis(Vector3.UP, lerpf(from[1], to[1], k)) * Basis(Vector3.BACK, lerpf(from[2], to[2], k))).scaled(Vector3.ONE * _size)
+	_pot.position = (from[0] as Vector3).lerp(to[0], k) + Vector3(0, hop * sin(k * PI), 0) - _pot.basis * _spout
 
 
 func _run(place: int, from: Vector3, seconds: float) -> void:

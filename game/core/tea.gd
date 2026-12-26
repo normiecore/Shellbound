@@ -10,7 +10,7 @@ extends RefCounted
 const MOST := 3  ## Things in the pot at once.
 const REMEMBERED := 60  ## Blends kept in the save. The oldest go first, and n goes on counting.
 const KEPT := 12
-const POTS := ["tea_tray"]  ## What can stand in the middle of a dining table to pour from. Kept whole on it as look.tea.
+const POTS := ["tea_tray", ClayThings.TEAPOT]  ## What can stand in the middle of a dining table to pour from. Kept whole on it as look.tea.
 ## What opens at how many different blends. Nothing that was possible before there was any blending waits for a number.
 const OPENS := {"two": 1, "three": 4, "keep": 8, "cold": 14, "dye": 22}
 ## What of that there is in the game so far. Nobody is told about the rest.
@@ -291,6 +291,20 @@ static func take_pot(sim: Sim, table: Dictionary) -> Dictionary:
 		return {}
 	sim.state.bag.stored_items.append(pot)
 	return pot
+
+
+## The player's own cups from the wheel that stand in the cupboards here and aren't out: [[uid of the cupboard, place], the cup].
+static func own_cups(sim: Sim) -> Array:
+	var out := []
+	for cupboard: Dictionary in sim.state.home.items:
+		if cupboard.id != Meals.CUPBOARD:
+			continue
+		var gone := Meals.out_of(sim, cupboard)
+		var on := Holds.on(cupboard)
+		for i in on.size():
+			if i not in gone and on[i] != null and on[i].id == ClayThings.CUP and Meals.is_ware(on[i].kind, on[i].id):
+				out.append([[int(cupboard.uid), i], on[i]])
+	return out
 
 
 ## One that looks like this out of the satchel, or {}.

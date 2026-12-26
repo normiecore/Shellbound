@@ -6,7 +6,7 @@ const Models := preload("res://look/models/home/dining.gd")
 
 
 func play() -> void:
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["fits", "on_and_off", "from_the_room", "undo", "pour", "drink", "goes_with_the_table", "saved", "seen_by_friends"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["fits", "on_and_off", "from_the_room", "undo", "pour", "drink", "off_the_wheel", "goes_with_the_table", "saved", "seen_by_friends"]:
 		main.tea.clear()
 		main.hud.cloth.open = false
 		main.person.action = ""
@@ -158,6 +158,28 @@ func drink() -> void:
 
 
 ## Moved, resized or put away in the middle of it, or with the pot gone, there are no cups left behind.
+## A teapot and cups the player made themselves.
+func off_the_wheel() -> void:
+	var table := put("dining_table", Vector2i(2, 2))
+	var pot := {"id": ClayThings.TEAPOT, "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.form("teapot"), "glaze": "white"}}
+	sim.state.bag.stored_items.append(pot.duplicate(true))
+	check(dining().put_pot(table, sim.state.bag.stored_items[-1]), "their own teapot goes on")
+	check(Models.fits(pot) * PotteryModels.size_of(pot.id, pot.look).x <= Models.POT_WIDE + 0.001, "and is no wider than there is room for")
+	var cupboard := put(Meals.CUPBOARD, Vector2i(5, 2))
+	sim.state.bag.stored_items.append({"id": ClayThings.CUP, "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.form("cup")}})
+	check(dining().put_ware(cupboard, {"kind": "thing", "id": ClayThings.CUP, "key": Sim.look_key(sim.state.bag.stored_items[-1])}), "their own cup is in the cupboard")
+	check(Tea.own_cups(sim).size() == 1, "and could be out")
+	main.home.refresh()
+	main.tea.fill(table, [{"id": "ginger", "dry": false}])
+	check(Tea.own_cups(sim).is_empty() and Meals.out_of(sim, cupboard).size() == 1, "it is on the table, and not in the cupboard too")
+	await until(func() -> bool: return main.tea.is_on(table) and not main.tea.is_pouring(), "it is poured")
+	check(not main.tea._cups[0].own.is_empty() and main.tea._cups[1].own.is_empty(), "the others are plain ones")
+	main.tea.clear()
+	check(Meals.out_of(sim, cupboard).is_empty() and Meals.bowls_in(cupboard).size() == 1, "and it is back afterwards")
+	check(Friends._tidy_look(table).get("tea", {}).get("look", {}).has("rings"), "friends see how it was made")
+	check(Tea.take_pot(sim, table).get("look", {}).get("glaze") == "white", "and it comes off as it was")
+
+
 func goes_with_the_table() -> void:
 	for how: String in ["moved", "away", "pot", "size", "pouring"]:
 		sim.state.home.items = []

@@ -444,6 +444,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 			"tea":
 				if not Tea.pot_on(thing).is_empty():
 					out.tea = {"id": value.id, "from_place": "long_sand", "skin": value.skin if value.get("skin") is String and Wardrobe.dyes().has(value.skin) else null}
+					if value.id == ClayThings.TEAPOT and value.get("look") is Dictionary and value.look.has("rings"):
+						out.tea.look = Pottery.tidy(value.look)
 			"clay":
 				out.clay = Pottery.tidy(value)
 			"last":  # On the workbench: only what is made next time starts from it.

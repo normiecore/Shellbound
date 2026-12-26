@@ -391,6 +391,7 @@
   "stays_once": "There's only one of these, and it belongs with your home.",
   "stays_full": "There are things in it still. Empty it at home first.",
   "stays_egg": "There's an egg in it, so it stays with its family.",
+  "stays_lodger": "Somebody very small lives in it, so it stays here.",
   "stays_painting": "Your own painting stays at home. A postcard can show it to a friend.",
   "stays_carry": "This one is already meant for somebody.",
   "parcel_later": "Something new is in this one. It opens once your game is up to date.",
