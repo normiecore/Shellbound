@@ -468,6 +468,7 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
 	h.recent = ["seed:taro", "gift:pigface"]
+	h.tune = {"notes": [2, -1, 4, 5, 4, -1, 1, -1]}
 	h.sayings = {"a": 1}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
 	h.wardrobe.loved = ["biscuit"]
