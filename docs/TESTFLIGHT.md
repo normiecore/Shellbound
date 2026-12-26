@@ -82,6 +82,10 @@ by hand a day later. Apple counts every crash, but the place in the code is know
 
 To see whether Apple signs something new, such as an iCloud container, tick "Build and sign, and stop before the upload". Nobody gets that build.
 
+If Apple refuses with "Authentication failed" and "No profiles found", Xcode's own sign-in could not make a new profile,
+which happens after something was added to the app at Apple. Tick "Sign with a certificate and profile made for this build
+alone" as well. `scripts/signing.py` makes both in the Apple account and takes them away again at the end.
+
 Builds are limited to internal testers, and one uploaded that way can never go to friends outside the team or the App Store.
 
 ## Friends outside the team

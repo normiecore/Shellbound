@@ -462,6 +462,58 @@ func test_long_nap() -> void:
 			see_each_other(["ann", "bob", "cat"])
 
 
+## Bob has said that he is putting his phone away, as he does to answer a message. His place is kept, and he comes back to it
+## by himself, whether the line held or not.
+func test_away() -> void:
+	for seconds: float in [10.0, 60.0, 240.0]:
+		for held: bool in [true, false]:
+			phones.clear()
+			wire.clear()
+			var has := three_at_anns()
+			phones.ann.party.walk(Vector2i(2, 2))
+			phones.bob.party.go_away()
+			run(1.0)
+			check(phones.ann.party.is_away("bob") and phones.cat.party.is_away("bob"), "the others know")
+			phones.ann.party.present("bob", {"kind": "gift", "id": "ginger"})
+			asleep["bob"] = true
+			if not held:
+				run(minf(seconds * 0.5, 30.0))
+				for other: String in ["ann", "cat"]:
+					phones[other].party.slip("bob")
+			run(seconds)
+			check(phones.ann.party.people.has("bob") and phones.cat.party.people.has("bob") and phones.ann.went.is_empty(), "nobody thinks he has gone after %d s" % seconds)
+			asleep.erase("bob")
+			phones.bob.party.woke(seconds)
+			if not held:
+				for other: String in ["ann", "cat"]:
+					phones.bob.party.slip(other)
+				run(8.0)
+				for other: String in ["ann", "cat"]:
+					meet("bob", other)
+			run(8.0)
+			see_each_other(["ann", "bob", "cat"])
+			check(not phones.ann.party.is_away("bob") and not phones.cat.party.is_away("bob") and not phones.ann.party.is_quiet("bob"), "he is back after %d s" % seconds)
+			check(phones.bob.over == "" and phones.ann.went.is_empty() and phones.cat.went.is_empty(), "and never left")
+			check(has == {"ann": 0, "bob": 2, "cat": 1}, "the ginger for him came once: %s" % [has])
+
+
+## Longer than anybody waits, and for the host, whose place isn't kept.
+func test_away_too_long() -> void:
+	var has := three_at_anns()
+	phones.bob.party.go_away()
+	run(1.0)
+	phones.ann.party.present("bob", {"kind": "gift", "id": "ginger"})
+	nap("bob", Party.AWAY + 20.0)
+	run(8.0)
+	check(phones.bob.over == "dropped" and has.ann + has.bob + has.cat == 3, "after five minutes he is out, and nothing is lost: %s" % [has])
+	see_each_other(["ann", "cat"])
+	phones.ann.party.go_away()
+	run(1.0)
+	nap("ann", 60.0)
+	run(8.0)
+	check(phones.cat.over == "dropped", "Cat doesn't wait five minutes for a home without anybody")
+
+
 func test_host_naps() -> void:
 	for seconds: float in [23.0, 60.0]:
 		phones.clear()
