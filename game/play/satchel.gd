@@ -219,6 +219,8 @@ func _lay_out() -> void:
 	if game.together.away.on():  # Nothing is made at somebody else's home, and the books are on the shelf at one's own.
 		_sort_out(cloth)
 		_page("wrap", "Wrap")
+		if game.together.is_together():
+			_page("swap", "Swap")
 		_page("friends", "Friends")
 		_page("postcard", "Postcard")
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
@@ -245,6 +247,7 @@ func _lay_out() -> void:
 		_page("friends", "Friends")
 	if game.together.hosting() and not game.together.others().is_empty() and game.mode == game.Mode.HOME:
 		_page("wrap", "Wrap")
+		_page("swap", "Swap")
 	if not shelf().is_empty():
 		_page("book", "Books")
 	if game.sim.seen("made"):
@@ -1153,6 +1156,9 @@ func _tell(thing: Dictionary) -> void:
 		"wrap":
 			_touching = false
 			game.together.giving.page.begin()
+		"swap":
+			_touching = false
+			game.together.swapping.begin()
 		"postcard":
 			_touching = false
 			game.postcards.open()

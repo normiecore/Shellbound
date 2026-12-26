@@ -51,6 +51,23 @@ static func saw(sim: Sim, plants: Array) -> String:
 	return _add_own(sim, theirs)
 
 
+## Remembers which fruit was seen growing at a friend's, one that isn't ours if there is one. It is kept with the friend, as
+## pal.fruit.
+static func note(sim: Sim, pal: Dictionary, plants: Array) -> void:
+	var there := plants.map(func(p: Dictionary) -> String: return str(p.get("id", ""))).filter(is_one)
+	if pal.is_empty() or there.is_empty():
+		return
+	var others := there.filter(func(id: String) -> bool: return id not in own(sim))
+	pal.fruit = there[0] if others.is_empty() else others[0]
+	sim.dirty = true
+
+
+## The fruit last seen growing at a friend's home, or "" while none has been.
+static func of_friend(pal: Dictionary) -> String:
+	var id: Variant = pal.get("fruit")
+	return id if id is String and is_one(id) else ""
+
+
 ## Some of what is in a present went to a friend.
 static func sent(sim: Sim, lines: Array) -> void:
 	if lines.any(func(l: Dictionary) -> bool: return l.get("id") in own(sim)):
