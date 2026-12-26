@@ -179,13 +179,18 @@ func fill(cloth: Cloth) -> void:
 	if thing.id != Meals.TABLE:
 		add_ware(cloth, ware_choices(true))
 		return
+	var laid := range(room(thing)).any(func(p: int) -> bool: return not Meals.dish_at(thing, p).is_empty())
 	if how_many(thing) >= room(thing):
+		if laid:
+			offer_back(cloth, thing)
 		return
 	var put_by := larder()
 	for each: Array in _choices(thing):
 		game.satchel.add_dish(each[1])
 		if Kitchen.bowls(game.sim, each[1]) < 1:
 			cloth.things[-1].under = "%d %s" % [put_by[each[1]], line("larder")]
+	if laid:
+		offer_back(cloth, thing)
 
 
 func add_ware(cloth: Cloth, choices: Array) -> void:
@@ -204,6 +209,8 @@ func act(choice: Dictionary) -> void:
 	var thing: Dictionary = game.sim.by_uid(_for)
 	if thing.is_empty():
 		game.hud.cloth.open = false
+	elif choice.kind == "back":
+		give_back(thing)
 	elif thing.id == Meals.TABLE:  # It stays open, because there is the button to press.
 		if not put(thing, "dish", choice.id):
 			say("table_full")
@@ -275,8 +282,7 @@ func bring(dish: String) -> bool:
 
 
 func eat_at(table: Dictionary, place: int) -> void:
-	if game.cooking.is_eating():
-		say("busy")
+	if game.cooking.mouth_full():
 		return
 	var dish := Meals.dish_at(table, place)
 	if dish.is_empty():

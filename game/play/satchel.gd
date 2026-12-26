@@ -1091,6 +1091,9 @@ func _refuse(thing: Dictionary, index: int) -> void:
 
 ## What it still needs, and where that comes from.
 func _say_short(thing: Dictionary) -> void:
+	if thing.kind == "recipe":
+		game.hud.say(game.words.recipes.short.format({"what": thing.short}), 5.0)
+		return
 	var kind: String = thing.get("from", "")
 	var known: bool = kind in game.words.home.stuff and not game.together.away.on()
 	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), game.where_from(kind) if known else ""]).strip_edges(), 7.0 if known else 4.0)
@@ -1186,7 +1189,8 @@ func _tell(thing: Dictionary) -> void:
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":
-			game.hud.say((game.words.home.dish as String) % game.crab_name(), 5.0)
+			var away: bool = game.mode == game.Mode.SHORE or game.together.away.on()
+			game.hud.say(game.words.home.dish_out if away else game.words.home.dish_inside if game.rooms.on() else (game.words.home.dish as String) % game.crab_name(), 5.0)
 		"gift":
 			game.hud.say(UsesOf.line(game.sim, game.words, thing.id, game.crab_name()), 5.0)
 		"potted":

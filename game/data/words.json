@@ -1045,10 +1045,10 @@
     ["Moving things", 20], ["Hold something in the garden until it lifts, then carry it. Let go to put it down.", 15], ["Put away and Turn are on the round buttons beside a thing. Undo is there for a moment after.", 15],
     ["The satchel", 20], ["Touch it to open it. Drag something out of it to put it in the garden.", 15], ["To close any page, touch Close. To close a tray, touch the world.", 15]],
   "recipes": {
-    "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time",
+    "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time", "islands_1": "An island's own fruit and something else, in the pot", "islands_2": "The fruit of two islands, in the pot", "islands_3": "The fruit of three islands, in the pot", "mix": "Choose what goes in yourself, at the fire.",
     "first": "First made on %s.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
     "cook": "Cook it", "bake": "Bake it", "home": "You can make it again at home.", "short": "To make it again, pick {what}.",
-    "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The fire is out in the garden.", "busy": "Something is on the fire already."},
+    "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The {what} is out in the garden.", "indoors": "There's a {what} in another room.", "in_bag": "There's a {what} in your satchel. Find a place for it first.", "busy": "Something is on the fire already."},
   "known": {"once": "You'll only be asked this once. Either is fine.","title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
     "all": "Everything {who} has told you", "you": "You: {what}", "room": "There's room", "day": "{first}, {date}",
     "go": "Go", "to": "Go to {who}", "up": "Climb up to {who}",
@@ -1208,7 +1208,7 @@
     "no_shelf": "It wants a table or a shelf with room on it. You can make one of those.",
     "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
     "pot": "Touch a seed or a plant, then Plant, and it goes in here.",
-    "dish": "For you. Or pull it up, for the table or for %s.",
+    "dish": "For you. Or pull it up, for the table or for %s.", "dish_inside": "For you. Or pull it up, for a table.", "dish_out": "For you. Touch Eat whenever you like.",
     "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]
   },
  "saving": {
@@ -1267,7 +1267,7 @@
    "It occurs to me that you might live on one too. If so, how do you keep the rugs straight? P.",
    "Mine is called Gladys. Has yours got a name yet? It helps when asking for things. P.",
    "Gladys walked all night and we woke up beside pink sand. I've put some in here for you. It may have got out. P.",
-   "Recipe for a wet Tuesday. Taro, coconut and ginger. Stir until you stop minding the weather. P.",
+   "Recipe for a wet Tuesday. Taro roots, coconut and ginger. Stir until you stop minding the weather. P.",
    "A gull has taken my teaspoon. If you meet a gull with a teaspoon, that's mine. Let it keep it. P.",
    "I've started a garden by the left eye. Gladys goes cross-eyed watching it. P.",
    "I saw a light out at sea last night, moving the way we move. Was that you? I waved a lamp. P.",
