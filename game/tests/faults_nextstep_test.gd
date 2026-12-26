@@ -285,7 +285,7 @@ func case_kinds_lie_along_the_top_of_a_full_satchel() -> void:
 	check(kinds().is_empty() and cloth().piles.size() == 3, "with little in it, wood and stone are counted as before: %s" % [kinds()])
 	await full()
 	await satchel()
-	check(kinds() == ["all", "dish", "plants", "gift", "stored", "material"], "each kind there is has a place: %s" % [kinds()])
+	check(kinds() == ["all", "material", "dish", "plants", "gift", "stored"], "each kind there is has a place: %s" % [kinds()])
 	await shelf("stored")
 	check(cloth().things.size() == 3 and cloth().things.all(func(t: Dictionary) -> bool: return t.kind == "stored"), "only what can be placed is left: %s" % [cloth().things.map(func(t: Dictionary) -> String: return t.kind + ":" + t.id)])
 	await choose("stored", "lantern")
@@ -328,6 +328,25 @@ func case_pulled_up_it_lies_in_rows() -> void:
 	check(not cloth().open and sim.state.home.plants[0].id == id, "the tray is out of the way")
 	await satchel()
 	check(cloth().spread, "it opens as high as it was left")
+
+
+## Everything there is to build with has a name, how much there is, what it is for and where there is more, however little else
+## somebody has.
+func case_each_material_says_what_it_is() -> void:
+	await calm()
+	for m: String in Materials.ALL:
+		sim.state.bag.materials[m] = 7
+	await satchel()
+	check(kinds().slice(0, 2) == ["all", "material"], "materials come first: %s" % [kinds()])
+	await shelf("material")
+	check(cloth().things.map(func(t: Dictionary) -> String: return t.id) == Materials.ALL, "all of them lie there: %s" % [cloth().things.map(func(t: Dictionary) -> String: return t.id)])
+	for m: String in Materials.ALL:
+		await choose("material", m)
+		var thing: Dictionary = cloth().things[cloth().chosen]
+		var said: String = main.hud.toast_text()
+		check(thing.under == "7" and thing.name.length() > 3, "%s has a name and a number: %s, %s" % [m, thing.name, thing.under])
+		var where: String = main.where_from(m)
+		check(said.begins_with(main.words.home.stuff[m]) and where.length() > 12 and where in said, "%s says what it is for and where it is found: %s" % [m, said])
 
 
 ## It stays at whatever height it is pulled to, and the rows slide in what there is.
