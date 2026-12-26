@@ -498,7 +498,7 @@
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like. Touch it."}
  },
  "what_next": {
-  "fishing": {"cast": "Cast again", "reel": "Reel in", "pull": "Pull!", "in": "Pull it in", "keep": "Into the bucket", "free": "Let it go", "out": "Stop fishing"},
+  "fishing": {"cast": "Cast again", "reel": "Reel in", "pull": "Pull!", "in": "Pull it in", "dip": "Dip again", "lift": "Lift it out", "scoop": "Lift!", "keep": "Keep it", "free": "Let it go", "out": "Stop fishing"},
   "out": "Done",
   "cup": {"down": "Let it down", "up": "Pull it up", "pull": "Pull!", "tip": "Tip it out"},
   "sea_room": {"out": "Go out"},
@@ -579,8 +579,19 @@
   "long": "{name}, {cm} cm.",
   "cm": "{cm} cm.",
   "largest": "The largest one yet.",
-  "full": "That's the bucket full. They'll be all right in there until you're home.",
-  "who_goes": "The bucket is full. Who goes back in the water?",
+  "full": "That's the bucket full. They'll be all right in there until you're home. Touch it there, and it could be a larger one.",
+  "gear": {
+   "pail": {"make": "Make a pail", "takes": "A pail that holds six takes three planks. Still needed: {what}.", "made": "A pail of your own planks. Six go in it, or three long ones."},
+   "net": {"make": "Make a net", "takes": "A net takes two pieces of wood and six of long grass. Still needed: {what}.", "made": "A small net, for the rock pools. It goes along with the rod."},
+   "far": {"make": "Make a longer rod", "takes": "A longer rod takes two planks and a rope. Still needed: {what}.", "made": "The rod is half as long again. It reaches the rings a long way out."}
+  },
+  "pieces": {"planks": ["plank", "planks"], "driftwood": ["piece of wood", "pieces of wood"], "fibre": ["piece of long grass", "pieces of long grass"], "rope": ["rope", "ropes"]},
+  "too_far": "That's further than this rod reaches. A longer one could be made at home, at the bucket.",
+  "too_small": "Somebody very small, under a stone. A hook is no use. A net would do it, made at home, at the bucket.",
+  "first_net": "Hold it still, and wait until they come in. Then lift.",
+  "empty_pail": "The pail, with only water in it. The rod is in the satchel.",
+  "bag_pail": "The rod and the pail. {who}",
+  "who_goes": "It's full. Who goes back in the water?",
   "swap": "{name}, {cm} cm",
   "empty": "The small bucket, with only water in it. The rod is in the satchel.",
   "tip": "Tip them in",
