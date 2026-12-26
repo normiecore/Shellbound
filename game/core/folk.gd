@@ -193,7 +193,7 @@ static func _worth(sim: Sim, who: String, place: String) -> int:
 		var ride: String = about(who).get("home", "")
 		if ride != "" and rides()[ride].who == who and int(of(sim).rode.get(ride, -1)) == int(of(sim).visit):
 			return 3
-		if Favours.ready_from(sim, who) != "":
+		if Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "":
 			return 2
 	return int(has_news(sim, who, place))
 

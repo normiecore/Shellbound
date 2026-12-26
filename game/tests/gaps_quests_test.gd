@@ -42,3 +42,55 @@ func case_somebody_who_gets_about() -> void:
 	main.nipper.choose(main.nipper.key_of(["hope_favour"]))
 	await wait(0.3)
 	check(main.shore == null and main.hud.toast_text().contains("Long Sand"), "it says where to look: %s" % main.hud.toast_text())
+
+
+## "Tell Mr Dace, on holiday next time you meet."
+func case_names_fit_in_a_sentence() -> void:
+	for id: String in Favours.all():
+		sim.state.favours.asked[id] = 1.0
+	for t: Dictionary in Tasks.all(sim, main.words):
+		if t.pin.begins_with("favour:"):
+			for text: String in t.steps.map(func(s: Dictionary) -> String: return s.text) + [t.note]:
+				check(not text.contains(", on holiday") and not text.contains(", low choir") and not text.contains(", high choir"), text)
+	sim.state.favours.asked.clear()
+
+
+## Washing Cove shows two or so of those who live there on a day. Whoever something is carried to is one of them.
+func case_whoever_a_parcel_is_for_is_there() -> void:
+	await home_at("washing_cove", func(s: Dictionary) -> void:
+		s.created_utc = GameClock.time() - 90.0 * 86400.0
+		for who: String in Folk.people():
+			s.people[who] = {"talks": 3}
+		s.places["washing_cove"] = {"spots": [], "visits": 2, "refills_utc": 0.0})
+	for ride: String in Folk.rides():
+		sim.state.favours.told[ride] = 1.0
+	for who: String in ["bartle", "choir_low", "gardener", "boat_child"]:
+		var f := Favours.of(sim)
+		f.asked = {{"bartle": "f_bun", "choir_low": "lost_song", "gardener": "lost_boot", "boat_child": "lost_boat"}[who]: 1.0}
+		f.done = {}
+		for i in 12:  # Other days, with others at home.
+			sim.state.folk.visit = i
+			sim.state.folk.about = {}
+			sim.state.folk.last = {who: 1000}  # And everybody else has waited longer.
+			check(who in Folk.guests_at(sim, "washing_cove"), "%s is at the cove, day %d: %s" % [who, i, sim.state.folk.about])
+
+
+## A tree of the home's own fruit is a tree.
+func case_any_tree_is_a_tree() -> void:
+	var trees: Array = Favours.all().f_tree.want[0].grown
+	for id: String in main.content.plants:
+		check(("tree" in main.content.plants[id].tags) == (id in trees), "%s counts as a tree for Maud" % id)
+
+
+## From up at home Who's who said that Olive wasn't out today, with Olive at the pool behind this very beach.
+func case_olive_is_at_the_pool() -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		s.people["olive"] = {"talks": 2}
+		for place: String in ["river_mouth", "green_pool"]:
+			s.places[place] = {"spots": [], "visits": 2, "refills_utc": 0.0})
+	var way: Dictionary = main.known.seek.way_to(main.known.seek.one_of("olive"))
+	check(way.how == "down", "the way is down and up the river: %s" % way)
+	main.known.seek.go_to(main.known.seek.one_of("olive"))
+	await until(func() -> bool: return main.close.is_on() and main.close.talks_to == "Olive", "and it ends in a talk", 90.0)
+	main.close.finish()
+	main.hud.close()
