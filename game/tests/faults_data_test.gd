@@ -297,7 +297,8 @@ func case_three_of_anything_are_listed_with_a_comma() -> void:
 			said["That needs %s." % thing.short] = " and "
 	check(said.size() > 50, "there is much to read: %d" % said.size())
 	for text: String in said:
-		check(text.count(said[text]) < 2, "a list of three in \"%s\"" % text)
+		for sentence: String in text.split(". "):  # Two short lists may stand side by side.
+			check(sentence.count(said[text]) < 2, "a list of three in \"%s\"" % text)
 		read(text, "lists")
 	await open_home()
 

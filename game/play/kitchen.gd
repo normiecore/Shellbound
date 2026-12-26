@@ -224,7 +224,7 @@ func is_baked(dish: String) -> bool:
 func made_from(dish: String) -> String:
 	var from: Array = Kitchen.about(dish).from
 	if from.is_empty():
-		return game.words.recipes.any
+		return game.words.recipes.get("islands_%d" % int(Kitchen.about(dish).get("islands", 0)), game.words.recipes.any)
 	return Sayings.capital(game.words.recipes["oven" if is_baked(dish) else "pot"].format({"what": Content.listed(from.map(_word))}))
 
 
@@ -248,7 +248,7 @@ func why_not(dish: String) -> String:
 	var says: Dictionary = game.words.recipes
 	var from: Array = Kitchen.about(dish).from
 	if from.is_empty():
-		return says.any + "."
+		return says.mix
 	if game.shore or game.together.away.on() or game.travel.seated:
 		return says.home
 	if busy() or game.together.sharing_pot():
@@ -257,9 +257,18 @@ func why_not(dish: String) -> String:
 	if not missing.is_empty():
 		return says.short.format({"what": Content.listed(missing.map(_word))})
 	if _fire_for(dish).is_empty():
-		var outside: bool = game.rooms.on() and Rooms.garden(game.sim).items.any(func(i: Dictionary) -> bool: return i.id in (["bread_oven"] if is_baked(dish) else ["fire_ring", "stove"]))
-		return says.elsewhere if outside else says.needs_oven if is_baked(dish) else says.fire
+		return _fire_elsewhere(["bread_oven"] if is_baked(dish) else ["fire_ring", "stove"])
 	return ""
+
+
+## Where one of these is, if not here: in the garden, in a room or in the satchel. Only without any does one have to be built.
+func _fire_elsewhere(any_of: Array) -> String:
+	var says: Dictionary = game.words.recipes
+	for place: Array in [["elsewhere", Rooms.garden(game.sim).items], ["indoors", Rooms.items(game.sim)], ["in_bag", game.sim.state.bag.stored_items]]:
+		for thing: Dictionary in place[1]:
+			if thing.id in any_of:
+				return says[place[0]].format({"what": game.content.name_of(thing.id).to_lower()})
+	return says.needs_oven if "bread_oven" in any_of else says.fire
 
 
 ## Goes to the fire, lights it if it is out, and makes the dish.
@@ -285,7 +294,7 @@ func again(dish: String) -> void:
 
 ## What picking a plant gives, in one word.
 func _word(id: String) -> String:
-	return "ginger" if id == "ginger" else game.content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
+	return Kitchen.word_for(game.content, id)
 
 
 func act(thing: Dictionary) -> void:
@@ -443,7 +452,7 @@ func _serve() -> void:
 
 ## Finds somewhere to sit if there is somewhere near, then eats.
 func eat(dish: String) -> void:
-	if _bites > 0.0 or Kitchen.bowls(game.sim, dish) < 1:
+	if mouth_full() or Kitchen.bowls(game.sim, dish) < 1:
 		return
 	game.hud.cloth.open = false
 	if game.furniture.sets.dining.bring(dish):
@@ -477,6 +486,13 @@ func _tuck_in(dish: String) -> void:
 
 func is_eating() -> bool:
 	return _bites > 0.0
+
+
+## Whether they are still eating the last one, and says so. Ask before anything else is taken off a shelf to be eaten.
+func mouth_full() -> bool:
+	if is_eating():
+		game.furniture.sets.dining.say("busy", 2.4)
+	return is_eating()
 
 
 ## Eats something that is no longer in the satchel, holding `held`: the bowl, or a spoon at a table.

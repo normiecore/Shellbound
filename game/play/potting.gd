@@ -16,7 +16,7 @@ signal felt(speed: float)  ## A finger is moving the clay, for sound and wobble.
 const CREAM := Color("fff4dc")
 const DYE := Color("1f4a55")
 const NIGHT := Color("0d2230")
-const NAMES := {"pot": "A pot", "bowl": "A bowl", "plate": "A plate", "nest": "A nest"}
+const NAMES := {"pot": "A pot", "bowl": "A bowl", "plate": "A plate", "nest": "A nest", "vase": "A vase"}
 const SLIP := 12.0  ## Points a finger may slide and still be a touch.
 const DROP := 54.0  ## Room for one colour.
 const PICK := 51.0  ## Room for one kind. So wide that where there are more, half of one shows.
@@ -109,7 +109,7 @@ func lowness() -> float:
 
 ## What can go on the clay from the kind that is laid out: colours for a plain one, and otherwise wares.
 func choices() -> Array:
-	return colours if shown == "" else Wares.kind(shown).wares.map(func(w: Dictionary) -> String: return w.id)
+	return colours if shown == "" else kinds[_kind_at(shown)].get("wares", []).map(func(w: Dictionary) -> String: return w.id)
 
 
 func is_chosen(what: String) -> bool:
@@ -144,6 +144,11 @@ func makes_box() -> Rect2:
 func make_box(i: int) -> Rect2:
 	var all := makes_box()
 	return Rect2(all.position + Vector2(all.size.x / could.size() * i, 0), Vector2(all.size.x / could.size(), all.size.y)).grow_individual(-3, 0, -3, 0)
+
+
+## A pot too narrow at the top to plant in will be a vase, and says so while that can still be changed.
+func name_of(what: String) -> String:
+	return NAMES.vase if what == "pot" and makes == "pot" and rings[-1][1] < Pottery.PLANTER else NAMES[what]
 
 
 func tray_top() -> float:
@@ -374,12 +379,13 @@ func _draw() -> void:
 	Glyphs.closer(self, closer(), "down")
 	for i in could.size() if could.size() > 1 else 0:
 		var box := make_box(i)
+		var called := name_of(could[i])
 		var on: bool = could[i] == makes
 		Tray.well(self, box, on)
 		var points := Paper.pt(19)
-		while points > 11 and _font.get_string_size(NAMES[could[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 14.0:
+		while points > 11 and _font.get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 14.0:
 			points -= 1
-		draw_string(_font, Vector2(box.position.x, box.get_center().y + points * 0.32), NAMES[could[i]], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, CREAM)
+		draw_string(_font, Vector2(box.position.x, box.get_center().y + points * 0.32), called, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, CREAM)
 	var all := choices()
 	for i in all.size():
 		var at := colour_middle(i)

@@ -34,6 +34,7 @@ var _away := {}  ## What was just put away: {step, at: where it stood, left, hom
 var _tended := {}  ## The plant that was just touched for water or for what it bears, while others want something too: {uid, warmed}.
 var _by_hand := -1  ## The ripe plant touched last, until it is picked.
 var _picked := {}  ## What has just come off it, which can go back: {uid, got, warmed}.
+var _changed := {}  ## What a touch has just put something else in place of, such as the view in a frame: {uid, back, warmed}.
 var _way := Vector2i.ZERO  ## Which way the row is going, while the next piece is being laid.
 var _layer := Control.new()
 var _bold: Font
@@ -134,6 +135,7 @@ func clear() -> void:
 	_undo = []
 	_undo_of = -1
 	_new = {}
+	_changed = {}
 	_tended = {}
 	_by_hand = -1
 	_picked = {}
@@ -180,7 +182,7 @@ func _fill() -> void:
 			pass
 		elif not game.sim.is_first_visit() and not _is_new(_uid):
 			want.append({"kind": "dig"})
-		if _undo_of == _uid or game.space.can_undo(_uid) or _is_new(_uid) or _is_picked(_uid):
+		if _undo_of == _uid or _is_changed(_uid) or game.space.can_undo(_uid) or _is_new(_uid) or _is_picked(_uid):
 			want.append({"kind": "back"})
 	var had := tokens.duplicate()
 	tokens.clear()
@@ -507,6 +509,8 @@ func put_away(things: Array) -> void:
 	var first: Dictionary = things[0]
 	var stood: Vector3 = game.home.rest_of(first).origin + Vector3(0, 0.3, 0)
 	var called: String = game.content.name_of(first.id).to_lower()
+	if things.size() > 1:  # A whole run of fence.
+		called = "%s and %d more" % [called, things.size() - 1]
 	var room := things.any(Rooms.has_room)
 	if game.chores._errand != game.walker.errand:  # Whoever is at work keeps at it. Nobody stays sitting on what goes.
 		game.walker.stop()
@@ -659,8 +663,9 @@ func _one_more(thing: Dictionary) -> bool:
 
 
 ## Something has been taken out of the satchel with its button, so there is no finger to carry it: it goes on free ground near
-## the player, where it can be seen. From there it is held and moved like anything else, or put back.
-func put_near() -> void:
+## the player, where it can be seen. From there it is held and moved like anything else, or put back. A plant goes into the pot
+## or bed that was touched for it (`into`, a uid), if there is still room.
+func put_near(into := -1) -> void:
 	if not game.hands.busy():
 		return
 	var job: Dictionary = game.hands.carrying
@@ -669,6 +674,8 @@ func put_near() -> void:
 	var screen: Vector2 = game.view.get_viewport().get_visible_rect().size
 	var open := Rect2(Vector2(36, 120), screen - Vector2(72, 300))
 	var least := INF
+	var pot: Dictionary = game.sim.by_uid(into) if job.plant else {}
+	var soil: Array = [] if pot.is_empty() else game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn))
 	for one: Array in job.get("rims", job.fits.map(func(t: Vector2i) -> Array: return [t, job.turn])):
 		var middle: Vector3 = game.hands.rim_at(one[0], one[1]) if job.has("rims") else game.home.thing_middle(job.id, one[0], job.turn, job.plant)
 		var gap := middle - from
@@ -681,6 +688,8 @@ func put_near() -> void:
 				far += 100.0
 			if own in game.hands._would_cover(job, [], one[0]):  # Nor does the player.
 				far += 10.0
+			if one[0] in soil:
+				far -= 1000.0
 		if far < least:
 			least = far
 			job.tile = one[0]
@@ -741,6 +750,11 @@ func put_back() -> void:
 	if _is_picked(_uid):
 		_unpick()
 		return
+	if _is_changed(_uid):
+		var back: Callable = _changed.back
+		_changed = {}
+		back.call()
+		return
 	var new := _new if _is_new(_uid) else {}
 	_new = {}
 	if new.get("how") == "paint":
@@ -775,6 +789,8 @@ func put_back() -> void:
 			done = true
 	if not done:
 		game.home.pop(_uid, 0.05)
+		game.sound.effect("tap", 0.7, 0.7)
+		game.hud.say(game.words.hints.undo_not, 4.0)
 		return
 	game.home.refresh()
 	game.sound.effect("pick", 0.9, 0.7)
@@ -783,6 +799,16 @@ func put_back() -> void:
 			_hop(uid, was[uid])
 	if not game.can_stand_at_home(game.walker.tile):
 		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+
+
+## A touch has put something else in place of what a thing showed. For as long as the tokens stay, `back` brings that back.
+func changed(thing: Dictionary, back: Callable) -> void:
+	game.hands.keep_warm(int(thing.uid))
+	_changed = {"uid": int(thing.uid), "back": back, "warmed": game.hands.warmed}
+
+
+func _is_changed(uid: int) -> bool:
+	return not _changed.is_empty() and _changed.uid == uid and _changed.warmed == game.hands.warmed
 
 
 func _is_new(uid: int) -> bool:
