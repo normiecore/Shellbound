@@ -6,7 +6,7 @@ extends "res://tests/faults_arranging_test.gd"
 ## Only what is in this file. The rest has a test of its own.
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", "the_words_fit_one_and_many,a_pond_is_not_called_tall,undo_beside_a_thing_says_why_not,a_fifth_house_says_why_it_is_bare,what_hung_inside_is_told_of,the_only_way_in_stays,a_bench_through_the_wall_is_told_of")
+		OS.set_environment("ONLY", "the_words_fit_one_and_many,a_pond_is_not_called_tall,undo_beside_a_thing_says_why_not,a_fifth_house_says_why_it_is_bare,what_hung_inside_is_told_of,the_only_way_in_stays,a_bench_through_the_wall_is_told_of,a_view_in_a_frame_comes_back")
 
 
 func home(items := [], plants := []) -> void:
@@ -142,3 +142,20 @@ func case_a_bench_through_the_wall_is_told_of() -> void:
 	check(kind(Vector2i(3, 3), 1) == "open", "a bench half out keeps the wall open")
 	var said := await touch_side("wall", Vector2i(3, 3), 1)
 	check(kind(Vector2i(3, 3), 1) == "open" and said == main.words.hints.house_across, "and that is said: " + said)
+
+
+## A touch on a frame to look at its view painted another over it, and the first was gone for good.
+func case_a_view_in_a_frame_comes_back() -> void:
+	await home([["picture_frame", 2, 3]])
+	var frame := thing("picture_frame")
+	var shows := func() -> String: return frame.look.shows if frame.get("look") is Dictionary else ""
+	for id: String in ["p1", "p2"]:
+		main._touch_thing(frame)
+		await until(func() -> bool: return shows.call() == id, "a touch keeps the view", 10.0)
+	check(Paintings.ids(sim) == ["p2"], "the second is painted over the first")
+	var undo := func() -> Array: return main.arrange.tokens.filter(func(t: Dictionary) -> bool: return t.kind == "back" and t.age > 0.5)
+	await until(func() -> bool: return not undo.call().is_empty(), "Undo lies beside it", 5.0)
+	check(main.arrange._says(undo.call()[0]) == "Undo", "and is called that")
+	await tap_at(undo.call()[0].at)
+	await wait(0.4)
+	check(shows.call() == "p1" and Paintings.ids(sim) == ["p1"] and frame.look.mine == "p1", "the first view is back: %s %s" % [frame.look, Paintings.ids(sim)])

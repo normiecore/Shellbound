@@ -34,6 +34,7 @@ var _away := {}  ## What was just put away: {step, at: where it stood, left, hom
 var _tended := {}  ## The plant that was just touched for water or for what it bears, while others want something too: {uid, warmed}.
 var _by_hand := -1  ## The ripe plant touched last, until it is picked.
 var _picked := {}  ## What has just come off it, which can go back: {uid, got, warmed}.
+var _changed := {}  ## What a touch has just put something else in place of, such as the view in a frame: {uid, back, warmed}.
 var _way := Vector2i.ZERO  ## Which way the row is going, while the next piece is being laid.
 var _layer := Control.new()
 var _bold: Font
@@ -134,6 +135,7 @@ func clear() -> void:
 	_undo = []
 	_undo_of = -1
 	_new = {}
+	_changed = {}
 	_tended = {}
 	_by_hand = -1
 	_picked = {}
@@ -180,7 +182,7 @@ func _fill() -> void:
 			pass
 		elif not game.sim.is_first_visit() and not _is_new(_uid):
 			want.append({"kind": "dig"})
-		if _undo_of == _uid or game.space.can_undo(_uid) or _is_new(_uid) or _is_picked(_uid):
+		if _undo_of == _uid or _is_changed(_uid) or game.space.can_undo(_uid) or _is_new(_uid) or _is_picked(_uid):
 			want.append({"kind": "back"})
 	var had := tokens.duplicate()
 	tokens.clear()
@@ -740,6 +742,11 @@ func put_back() -> void:
 	if _is_picked(_uid):
 		_unpick()
 		return
+	if _is_changed(_uid):
+		var back: Callable = _changed.back
+		_changed = {}
+		back.call()
+		return
 	var new := _new if _is_new(_uid) else {}
 	_new = {}
 	if new.get("how") == "paint":
@@ -782,6 +789,16 @@ func put_back() -> void:
 			_hop(uid, was[uid])
 	if not game.can_stand_at_home(game.walker.tile):
 		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+
+
+## A touch has put something else in place of what a thing showed. For as long as the tokens stay, `back` brings that back.
+func changed(thing: Dictionary, back: Callable) -> void:
+	game.hands.keep_warm(int(thing.uid))
+	_changed = {"uid": int(thing.uid), "back": back, "warmed": game.hands.warmed}
+
+
+func _is_changed(uid: int) -> bool:
+	return not _changed.is_empty() and _changed.uid == uid and _changed.warmed == game.hands.warmed
 
 
 func _is_new(uid: int) -> bool:
