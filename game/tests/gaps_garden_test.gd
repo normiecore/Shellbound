@@ -108,3 +108,18 @@ func case_no_jar_was_taken_yet() -> void:
 		await tap_at(on_screen(main.home.things[int(thing("beehive").uid)].global_position + Vector3(0, 0.3, 0)))
 		await until(func() -> bool: return main.hud.toast_text() != "", "the hive says something")
 		check("tomorrow" in main.hud.toast_text() and "taken" not in main.hud.toast_text(), "honey is for tomorrow: " + main.hud.toast_text())
+
+
+## "We needn't carry any water" was true of twelve beds in the circle and not of the other six, which look the same.
+func case_the_creek_waters_every_bed() -> void:
+	await open_home(Homes.full(main.content))
+	var now: float = main.clock.now()
+	Revive.ensure(sim, "dunes")
+	sim.state.revive.dunes.planted = {}
+	Revive.plant(sim, "dunes", "plot_1", "sea_daisy", now)
+	Fields._open(sim, "dunes").creek = false
+	Fields.look_after(sim, now)
+	check(Revive.can_water(sim, "dunes", "plot_1", now), "without the creek it is watered by hand")
+	sim.state.fields.at.dunes.creek = true
+	Fields.look_after(sim, now)
+	check(not Revive.can_water(sim, "dunes", "plot_1", now), "and with it, by itself")

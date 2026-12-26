@@ -375,6 +375,8 @@ static func look_after(sim: Sim, now: float) -> void:
 	if has_creek(sim):
 		for b: String in beds(sim, "dunes"):
 			water(sim, "dunes", b, now)
+		for spot: String in Revive.planted(sim, "dunes"):  # The six oldest beds stand among the others.
+			Revive.water(sim, "dunes", spot, now)
 	var up := {}
 	for place: String in SHAPE:
 		for b: String in beds(sim, place):
