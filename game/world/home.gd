@@ -3,7 +3,7 @@ extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
 ## It draws what the rules say is there. The floor above a terrace is HouseView.STOREY higher. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7, "room_loft": 9.7}
+const TOP := {"above_terrace_4": 15.15, "terrace_4": 12.85, "above_terrace_5": 12.70, "terrace_5": 10.4, "above_terrace_6": 12.70, "terrace_6": 10.4, "above_terrace_7": 11.20, "terrace_7": 8.9, "above_terrace_8": 11.30, "terrace_8": 9.0, "above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7, "room_loft": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -60,7 +60,7 @@ func build(look: Look, rules: Sim) -> void:
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
-		else:
+		elif id not in Grown.GROUND:
 			_show_crust(id)
 	_build_ladder()
 	refresh()
@@ -847,6 +847,10 @@ func _show_crust(id: String) -> void:
 
 func _show_sprouts() -> void:
 	ground._show_sprouts()
+
+
+func show_ledge(now: float) -> void:
+	ground.show_ledge(now)
 
 
 func crust_under(origin: Vector3, direction: Vector3) -> String:

@@ -566,7 +566,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 		return "out" if Content.land_level(tile) == "" else "bare"
 	if there.is_empty() and not fits(sim, tile):
 		return "wet" if not high and Groundwork.is_wet(sim, tile) else "tall"
-	if there.is_empty() and map(sim).size() >= MOST:
+	if there.is_empty() and map(sim).size() >= Grown.houses(sim.state.home.terraces):
 		return "many"
 	var wall: String = there.get("wall", "")
 	var roof: String = there.get("roof", "")

@@ -827,7 +827,7 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "room", "build")
 	var room := more_room(sim)
 	if not room.is_empty() and sim.seen("made"):
-		_add(out, "terrace", "player", room, {"have": room.have, "need": room.need})
+		_add(out, "terrace", "player", room, {"have": room.have, "need": room.need, "where": room.where})
 	var next := next_event(sim, now)
 	if not next.is_empty():
 		_add(out, "wait", "player", next, {"names": Names.called(sim.content, next.id)})
@@ -863,7 +863,10 @@ static func more_room(sim: Sim) -> Dictionary:
 	var more := next_terrace(sim)
 	if more == "":
 		return {}
-	return {"id": "terrace", "have": sim.things_placed(), "need": int(sim.content.terraces[more].opens.things_placed)}
+	var need := int(sim.content.terraces[more].opens.things_placed)
+	if sim.things_placed() >= need or Ledge.at(sim.state) != "" or not Ledge.has_laid_all(sim, more):  # The rest comes by itself, or is there already, or there is room to be laid first.
+		return {}
+	return {"id": "terrace", "have": sim.things_placed(), "need": need, "where": sim.content.terraces[more].where}
 
 
 ## How much of what an animal wants is already here: [have, need].

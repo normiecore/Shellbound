@@ -143,7 +143,7 @@ func _big_teapot(pot: Dictionary) -> void:
 	game.sound.effect("place_clay", 1.35, 0.6)
 	game.home.pop(int(pot.uid), 0.06, false)
 	game.buzz(0.15)
-	var taken: bool = game.crabs.at_home.is_taken(int(pot.uid))
+	var taken: bool = game.crabs.at_home != null and game.crabs.at_home.is_taken(int(pot.uid))
 	var lines: Array = game.words.hut.home_taken if taken else game.words.hut.home
 	if taken:
 		game.sound.effect("scuttle", 1.2, 0.5)
