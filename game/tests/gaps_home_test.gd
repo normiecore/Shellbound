@@ -1,0 +1,54 @@
+extends "res://tests/faults_arranging_test.gd"
+## Gaps once found in building, moving and putting away at home by asking of every step: none, too much, too little, too
+## early, too late, reversed. Each refusal says why, and what is said is so.
+
+
+## Only what is in this file. The rest has a test of its own.
+func _init() -> void:
+	if OS.get_environment("ONLY") == "":
+		OS.set_environment("ONLY", "the_words_fit_one_and_many,a_pond_is_not_called_tall,undo_beside_a_thing_says_why_not,a_fifth_house_says_why_it_is_bare,what_hung_inside_is_told_of,the_only_way_in_stays,a_bench_through_the_wall_is_told_of")
+
+
+func home(items := [], plants := []) -> void:
+	await open_home(garden(items + [["lantern", 0, 0], ["lantern", 1, 0], ["lantern", 4, 0], ["lantern", 5, 0]], plants))
+
+
+func room(tiles: Array) -> void:
+	for t: Vector2i in tiles:
+		check(Groundwork.change(sim, "wall_timber+tile", t, main.clock.now()) == "", "a room is drawn")
+	House.settle(sim)
+	main.home.refresh()
+
+
+func kind(t: Vector2i, side: int) -> String:
+	return House.plan(sim).sides[Rims.line(t, side)][2]
+
+
+## Opens the tray at Doors with one of them chosen, and touches the front of a square, or its right side.
+func touch_side(what: String, t: Vector2i, side := 2) -> String:
+	if not main.build.on:
+		main.build.open()
+		await wait(1.5)
+	main.build.show_tab(3)
+	main.build.what = "side_" + what
+	main.hud.hush()
+	var out: Vector2i = Rims.SIDES[side]
+	await tap_at(on_screen(main.home.to_global(main.home.tile_middle(t) + Vector3(out.x * 0.5, 1.2, out.y * 0.5))))
+	await wait(0.4)
+	return main.hud.toast_text()
+
+
+# --- Cases ------------------------------------------------------------------------------------------------------------
+
+
+## "The candle jars is in your satchel."
+func case_the_words_fit_one_and_many() -> void:
+	await home([["candle_jars", 3, 3]])
+	check(Layouts.keep(sim, main.clock.now()), "this is how it stands")
+	main.arrange.put_away([thing("candle_jars")])
+	await wait(0.4)
+	check("the candle jars" in main.hud.toast_text() and " is " not in main.hud.toast_text(), "put away: " + main.hud.toast_text())
+	sim.state.bag.stored_items.clear()
+	main.build.things._go_back_to(0)
+	await wait(0.4)
+	check("the candle jars" in main.hud.toast_text() and "isn't" not in main.hud.toast_text(), "and gone: " + main.hud.toast_text())
