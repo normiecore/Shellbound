@@ -122,6 +122,8 @@ static func paint(id: String) -> Variant:
 
 ## The whole of a thing in one mesh, with whatever moves on it.
 static func whole(id: String, dye := "") -> ArrayMesh:
+	if id == "%s~%d" % [Loft.HOUSE, Loft.ROOF]:
+		return ClothesModels.joined([get_mesh(id), BuildModels.vane(BuildModels.VANE)])
 	return get_mesh(id, dye) if FurnitureModels.moves(id.get_slice("~", 0) if PartBuilt.draws(id) else id).is_empty() else FurnitureModels.whole(id, dye)
 
 
@@ -166,12 +168,13 @@ static func soil(id: String) -> float:
 	return later if later != null else 0.36
 
 
-const PEGS := 4
+const LINES := {"short_washing_line": [0.88, 2, 0.66], "washing_line": [1.38, 4, 0.6624], "long_washing_line": [1.88, 6, 0.61]}  ## Where the posts are, how many pegs, and how far apart those are.
 
 
 ## Where peg `i` of a washing line is.
-static func peg(i: int) -> Vector3:
-	return _line_at(0.14 + 0.24 * i)
+static func peg(i: int, id := "washing_line") -> Vector3:
+	var line: Array = LINES.get(id, LINES.washing_line)
+	return _line_at(0.5 + (i - (line[1] - 1) * 0.5) * line[2] / (2.0 * line[0]), line[0])
 
 
 ## Where finds stand on a thing that has places for some (core/shelf.gd).
@@ -194,10 +197,10 @@ static func plate(id: String) -> Vector3:
 
 ## The points by which a thing is known to be touched: its middle, or several for something wide.
 static func touch_points(id: String) -> Array[Vector3]:
-	if id == "washing_line":
+	if LINES.has(id):
 		var out: Array[Vector3] = []
-		for i in PEGS:
-			out.append(peg(i) - Vector3(0, 0.32, 0))
+		for i: int in LINES[id][1]:
+			out.append(peg(i, id) - Vector3(0, 0.32, 0))
 		return out
 	if FurnitureModels.fact("TOUCH", id) != null:
 		var points: Array[Vector3] = []
@@ -220,9 +223,14 @@ static func shown_as(id: String, on: bool) -> String:
 
 
 static func height(id: String) -> float:
-	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "short_bench": 0.6, "long_bench": 0.6, "table": 0.6, "long_table": 0.6,
+	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "short_washing_line": 1.7, "long_washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "short_bench": 0.6, "long_bench": 0.6, "table": 0.6, "long_table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45, "knitting_basket": 0.6,
 		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else CupModels.HEIGHT.get(id, 0.15))))
+
+
+## The same for one that stands somewhere, which may have been built higher.
+static func height_of(thing: Dictionary) -> float:
+	return height(thing.id) + BuildModels.lift(thing)
 
 
 static func _tarp_shelter(m: MeshKit) -> void:
@@ -296,22 +304,35 @@ static func _lantern(m: MeshKit, lit := true) -> void:
 
 
 static func _washing_line(m: MeshKit) -> void:
-	var a := Vector3(-1.38, 0, 0)
-	var b := Vector3(1.38, 0, 0)
+	_line(m, "washing_line")
+
+
+static func _short_washing_line(m: MeshKit) -> void:
+	_line(m, "short_washing_line")
+
+
+static func _long_washing_line(m: MeshKit) -> void:
+	_line(m, "long_washing_line")
+
+
+static func _line(m: MeshKit, id: String) -> void:
+	var end: float = LINES[id][0]
+	var a := Vector3(-end, 0, 0)
+	var b := Vector3(end, 0, 0)
 	for p: Vector3 in [a, b]:
 		m.part(1 if p == a else 2, "post")
 		m.tube([p, p + Vector3(0, 1.75, 0)], [0.055, 0.045], WOOD, 6, 1)
 		m.stick(p + Vector3(0, 1.62, -0.24), p + Vector3(0, 1.62, 0.24), 0.035, WOOD, 5)
 	m.part(3, "rope")
-	m.tube([0.0, 0.25, 0.5, 0.75, 1.0].map(_line_at), [0.012, 0.012, 0.012, 0.012, 0.012], ROPE, 4, 8)
-	for i in PEGS:  # Two pegs to a place, waiting for something to hold.
+	m.tube([0.0, 0.25, 0.5, 0.75, 1.0].map(_line_at.bind(end)), [0.012, 0.012, 0.012, 0.012, 0.012], ROPE, 4, 8)
+	for i: int in LINES[id][1]:  # Two pegs to a place, waiting for something to hold.
 		m.part(4 + i, "hang")
 		for side: float in [-0.05, 0.05]:
-			m.box(peg(i) + Vector3(side, -0.005, 0), Vector3(0.028, 0.09, 0.04), ROPE)
+			m.box(peg(i, id) + Vector3(side, -0.005, 0), Vector3(0.028, 0.09, 0.04), ROPE)
 
 
-static func _line_at(t: float) -> Vector3:
-	return Vector3(lerpf(-1.38, 1.38, t), 1.64 - 0.5 * t * (1.0 - t), 0)
+static func _line_at(t: float, end: float) -> Vector3:
+	return Vector3(lerpf(-end, end, t), 1.64 - 0.5 * t * (1.0 - t), 0)
 
 
 ## A round basket with its lid leaning on the back, thread, and a cloth hanging over the side.

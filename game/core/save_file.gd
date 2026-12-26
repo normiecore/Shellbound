@@ -12,7 +12,7 @@ extends RefCounted
 ## Writing takes longer the older a home is, so while the game goes on it is done beside it, by write_beside(). Everything
 ## else here first waits for that to be over, so no two ever happen at once.
 
-const CAN_READ := 5  ## The newest save_version this build can open. When to raise it is at version_of().
+const CAN_READ := 6  ## The newest save_version this build can open. When to raise it is at version_of().
 const DAYS := 7
 const BUILDS := 3
 const UNREAD := 10
@@ -231,6 +231,7 @@ func _thin_out(kind: String, most: int) -> void:
 ##   3  edging indoors, and what is tall or still being built in a room (House.stands_since)
 ##   4  what hangs on a wall (Hanging.since), and more squares of garden than Land.PLAIN
 ##   5  a plant that stands in water (Cuttings.IN_WATER), or one of the player's own ashore (Wild.is_own)
+##   6  a room upstairs in a cottage (Loft.since), or walls of glazed brick (House.SINCE)
 static func version_of(state: Dictionary) -> int:
 	var out := 1
 	var squares := 0
@@ -239,10 +240,10 @@ static func version_of(state: Dictionary) -> int:
 			out = maxi(out, House.version_of(item))
 		squares += int(item is Dictionary and item.get("id") is String and item.id in [Land.BOARDS, Land.LAWN])
 	if squares > Land.PLAIN:
-		out = 4
+		out = maxi(out, 4)
 	if state.home.get("plants", []).any(func(p: Variant) -> bool: return p is Dictionary and p.get("id") is String and p.id in Cuttings.IN_WATER) or _has_own_ashore(state):
-		out = 5
-	return maxi(maxi(out, House.stands_since(state)), Hanging.since(state))
+		out = maxi(out, 5)
+	return maxi(maxi(out, House.stands_since(state)), maxi(Hanging.since(state), Loft.since(state)))
 
 
 static func _has_own_ashore(state: Dictionary) -> bool:

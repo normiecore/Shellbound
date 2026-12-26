@@ -291,7 +291,7 @@ static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
 	var steps := [_step(said.take, sock != "", "socks")]
 	if sock != "":
 		var house := Rooms.house_with(sim, "washing_line")
-		var up: bool = sock == "pair" or not house.is_empty() or not Tales.line_of(sim).is_empty() or sim.stored_count("washing_line") == 0
+		var up: bool = sock == "pair" or not house.is_empty() or not Tales.line_of(sim).is_empty() or Sizes.stored(sim, "washing_line") == ""
 		if not up:
 			steps.append(_step(said.line, false, "sock_line"))
 		steps.append(_step(said.hang, sock != "held", Guide.leads_to(house, "sock_inside", "sock")))

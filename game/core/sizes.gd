@@ -29,6 +29,8 @@ const ALL := [
 		{"id": "three_wall_shelf", "says": "Three boards", "worth": {"driftwood": 6}}],
 	[{"id": "short_photo_line", "says": "Short", "worth": {"driftwood": 2, "fibre": 1}}, {"id": "photo_line", "says": "Medium", "worth": {"driftwood": 2, "fibre": 2}, "usual": true},
 		{"id": "long_photo_line", "says": "Long", "worth": {"driftwood": 2, "fibre": 3}}],
+	[{"id": "short_washing_line", "says": "Two pegs", "worth": {"driftwood": 2, "fibre": 1}}, {"id": "washing_line", "says": "Four pegs", "worth": {"driftwood": 2, "fibre": 2}, "usual": true},
+		{"id": "long_washing_line", "says": "Six pegs", "worth": {"driftwood": 2, "fibre": 4}}],
 ]
 
 
@@ -53,6 +55,14 @@ static func kind(id: String) -> String:
 		if size.has("usual"):
 			return size.id
 	return id
+
+
+## The first of any size of it in the satchel, or "".
+static func stored(sim: Sim, id: String) -> String:
+	for size: Dictionary in of(id):
+		if sim.stored_count(size.id) > 0:
+			return size.id
+	return ""
 
 
 ## What it takes to get from one size to another. Below nothing is what comes back.
@@ -125,6 +135,8 @@ static func _become(sim: Sim, item: Dictionary, id: String, tile: Vector2i) -> v
 
 ## The places on it: for finds and pots, or for dishes at a table.
 static func _places(item: Dictionary) -> Array:
+	if ObjectModels.LINES.has(item.id):
+		return range(Wardrobe.PEGS[item.id]).map(ObjectModels.peg.bind(item.id))
 	if Lines.PEGS.has(item.id):
 		return range(Lines.PEGS[item.id]).map(Lines.peg.bind(Lines.PEGS[item.id]))
 	return Shelf.places(item) if Shelf.room(item) > 0 else FurnitureModels.fact("SLOTS", item.id) if Holds.ROOM.has(item.id) else []
@@ -141,6 +153,11 @@ static func _off(sim: Sim, item: Dictionary) -> Array:
 			if not on.is_empty():
 				out.append({"place": place, "kind": on.kind, "key": Sim.look_key(on.thing) if on.kind == "stored" else on.id, "at": places[place]})
 		Shelf.clear(sim, item)
+	elif ObjectModels.LINES.has(item.id):
+		var hung := Wardrobe.on_line(sim, int(item.uid))
+		for place: int in hung:
+			out.append({"place": place, "kind": "garment", "key": int(hung[place].uid), "at": places[place], "t": hung[place].hung_utc})
+			hung[place].merge({"at": "basket", "line_uid": null, "peg": null, "hung_utc": null}, true)
 	elif Lines.PEGS.has(item.id):
 		var pegs := Lines.pegged(item)
 		for place in pegs.size():
@@ -171,7 +188,7 @@ static func _up(sim: Sim, item: Dictionary, stood: Array, first := []) -> Array:
 	var off := []
 	for each: Dictionary in left:
 		var places := _places(item)
-		var free := range(places.size()).filter(func(place: int) -> bool: return _is_free(item, place, each.kind))
+		var free := range(places.size()).filter(func(place: int) -> bool: return _is_free(sim, item, place, each.kind))
 		var far := func(place: int) -> float: return absf(places[place].y - each.at.y) * 3.0 + absf(places[place].x - each.at.x) + absf(places[place].z - each.at.z)
 		free.sort_custom(func(a: int, b: int) -> bool: return far.call(a) < far.call(b) or far.call(a) == far.call(b) and a < b)
 		if free.is_empty() or not _put_up(sim, item, free[0], each):
@@ -179,7 +196,9 @@ static func _up(sim: Sim, item: Dictionary, stood: Array, first := []) -> Array:
 	return off
 
 
-static func _is_free(item: Dictionary, place: int, kind: String) -> bool:
+static func _is_free(sim: Sim, item: Dictionary, place: int, kind: String) -> bool:
+	if kind == "garment":
+		return not Wardrobe.on_line(sim, int(item.uid)).has(place)
 	if kind == "peg":
 		return Lines.pegged(item)[place] == ""
 	return Shelf.takes(item, place, kind) if Shelf.room(item) > 0 else Holds.on(item)[place] == null
@@ -188,6 +207,12 @@ static func _is_free(item: Dictionary, place: int, kind: String) -> bool:
 static func _put_up(sim: Sim, item: Dictionary, place: int, each: Dictionary) -> bool:
 	if Shelf.room(item) > 0:
 		return Shelf.set_at(sim, item, place, each.kind, each.key)
+	if each.kind == "garment":  # As dry and as warm from the sun as it was.
+		var garment := Wardrobe.by_uid(sim, each.key)
+		if garment.is_empty() or garment.at != "basket" or not _is_free(sim, item, place, each.kind):
+			return false
+		garment.merge({"at": "line", "line_uid": int(item.uid), "peg": place, "hung_utc": each.t}, true)
+		return true
 	if each.kind == "peg":
 		var pegs := Lines.pegged(item)
 		if pegs[place] != "" or each.key.begins_with("flower:") and not sim.give_away(each.key.get_slice(":", 1)):

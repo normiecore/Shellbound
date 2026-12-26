@@ -14,7 +14,7 @@
   "show": "Show me",
   "back": "Back",
   "close": "Close",
-  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark", "planks": "Planks", "bricks": "Bricks", "rope": "Rope", "ship_wheel": "Ship's wheel", "ship_window": "Ship's window"},
+  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark", "planks": "Planks", "bricks": "Bricks", "rope": "Rope", "ship_wheel": "Ship's wheel", "ship_window": "Ship's window", "copper_crab": "Copper crab"},
   "wants": {"water": "Some water", "damp": "A plant that likes the damp", "lamp": "A lamp", "fruit": "Something with fruit", "perch": "Somewhere to perch", "stone": "A flat stone", "nectar": "Flowers with nectar", "line": "A line to hang from", "burrow": "A burrow box", "grass": "Silver grass"},
   "animals": {
    "crablets": "Very small, very pale, and very keen on doing whatever the big one does.",
@@ -931,7 +931,7 @@
  },
  "touches": {
   "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
-  "tarp_shelter": "sit under it", "bench": "sit down", "short_bench": "sit down", "long_bench": "sit down", "lantern": "light it or put it out", "washing_line": "hang up clothes", "water_bowl": "splash", "flat_stone": "sit down",
+  "tarp_shelter": "sit under it", "bench": "sit down", "short_bench": "sit down", "long_bench": "sit down", "lantern": "light it or put it out", "washing_line": "hang up clothes", "short_washing_line": "hang up clothes", "long_washing_line": "hang up clothes", "water_bowl": "splash", "flat_stone": "sit down",
   "pot": "plant in it", "rug": "sit down", "small_rug": "sit down", "large_rug": "sit down", "table": "lay something on it", "long_table": "lay something on it", "hammock": "lie down", "sewing_basket": "make and wear clothes", "hut": "go in",
   "cottage": "go in", "perch_post": "whistle for birds", "small_pond": "splash", "shell_chime": "play its tune", "arbour": "swing", "low_wall": "sit down",
   "fire_ring": "cook", "little_boat": "sit down", "keepsake_shelf": "put finds and pots on it", "one_wall_shelf": "put finds and pots on it", "three_wall_shelf": "put finds and pots on it", "low_shelf": "put finds and pots on it", "tall_shelf": "put finds and pots on it", "wide_shelf": "put finds and pots on it", "tea_dresser": "see your cups", "crab_nook": "see your crabs", "shell_smooth": "see who wants it",
@@ -980,6 +980,8 @@
   "long_bench": "A very good log.",
   "lantern": "Comes on by itself in the evening, unless you turn it off.",
   "washing_line": "Something about this makes it a home.",
+  "short_washing_line": "Enough for a shirt and its owner's other shirt.",
+  "long_washing_line": "Room for a whole week, if you have had one of those.",
   "water_bowl": "For anyone who is thirsty or small.",
   "flat_stone": "Warm by the afternoon.",
   "path": "Three to a set.",
@@ -1275,7 +1277,9 @@
     "put": "Put in what you have",
     "finish": "Build it",
     "lacks": "Still to find: {wants}",
-    "done": "That's the last of it. {about}"
+    "done": "That's the last of it. {about}",
+    "stairs": "The stairs need one free square to stand on, with a way to walk to it. Move something inside, then come back.",
+    "rooms": "There are as many rooms as there can be. Empty another house first."
   },
   "cups": {
     "title": "The tea dresser",
@@ -1290,10 +1294,10 @@
   "home": {
     "nothing_on": "There's nothing left to hang.",
     "hang": "What goes on the line?",
-    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for walls, for pots and for bricks.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a green roof, or a bell from the workbench.", "reeds": "Reeds, to weave a nest at the workbench.", "wax": "Beeswax, for a lamp from the workbench.", "sandstone": "Sandstone, soft enough to carve at the workbench.", "bark": "Paperbark, to roll into a hollow at the workbench.", "planks": "Planks, for more garden and for larger things.", "bricks": "Bricks, for paving, an arch or a pool.", "rope": "Rope, for whatever hangs, swings or is slung between posts.", "ship_wheel": "The wheel of a ship, with every handle still on it. It would turn a rope walk by itself.", "ship_window": "A round window off a ship, for the large glasshouse."},
+    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for walls, for pots and for bricks.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a green roof, or a bell from the workbench.", "reeds": "Reeds, to weave a nest at the workbench.", "wax": "Beeswax, for a lamp from the workbench.", "sandstone": "Sandstone, soft enough to carve at the workbench.", "bark": "Paperbark, to roll into a hollow at the workbench.", "planks": "Planks, for more garden and for larger things.", "bricks": "Bricks, for walls, paving, an arch or a pool.", "rope": "Rope, for whatever hangs, swings or is slung between posts.", "ship_wheel": "The wheel of a ship, with every handle still on it. It would turn a rope walk by itself.", "ship_window": "A round window off a ship, for the large glasshouse.", "copper_crab": "A copper crab on a rod, blown here off somebody's roof. It still turns to look at the wind."},
     "stuff_where": {
-      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper", "reeds": "There are reeds", "wax": "There's beeswax", "sandstone": "There's sandstone", "bark": "There's paperbark", "planks": "There are planks", "bricks": "There are bricks", "rope": "There's rope", "ship_wheel": "There's a ship's wheel", "ship_window": "There's a round window off a ship"},
-      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper", "reeds": "reeds", "wax": "beeswax", "sandstone": "sandstone", "bark": "paperbark", "planks": "planks", "bricks": "bricks", "rope": "rope", "ship_wheel": "ship's wheel", "ship_window": "ship's window"},
+      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper", "reeds": "There are reeds", "wax": "There's beeswax", "sandstone": "There's sandstone", "bark": "There's paperbark", "planks": "There are planks", "bricks": "There are bricks", "rope": "There's rope", "ship_wheel": "There's a ship's wheel", "ship_window": "There's a round window off a ship", "copper_crab": "There's a copper crab"},
+      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper", "reeds": "reeds", "wax": "beeswax", "sandstone": "sandstone", "bark": "paperbark", "planks": "planks", "bricks": "bricks", "rope": "rope", "ship_wheel": "ship's wheel", "ship_window": "ship's window", "copper_crab": "copper crab"},
       "down_here": "{there_is} lying about down here.",
       "here": "{there_is} on the beach right here. Touch the shore to go down.",
       "pool": "None left on this beach. {there_is} up the river, at {place}.",
@@ -1333,6 +1337,7 @@
     "planter": "You can plant in it, once you have a seed. Beaches have them.",
     "table_first": "That would get lost on the ground. It sits well on a table or a shelf.",
     "table_full": "There's no room for that on the table. Touch something there to take it back.",
+    "line_smaller": "There is less room on it now. What didn't fit is in the sewing basket.",
     "shelf_smaller": "There is less room on it now. What didn't fit is back in the satchel.",
     "size_room": "There's no room for that size here. Try it with more free ground at its side.",
     "size_needs": "That size needs %s more.",
