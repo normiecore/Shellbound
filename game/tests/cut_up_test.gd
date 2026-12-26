@@ -1,6 +1,6 @@
 extends SceneTree
 ## What grows at a place, taken apart into pieces: nothing is lost, each piece holds together, and none is large.
-##   -s res://tests/cut_test.gd
+##   -s res://tests/cut_up_test.gd
 
 var failures: Array[String] = []
 
@@ -25,16 +25,16 @@ func _initialize() -> void:
 		things.append([small, Transform3D(Basis.from_scale(Vector3.ONE * 2.0), Vector3(i - 10, 0, 5)), Color.WHITE])
 	var whole := Nature._joined(things, false)
 	var began := Time.get_ticks_usec()
-	var pieces := Cut.share(things).map(func(piece: Array) -> Join: return Nature._joined(piece, false))
+	var pieces := CutUp.share(things).map(func(piece: Array) -> Join: return Nature._joined(piece, false))
 	print("%d triangles in %d pieces, %.1f ms" % [whole.corners.size() / 3, pieces.size(), (Time.get_ticks_usec() - began) / 1000.0])
 	check(pieces.size() > 3, "it is taken apart")
-	check(pieces.all(func(j: Join) -> bool: return j.corners.size() / 3 < Cut.PIECE * 1.5), "into small pieces")
+	check(pieces.all(func(j: Join) -> bool: return j.corners.size() / 3 < CutUp.PIECE * 1.5), "into small pieces")
 	check(_triangles([whole], -1) == _triangles(pieces, -1), "every triangle is there once, with its colours and where the light falls")
 	check(_triangles([whole], 7) == _triangles(pieces, 7), "and so it is in the simpler copies")
 	# Two balls that touch nobody are apart, and one ball never is.
 	var one := MeshKit.new(5)
-	one.ball(Vector3(Cut.CELL, 0, 0), 1.0, Color.RED)  # Right across the edge between two cells.
-	check(Cut.islands(Better.parts_of(one.mesh())).size() == 1, "what hangs together stays together")
+	one.ball(Vector3(CutUp.CELL, 0, 0), 1.0, Color.RED)  # Right across the edge between two cells.
+	check(CutUp.islands(Better.parts_of(one.mesh())).size() == 1, "what hangs together stays together")
 	print("ok" if failures.is_empty() else "FAILED\n  " + "\n  ".join(failures))
 	quit(1 if failures else 0)
 

@@ -26,7 +26,7 @@ var tall: MeshKit  ## The same, for something that sinks out of the way. Call st
 var small: MeshKit  ## The same, for small things without a shadow.
 var feet := true  ## Whether things get a dark patch where they stand.
 var close := 0.0055  ## How far what is drawn for this place alone may be from its full shape, in metres.
-var apart := false  ## Set to true where so much grows that it is drawn in pieces while somebody stands among it: see Cut.
+var apart := false  ## Set to true where so much grows that it is drawn in pieces while somebody stands among it: see CutUp.
 var _shore: Shore
 var _groups := [[], [], []]
 
@@ -113,7 +113,7 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 			continue
 		var node := MeshInstance3D.new()
 		node.name = "nature_%d" % how
-		var cuts := apart and _groups[how].reduce(func(so_far: int, thing: Array) -> int: return so_far + Cut.weight(thing[0]), 0) > Cut.WORTH
+		var cuts: bool = apart and _groups[how].reduce(func(so_far: int, thing: Array) -> int: return so_far + CutUp.weight(thing[0]), 0) > CutUp.WORTH
 		if cuts:
 			_cut(node, _groups[how], how == SINKS)
 		if not cuts or how != SMALL:  # Small things are never seen from far off, so only their pieces are.
@@ -131,7 +131,7 @@ static func _cut(node: MeshInstance3D, things: Array, sinks: bool) -> void:
 	var id := node.get_instance_id()
 	var task := [0]
 	task[0] = WorkerThreadPool.add_task(func() -> void:
-		var joins := Cut.share(things).map(func(piece: Array) -> Join:
+		var joins := CutUp.share(things).map(func(piece: Array) -> Join:
 			var j := _joined(piece, sinks)
 			j.copies()
 			return j)

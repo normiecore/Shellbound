@@ -1,4 +1,4 @@
-class_name Cut
+class_name CutUp
 extends RefCounted
 ## Takes what grows all over a place apart into a few pieces that lie together. As one drawing, all of it is drawn in full
 ## as soon as the camera stands among it, also what is behind the camera and what is far down the beach. In pieces, those
