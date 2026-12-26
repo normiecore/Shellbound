@@ -256,11 +256,14 @@ static func _boards(m: MeshKit) -> void:
 		m.box(Vector3(0, -0.028, -0.4 + i * 0.2), Vector3(0.995, 0.062, 0.186), m.vary(PLANKS[i], 0.03), Vector3.ZERO, 0.004)
 
 
-## On a side with nothing beyond it: a beam along the edge, and a post that goes down until it meets the shell.
+## On a side with nothing beyond it: a beam along the edge, and earth packed in under it down to the shell, like that under a terrace.
 static func _boards_edge(m: MeshKit) -> void:
 	m.box(Vector3(0, -0.105, -0.462), Vector3(1.0, 0.10, 0.07), HomeKit.DARK_WOOD.lightened(0.06), Vector3.ZERO, 0.004)
-	m.tube([Vector3(0, -3.9, -0.40), Vector3(0, -0.06, -0.40)], [0.075, 0.062], HomeKit.WOOD.darkened(0.12), 6, 1)
-	HomeKit.binding(m, Vector3(0, -0.20, -0.40), 0.066, 0.07, 2)
+	m.stuff = "soil"
+	m.surf(4, 5, func(u: float, v: float) -> Vector3:
+		return Vector3((u - 0.5) * 1.06, -0.05 - 2.5 * v, -0.45 - 0.06 * sin(v * PI) - 0.05 * sin(u * TAU) * sin(v * PI) + 1.0 * v * v),
+		func(_u: float, v: float, p: Vector3) -> Color: return Color("6b9450").lerp(Color("9a6f50"), smoothstep(0.02, 0.14, v)).lerp(Color("6a4a3c"), smoothstep(0.2, 1.0, v)).lightened(0.06 * sin(p.y * 14.0)), false, true)
+	m.stuff = ""
 
 
 ## Four sods, laid edge to edge, and grass coming up between them.

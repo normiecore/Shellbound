@@ -481,7 +481,7 @@ func case_words_wait_for_a_talk() -> void:
 	await calm_home()
 	main.close.talk(main.nipper.body, "Nipper", ["Hello."])
 	await wait(0.5)
-	main._on_happened("terrace", sim.state.home.terraces[-1])
+	main._on_happened("terrace", "terrace_3")
 	await wait(9.0)
 	check(main.hud._said.modulate.a == 0.0, "not under the talk")
 	main.hud.close()

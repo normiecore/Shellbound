@@ -139,7 +139,7 @@ func _lay_out(shore: Shore) -> void:
 	var growing := {}
 	var there := Patches.at_tide(game.sim, shore.place, now)
 	for id: String in there:
-		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now), Wild.is_own(game.sim, shore.place, id)]
+		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now), Wild.is_own(game.sim, shore.place, id), Outdoors.lift(game.sim, shore.place, id)]
 	shore.goes_far = game.sim.seen("made")
 	shore.show_pickups(game.sim.pickups(shore.place, now), growing)
 	game.wild.lay_out(shore)
@@ -215,7 +215,7 @@ func _keep_place() -> void:
 	var shore := land()
 	if shore.inland == null:
 		return
-	var y: int = game.walker.tile.y
+	var y: int = game.walker.tile.y if game.walker.tile.x < Shore.SIZE else maxi(game.walker.tile.y, 0)  # Up on the terraces they are still on the landing.
 	var out: float = (shore.transform.basis.inverse() * -game.view.global_basis.z).z
 	for part: Shore in shore.parts():
 		if part != shore:
