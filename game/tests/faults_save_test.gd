@@ -430,6 +430,8 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	h.bag.stored_items.append({"id": "saw_bench", "from_place": "long_sand", "skin": null, "look": {"n": 3, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.materials.merge({"planks": 7, "bricks": 4})
+	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
+	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
 	h.home.next_uid = 8008
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
@@ -529,7 +531,7 @@ func case_damaged_things_friends_and_quiet_things() -> void:
 			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
 				continue
 			had[item.id] = true
-			for key: String in ["holds", "shows", "spots", "look", "on"]:
+			for key: String in ["holds", "shows", "spots", "pots", "look", "on"]:
 				if item.has(key):
 					places.append(inside + [i, key])
 					if item[key] is Array or item[key] is Dictionary:

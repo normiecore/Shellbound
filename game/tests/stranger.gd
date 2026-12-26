@@ -139,6 +139,8 @@ func comes_back(id: String, how: String, what: String, had: int) -> bool:
 				return await from_close_by(id, how, what, had)
 			if has(how, what) >= had or how == "dish" and hash(thing(id)) != full:
 				return true
+			if button_spot("take") != Vector2.INF:  # It asks first.
+				await touch_button("take")
 		if thing(id).is_empty():
 			return false
 		node = main.home.things[int(thing(id).uid)]
@@ -188,6 +190,7 @@ func goals() -> Array:
 
 func errand(place: String, each: Dictionary, from: Vector2, shell: bool) -> void:
 	calm()
+	main.wild._forget()  # The buttons of the errand before this one are not in the way.
 	if main.mode != main.Mode.SHORE:
 		await down()
 	if each.again.is_valid():

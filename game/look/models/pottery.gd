@@ -28,6 +28,12 @@ static func pot(look: Dictionary) -> ArrayMesh:
 	return _made[key]
 
 
+## The same for a thing as it is saved, whatever is written on it.
+static func of(thing: Dictionary) -> ArrayMesh:
+	var look: Variant = thing.get("look")
+	return made(thing.id, look if look is Dictionary else {})
+
+
 ## Whatever came off the wheel, by what it is.
 static func made(id: String, look: Dictionary) -> ArrayMesh:
 	if id not in ["clay_bowl", "clay_plate", "clay_nest"]:

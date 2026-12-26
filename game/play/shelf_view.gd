@@ -11,7 +11,9 @@ const FAR_REACH := 30.0  ## The same in the garden, where things are small.
 const HOLD_REACH := 13.0  ## The same for a finger that rests on a table: right on what lies there, or the table comes up.
 const FRAMES := {  # How far down it looks, how much of the world is seen from top to bottom, and how large the thing is.
 	"keepsake_shelf": [0.26, 3.1, Vector3(1.0, 1.2, 0.4)], "cabinet": [0.24, 4.8, Vector3(1.9, 1.35, 0.4)], "table": [0.72, 2.6, Vector3(0.9, 0.6, 0.8)],
+	"low_shelf": [0.26, 4.4, Vector3(1.9, 0.75, 0.4)], "tall_shelf": [0.22, 4.1, Vector3(1.0, 1.66, 0.4)], "wide_shelf": [0.24, 4.8, Vector3(1.9, 1.2, 0.4)],
 	"low_table": [0.72, 2.4, Vector3(0.9, 0.4, 0.8)], "hung_keepsake_shelf": [0.12, 3.1, Vector3(1.0, 2.5, 0.4)]}
+const TO_FIND := ["k_sea_glass", "k_paper_boat", "k_spoon", "k_kite_bow", "k_button", "k_key", "k_glass_float", "k_old_mitten", "k_blue_feather", "k_ice_bell"]  ## What a free place may show the shape of. Never what lies in a hidden spot.
 const LOW := 0.36  ## How far down the screen its middle is, to leave room for the tray.
 
 var game: Node
@@ -19,6 +21,8 @@ var _uid := -1
 var _place := -1  ## Where the next goes, if the player has said.
 var _anchor: Node3D  ## Stands where the thing does, because that is made afresh whenever something is put there.
 var _layer := Control.new()
+static var _shade: StandardMaterial3D
+var _shades := {}  ## Place: [find, node], the shapes of what is still to be found.
 var _shown := 0.0
 var _time := 0.0
 
@@ -88,6 +92,8 @@ func _choices() -> Array:
 	var on := thing()
 	var sim: Sim = game.sim
 	var out: Array = sim.state.bag.keepsakes.map(func(id: String) -> Array: return ["keepsake", id])
+	if on.get("id") in Shelf.POTS_ON:
+		out.append_array(Shelf.pots_in_satchel(sim).map(func(pot: Array) -> Array: return ["stored", pot[0], pot[1]]))
 	if Shelf.takes(on, 0, "dish"):
 		for id: String in sim.state.kitchen.dishes:
 			out.append(["dish", id])
@@ -103,6 +109,7 @@ func fill(cloth: Cloth) -> void:
 			"dish": game.satchel.add_dish(each[1])
 			"keepsake": game.satchel.add_keepsake(each[1])
 			"gift": game.satchel.add_gift(each[1])
+			"stored": game.satchel.add_pot(each[1], each[2])
 	cloth.piles = []
 	cloth.note = game.words.home.nothing_more
 
@@ -110,7 +117,7 @@ func fill(cloth: Cloth) -> void:
 func act(choice: Dictionary) -> void:
 	var on := thing()
 	var place := _next(choice.kind)
-	if place < 0 or not Shelf.set_at(game.sim, on, place, choice.kind, choice.id):
+	if place < 0 or not Shelf.set_at(game.sim, on, place, choice.kind, choice.get("key", choice.id)):
 		game.sound.effect("tap", 0.7, 0.7)
 		game.hud.say(game.words.home.shelf_full, 4.0)
 		return
@@ -136,6 +143,8 @@ func tap(at: Vector2) -> bool:
 		return game.hands.thing_at(at).get("uid", -1) == on.uid  # Beside the places, but still on the shelf.
 	if Shelf.at(on, place).is_empty():
 		_place = place
+		if _shades.has(place):
+			game.hud.say(game.words.home.still_to_find, 4.0)
 		game.sound.effect("tap", 1.2, 0.6)
 		return true
 	take(on, place)
@@ -154,7 +163,7 @@ func take(on: Dictionary, place: int) -> void:
 	game.sound.play("pick")
 	var node := Node3D.new()
 	game.add_child(node)
-	game.look.put_mesh(FoodModels.bowl(was.id) if was.kind == "dish" else FoodModels.keepsake(was.id) if was.kind == "keepsake" else PlantModels.gift(was.id), node)
+	game.look.put_mesh(FoodModels.bowl(was.id) if was.kind == "dish" else FoodModels.keepsake(was.id) if was.kind == "keepsake" else PotteryModels.of(was.thing) if was.kind == "stored" else PlantModels.gift(was.id), node)
 	node.global_position = from
 	game.into_satchel(node, node.queue_free)
 	if was.kind == "keepsake":
@@ -189,10 +198,50 @@ func step(dt: float) -> void:
 	if is_on() and (not game.hud.cloth.open or game.satchel.mode != "shelf" or thing().is_empty() or not game.home.things.has(_uid)):
 		_end()
 	var there: bool = is_on() and not game.view.is_leaving() and game.view.held < 0.5
+	if there:
+		_show_shades()
 	_shown = move_toward(_shown, float(there), dt * 4.0)
 	_layer.visible = _shown > 0.0 and is_on()
 	if _layer.visible:
 		_layer.queue_redraw()
+
+
+## In each free place the faint shape of something they haven't found: always the same one in the same place, until it is.
+func _show_shades() -> void:
+	var on := thing()
+	var want := {}
+	if on.id in Shelf.POTS_ON and not game.together.away.on():
+		var next := _next("keepsake")
+		for place: int in _free():
+			if place != next and place < TO_FIND.size() and not Berg.has_keepsake(game.sim, TO_FIND[place]):
+				want[place] = TO_FIND[place]
+	for place: int in _shades.keys():
+		if want.get(place) != _shades[place][0] or not is_instance_valid(_shades[place][1]):
+			if is_instance_valid(_shades[place][1]):
+				_shades[place][1].queue_free()
+			_shades.erase(place)
+	for place: int in want:
+		if _shades.has(place):
+			continue
+		if _shade == null:
+			_shade = StandardMaterial3D.new()
+			_shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			_shade.albedo_color = Color(0.05, 0.13, 0.12, 0.62)
+		var node := MeshInstance3D.new()
+		node.mesh = FoodModels.keepsake(want[place])
+		node.material_override = _shade
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_anchor.add_child(node)
+		node.transform = Shelf.stand(on, Shelf.places(on)[place], node.mesh.get_aabb())
+		_shades[place] = [want[place], node]
+
+
+func _drop_shades() -> void:
+	for place: int in _shades:
+		if is_instance_valid(_shades[place][1]):
+			_shades[place][1].queue_free()
+	_shades = {}
 
 
 ## At once, for when they go somewhere else.
@@ -203,7 +252,10 @@ func finish() -> void:
 
 
 func _end() -> void:
+	if not thing().is_empty():
+		game.hands.keep_warm(_uid)  # What else can be done with it lies beside it, such as another size.
 	_uid = -1
+	_drop_shades()
 	if game.satchel.mode == "shelf":
 		game.hud.cloth.open = false
 	if is_instance_valid(_anchor):  # The view leaves from it, and then it is no longer needed.
@@ -215,18 +267,20 @@ func _draw() -> void:
 	var on := thing()
 	if on.is_empty() or not game.home.things.has(_uid):
 		return
-	var kind := "keepsake" if not game.sim.state.bag.keepsakes.is_empty() else "dish"
+	var kind := "keepsake" if on.id != "table" or not game.sim.state.bag.keepsakes.is_empty() else "dish"
 	var next := _next(kind)
 	for place: int in _free():
 		var at := _spot(on, place) + Vector3(0, 0.10, 0)
 		if game.view.is_position_behind(at):
 			continue
-		_ring(game.view.unproject_position(at), place == next)
+		_ring(game.view.unproject_position(at), place == next, _shades.has(place))
 
 
 ## A free place: a thin cream ring. The next to be filled is full of glaze and has a plus, so that it differs in more than colour.
-func _ring(at: Vector2, next: bool) -> void:
+func _ring(at: Vector2, next: bool, shape := false) -> void:
 	var r := RING * (1.0 + 0.35 * maxf(0.0, Paper.text - 1.0)) * (1.0 + (0.04 * sin(_time * 2.6) if next and not game.view.still else 0.0))
+	if shape and not next:  # The shape says as much, and can be seen better by itself.
+		return
 	_layer.draw_circle(at + Vector2(0, 1.5), r, Color(0.02, 0.06, 0.10, 0.22 * _shown), true, -1.0, true)
 	_layer.draw_circle(at, r, Color(Tray.LIT, (0.92 if next else 0.30) * _shown), true, -1.0, true)
 	_layer.draw_arc(at, r, 0.0, TAU, 40, Color(Tray.RIM, (1.0 if next else 0.75) * _shown), 2.6 if next else 1.8, true)
