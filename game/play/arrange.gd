@@ -604,6 +604,7 @@ func tend_rest() -> void:
 		game.home.pop(int(plant.uid), 0.06, false)
 		game.chores.tend(plant, "pick" if game.sim.has_gift(plant, game.clock.now()) else "water")
 	_tended = {}
+	_by_hand = -1  # All of them were asked for, the one touched first too, even if it hasn't been picked yet.
 	_gone = game.hands.warmed
 	game.sim.mark_seen("tended_rest")
 	game.sound.effect("tap", 1.2, 0.5)
