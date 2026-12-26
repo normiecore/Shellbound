@@ -526,10 +526,16 @@ func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 	var them: Vector3 = game.person.global_transform * Vector3(0, 0.8, 0)
 	var to_them: float = minf(game.screen_gap(them, at), game.screen_gap(them, finger))
 	var peg := _peg_under(at, finger)
+	var crow := _crow_under(item, at, finger, to_them)
 	if not friend.is_empty():
 		give(friend, item)
 	elif item.at in ["basket", "worn"] and not peg.is_empty() and (item.at == "worn" or peg[2] < to_them):
 		_hang_up(item, peg[0], peg[1])
+	elif not crow.is_empty():
+		if item.at == "friend":
+			Wardrobe.take_off(game.sim, uid)
+			show_friends()
+		game.furniture.sets.garden.lend(crow, uid)
 	elif item.at != "worn" and to_them < WEAR_REACH:
 		if item.at == "friend":
 			Wardrobe.take_off(game.sim, uid)
@@ -544,6 +550,17 @@ func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 		game.sound.effect("tap", 0.7, 0.7)
 		game.hud.say(Wardrobe.words().missed_worn, 5.0)
 	return true
+
+
+## The scarecrow something was let go over, if it would fit one and the player isn't nearer. Or {}.
+func _crow_under(item: Dictionary, at: Vector2, finger: Vector2, to_them: float) -> Dictionary:
+	if item.at == "worn" or Wardrobe.about(item.id).slot == "feet" or game.mode != game.Mode.HOME:
+		return {}
+	for where: Vector2 in [at, finger]:
+		var under: Dictionary = game.hands.thing_at(where)
+		if under.get("id") == "scarecrow" and game.screen_gap(game.home.things[int(under.uid)].global_transform * Vector3(0, 1.2, 0), where) < to_them:
+			return under
+	return {}
 
 
 ## Puts it on them, or says why not. Returns whether it stayed on.
