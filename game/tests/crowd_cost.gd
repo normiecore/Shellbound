@@ -1,7 +1,7 @@
 extends SceneTree
 ## What a field of many plants costs to draw, joined row by row and as a Crowd, in an empty scene without the game.
-##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/crowd_cost.gd -- OUT [beds...] [fine] [dial=4]
-## "fine" leaves nothing out of the plants. "dial" is what Budget would have turned the detail to.
+##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/crowd_cost.gd -- OUT [beds...] [least=0.005] [dial=4]
+## "least" is the finest detail of a Crowd, in metres; fields were drawn with 0.0175. "dial" is what Budget would have turned the detail to.
 
 const KINDS := ["pigface", "sea_daisy", "silver_grass", "paper_daisy"]
 const SPACE := 1.0
@@ -23,10 +23,14 @@ func _initialize() -> void:
 	camera.fov = 40.0
 	camera.make_current()
 	look.stage.size = Vector2i(780, 1688)
+	var fine := FINE / SIZE
 	for a in args:
 		if a.begins_with("dial="):
 			look.stage.mesh_lod_threshold = float(a.substr(5))
-	var fine := 0.0 if "fine" in args else FINE / SIZE
+	var least := fine
+	for a in args:
+		if a.begins_with("least="):
+			least = float(a.substr(6))
 	var beds := Array(args.slice(1)).filter(func(a: String) -> bool: return a.is_valid_int()).map(func(a: String) -> int: return a.to_int())
 	print("beds  view    way     draws triangles  shadow draws triangles")
 	for many: int in beds if not beds.is_empty() else [48, 120, 240]:
@@ -42,7 +46,7 @@ func _initialize() -> void:
 				stand.add_child(c)
 				for i in many:
 					var id := _kind(i)
-					c.kind(id, _parts(id), false, fine)
+					c.kind(id, _parts(id), false, least)
 					c.put(i, id, _at(i))
 			for shot: Array in [["near", Vector3(0.5, 7.5, 9.0), Vector3(0.5, 0, -2.0)], ["inside", Vector3(0.5, 6.0, -rows * 0.4 + 8.0), Vector3(0.5, 0, -rows * 0.4 - 2.0)], ["far", Vector3(0.5, 13.0, 18.0), Vector3(0.5, 0, -6.0)]]:
 				camera.look_at_from_position(shot[1], shot[2])
@@ -78,7 +82,7 @@ func _row(into: Node3D, r: int, fine: float) -> void:
 	j.sinks = true
 	j.shaded = true
 	for i in range(r * ACROSS, (r + 1) * ACROSS):
-		j.add_parts([_parts(_kind(i))[0], _parts(_kind(i))[1]] if fine == 0.0 else Better.parts_of(Nature.simpler(Better.build(_parts(_kind(i))[0], _parts(_kind(i))[1]), fine)), _at(i))
+		j.add_parts(PlantModels.without_soil(Better.parts_of(Nature.simpler(PlantModels.body(_kind(i), 2), fine)).slice(0, 2)), _at(i))
 	var node := MeshInstance3D.new()
 	node.mesh = j.mesh()
 	node.material_override = look.paint

@@ -18,8 +18,8 @@ const LIGHTER := 0.72  ## A copy is only kept if it is this much of the one befo
 const FEW := 3  ## Up to this many of a kind are joined with others.
 const PIECE := 12  ## Of those, how many in one joined mesh.
 const SHADE_PIECE := 64  ## How many plants throw their shadow as one.
-const MOVED := 0.25  ## Metres the camera may move before it is worked out again,
-const TURNED := 0.03  ## and how far it may turn. Plants that much outside the picture are drawn already.
+const MOVED := 0.12  ## Metres the camera may move before it is worked out again,
+const TURNED := 0.012  ## and how far it may turn. Plants that much outside the picture are drawn already.
 
 static var _shapes := {}  ## Finished copies by kind and by whether they sink, shared by every crowd.
 
@@ -27,6 +27,8 @@ var plants := {}  ## Name: [kind, transform].
 var kinds := {}  ## Name: Shape.
 var far := false:  ## Seen from the crab's back: drawn once and without shadows, as Look.set_far does it.
 	set(on):
+		if on == far:
+			return
 		far = on
 		for node: Node in get_children():
 			_place(node)
@@ -248,7 +250,7 @@ func _batch(id: String, shape: Shape) -> Batchful:
 		var node := MultiMeshInstance3D.new()
 		node.name = "%s %d" % [id, b.nodes.size()]
 		node.multimesh = many
-		node.material_override = _look.tall if shape.sinks else _look.joined
+		node.material_override = _look.tall if shape.sinks else _look.paint
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.set_meta("no_shadow", true)
 		node.visible = false
@@ -297,7 +299,7 @@ func _join_all(wanted: Dictionary) -> void:
 		if not _joined_was.has(called):
 			var node := MeshInstance3D.new()
 			node.name = called
-			node.material_override = _look.tall if sinks else _look.joined
+			node.material_override = _look.tall if sinks else _look.paint
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.set_meta("shade" if shade else "no_shadow", true)
 			add_child(node)
@@ -377,11 +379,11 @@ static func level(offs: PackedFloat32Array, metre: float, dots: float, now := -1
 
 ## Gives every plant the copy that suits its place in the picture. Does nothing while the camera stands still.
 func pick(anyway := false) -> void:
-	var camera := _eye if _eye else (get_viewport().get_camera_3d() if is_inside_tree() else null)
-	if camera == null or _names.is_empty():
+	var view := _look.stage  # The world's picture. The things in it needn't hang under it.
+	var camera := _eye if _eye else view.get_camera_3d()
+	if camera == null or _names.is_empty() or not is_inside_tree():
 		return
-	var view := camera.get_viewport()
-	var across: float = _eye_dots if _eye else float(view.get(&"size").x)
+	var across: float = _eye_dots if _eye else float(view.size.x)
 	var wide := camera.get_camera_projection().x.x  # One over half the width of the picture a metre away.
 	var from := global_transform.affine_inverse() * camera.global_transform
 	var lens := Vector2(wide * across * 0.5, DOT * (1.0 if _eye else view.mesh_lod_threshold))
