@@ -124,7 +124,7 @@ func _is_at(one: Dictionary, place: String, light: String) -> bool:
 		return false
 	if one.kind == "folk":
 		var beach: Shore = game.ashore.land()
-		return game.content.landing_of(place) == game.sim.state.crab.place and beach.place == game.sim.state.crab.place and beach.people.has(one.id) and not Folk.is_aboard(game.sim, one.id)
+		return place == game.sim.state.crab.place and beach.place == place and beach.people.has(one.id) and not Folk.is_aboard(game.sim, one.id)
 	return Whereabouts.HERE.any(func(who: GDScript) -> bool: return who.here(game.sim, place, light).has(one.id))
 
 
