@@ -136,6 +136,7 @@ func fill(cloth: Cloth) -> void:
 	var table := _tea_table()
 	if table.is_empty():
 		return
+	cloth.piles = []
 	if _place >= 0:
 		var chair := Meals.chair_at(game.sim, table, _place)
 		if not chair.is_empty():
