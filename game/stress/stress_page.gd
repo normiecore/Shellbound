@@ -227,6 +227,7 @@ func _notification(what: int) -> void:
 		found.put_away()
 	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
 		_away = false
+		found.come_back()
 		_before = ticks.call()
 		_settle = SETTLE
 		_stretch = Limits.Stretch.new()

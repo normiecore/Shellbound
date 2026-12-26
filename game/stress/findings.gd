@@ -56,8 +56,16 @@ func warming(seconds: float, one: Dictionary, steady: bool, heat: int) -> void:
 
 
 func put_away() -> void:
-	if data.get("ended", "") == "running":
+	if data.get("ended", "") == "running":  # An iPhone tells of it twice.
 		data.away += 1
+		data.ended = "away"  # Whoever closes the app from here did so by hand.
+		save()
+
+
+func come_back() -> void:
+	if data.get("ended", "") == "away":
+		data.ended = "running"
+		save()
 
 
 func end(how: String, phone: Dictionary) -> void:
@@ -126,6 +134,7 @@ func _ending() -> String:
 		"done": return "It ran to the end." + away
 		"hot": return "It stopped because the phone was very hot." + away
 		"closed": return "The app closed by itself at %s triangles, %d draws." % [_commas(data.now.get("triangles", 0)), int(data.now.get("draws", 0))] + away
+		"away": return "The app was closed while it was put away." + away
 	return "It was stopped by hand." + away
 
 
