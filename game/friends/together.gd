@@ -1149,7 +1149,7 @@ func tap(at: Vector2) -> bool:
 
 func _show_button(dt: float) -> void:
 	var on: bool = is_together() and not others().is_empty() and (hosting() and game.mode == game.Mode.HOME or game.mode == game.Mode.VISITING) \
-			and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not _turning
+			and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not _turning and not game.build.on  # The choices lie there while somebody builds.
 	_button.modulate.a = move_toward(_button.modulate.a, float(on), dt * 5.0)
 	_button.visible = _button.modulate.a > 0.0
 	var size: Vector2 = game.hud._root.get_viewport_rect().size

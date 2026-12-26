@@ -403,6 +403,8 @@
   "crab": "their giant crab",
   "satchel": "A present for them, if you leave it here. To give several things at once, touch Wrap.",
   "my_friends": "Touch a friend to visit them or send a gift, whether they're in or out.",
+  "invited_some": "Your invitation is out. Whoever you sent it to shows here once they have touched the link in it.",
+  "not_thirsty": "{plant}. It has all the water it wants for now.",
   "no_friends": "Your friends will be here. Add one, and you can visit each other whenever you like.",
   "my_code": "Your friend code, as on your postcards: {code}. Whoever types it can knock.",
   "visits_ask": "Friends can visit a copy of your home while you're out.\n\nWhoever you send an invitation can come straight in. You also get a friend code, which is on your postcards. Anyone with that can knock, and sees a made-up name. The people you let in see what you're called, your home, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything. When you're both playing, you see each other.\n\nThe copy is kept in Apple's iCloud, and the only thing in it you've typed is what you're called. You can stop whenever you like. If you're a child, ask a grown-up first.",
