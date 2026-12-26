@@ -1074,6 +1074,8 @@ func _add_friend(words := "friend_code", typed := "") -> void:
 func _look_at_link(dt: float) -> void:
 	if game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING] or game.keeper.holding or game.stories.is_showing() or game.postcards.is_open():
 		return
+	if not game.together.away.on() and game.is_behind():  # The home is about to catch up with the time away, which closes every page.
+		return
 	var free: bool = game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.rooms.on() and not game.hands.busy() and not game.travel.busy and not game.build.on \
 			and not game.together._turning and (game.together.party == null or game.together.meeting.is_on())
 	if not free:
