@@ -411,7 +411,7 @@
   "link_waits": "There's an invitation for you. It will open when you're back in the garden.",
   "invite_in": "You're friends with {name} now, and can visit each other whenever you like. There's half a shell in the satchel for you, and {name} gets the other half.",
   "invite_known": "{name} is a friend of yours already. You can go over whenever you like.",
-  "invite_over": "This invitation doesn't work any more. They last two weeks. Ask your friend to send a new one.",
+  "invite_over": "This invitation doesn't work any more. They last a week or two. Ask your friend to send a new one.",
   "pal_came": "{name} had your invitation, so you can visit each other now. There's half a shell in the satchel, and it glows when {name} is home. You each have a scarf in the same colour, too.",
   "stopped_elsewhere": "Visits have stopped, because you stopped them on your other phone or iPad.",
   "friend_waits": "A friend is at your home. You'll see each other once you're back in the garden.",
