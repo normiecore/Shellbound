@@ -5,7 +5,7 @@ extends "res://tests/faults_animals_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["marks", "drying", "rain", "odd_saves", "round_by_hand", "a_flower", "the_rail", "a_bath", "taking_in", "nothing_to_tell"]))
+		OS.set_environment("ONLY", ",".join(["marks", "drying", "rain", "odd_saves", "round_by_hand", "a_flower", "the_rail", "a_bath", "taking_in", "nothing_to_tell", "in_the_wind", "crabs_come"]))
 
 
 func set_up(more := []) -> void:
@@ -232,3 +232,70 @@ func case_nothing_to_tell() -> void:
 	check(shirt.get("aired") == true and mirror.changes(sim.state).is_empty(), "nor when it is dry")
 	Wardrobe.take_off(sim, int(shirt.uid))
 	check(not mirror.changes(sim.state).is_empty(), "taking it down is told")
+
+
+## How far the wind takes the hem of the first thing on the line, as it is drawn now.
+func hem() -> float:
+	var node: Node3D = main.home.things[int(line().uid)]
+	var cloth: MeshInstance3D = node.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and n.position.is_equal_approx(ObjectModels.peg(0)))[0]
+	var parts := Better.parts_of(cloth.mesh)
+	var most := 0.0
+	for e: Vector2 in parts[0][Mesh.ARRAY_TEX_UV2]:
+		most = maxf(most, e.x)
+	return most
+
+
+func case_in_the_wind() -> void:
+	await set_up()
+	var now: float = main.clock.now()
+	var coat := add("yellow_coat")
+	Wardrobe.put_up(sim, int(coat.uid), int(line().uid), 0, now)
+	main.home.refresh()
+	var dry := hem()
+	Laundry.wash(sim, [int(coat.uid)], now)
+	main.home.refresh()
+	var wet := hem()
+	check(dry > 0.1 and wet > 0.0 and wet < dry * 0.4, "dripping it hangs heavy, and dry it flies: %.3f and %.3f" % [wet, dry])
+	main.view.still = true
+	main.wash_day._go_on()
+	check(hem() < wet * 0.5, "with less movement it hardly stirs")
+	main.view.still = false
+	main.wash_day._go_on()
+	main.home.join_now()
+	check(main.home.things[int(line().uid)].get_children().all(func(n: Node) -> bool: return not n is MeshInstance3D or n.layers == 0), "and it is drawn as one with the rest")
+
+
+func case_crabs_come() -> void:
+	await set_up()
+	for kind: String in ["biscuit", "pebble", "dapple"]:
+		sim.crabs.data.waiting.long_sand = {"kind": kind, "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": ""}
+		sim.crabs.meet("long_sand", main.clock.now())
+		sim.crabs.bring_home("long_sand", main.clock.now())
+	await open_home(sim.state)
+	main.weather.want = "clear"
+	main.light_override = "day"
+	await until(func() -> bool: return main.crabs.at_home != null and main.crabs.at_home.pals.size() == 3, "three small crabs live here")
+	add("sun_dress", true)
+	main.wash_day.go(tub())
+	var suds: Pastime = main.pastimes.named("suds")
+	await until(func() -> bool: return main.pastimes.now == suds, "it begins")
+	check(suds._crabs.size() == 2, "two of them come")
+	await until(func() -> bool: return suds._crabs.all(func(p: SmallCrabs.Pal) -> bool: return p.path.is_empty() and p.pose == "peer"), "and are there")
+	var tiles: Array = suds._crabs.map(func(p: SmallCrabs.Pal) -> Vector2i: return p.tile)
+	check(main.walker.tile not in tiles and Sim.tile_of(tub()) not in tiles and tiles[0] != tiles[1], "each in a place of its own: %s" % [tiles])
+	suds._swirl(0.4, 1.0)
+	await until(func() -> bool: return not suds._stray.is_empty() and suds._stray.t > 0.5, "a bubble gets away")
+	await picture("washing_crabs")
+	await until(func() -> bool: return suds.popped > 0, "and one of them has it")
+	var came: Array = suds._crabs.duplicate()
+	main.pastimes.leave()
+	await wait(5.0)
+	check(suds._crabs.is_empty() and came.all(func(p: SmallCrabs.Pal) -> bool: return p.pose != "peer" or p.wait < 20.0), "afterwards they go about their day")
+	# Alone, it is only washing.
+	sim.crabs.data.mine.clear()
+	await open_home(sim.state)
+	main.wash_day.go(tub(), [int(Wardrobe.items(sim)[0].uid)])
+	await until(func() -> bool: return main.pastimes.now == main.pastimes.named("suds"), "it begins without them")
+	await wait(1.0)
+	check(main.pastimes.named("suds")._crabs.is_empty(), "and nobody comes")
+	main.pastimes.leave()

@@ -254,20 +254,8 @@ func _peg_under(at: Vector2, finger: Vector2) -> Array:
 func touch_basket(basket: Dictionary) -> void:
 	game.walker.go([Sim.tile_of(basket)] as Array[Vector2i], true, func() -> void:
 		game.home.pop(int(basket.uid), 0.08, false)
-		_come_and_look(Sim.tile_of(basket))
+		game.crabs.come_and_look(Sim.tile_of(basket), 14.0)  # What is being made may be for them.
 		game.satchel.open("sewing"))
-
-
-## Two of the small crabs like to see what is being made. It may be for them.
-func _come_and_look(tile: Vector2i) -> void:
-	var group: SmallCrabs = game.crabs.at_home
-	if group == null or not is_instance_valid(group) or game.rooms.on():
-		return
-	var near := group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return not p.held and p.rides == null and p.perch.is_empty() and not p.c.has("by"))
-	near.sort_custom(func(a: SmallCrabs.Pal, b: SmallCrabs.Pal) -> bool: return (a.tile - tile).length_squared() < (b.tile - tile).length_squared())
-	for p: SmallCrabs.Pal in near.slice(0, 2):
-		group.games.leave(p)
-		group.go(p, group.free_near(tile, p, 1), {"face": game.home.tile_middle(tile), "pose": "peer", "for": 14.0})
 
 
 ## Lays out what can be sewn, then flowers to dye with, then clothes to change into, then what needs more.

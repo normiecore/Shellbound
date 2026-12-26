@@ -223,6 +223,9 @@ func _go_on() -> void:
 	var changed := Laundry.dry(game.sim, now, sky())
 	if game.weather.rain > 0.5 and not game.together.away.on():
 		changed = Laundry.rain(game.sim, now) or changed
+	if game.home.calm != game.view.still:
+		game.home.calm = game.view.still
+		changed = true
 	if changed and game.mode != game.Mode.LOADING:
 		game.home.refresh(true)
 		game.dressing.refresh()
