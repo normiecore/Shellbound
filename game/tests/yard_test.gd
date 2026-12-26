@@ -131,6 +131,8 @@ func bit_by_bit() -> void:
 		check(Sites.can_begin(s, Sites.MARK + id), "%s can be begun with nothing" % id)
 		var site := lay(s, Sites.MARK + id)
 		var cost: Dictionary = s.content.objects[id].cost
+		var asked: Array = Tasks.open(s, main.words).filter(func(t: Dictionary) -> bool: return t.id == "site")
+		check(asked.size() == 1 and asked[0].steps.size() == cost.size(), "In mind lists all that %s takes" % id)
 		for m: String in cost:
 			s.state.bag.materials = {m: int(cost[m])}
 			check(Sites.put_in(s, site, T0) == {m: int(cost[m])}, "%s takes its %s" % [id, m])
