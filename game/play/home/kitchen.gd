@@ -309,6 +309,8 @@ func pour_blend(thing: Dictionary, leaves: Array) -> void:
 		leaves = []
 	var blend := Tea.blend(leaves)
 	Tea.poured(game.sim, blend, now)
+	if not leaves.is_empty() and Tea.to_heap(game.sim):
+		game.home.refresh()
 	if leaves.any(func(l: Dictionary) -> bool: return l.dry):  # It has gone from the rack.
 		game.home.refresh()
 	var table: Object = game.get("tea")

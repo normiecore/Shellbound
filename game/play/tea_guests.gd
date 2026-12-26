@@ -695,6 +695,15 @@ func _offer_bye(g: Guest) -> void:
 	if g in guests and not g.leaves and not by.is_empty():
 		game.hands.keep_warm(int(by.uid))
 		game.arrange.ask(by, [["bye", thank.bind(g.id)]])
+		var over := func() -> Variant: return _over(g)
+		game._called = {"uid": int(by.uid), "left": game.NAMED, "name": g.name, "at": over}
+
+
+## A little above their head, for their name, or null once they have gone.
+func _over(g: Guest) -> Variant:
+	if g not in guests or not is_instance_valid(g.node):
+		return null
+	return g.node.global_position + Vector3(0, 1.75 if g.kind == "folk" else 0.75, 0)
 
 
 func _tell(g: Guest) -> bool:

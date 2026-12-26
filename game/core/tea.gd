@@ -1,7 +1,7 @@
 class_name Tea
 extends RefCounted
 ## What goes in a teapot and what comes of it. Any mix makes a tea, and none is better than another. What can go in is in
-## data/tea.json. A leaf or flower that has dried on a rack or a hook stays hanging there until it goes in the pot, so
+## data/tea.json. A leaf or flower that has dried on a rack stays hanging there until it goes in the pot, so
 ## nothing dried is ever carried about. Each thing in the pot is one picked thing, however many cups are poured.
 ##
 ## A leaf in the pot is {"id", "dry"}. A blend is known by what is in it, fresh or dried, in any order: "ginger+taro".
@@ -124,7 +124,7 @@ static func hanging(sim: Sim, now: float) -> Dictionary:
 
 
 static func _dries(thing: Dictionary) -> bool:
-	return thing.get("id", "") in ["drying_rack", "bunch_hook"] and Holds.ROOM.has(thing.id)
+	return thing.get("id", "") == "drying_rack"
 
 
 ## How many things may go in the pot.
@@ -174,6 +174,16 @@ static func _take_down(sim: Sim, id: String, now: float) -> void:
 					on[i] = null
 					Holds._keep(sim, thing, on)
 					return
+
+
+## The wet leaves go on the heap in the garden, if there is one with room: what a pot held counts as one picked thing.
+## Returns whether they did.
+static func to_heap(sim: Sim) -> bool:
+	for thing: Dictionary in Rooms.items(sim):
+		if thing.id == Heap.ID and Heap.has_room(thing):
+			Heap.fill_one(sim, thing)
+			return true
+	return false
 
 
 ## A pot of it has been poured. Returns what has opened with it, or "".

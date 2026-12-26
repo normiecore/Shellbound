@@ -52,6 +52,15 @@ func from_the_rack() -> void:
 	check(Tea.hanging(s, T0 + Holds.DRIES_IN) == {"ginger": 1}, "then it is there")
 	check(Tea.use(s, [leaf("ginger", true)], T0 + Holds.DRIES_IN) and Holds.count(rack) == 1, "and comes off its peg")
 	check(int(s.state.bag.gifts.get("ginger", 0)) == 0, "without going by the satchel")
+	check(not Tea.to_heap(s), "with no heap the leaves are just gone")
+	var heap := {"id": Heap.ID, "from_place": "long_sand", "skin": null, "uid": 901, "tile": [3, 1], "turn": 0}
+	s.state.home.items.append(heap)
+	check(Tea.to_heap(s) and Heap.holds(heap) == 1, "with one they go on it")
+	var hook := {"id": Bunches.ID, "from_place": "long_sand", "skin": null, "uid": 902, "tile": [2, 1], "turn": 0}
+	s.state.home.items.append(hook)
+	s.state.bag.gifts = {"ginger": 1}
+	Holds.put(s, hook, "gift", "ginger", T0)
+	check(Tea.hanging(s, T0 + Holds.DRIES_IN).is_empty(), "a bunch on a wall is left alone")
 
 
 func what_opens() -> void:

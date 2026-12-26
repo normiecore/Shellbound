@@ -118,7 +118,7 @@ static func favourite(sim: Sim, who: String) -> Array:
 	if who.is_valid_int():
 		var c := Kin.by_uid(sim, int(who))
 		return [] if c.is_empty() else [c.favourite] if c.favourite != "" else Kin.likes(c)
-	return data.stories.get(who, {}).get("tea", [])
+	return data.stories.get(who, {}).get("tea", []) + ([Brought.all()[who].plant] if Brought.of(sim).has(who) else [])
 
 
 static func has_come(sim: Sim, who: String) -> void:

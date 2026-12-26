@@ -261,8 +261,7 @@
   "nobody": "Everybody is busy today. The tea is just as good.",
   "no_chair": "There's no free chair. One more would go by the table.",
   "comes": "{name} is on the way.",
-  "seat": "Sit here",
-  "bye": "Thank you for coming"
+  "seat": "Sit here"
  },
  "notices": {
   "tea": [
