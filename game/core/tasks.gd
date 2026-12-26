@@ -144,7 +144,7 @@ static func _kin(sim: Sim, out: Array) -> void:
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[Kin.line(said, wish, c)], false, "kin_" + wish))
 		elif c.met:
-			var has_wheel: bool = c.made.has("bowl") or sim.stored_count(Kin.HOUSE.bowl) > 0 or not Rooms.house_with(sim, Kin.HOUSE.bowl).is_empty() or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
+			var has_wheel: bool = c.made.has("bowl") or Kin.stands(sim, "bowl") or sim.stored_count(Kin.HOUSE.bowl) > 0 or not Rooms.house_with(sim, Kin.HOUSE.bowl).is_empty() or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 			var parts := Kin.wheel_parts(sim)
 			steps.append(_step(said.wheel, has_wheel, "kin_wheel" if sim.can_make(Kin.WHEEL) or sim.stored_count(Kin.WHEEL) > 0 else "kin_stuff", parts[1] if has_wheel else parts[0], parts[1]))
 			for what: String in ["bowl", "nest"]:
@@ -153,9 +153,13 @@ static func _kin(sim: Sim, out: Array) -> void:
 					if what == "nest" or has_wheel:
 						var packed: bool = sim.stored_count(Kin.HOUSE[what]) > 0
 						var high := not packed and not Kin.upstairs(sim, Kin.HOUSE[what]).is_empty()
-						var house := {} if packed or high else Rooms.house_with(sim, Kin.HOUSE[what])
-						steps.append(_step(said[what], there or packed or high or not house.is_empty(), _at_wheel(sim, "kin_" + what)))
-						if not there and (packed or high or not house.is_empty()):
+						var out_there := not there and Kin.stands(sim, what)
+						var house := {} if packed or high or out_there else Rooms.house_with(sim, Kin.HOUSE[what])
+						steps.append(_step(said[what], there or out_there or packed or high or not house.is_empty(), _at_wheel(sim, "kin_" + what)))
+						if out_there:
+							steps.append(_step(said["put_" + what], true, ""))
+							steps.append(_step(said["find_" + what], false, ""))
+						elif not there and (packed or high or not house.is_empty()):
 							steps.append(_step(said["put_" + what], false, "kin_down" if high else Guide.leads_to(house, "kin_inside", "kin_put")))
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))

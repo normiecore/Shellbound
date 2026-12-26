@@ -3,6 +3,7 @@ extends Node
 ## Going down to the beach and back. The crab turns, wades in, and lowers its small claw as a step. The beach is
 ## always there to see from the garden, so nothing has to be hidden while it happens.
 
+const BurrowsDress := preload("res://world/dress/burrows.gd")
 const PAT := 30.0  ## Seconds in which a second touch on it goes up. Slow hands and slow readers need more than a few.
 const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's middle.
 const CLAW_Z := 13.2
@@ -672,6 +673,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			game.person.play("wave")
 	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
 		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
+	elif _in_round_door(at):  # Anywhere in the opening, not only on the step: through it lies the hill, too steep to climb.
+		game.sound.play("step")
+		game.walker.go([through_from(shore.spot("burrow_door"))] as Array[Vector2i], false)
 	elif shore.place == "grass_shoulder" and sim.walked_in == "" and _touch_old_shell(shore, origin, ray, hit):
 		return
 	elif _bare_patch(at) != "":
@@ -747,7 +751,8 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 		for pool: Vector3 in _pools(area):
 			add.call(_gap_to_pool(area, pool, at, origin, ray), reach * 1.2, _look_in.bind(area, pool))
 	add.call(game.tides.gap(at), INF, game.tides.tap_ashore.bind(at))
-	add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
+	if not is_asked_for(at):  # A small crab may sit in the very tuft of grass.
+		add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
 	add.call(game.whereabouts.gap(at), reach * 1.2, game.whereabouts.tap.bind(at, reach * 1.2))
 	add.call(game.whereabouts.gap_young(at), INF, game.whereabouts.tap_young.bind(at))
 	add.call(game.wildlife.gap_ashore(at), INF, game.wildlife.tap_ashore.bind(at))
@@ -765,6 +770,19 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	for what: Callable in [game.wildlife.tap_passing.bind(at), game.pastimes.tap_ashore.bind(at, origin, ray), game.chill.tap.bind(at, origin, ray)]:
 		out.append([INF, out.size(), what])
 	return out
+
+
+## Whether what the line at the top sends somebody to pick up is under their finger. Then the touch is for that.
+func is_asked_for(at: Vector2) -> bool:
+	var idea: Dictionary = game.nipper.idea
+	var area := part()
+	if idea.get("at", "") == "pickup":
+		var spots: Array = game.sim.state.places[area.place].spots
+		for i in spots.size():
+			if not spots[i].taken and spots[i].kind.begins_with(idea.get("kind", "")) and _gap_to(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at) < game.REACH:
+				return true
+	var patch: String = idea.get("at", "").trim_prefix("spot:")
+	return area.patches.has(patch) and area.patches[patch].gift.visible and _gap_to(area.patch_middle(patch), at) < game.REACH
 
 
 ## How far a touch is from something on this beach, on the screen, or INF for what is too far off to be what is meant:
@@ -1335,3 +1353,14 @@ func _choose_lamp(option: String) -> void:
 			bartle.play("wave")
 	var said: Dictionary = game.words.choices.c_lamp
 	game.hud.say(said.results[1] if option == "dark" else said.by_day if game.light_now() == "day" else said.results[0], 5.0)
+
+
+func _in_round_door(at: Vector2) -> bool:
+	var middle: Vector3 = game.shore.to_global(BurrowsDress.WAY_IN + Vector3(0, BurrowsDress.UP, 0))
+	return game.sim.here() == "grass_shoulder" and middle.distance_to(game.person.global_position) < CloseUp.FAR and on_round(middle, BurrowsDress.ROUND, at)
+
+
+## Whether a touch is on something round, this wide from its middle.
+func on_round(middle: Vector3, wide: float, at: Vector2) -> bool:
+	var view: View = game.view
+	return not view.is_position_behind(middle) and view.unproject_position(middle).distance_to(at) < view.unproject_position(middle).distance_to(view.unproject_position(middle + view.global_basis.x * wide))

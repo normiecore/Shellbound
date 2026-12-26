@@ -1343,7 +1343,8 @@ func _tap(at: Vector2) -> void:
 			return
 		_:
 			if mode == Mode.HOME:
-				travel.go()
+				if label != crab_name() or not travel.offer_present():
+					travel.go()
 				return
 	match mode:
 		Mode.WAKING:
@@ -1471,7 +1472,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if thing.is_empty() and pastimes.tap_home(at, origin, ray):
 		return
 	if travel.eye_gap(at) < minf(Travel.EYE_REACH if thing.is_empty() else 36.0, on_me if on_me < 24.0 else INF) and not hands.hides(crab.eyes_position()):
-		if is_sure():
+		if is_sure() and not travel.offer_present():
 			travel.go()
 		return
 	if thing.is_empty() and ashore.touch_hook(at):
@@ -1858,7 +1859,7 @@ func _lie_down(item: Dictionary) -> void:
 		var options := [["Just lie here", lie_back]]
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])
-		options.append(["Now", _get_up.bind("")])
+		options.append(["Now", _get_up.bind(light_override)])  # As light or dark as it is, whatever the clock says.
 		hud.open_choice("When would you like to get up? Some animals are only about at one time of day.", options)
 		quiet.lies_down())
 
