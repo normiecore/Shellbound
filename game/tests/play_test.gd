@@ -613,6 +613,8 @@ func sight_of(plant: Dictionary) -> Vector2:
 				continue  # A touch there is for the visitor.
 			if is_for_the_four(spot):
 				continue
+			if is_instance_valid(main.stories._doorstep) and main.screen_gap(main.home.global_transform * (main.stories.step_at() + Vector3(0, 0.1, 0)), spot) < main.REACH + 10.0:
+				continue  # The old doorstep lies behind it here, and the nearer of the two would answer.
 			if main.beckon._may_show() and main.beckon._here.any(func(who: Dictionary) -> bool: return main.beckon._spot(who) != Vector2.INF and spot.distance_to(main.beckon._spot(who) + BeckonMarks.MIDDLE) < Beckon.REACH + 10.0):
 				continue  # And there it is for whoever has something to say.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i % 7 == 6):  # Not one that only just counts.
@@ -918,6 +920,12 @@ func visit_crab(suggest: bool) -> void:
 	var gifts: Array = sim.state.bag.gifts.keys().filter(func(g: String) -> bool: return int(sim.state.bag.gifts[g]) > 0)
 	if gifts.size() and main.travel.seated:
 		var had := int(sim.state.bag.gifts[gifts[0]])
+		var was := INF
+		for i in 20:  # Once it sets off the view swings round by itself, and an eye that is in sight now is not in a moment.
+			if absf(wrapf(main.view.turn - was, -PI, PI)) < 0.02:
+				break
+			was = main.view.turn
+			await wait(0.5)
 		for i in 12:  # Look round until one of its eyes can be reached.
 			if range(2).any(func(n: int) -> bool: return in_view(on_screen(main.crab.eye(n)))):
 				break
