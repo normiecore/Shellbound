@@ -261,31 +261,38 @@ func _has_next(at: Vector2) -> bool:
 func use(thing: Dictionary) -> bool:
 	if game.rooms.on():  # The tray, the basket and the bucket want the garden round them.
 		if thing.get("id") in ["mending_tray", "knitting_basket", "ferry_bucket"]:
-			game.hud.say(game.words.quiet.indoors)
+			game.hud.say(game.words.quiet.bucket_indoors % game.crab_name() if thing.id == "ferry_bucket" else game.words.quiet.indoors)
 			return true
 		return false
 	return all.any(func(p: Pastime) -> bool: return p.use(thing))
 
 
 func tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	if game.together.party:  # With friends about, a touch on the ground is for walking there with them.
+	if game.together.in_company():  # With friends about, a touch on the ground is for walking there with them.
 		return false
-	return all.any(func(p: Pastime) -> bool: return p.tap_home(at, origin, ray))
+	return _begun(all.any(func(p: Pastime) -> bool: return p.tap_home(at, origin, ray)))
 
 
 func gap_ashore(at: Vector2) -> float:
-	return INF if game.together.party else all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
+	return INF if game.together.in_company() else all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
 
 
 ## The nearest to the finger goes first. Two of them can stand close together.
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	if game.together.party:
+	if game.together.in_company():
 		return false
 	var order := range(all.size()).map(func(i: int) -> Array: return [all[i].gap_ashore(at), i])
 	order.sort()
 	if not game.is_sure() and order[0][0] <= game.REACH:
 		return true
-	return order.any(func(o: Array) -> bool: return all[o[1]].tap_ashore(at, origin, ray))
+	return _begun(order.any(func(o: Array) -> bool: return all[o[1]].tap_ashore(at, origin, ray)))
+
+
+## Nobody waits in the garden for somebody who is busy with one of these.
+func _begun(did: bool) -> bool:
+	if did:
+		game.together.alone_again()
+	return did
 
 
 func tap_resting(at: Vector2, origin: Vector3, ray: Vector3) -> bool:

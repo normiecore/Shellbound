@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -44,6 +44,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_keep(state.crabs.book, "crabs.book", said, func(b: Variant) -> bool: return b is Dictionary)
 		for id: String in state.crabs.book:
 			_fill(state.crabs.book[id], {"met_utc": 0.0, "met_at": "long_sand", "stamps": [], "glazes": []}, "crabs.book." + id, said)
+			if not is_number(state.crabs.book[id].get("waved", 0)):
+				state.crabs.book[id].erase("waved")
 	Kin.mend(state, said)
 	GuestBook.mend(state, said)
 	if state.has("wardrobe"):
@@ -131,6 +133,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Unfold.mend(state, said)
 	if state.has("fruits"):
 		Fruits.mend(state, said)
+	if state.has("swaps"):
+		Swap.mend(state, said)
 	if state.has("wild"):
 		Wild.mend(state, said)
 	_crab(state.crab, content, now, said)
@@ -326,6 +330,10 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		return thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(is_number)
 	for item: Dictionary in g.items + state.bag.stored_items:
 		_thing(item, said)
+	for item: Dictionary in state.bag.stored_items:  # Nothing hangs in a satchel, and under that name it could never be put out again.
+		if item.id.begins_with(Hanging.MARK) and Hanging.can(item.id):
+			said.append("%s in the satchel" % item.id)
+			item.id = Hanging.of(item.id)
 	var into_satchel := func(item: Dictionary) -> void:
 		said.append("%s.tile" % item.id)
 		if Groundwork.is_drawn(item):  # It was never a thing of its own, so what it cost comes back.
@@ -333,6 +341,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 			return
 		for key: String in ["uid", "tile", "turn", "on"]:
 			item.erase(key)
+		item.id = Hanging.of(item.id)
 		if item.id == Land.LAWN:
 			item.id = Land.BOARDS
 			state.bag.stored_items.append({"id": Land.SEED, "from_place": item.get("from_place", "long_sand"), "skin": null})
@@ -532,6 +541,10 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 		if not p.has("tile"):
 			p.tile = null  # Then they are by the gate.
 	_keep(away.get("door", {}), "friends.away.door", said, func(v: Variant) -> bool: return v is Dictionary and v.get("code") is String and is_number(v.get("n")))
+	for place: Dictionary in away.get("door", {}).values():
+		if place.has("g") and not is_number(place.g):
+			said.append("friends.away.door.g")
+			place.erase("g")
 	_only(away.get("knocks", []), "friends.away.knocks", said, func(v: Variant) -> bool: return v is Dictionary and v.get("code") is String and is_number(v.get("slot")))
 	for k: Dictionary in away.get("knocks", []):
 		_fill(k, {"name": ""}, "friends.away.knocks", said)
@@ -547,6 +560,7 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 			comes_back.call(v.get("gift"))
 		return false)
 	for b: Dictionary in away.get("back", []):
+		_own(b, "friends.away.back", said)
 		_fill(b, {"tile": [2, 4]}, "friends.away.back", said)
 		if b.has("saved") and not (is_number(b.saved) and is_number(b.get("asked_utc"))):
 			said.append("friends.away.back.saved")
@@ -576,7 +590,7 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray) -> void:
 	var where := "friends.away.pals"
 	_fill(pal, {"name": "", "since_utc": 0.0, "slot": -1, "n": 0, "sent": 0, "acts": []}, where, said)
-	_texts(pal, ["key", "has", "shut", "inv"], where, said)
+	_texts(pal, ["key", "has", "shut", "inv", "fruit"], where, said)
 	if pal.has("yes") and not (pal.yes is Dictionary and pal.yes.get("key") is String and pal.yes.get("text") is String):
 		said.append(where + ".yes")
 		pal.erase("yes")
@@ -595,6 +609,23 @@ static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray)
 		if not sound:
 			comes_back.call(v.get("gift"))
 		return sound)
+	for act: Dictionary in pal.acts:
+		_own(act, where + ".acts", said)
+
+
+## What was in a present as it lay in the satchel. If any of that can't be read, the present itself says what it was.
+static func _own(present: Dictionary, where: String, said: PackedStringArray) -> void:
+	if not present.has("own"):
+		return
+	var sound: bool = present.own is Array and present.own.all(func(p: Variant) -> bool:
+		return _is_one(p) and (p.kind != "stored" or p.get("item") is Dictionary and p.item.get("id") is String) and (p.kind != "potted" or p.get("plant") is Dictionary))
+	if not sound:
+		said.append(where + ".own")
+		present.erase("own")
+		return
+	for piece: Dictionary in present.own:
+		if piece.has("item"):
+			_thing(piece.item, said)
 
 
 static func _texts(part: Dictionary, keys: Array, where: String, said: PackedStringArray) -> void:

@@ -8,6 +8,7 @@ extends RefCounted
 ## with it, and later "material" and "finish", which look_of passes on to whoever draws it.
 
 const PEGS := 4
+const OWN := "own"  ## Among the dyes, in place of a flower: the colour a garment came with.
 const SLOTS := ["head", "body", "neck", "feet"]
 const FITS_ANYONE := ["head", "neck"]  ## What a small crab or an animal can wear. The rest is cut for a person.
 const SUN_DRIED := 3600.0  ## Hung this long, a thing is warm from the sun for the rest of the visit.
@@ -350,9 +351,9 @@ static func sew(sim: Sim, id: String, now: float) -> Dictionary:
 			sim.state.bag.materials[what] = int(sim.state.bag.materials[what]) - int(cost[what])
 			continue
 		while petals.size() < int(cost.flower):
-			# One of each kind while there are different ones.
+			# One of each kind while there are different ones, but never the last of a kind while there are more of another.
 			var from := flowers(sim)
-			var fresh := from.filter(func(f: String) -> bool: return f not in petals)
+			var fresh := from.filter(func(f: String) -> bool: return f not in petals and (int(sim.state.bag.gifts[f]) > 1 or int(sim.state.bag.gifts[from[0]]) < 2))
 			var f: String = fresh[0] if not fresh.is_empty() else from[0]
 			petals.append(f)
 			sim.give_away(f)
@@ -371,8 +372,49 @@ static func dye(sim: Sim, uid: int, plant: String) -> bool:
 	var item := by_uid(sim, uid)
 	if item.is_empty() or not dyes().has(plant) or item.dye == plant or not sim.give_away(plant):
 		return false
+	if _came_dyed(item) and not item.has("first_dye"):
+		item.first_dye = item.dye if item.dye != null else ""
 	item.dye = plant
 	sim.mark_seen("dyed")
+	sim.dirty = true
+	return true
+
+
+## The colour a garment came with, or null for that of its cloth. One made of flowers, or that somebody brought, had a
+## colour of its own, which is kept in `first_dye` ("" for none) once it is dyed.
+static func own_dye(item: Dictionary) -> Variant:
+	if item.has("first_dye"):
+		return item.first_dye if item.first_dye is String and dyes().has(item.first_dye) else null
+	return item.dye if _came_dyed(item) else null
+
+
+static func _came_dyed(item: Dictionary) -> bool:
+	return item.has("own") or about(item.id).get("cost", {}).has("flower")
+
+
+static func is_dyed(item: Dictionary) -> bool:
+	return item.dye != own_dye(item)
+
+
+## Its own colour again, at no cost.
+static func undye(sim: Sim, uid: int) -> bool:
+	var item := by_uid(sim, uid)
+	if item.is_empty() or not is_dyed(item):
+		return false
+	item.dye = own_dye(item)
+	sim.dirty = true
+	return true
+
+
+## The colour it had a moment ago, and the flower for `now_dyed` back if one was used up for it. Only while it still has
+## that colour.
+static func dye_back(sim: Sim, uid: int, was: Variant, now_dyed: Variant, flower: String) -> bool:
+	var item := by_uid(sim, uid)
+	if item.is_empty() or item.dye != now_dyed:
+		return false
+	item.dye = was
+	if flower != "":
+		sim.state.bag.gifts[flower] = int(sim.state.bag.gifts.get(flower, 0)) + 1
 	sim.dirty = true
 	return true
 

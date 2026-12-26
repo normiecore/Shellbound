@@ -77,6 +77,16 @@ func one_wraps() -> void:
 	check(page("ben").is_up(), "the page is up")
 	check(page("ben")._main.disabled, "nothing is in it yet")
 	await fits("ben", "wrapping")
+	var bag: PulledRows = page("ben")._bag  # It comes up as the satchel does, and goes down again.
+	var low := bag.slide.size.y
+	check(is_equal_approx(low, bag._row * 2.0), "two rows at first: %s" % low)
+	if Paper.text < 1.2:  # Larger words leave no room for a third row.
+		await tap_at("ben", bag.puller_box().get_center())
+		await wait(0.8)
+		check(bag.slide.size.y > low + 1.0 and fposmod(bag.slide.size.y, bag._row) < 1.0, "and more when it is pulled up: %s" % bag.slide.size.y)
+		await tap_at("ben", bag.puller_box().get_center())
+		await wait(0.8)
+		check(is_equal_approx(bag.slide.size.y, low), "and as before: %s" % bag.slide.size.y)
 	await tap_tile_of("ben", "stored", "deep_bell")
 	check(page("ben")._amount.text == Friends.say("stays_once"), "the bell says why it stays: " + page("ben")._amount.text)
 	await picture("ben", "stays")
@@ -86,8 +96,15 @@ func one_wraps() -> void:
 		await press("ben", "+")
 	await press("ben", "−")
 	check(page("ben")._amount.text == "Give 4 of 57", "a little more, and one less: " + page("ben")._amount.text)
+	await tap_at("ben", page("ben")._kinds.middle_of("material"))
+	await wait(0.3)
+	check(not tile("ben", "gift", "ginger").visible and tile("ben", "material", "driftwood").chosen == 4, "one kind at a time, and what was chosen stays so")
+	await picture("ben", "one_kind")
+	await fits("ben", "one kind")
 	await tap_tile_of("ben", "material", "glass")
 	await press("ben", "All")
+	page("ben")._kinds.choose(Shelves.ALL)
+	page("ben")._show_kind()
 	for each: Array in [["gift", "ginger"], ["keepsake", "k_glass_float"], ["potted", "taro"], ["stored", "clay_vase"], ["stored", "bench"]]:
 		await tap_tile_of("ben", each[0], each[1])
 	await tap_tile_of("ben", "stored", "bench")  # Second thoughts.
@@ -195,3 +212,14 @@ func line_drops() -> void:
 	await until(func() -> bool: return phones.ben.main.together._giving.is_empty(), "it is settled", 60.0)
 	var gone := wood - int(ben.state.bag.materials.driftwood)
 	check(gone == 20 * (parcels("ann").size() - there) and ben.stored_count("bench") == 1 - (parcels("ann").size() - there), "%d wood went, and %d parcels came" % [gone, parcels("ann").size() - there])
+	# Ben goes out of reach with a present from Ann on its way. She hears both that he has gone and that she has it back.
+	var ann: Node = phones.ann.main
+	await until(func() -> bool: return ann.together.party.people.has("ben") and not ann.together.party.has_slipped("ben"), "Ben is there again", 40.0)
+	var wood_of_ann := int(ann.sim.state.bag.materials.driftwood)
+	wire.cut["ben"] = true
+	ann.together.giving.give_to("ben", {"kind": "bundle", "id": "bundle", "holds": [{"kind": "material", "id": "driftwood", "many": 1}]})
+	check(int(ann.sim.state.bag.materials.driftwood) == wood_of_ann - 1, "a piece of wood is on its way")
+	ann.together.party.lost("ben")
+	check(int(ann.sim.state.bag.materials.driftwood) == wood_of_ann, "and back again")
+	check(Friends.say("gift_back") in ann.nipper._queue, "which she hears once there is a moment")
+	wire.cut.erase("ben")

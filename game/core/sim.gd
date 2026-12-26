@@ -30,6 +30,7 @@ var by_night := false  ## Whether it is dark where the player is, by their own c
 var by_dusk := false  ## Whether the sun is going down there. For whoever comes out in the evening, and not for cold or tides.
 var dirty := false
 var away_for := 0.0  ## Seconds between the last visit and this one. Not saved.
+var last_came_utc := 0.0  ## When the visit before this one began. Not saved.
 var _standing_told := false
 
 
@@ -112,6 +113,7 @@ func _furnish(now: float) -> void:
 	Swamp.ensure(self)
 	Unfold.ensure(self)
 	Fruits.ensure(self)
+	Swap.ensure(self)
 	Wild.ensure(self)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
@@ -161,6 +163,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	if now < last:
 		_shift_pending(now - last)
 	elif now - last >= VISIT_GAP:
+		last_came_utc = float(state.get("visit", {}).get("started_utc", 0.0))
 		state.visit = {"started_utc": now, "number": int(state.get("visit", {}).get("number", 0)) + 1,
 			"creature_stepped": false}
 	_bring_back(now)  # A home from before this was done may still hold such dates.
@@ -189,12 +192,13 @@ func resume(saved: Dictionary, now: float) -> void:
 	dirty = true
 
 
-## Call about once a second while the game is open.
-func tick(now: float) -> void:
+## Call about once a second while the game is open. After some minutes in which nobody looked, `was_away` is true: the giant
+## crab then goes on as it does by itself, and doesn't tell of every step of the way.
+func tick(now: float, was_away := false) -> void:
 	var room := Rooms.step_out(self)
 	if now < state.last_seen_utc:
 		_shift_pending(now - state.last_seen_utc)
-	_advance_crab(now, false)
+	_advance_crab(now, was_away)
 	_advance_plants(now)
 	_check_creatures(now)
 	_check_terraces(now)

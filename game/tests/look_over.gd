@@ -24,12 +24,19 @@ var PAGES := {
 	"make_up": func() -> void:
 		main.satchel.open("making")
 		main.hud.cloth.pull_up(true),
+	"make_full": func() -> void:
+		_fill(99)
+		main.satchel.open("making"),
 	"make_first": func() -> void: main.satchel.open("making"),
 	"make_last": func() -> void:
 		main.satchel.pocket = main.satchel._pockets()[-1].id
 		main.satchel.open("making"),
 	"sew": func() -> void: main.satchel.open("sewing"),
 	"cook": func() -> void: main.satchel.open("cooking"),
+	"recipes_islands": func() -> void:  # The longest words about what goes in.
+		main.sim.state.kitchen.recipes_utc.island_crumble = main.clock.now()
+		main.cooking.open_page()
+		main.crabs.book.show_one("island_crumble"),
 	"dress": func() -> void: main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c)),
 	"looks": func() -> void: main.dressing.open_looks(),
 	"mind": func() -> void: main.hopes.open_page(),
@@ -40,6 +47,13 @@ var PAGES := {
 		main.hopes.open_page()
 		main.hopes.page._unrolled = Tasks.open(main.sim, main.words)[0].id
 		main.hopes.page._lay(false),
+	"mind_ready": func() -> void:  # Something to take to somebody: two answers, side by side.
+		Favours.of(main.sim).done.erase("f_bun")
+		Favours.of(main.sim).asked.f_bun = 1.0
+		main.hopes.open_page()
+		main.hopes.page._unrolled = "f_bun"
+		main.hopes.page._lay(false)
+		main.hopes.page._bring_up(),
 	"known": func() -> void: main.known.open_page(),
 	"known_one": func() -> void:
 		main.known.open_page()
@@ -58,6 +72,9 @@ var PAGES := {
 	"crabs_one": func() -> void:
 		main.crabs.open_book("mine")
 		main.crabs.book.show_crab(int(main.sim.crabs.mine()[0].uid)),
+	"crabs_resting_one": func() -> void:
+		main.crabs.open_book("mine")
+		main.crabs.book.show_crab(int(main.sim.crabs.mine().filter(func(c: Dictionary) -> bool: return not c.out)[0].uid)),
 	"animals": func() -> void: main.wildlife.open_page(),
 	"animals_one": func() -> void:
 		main.wildlife.open_page()
@@ -66,6 +83,11 @@ var PAGES := {
 	"tides_one": func() -> void:
 		main.tides.open_page()
 		main.tides.page.show_one(Tides.met(main.sim)[0]),
+	"tides_letters": func() -> void:
+		Tides.of(main.sim).letters = 2  # The second can be answered.
+		Tides.of(main.sim).erase("replies")
+		main.tides.open_page()
+		main.tides.page.show_mine(),
 	"cups": func() -> void: main.cups.open_page(),
 	"cups_one": func() -> void: main.cups.open_page(Cups.of(main.sim)[0]),
 	"cups_then_one": func() -> void:
@@ -88,7 +110,17 @@ var PAGES := {
 	"privacy": func() -> void: main._on_settings("privacy"),
 	"moving": func() -> void: main._on_settings("moving"),
 	"homes": func() -> void: main._on_settings("homes"),
-	"again": func() -> void: main._on_settings("reset"),
+	"again": func() -> void: main.backup.ask_new(),
+	"homes_many": func() -> void:
+		main.backup.put_by()
+		for i in 5:
+			var other: Dictionary = main.backup.spares()[0].duplicate(true)
+			other.merge({"home": "other%d" % (i / 2), "writer": "other%d" % (i / 2), "crab": ["Pip", "Juniper", "Marmalade Jones"][i / 2], "at": int(main.clock.now()) - 90000 * (i + 1)}, true)
+			main.backup._put_by(other)
+		main.backup.open_page(false),
+	"homes_go": func() -> void: main.backup._confirm(main.backup.by_home()[-1][0], main.backup.open_page.bind(false)),
+	"homes_days": func() -> void: main.backup.open_days(main.backup._id_of(main.backup.by_home()[-1][0]), 0),
+	"backups": func() -> void: main.backup.open_backups(false),
 	"name_crab": func() -> void: main.ask_name(func() -> void: pass),
 	"name_you": func() -> void: main._on_settings("you"),
 	"friends": func() -> void: main.together.open_page(),
@@ -192,6 +224,30 @@ var PAGES := {
 		_fill(99)
 		main.satchel.open("cooking")
 		main.hud.cloth.pull_up(true),
+	"sew_own": func() -> void:  # Something has been dyed, so its own colour is among the dyes.
+		main.dressing._dye(Wardrobe.worn(main.sim).body, "pigface", func() -> Vector3: return Vector3.INF)
+		main.satchel.open("sewing", "own")
+		main.satchel.show_shelf("dye"),
+	"make_bare": func() -> void:  # A fifth house could only be looked into.
+		_fill(99)
+		while not Rooms.too_many(main.sim, "cottage"):
+			main.sim.state.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null})
+		main.satchel.open("making", "cottage")
+		main.satchel._tell(main.hud.cloth.things[main.hud.cloth.chosen]),
+	"bench_made": func() -> void:
+		var sim: Sim = main.sim
+		var at: int = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "workbench")
+		if at < 0:  # In place of the driftwood bench, which is as large.
+			at = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "bench")
+			sim.state.home.items[at].id = "workbench"
+			main.home.refresh()
+		sim.state.bag.materials.glass = 24
+		var craft: Node = main.furniture.sets.craft
+		main.walker.stop()
+		craft._to_bench(int(sim.state.home.items[at].uid))
+		craft.making.choose("glasshouse")
+		craft.making.changed.emit()
+		craft.making.made.emit(),
 	"sew_up": func() -> void:
 		main.satchel.open("sewing")
 		main.hud.cloth.pull_up(true),
@@ -230,6 +286,7 @@ func _pals(many: int, page: String, with := []) -> void:
 		var pal := Visits._new_pal(sim, Visits.code_for(_shut(i + 1)), ["=Wilhelmina Rose", "Maple", "=Bo"][i % 3], main.clock.now())
 		if i % 3 == 0:
 			pal.seen_utc = main.clock.now()
+			pal.fruit = "mango"
 		if i % 3 == 2:
 			pal.wait = true
 	if many > 0:
@@ -337,6 +394,8 @@ func _turn_to(page: String) -> void:
 		main.hud._reading.queue_free()
 	main.hands.cancel()
 	main.build.close()
+	if main.furniture.sets.craft.making != null:
+		main.furniture.sets.craft._leave_bench()
 	main.crabs.close_book()
 	main.hud.cloth.open = false
 	main.hud.close()

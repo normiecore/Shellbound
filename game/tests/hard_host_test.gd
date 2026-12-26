@@ -45,6 +45,7 @@ func new_apple() -> Pretend:
 
 
 func _initialize() -> void:
+	Party.away_for = 37.0  # Five minutes would be long to wait for. meet_anytime_test.gd has somebody away for longer than this.
 	await set_up(["ann", "ben", "cat"])
 	notes.phones = phones
 	root.add_child(notes)

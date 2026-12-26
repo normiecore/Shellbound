@@ -428,7 +428,7 @@ static func has_roof(sim: Sim, tile: Vector2i) -> bool:
 
 
 ## Makes one square of this, as Groundwork.change() does, and with the same answers. "tall" is for a hut or a cottage in
-## the way, "many" when there is as much house as there can be,
+## the way, "wet" for a pond, "many" when there is as much house as there can be,
 ## "under" for a floor with no room below it, "above" for a room with a floor on top, "stairs" when they have no room, and
 ## "full" for a floor that something stands on.
 static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String:
@@ -453,7 +453,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	if not high and level == "" or Content.ROOM_RECTS.has(level):
 		return "out" if Content.land_level(tile) == "" else "bare"
 	if there.is_empty() and not fits(sim, tile):
-		return "tall"
+		return "wet" if not high and Groundwork.is_wet(sim, tile) else "tall"
 	if there.is_empty() and map(sim).size() >= MOST:
 		return "many"
 	var wall: String = there.get("wall", "")
@@ -575,10 +575,33 @@ static func set_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> bool:
 	var square := at(sim, line[0])
 	if not square.get("sides") is Dictionary:
 		square.sides = {}
+	var was: Variant = square.sides.get(str(line[1]))
 	square.sides[str(line[1])] = kind
 	forget()
-	sim.dirty = true
-	return plan(sim).sides[Rims.line(tile, side)][2] == kind
+	if plan(sim).sides[Rims.line(tile, side)][2] == kind:
+		sim.dirty = true
+		return true
+	if was == null:  # It can't be that now, and nobody wants it to change by itself some other day.
+		square.sides.erase(str(line[1]))
+	else:
+		square.sides[str(line[1])] = was
+	forget()
+	return false
+
+
+## Why a line can't be changed: "across" if something goes through it or lies along it, "only" for the only way in, or "" if
+## it is like that already.
+static func why_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> String:
+	var line: Array = plan(sim).sides.get(Rims.line(tile, side), [])
+	if line.is_empty() or line[2] == kind:
+		return ""
+	return "across" if Rims.all(sim).has(Rims.line(tile, side)) or _goes_through(line[0], line[1]) else "only"
+
+
+## The lines somebody can come in or out by.
+static func ways_in(sim: Sim) -> Array:
+	var sides: Dictionary = plan(sim).sides
+	return sides.keys().filter(func(l: Vector3i) -> bool: return sides[l][2] == "door")
 
 
 static func _sum(into: Dictionary, more: Dictionary, times := 1) -> void:

@@ -113,6 +113,7 @@ func _seeds_for(thing: Dictionary) -> bool:
 	if not room or not game.uses.has_to_plant():
 		return false
 	game.satchel.open()
+	game.satchel.into = int(thing.uid)
 	say("seed_here")
 	return true
 
@@ -126,6 +127,9 @@ func _lid(frame: Dictionary) -> void:
 	var up := Models.lid_is_up(frame, game.sim)
 	gesture("pat", 0.35)
 	keep(frame, "lid", "down" if up else "up")
+	if game.uses.has_soil(frame) and not game.sim.seen("said:frame"):  # The lid is all that a touch does, so what it is for has to be said.
+		game.sim.mark_seen("said:frame")
+		say("frame_soil", 6.0)
 	var lid := part_of(frame, "lid")
 	if lid == null:
 		return
@@ -432,12 +436,19 @@ func act(choice: Dictionary) -> void:
 		"trellis": _climb(thing, choice.id)
 		"flower_stand": _stand_in(thing, _slot, choice.id)
 		"scarecrow":
-			if Wardrobe.lend(game.sim, int(choice.id), int(thing.uid)):
-				used(thing)
+			if lend(thing, int(choice.id)):
 				gesture("tie", 0.4)
-				game.home.refresh()
-				game.home.pop(int(thing.uid), 0.10)
-				game.sound.effect("cloth", 0.95, 0.9)
+
+
+## Something from the basket or a line goes on it, chosen from the tray or let go over it.
+func lend(crow: Dictionary, uid: int) -> bool:
+	if not Wardrobe.lend(game.sim, uid, int(crow.uid)):
+		return false
+	used(crow)
+	game.home.refresh()
+	game.home.pop(int(crow.uid), 0.10)
+	game.sound.effect("cloth", 0.95, 0.9)
+	return true
 
 
 ## Flowers in jars and a jar not yet taken go back first. What a trellis grows, it keeps. Clothes come off in Wardrobe.

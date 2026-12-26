@@ -405,17 +405,36 @@ func choose(key: String) -> void:
 	if key != _key(idea):
 		if at < 0:
 			return
-		_pick = at
-		_chosen = true
-		idea = _all[at]
-		_since = 0.0
-		_picked_id = idea.id
+		_take_up(at)
 	if idea.id == "sky":  # That is where the four of them are.
 		game.open_settings()
 		return
 	_asked = false
 	game.arrivals.know(idea)
 	ask(true, true)
+
+
+func _take_up(at: int) -> void:
+	_pick = at
+	_chosen = true
+	idea = _all[at]
+	_since = 0.0
+	_picked_id = idea.id
+
+
+## What was kept at the top goes there at once, before anything the game would have shown first. Returns whether it is one
+## of the things that can be done where they are.
+func put_first(of: Dictionary) -> bool:
+	if of.is_empty():
+		return false
+	_rethink()
+	var at: int = _all.map(_key).find(_key(of))
+	if at < 0:
+		return false
+	_take_up(at)
+	game.arrivals.know(idea)
+	show_line()
+	return true
 
 
 ## Something newer may matter more, but not in the middle of what he just asked for. That stays first while it can still
@@ -435,6 +454,12 @@ func _stay_with_it() -> void:
 		var meant: int = _all.map(_key).find(game.hopes.came_for())
 		if meant > 0:
 			_all.push_front(_all.pop_at(meant))
+	if not same and not game.sim.ashore and not game.travel.seated and game.hopes.kept_below():
+		var kept: int = _all.map(_key).find(_key(Hopes.now(game.sim)))
+		if kept > 0:
+			_all.push_front(_all.pop_at(kept))
+		if kept >= 0:
+			_picked_id = _all[0].id
 	if _all[0].id == "line_new" or not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
 		return
 	var at: int = _all.map(_key).find(_key(idea))
@@ -619,6 +644,13 @@ func _in_view() -> bool:
 	if game.shore and (game.shore.hides(at + Vector3(0, 0.15, 0), game.view.global_position) or game.is_behind_us(at, game.view.global_position)):
 		return false
 	return not game.view.is_position_behind(at) and Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(at))
+
+
+## Whether he stands over what he points at, or in front of it.
+func _hides_it() -> bool:
+	var at: Vector3 = body.get_parent().global_transform * _middle(_goal_tile())
+	var eye: Vector3 = game.view.global_position
+	return not game.view.is_position_behind(at) and head().distance_to(eye) < at.distance_to(eye) + 0.6 and game.screen_gap(head(), game.view.unproject_position(at + Vector3(0, 0.15, 0))) < 50.0
 
 
 ## Whether something tall in the garden, or the player, stands between the camera and this tile.
@@ -838,6 +870,9 @@ func ask(line := false, chosen := false) -> void:
 	if not line:
 		words = _from_here(words)
 	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
+	if beside and idea.at == "pickup" and _hides_it():  # They can't find it, so he gets out of the way.
+		stand_back(_middle(_goal_tile()), body.get_parent().to_local(game.view.global_position))
+		_move_in = 10.0
 	if not goes:
 		show_it()
 
@@ -869,31 +904,24 @@ func _go_far() -> bool:
 		game.sim.mark_seen("went")
 		game.ashore.go_down()
 		return true
-	return idea.get("id", "") == "hope_favour" and _go_to_somebody()
+	return idea.get("id", "") in ["hope_favour", "hope_tell"] and _go_to_somebody()
 
 
-## What they asked for is ready, so it is time to see them. Before that there is nowhere to go for it.
+## What they asked for is ready, so it is time to see them, wherever they are, as from their page in Who's who. If they can't
+## be gone to, it is said why. Before that there is nowhere to go for it.
 func _go_to_somebody() -> bool:
 	var id := Hopes.id_of(game.sim.state.hope)
 	var f := Hopes.favour(game.sim, id)
-	if f.is_empty() or f.place == "" or not (Favours.all()[id].has("to") or Favours.is_met(game.sim, id)):
+	if f.is_empty() or not (Favours.all()[id].has("to") or Favours.is_met(game.sim, id)):
 		return false
-	var stop: String = game.content.landing_of(f.place)
-	var said: Dictionary = game.words.mind
-	if stop == game.sim.state.crab.place and not game.crab_is_moving():
-		if game.shore == null:
-			game.ashore.go_down()
-		elif game.shore.people.has(f.who):
-			game.ashore.go_and_talk(f.who)
-		else:
-			return false
-	elif game.shore:  # Up first. The crab goes when it is asked again, so nobody is taken off a beach by one touch.
-		game.ashore.go_up()
-		later(said.at.format({"place": game.content.place_in(f.place)}))
-	elif game.crab_is_moving():
-		say(said.going)
+	var one: Dictionary = game.known.seek.one_of(f.who)
+	if one.is_empty():
+		return false
+	var way: Dictionary = game.known.seek.way_to(one)
+	if way.answer != "":
+		game.known.seek.go_to(one)
 	else:
-		game.travel.go_and_show(stop)
+		say(way.says)
 	return true
 
 

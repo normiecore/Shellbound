@@ -134,6 +134,14 @@ void vertex() {
 		float home_ = step(148.0 * 148.0, dot(world_pos.xz, world_pos.xz));  // Somebody lives there, so it never gets as dry.
 		paint_.rgb = in_season(paint_.rgb, g_green < 0.0 ? g_green * mix(1.0, 0.35, home_) : g_green);
 	}
+#ifdef GROUND
+	paint_.rgb = quieter(paint_.rgb);
+#endif
+	bool leafy = UV2.x > 0.0 && bend == 0.0 || made >= 21 && made <= 26;  // Grass to clumps of leaves in stuffs.json.
+#ifdef CLEAR
+	leafy = true;  // Trees, whose crowns are round under the leaves.
+#endif
+	if (leafy && dot(world_pos.xz, world_pos.xz) < 148.0 * 148.0) paint_.rgb = one_green(paint_.rgb);
 	lamp_ = vec4(0.0);
 	if (g_night > 0.0) {
 		for (int i = 0; i < 6; i++) {
@@ -182,9 +190,12 @@ void fragment() {
 	vec2 in_ = min(here - hill.xy, hill.zw - here);
 	float hilly = smoothstep(2.6, 0.5, min(in_.x, in_.y) + (dab.a - 0.5) * 2.2 + (dab.r - 0.5) * 1.2) * smoothstep(0.02, 0.25, world_pos.y);
 	if (hilly > 0.0) {
-		vec3 there = texture(hill_picture, (world_pos.xz + (dab.rg - 0.502) * 0.7) / half_size * 0.5 + 0.5).rgb;
+		// Read from as far outside the edge as this is inside: the picture itself goes dark where the hill is cut away.
+		vec2 out_ = smoothstep(vec2(2.6), vec2(1.2), in_) * in_ * 2.0 * mix(vec2(-1.0), vec2(1.0), step(hill.zw - here, here - hill.xy));
+		vec2 at_hill = world_pos.xz + (MODEL_MATRIX * vec4(out_.x, 0.0, out_.y, 0.0)).xz * step(vec2(0.0), in_).x * step(vec2(0.0), in_).y;
+		vec3 there = texture(hill_picture, (at_hill + (dab.rg - 0.502) * 0.7) / half_size * 0.5 + 0.5).rgb;
 		there = lin(there);
-		there = max(mix(vec3(dot(there, vec3(0.3, 0.59, 0.11))), there, 1.22), vec3(0.0)) * 0.80;
+		there = quieter(max(mix(vec3(dot(there, vec3(0.3, 0.59, 0.11))), there, 1.22), vec3(0.0)) * 0.80);
 		base = mix(base, in_season(there, g_green), hilly);
 	}
 	float fine = smoothstep(0.40, 0.46, dab.b) * 0.5 + smoothstep(0.56, 0.62, dab.b) * 0.5;

@@ -14,7 +14,7 @@ extends Node
 ##
 ## What the phones tell each other through Party.tell: hi (I have your home up, tell me the rest), stance, gesture, say,
 ## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
-## note (there is something by your door from me), pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
+## note (there is something by your door from me), swap (exchanging things in person: see swapping.gd), pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
 ## too_new (no such thing in this game, just before the answer to a present).
 
 const SOON := 0.5  ## Seconds between looks at what has changed.
@@ -36,7 +36,8 @@ var settle: Settle
 var sewing: Sewing
 var touches: Touches
 var guests: GuestPages
-var parts: Array[VisitPart] = []  ## The seven above. A touch goes to the first that wants it.
+var swapping: Swapping  ## Exchanging things in person.
+var parts: Array[VisitPart] = []  ## The eight above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -102,7 +103,8 @@ func build() -> void:
 	sewing = Sewing.new(self)
 	touches = Touches.new(self)
 	guests = GuestPages.new(self)
-	parts = [answers, showing, portrait, settle, sewing, touches, guests]
+	swapping = Swapping.new(self)
+	parts = [answers, showing, portrait, settle, sewing, touches, guests, swapping]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -141,6 +143,23 @@ func hosting() -> bool:
 ## Whether the player is in one home with the others. Not yet while the kept copy of it is still up.
 func is_together() -> bool:
 	return hosting() or party != null and away.on() and away.pal.is_empty()
+
+
+## Whether anybody is really here. A home that is open with nobody in it, or whose guests have all put their phones away or
+## lost the line, is the host's own. Whatever needs that asks this, and then `alone_again` as it begins.
+func in_company() -> bool:
+	return party != null and not (hosting() and others().all(func(id: String) -> bool: return party.is_away(id) or party.has_slipped(id)))
+
+
+## The host goes where friends can't come along. The places kept for those who are away are let go. Friends who can visit at
+## any time stay in the kept copy, and are back once the host is in the garden: see meeting.gd. Returns whether a home
+## that was opened by hand has closed by this.
+func alone_again() -> bool:
+	if not hosting() or in_company():
+		return false
+	var by_hand := not meeting.is_on()
+	goodnight()
+	return by_hand
 
 
 ## Everybody whose phone has said hello.
@@ -215,6 +234,10 @@ func _new_party() -> void:
 			say("slipped", {"host": called(id)}, 6.0))
 	party.person_found.connect(func(id: String) -> void:
 		if id == party.host and is_together():
+			say("back_up", {"name": called(id)}, 3.0))
+	party.person_back.connect(func(id: String, after: float) -> void:
+		swapping.back(id)
+		if is_together() and after > 20.0:
 			say("back_up", {"name": called(id)}, 3.0))
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
 	party.person_changed.connect(_person_changed)
@@ -362,7 +385,7 @@ func _person_went(id: String, why: String) -> void:
 	company.remove(id)
 	for part in parts:
 		part.went(id)
-	if party and not party.is_over() and is_together():
+	if party and not party.is_over() and is_together() and why != "again":  # They are at the door already.
 		say("went" if why == "left" else "dropped", {"name": name})
 
 
@@ -468,6 +491,8 @@ func _end_party() -> void:
 
 func slept() -> void:
 	_slept_at = game.clock.now()
+	if party:
+		party.go_away()
 
 
 func woke() -> void:
@@ -517,6 +542,8 @@ func _join() -> void:
 	_there = to
 	await meeting.join(state)
 	if party != to or not is_together():
+		if away.on() and away.pal.is_empty():  # We were sent home, or asked over elsewhere, while the page was turning.
+			_walk_home()
 		return
 	company.settle(away.home)
 	for id: String in others():
@@ -1122,7 +1149,7 @@ func tap(at: Vector2) -> bool:
 
 func _show_button(dt: float) -> void:
 	var on: bool = is_together() and not others().is_empty() and (hosting() and game.mode == game.Mode.HOME or game.mode == game.Mode.VISITING) \
-			and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not _turning
+			and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not _turning and not game.build.on  # The choices lie there while somebody builds.
 	_button.modulate.a = move_toward(_button.modulate.a, float(on), dt * 5.0)
 	_button.visible = _button.modulate.a > 0.0
 	var size: Vector2 = game.hud._root.get_viewport_rect().size

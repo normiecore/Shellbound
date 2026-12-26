@@ -26,6 +26,7 @@ var build := ""  ## Goes into the save, so that a home can be kept as it was bef
 var went := Went.WELL  ## How the last read() went.
 var _task := -1  ## The writing that is being done beside the game.
 var _news := []  ## Whether that went well, until somebody asks.
+var _passed_over := false  ## The file at `path` was there and could not be read, so the home being played is not the one in it.
 var _here := {}  ## What is known of the file at `path`: when it was last played and which build saved it. Empty if nothing is.
 
 
@@ -42,12 +43,14 @@ func read() -> Dictionary:
 	_wait()
 	went = Went.WELL
 	_here = {}
+	_passed_over = false
 	var newer := false
 	var there := false
 	for file: String in [path, path + ".new", path + ".last"]:
 		if not FileAccess.file_exists(file):
 			continue
 		var text := FileAccess.get_file_as_string(file)
+		_passed_over = _passed_over or file == path  # Until it turns out to open.
 		if file == path and is_newer(text):  # Whole, and only waiting for its own build. An older copy must not open in its place without a word.
 			went = Went.NEWER
 			return {}
@@ -55,6 +58,7 @@ func read() -> Dictionary:
 		if not state.is_empty():
 			if file == path:
 				_here = _about(state)
+				_passed_over = false
 			return state
 		if not file.ends_with(".new"):  # Only half written, if it can't be read. That is no home lost.
 			there = true
@@ -114,11 +118,12 @@ func write(state: Dictionary) -> bool:
 	if FileAccess.file_exists(path):
 		if _here.is_empty():
 			_here = _about(decode(FileAccess.get_file_as_string(path)))
-		if not _here.is_empty():
+		if not _here.is_empty() and not _passed_over:  # It may open now, and has been played by nobody since.
 			_keep_older(state)
 			DirAccess.rename_absolute(path, path + ".last")
 		elif not _set_aside(path):
 			return false
+		_passed_over = false
 	if DirAccess.rename_absolute(fresh, path) != OK:
 		_here = {}
 		return false
@@ -168,6 +173,7 @@ func kept() -> Array[String]:
 func erase() -> void:
 	_wait()
 	_here = {}
+	_passed_over = false
 	for file: String in [path, path + ".last", path + ".new"]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
