@@ -157,7 +157,7 @@ func test_plants() -> void:
 			check(holds_something(PlantModels.body(id, stage)), "%s is drawn at stage %d" % [id, stage])
 		check(holds_something(PlantModels.gift(id)), "what %s gives can be seen on it" % id)
 		check("nectar" not in plant.tags or ShorePlants.PERCH.has(id), "a honeyeater knows where to sit on %s" % id)
-		check(Kitchen.is_edible(content, id) or Wardrobe.dyes().has(id) or "fibre" in plant.gift or Cuttings.is_one(id), "what %s gives is good for something" % id)
+		check(Kitchen.is_edible(content, id) or Wardrobe.dyes().has(id) or id in Twist.FROM or Cuttings.is_one(id), "what %s gives is good for something" % id)
 
 
 func test_objects() -> void:

@@ -157,6 +157,12 @@ static func likes(c: Dictionary) -> Array:
 	return data.settled.get(c.creature, {}).get("likes", []) if c.from in ["settled", "born"] else data.alone.get(c.id, {}).get("likes", [])
 
 
+## Whether this can be somebody's favourite: always one that can be had. A crossed flower, a fruit tree or one from a cutting
+## only once it has grown up here.
+static func _within_reach(sim: Sim, id: String) -> bool:
+	return UsesOf.has_had(sim, id) or not (Crosses.is_one(id) or Fruits.is_one(id) or Cuttings.is_one(id))
+
+
 # --- Coming to live here ------------------------------------------------------------------------------------------
 
 
@@ -179,7 +185,7 @@ static func _new(sim: Sim, id: String, from: String, now: float, more := {}) -> 
 			at -= float(each.share)
 			if at <= 0.0:
 				break
-	var can := likes(c).filter(func(p: String) -> bool: return sim.content.plants.has(p))
+	var can := likes(c).filter(func(p: String) -> bool: return sim.content.plants.has(p) and _within_reach(sim, p))
 	c.favourite = can[r.randi() % can.size()] if not can.is_empty() else ""
 	k.mine.append(c)
 	_note(c, {"alone": "came", "born": "hatched_here"}.get(from, "moved_in"), now)
@@ -480,7 +486,7 @@ static func news(sim: Sim) -> Array:
 
 ## What something it brought or likes is called, inside a sentence.
 static func thing_name(sim: Sim, thing: String) -> String:
-	return {"pick": "picking", "water": "watering", "seed": "a seed", "driftwood": "some driftwood", "stone": "two good stones", "fibre": "some long grass"}.get(thing, sim.content.plants.get(thing, {}).get("gift", "something"))
+	return {"pick": "picking", "water": "watering", "carry": "carrying", "seed": "a seed", "driftwood": "some driftwood", "stone": "two good stones", "fibre": "some long grass"}.get(thing, sim.content.plants.get(thing, {}).get("gift", "something"))
 
 
 ## The phone's clock went backwards. A day gone back over doesn't count twice, and none is lost.

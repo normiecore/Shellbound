@@ -12,8 +12,11 @@ const SMALL := {Mesh.ARRAY_VERTEX: [Image.FORMAT_RGBF, Image.FORMAT_RGBH], Mesh.
 	Mesh.ARRAY_TEX_UV: [Image.FORMAT_RGF, Image.FORMAT_RGH], Mesh.ARRAY_TEX_UV2: [Image.FORMAT_RGF, Image.FORMAT_RGH],
 	Mesh.ARRAY_COLOR: [Image.FORMAT_RGBAF, Image.FORMAT_RGBA8]}  ## How each list is held in memory, and in the file.
 
+const SHADE_OFF := 0.06  ## How far the shape of an animal's shadow may be from the animal, in metres. A dot of the shadow is about 0.02, and its edge is soft.
+
 static var _files := {}
 static var _meshes := {}
+static var _shades := {}
 
 
 ## What is stored for one animal, or {} if nothing is.
@@ -31,6 +34,15 @@ static func mesh(id: String, kind: int) -> ArrayMesh:
 		var all := parts(id, kind)
 		_meshes[called] = Better.build(all[0], all[1])
 	return _meshes[called]
+
+
+## Its simplest copy, to throw its shadow with. It is made when the first of a kind needs one.
+static func shade(id: String, kind: int) -> ArrayMesh:
+	var called := "%s:%d" % [id, of(id).kinds[kind].shape]
+	if not _shades.has(called):
+		var all := parts(id, kind)
+		_shades[called] = Better.rough(all[0], Better.shade_of(all, SHADE_OFF))
+	return _shades[called]
 
 
 ## What that mesh is made of, as Better.parts_of gives it.

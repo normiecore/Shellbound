@@ -20,6 +20,9 @@
 {"id": "rope_swing", "name": "Rope swing", "cost": {"driftwood": 5, "fibre": 3}, "tags": ["rest"], "size": [2, 1], "day": 29, "after": [{"any": [{"been": "green_pool"}, {"made": "arbour"}]}],
  "about": "The branch was already that shape. It seemed rude not to.",
  "idea": "I saw a branch that was bent just right. It has been waiting years for two ropes."},
+{"id": "swing_bench", "name": "Swinging bench", "short": "Swing", "cost": {"planks": 3, "rope": 3}, "tags": ["rest"], "size": [2, 1], "after": [{"seen": "made:rope"}],
+ "about": "Wide enough for two, or for one who doesn't want company.",
+ "idea": "A plank on two ropes is a swing. Three planks on four ropes is somewhere to spend the evening."},
 {"id": "bath_tub", "name": "Bath", "cost": {"driftwood": 6, "stone": 2}, "tags": ["rest"], "size": [2, 1], "day": 33, "after": [{"been": "washing_cove"}],
  "about": "Half a barrel, four hot stones, and more foam than anybody asked for.",
  "idea": "We carry all that washing to the cove, and nobody has ever once thought of us."}

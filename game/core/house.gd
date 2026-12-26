@@ -13,11 +13,13 @@ extends RefCounted
 ## {"0" to "3", as in Rims: one of SIDES}. `back` and `roof_back` are what is handed back for the walls and for the roof.
 
 const ID := "house"
-const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glass"]  ## The last three, and the last two roofs, are of what is found at one place only (core/materials.gd).
+const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glazed_nagashi", "glazed_longquan", "glazed_jun", "glazed_kashan", "glazed_hares_fur", "glass"]  ## Shells, clay and glass, and the last two roofs, are of what is found at one place only (core/materials.gd).
+const GLAZED := "glazed_"  ## Walls of bricks out of the kiln, each in the glaze of the ware it is called after (data/wares.json).
 const ROOFS := ["shingle", "tile", "thatch", "turf", "shell", "copper", "glass"]
 const SIDES := ["door", "window", "wall", "open"]
-const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
-const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2}}
+const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2, "glazed_nagashi": 6, "glazed_longquan": 6, "glazed_jun": 6, "glazed_kashan": 6, "glazed_hares_fur": 6}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
+const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2},
+	"glazed_nagashi": {"bricks": 4}, "glazed_longquan": {"bricks": 4}, "glazed_jun": {"bricks": 4}, "glazed_kashan": {"bricks": 4}, "glazed_hares_fur": {"bricks": 4}}
 const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}, "shell": {"stone": 1, "fibre": 1}, "copper": {"copper": 1}, "glass": {"glass": 1}}
 const BALCONY := "wall_open"  ## To draw with, on the floor above.
 const FLOOR := {"driftwood": 1}  ## What a room on the floor above takes besides its walls and roof.
@@ -25,8 +27,8 @@ const ABOVE := 100
 const REMOVE := "remove_house"
 const WHOLE := "whole_house"  ## Takes all of a house down with one touch.
 const MOST := 24  ## Squares, for what a phone can draw.
-const LATELY := {"flag": Vector2i(1, 1), "photo_line": Vector2i(3, 1), "lighthouse": Vector2i(2, 2), "site_bread_oven": Vector2i(2, 1), "site_cabinet": Vector2i(2, 1),
-	"site_storehouse": Vector2i(2, 2), "site_saw_bench": Vector2i(2, 1), "site_kiln": Vector2i(1, 1)}  ## What could stand under no roof up to build 20261224.1915, and how large it is.
+const LATELY := {"flag": Vector2i(1, 1), "photo_line": Vector2i(3, 1), "short_photo_line": Vector2i(2, 1), "long_photo_line": Vector2i(4, 1), "lighthouse": Vector2i(2, 2), "site_bread_oven": Vector2i(2, 1), "site_cabinet": Vector2i(2, 1),
+	"site_storehouse": Vector2i(2, 2), "site_saw_bench": Vector2i(2, 1), "site_kiln": Vector2i(1, 1), "site_rope_walk": Vector2i(3, 1), "site_water_wheel": Vector2i(2, 2)}  ## What could stand under no roof up to build 20261224.1915, and how large it is.
 const TALL := 2.31  ## Higher than this and it would come out of the roof, so it is drawn smaller there.
 
 static var _plan := {}
@@ -48,6 +50,20 @@ static func is_house(item: Dictionary) -> bool:
 ## "roof_tile" or REMOVE.
 static func is_ours(what: String) -> bool:
 	return what == REMOVE or what.begins_with("wall_") or what.begins_with("roof_")
+
+
+static func is_glazed(wall: String) -> bool:
+	return wall.begins_with(GLAZED)
+
+
+## The walls there are to choose from: all of them from the start, except that glazed ones wait for the first bricks, and each
+## for its own glaze to be known at the wheel.
+static func walls(sim: Sim) -> Array:
+	var glazes := []
+	if sim.seen("made:bricks"):
+		for kind: Dictionary in Wares.known(sim):
+			glazes.append_array(kind.wares.map(func(ware: Dictionary) -> String: return GLAZED + ware.id))
+	return WALLS.filter(func(wall: String) -> bool: return not is_glazed(wall) or wall in glazes)
 
 
 static func is_up(tile: Vector2i) -> bool:
@@ -160,8 +176,10 @@ static func _work_out(sim: Sim) -> Dictionary:
 	if tiles.is_empty():
 		var level: String = sim.state.home.terraces[0] if sim.state.home.get("terraces") else ""
 		if Content.ROOM_RECTS.has(level):  # A hut or a cottage has walls of its own, and only what is put up inside it is known here.
-			var r := Content.rect_of(level)
-			_with_inner(out, Inner.work_out(sim, [sim.tiles_of(level)], {Vector2i(r.end.x - 1, r.position.y + Room.DOOR_ROW[level]): true}))
+			var stair: Variant = Loft.stair(sim.state.home)
+			if stair != null:
+				out.stairs[stair] = stair  # They lead to another room, not to another tile.
+			_with_inner(out, Inner.work_out(sim, [sim.tiles_of(level)], {stair if level == Loft.LEVEL and stair != null else Room.door_of(level): true}))
 		return out
 	var there := sim.standing()
 	_solid = there[0]
@@ -391,7 +409,7 @@ static func fits(sim: Sim, tile: Vector2i, ignore_uid := -1) -> bool:
 
 
 static func is_too_big(id: String) -> bool:
-	return Sites.of(id) in Rooms.TOO_BIG
+	return Sites.of(id) in Rooms.TOO_BIG + Rooms.OUTDOORS
 
 
 ## How large a thing is drawn: 1, or less for what would come out through the roof over it.

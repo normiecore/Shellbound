@@ -1,10 +1,12 @@
 {
 "things": [
+{"id": "wide_bed_roll", "name": "Double bed-roll", "found": true, "cost": {}, "size": [2, 2], "tags": ["rest"], "pocket": "sizes", "about": "Still the floor, but more of it."},
 {"id": "bed_roll", "name": "Bed-roll", "cost": {"fibre": 3}, "size": [2, 1], "tags": ["rest"], "found": true,
  "about": "It was behind the door when you moved in. It has been slept in by somebody shorter."},
 {"id": "floor_lamp", "name": "Floor lamp", "cost": {"driftwood": 2, "fibre": 1}, "tags": ["lamp"], "day": 6, "after": [{"made": "lantern"}, {"any": [{"made": "hut"}, {"made": "cottage"}]}],
  "about": "The stick was bent already. All it needed was a reason.",
  "idea": "That crooked bit of driftwood is no good for walls. It's leaning like it wants to hold a lamp."},
+{"id": "wide_bed", "name": "Double bed", "found": true, "cost": {}, "size": [2, 2], "tags": ["rest"], "pocket": "sizes", "about": "There is a side for you. Work out which."},
 {"id": "bed", "name": "Bed", "cost": {"driftwood": 5, "fibre": 4}, "size": [2, 1], "tags": ["rest"], "day": 10, "after": [{"made": "hammock"}],
  "about": "It creaks once when you get in, to say it has noticed.",
  "idea": "You sleep in a net. I sleep in a teacup. One of us should have a bed, and I don't have the legs for it."},
@@ -20,6 +22,8 @@
 {"id": "mirror", "name": "Standing mirror", "short": "Mirror", "cost": {"driftwood": 2, "stone": 2}, "tags": [], "day": 28, "after": [{"been": "green_pool"}],
  "about": "Polished tin in a wooden frame. It is kind to everyone, slightly.",
  "idea": "You looked at yourself in the green pool for quite a while. A mirror is that, but you don't fall in."},
+{"id": "low_bookcase", "name": "Low bookcase", "found": true, "cost": {}, "tags": [], "pocket": "sizes", "about": "Everything in it can be reached sitting down."},
+{"id": "wide_bookcase", "name": "Wide bookcase", "found": true, "cost": {}, "size": [2, 1], "tags": [], "pocket": "sizes", "about": "Twice the books, and still that one is missing."},
 {"id": "bookcase", "name": "Bookcase", "cost": {"driftwood": 4}, "tags": [], "day": 33, "after": [{"letters": 1}],
  "about": "Letters, tide tables, and four copies of the same book about knots.",
  "idea": "That letter from the bottle is getting damp. Things people wrote down should have a shelf."}
@@ -51,6 +55,12 @@
 "floor_shells": "Pale floor",
 "floor_cabin": "Dark floor",
 "floor_under": "only the floor",
+"loft": "A room up under the roof. You can hear the weather think.",
+"deck": "Up on the new floor. No walls yet, so the view's included.",
+"stairs": "Move the stairs",
+"stairs_under": "to another corner",
+"stairs_where": "Touch the floor where the stairs should stand.",
+"stairs_no": "The stairs need that square free on both floors, with a way to walk to them.",
 "kept": "What's inside stays inside, exactly as you left it. To use it elsewhere, touch the house in your satchel, then Empty it.",
 "no_tales": "Mostly tide tables, and a book about knots. There is room for letters.",
 "stove": "The stove ticks as it warms up. Touch it again to cook."

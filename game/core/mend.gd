@@ -469,6 +469,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 			said.append("feeder.look.eats_utc")
 			look.eats_utc = null
 	Refine.mend(item, said)
+	Wheel.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)
 		item.erase("egg")
@@ -478,6 +479,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if item.has(part) and not item[part] is Dictionary:
 			said.append("%s.%s" % [item.id, part])
 			item.erase(part)
+	Stages.mend(item, said)
 
 
 ## What is kept on a thing: each in a place of its own, so a place whose dish or flower can't be read is a free one.

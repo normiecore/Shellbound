@@ -15,8 +15,9 @@ extends RefCounted
 const MACHINES := {
 	"saw_bench": {"from": "driftwood", "takes": 2, "to": "planks", "gives": 1, "most": 8},
 	"kiln": {"from": "clay", "takes": 1, "to": "bricks", "gives": 2, "most": 8},
+	"rope_walk": {"from": "fibre", "takes": 3, "to": "rope", "gives": 1, "most": 8, "each": 2},  # Built in stages: so many more for `each` of them.
 }
-const NEXT := ["storehouse", "saw_bench", "kiln"]
+const NEXT := ["storehouse", "saw_bench", "kiln", "rope_walk", Wheel.ID]
 const FIRST := "storehouse"
 const USED := "planks_used"  ## Seen once something stands on planks or is made of them, or a second load has been sawn. The kiln waits for it, so that the saw is enjoyed first.
 
@@ -59,17 +60,17 @@ static func is_working(sim: Sim, machine: Dictionary, now: float) -> bool:
 	return load_of(machine) > 0 and not is_done(sim, machine, now)
 
 
-## The most times over it could be filled with what there is.
-static func could_take(sim: Sim, id: String) -> int:
+## The most times over it could be filled with what there is. `stages` is how many of its stages are done, if it has any.
+static func could_take(sim: Sim, id: String, stages := 99) -> int:
 	var about: Dictionary = MACHINES[id]
-	return mini(int(about.most), int(sim.state.bag.materials.get(about.from, 0)) / int(about.takes))
+	return mini(mini(int(about.most), int(about.get("each", about.most)) * stages), int(sim.state.bag.materials.get(about.from, 0)) / int(about.takes))
 
 
 ## Fills it so many times over. Returns how many times it was, which is none while something is in it or without enough.
 static func fill(sim: Sim, machine: Dictionary, times: int, now: float) -> int:
 	if not is_machine(machine.id) or load_of(machine) > 0:
 		return 0
-	var n := clampi(times, 0, could_take(sim, machine.id))
+	var n := clampi(times, 0, could_take(sim, machine.id, Stages.built(machine)))
 	if n == 0:
 		return 0
 	var about: Dictionary = MACHINES[machine.id]

@@ -47,7 +47,7 @@ static func knows(content: Content, line: Dictionary) -> bool:
 		"gift", "seed", "potted": return content.plants.has(line.id)
 		"dish": return Kitchen.dishes().has(line.id)
 		"stored": return content.objects.has(line.id) and line.id not in [Friends.PARCEL, Bond.SHELL]
-		"material": return line.id in Materials.ALL
+		"material": return Materials.can_give(line.id)
 		"keepsake": return Friends._is_keepsake(line.id, content)
 	return false
 
@@ -66,6 +66,11 @@ static func is_too_new(content: Content, gift: Variant) -> bool:
 	return lines(gift).any(func(l: Dictionary) -> bool: return not knows(content, l) and (l.kind not in KINDS or l.id != Friends.PARCEL))
 
 
+## Whether there is something in it that has been built on in stages. Older games would make it a plain one again.
+static func is_built_on(gift: Variant) -> bool:
+	return lines(gift).any(func(l: Dictionary) -> bool: return l.has("built") or l.has("given"))
+
+
 ## The same present with only what belongs to each thing, as it is kept and sent.
 static func tidy(content: Content, gift: Dictionary) -> Dictionary:
 	return as_one(lines(gift).slice(0, MOST_LINES).map(func(l: Dictionary) -> Dictionary: return _tidy_line(content, l)))
@@ -76,7 +81,7 @@ static func _tidy_line(content: Content, line: Dictionary) -> Dictionary:
 	if many(line) > 1:
 		out.many = many(line)
 	match line.kind:
-		"stored": out.merge(Friends.story_of(line))
+		"stored": out.merge(Friends.story_of(line).merged(Stages.tidy(content, line.id, line)))
 		"potted": out.plant = _tidy_plant(content, line)
 	return out
 
@@ -139,7 +144,7 @@ static func in_satchel(sim: Sim) -> Array:
 		stored.get_or_add(Sim.look_key(item) + (":egg" if is_same(item.get("egg"), true) else ""), []).append(item)
 	for key: String in stored:
 		add.call("stored", stored[key][0].id, stored[key].size(), {"key": key.trim_suffix(":egg"), "item": stored[key][0]})
-	for id: String in Materials.ALL:
+	for id: String in Materials.ALL.filter(Materials.can_give):
 		add.call("material", id, int(bag.materials.get(id, 0)))
 	var kept := {}
 	for id: String in bag.keepsakes:
@@ -159,7 +164,7 @@ static func held(sim: Sim, line: Dictionary) -> int:
 		"gift": return int(bag.gifts.get(line.id, 0))
 		"dish": return Kitchen.bowls(sim, line.id)
 		"seed": return int(bag.seeds.get(line.id, 0))
-		"material": return int(bag.materials.get(line.id, 0)) if line.id in Materials.ALL else 0
+		"material": return int(bag.materials.get(line.id, 0)) if Materials.can_give(line.id) else 0
 		"potted": return MakeSpace.potted(sim, line.id)
 		"keepsake": return bag.keepsakes.count(line.id) if stays(sim, "keepsake", line.id) == "" else 0
 		"stored": return _stored(sim, line).size()
@@ -317,7 +322,7 @@ static func _receive_line(sim: Sim, line: Dictionary, n: int) -> void:
 				return
 			for i in n:
 				var item := {"id": line.id, "from_place": sim.state.crab.place, "skin": null}
-				item.merge(Friends.story_of(line).duplicate(true), true)
+				item.merge(Friends.story_of(line).merged(Stages.tidy(sim.content, line.id, line)).duplicate(true), true)
 				bag.stored_items.append(item)
 
 

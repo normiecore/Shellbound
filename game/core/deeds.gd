@@ -17,6 +17,8 @@ extends RefCounted
 ## what the player answered in it. {"did": "bo:wave", "n": 3} is something done by hand for them, so many times. {"chapter": "bo:wave"} is one chapter that has been told, and {"heard": "bo:wave"} is the same
 ## a night later, when word has got round. That one also takes a moment of the people's: {"heard": "m_case"}. {"view": "bo:easy"}
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
+## {"built": "rope_walk", "n": 2} is something built in stages with that many of them done, once (core/stages.gd).
+## {"part": "loft"} is a part of the game having had its turn (core/unfold.gd).
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
@@ -26,9 +28,9 @@ const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
 const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond"]
 ## Kinds where "n" is how many of the same one.
-const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did"]
+const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did", "built"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "revived"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "revived", "part"]
 ## Kinds that are asked for one at a time, by name.
 const BY_NAME := ["chose", "view", "tie", "berg"]
 ## Kinds that can stop being so.
@@ -190,6 +192,8 @@ static func _known(content: Content, kind: String) -> Array:
 		"been", "at": return content.places.keys()
 		"grown": return content.plants.keys()
 		"made", "placed": return content.objects.keys()
+		"built": return content.objects.keys().filter(func(id: String) -> bool: return Stages.has(content, id))
+		"part": return Unfold.PARTS.keys()
 		"terrace": return content.terraces.keys()
 		"settled": return content.creatures.keys()
 		"cooked": return Kitchen.dishes().keys()
@@ -245,10 +249,13 @@ static func _number(sim: Sim, kind: String) -> int:
 static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
 	var ids: Array = which if which is Array else [which]
 	match kind:
+		"built":
+			return Stages.most(sim, str(ids[0]))
 		"talks":
 			return ids.reduce(func(sum: int, id: String) -> int: return sum + int(sim.state.people.get(id, {}).get("talks", 0)), 0)
 		"placed":
-			return Rooms.items(sim).filter(func(i: Dictionary) -> bool: return i.id in ids).size()
+			var kinds := ids.map(Sizes.kind)  # Whichever size it has.
+			return Rooms.items(sim).filter(func(i: Dictionary) -> bool: return Sizes.kind(i.id) in kinds).size()
 		"tag":
 			return Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return _tagged(sim.content.objects, i.id, ids)).size() \
 					+ Rooms.garden(sim).plants.filter(func(p: Dictionary) -> bool: return sim.is_grown(p) and _tagged(sim.content.plants, p.id, ids)).size()
@@ -298,6 +305,8 @@ static func _is_done(sim: Sim, kind: String, id: String) -> bool:
 			return sim.crabs.data.book.has(id)
 		"told":
 			return s.get("favours", {}).get("told", {}).has(id)
+		"part":
+			return Unfold.knows(sim, id)
 		"seen":
 			return id in s.steps_seen
 		"chapter":
@@ -361,6 +370,9 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 		"crab":
 			for id: String in sim.crabs.data.book:
 				out[id] = float(sim.crabs.data.book[id].met_utc)
+		"part":
+			for id: String in s.get("unfold", {}).get("known", {}):
+				out[id] = float(s.unfold.known[id].t)
 		"told":
 			out.merge(s.get("favours", {}).get("told", {}))
 		"chapter", "heard":
