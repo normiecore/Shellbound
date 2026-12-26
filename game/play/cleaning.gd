@@ -32,6 +32,7 @@ var stage: CleaningStage
 var closing := false
 var part := ""  ## The part that is being chosen for, or POLISH.
 var made := {}  ## What it was mended into.
+var looked_in := false  ## What was locked in something has been taken out.
 var next_picture := ""  ## The key of the picture of the next special find.
 var _tabs := []
 var _game: Node
@@ -72,7 +73,7 @@ func _ready() -> void:
 
 
 func _paint_next(id: String) -> void:
-	var mesh: ArrayMesh = CleaningStage._mesh(id, FurnitureModels.SETS.finds.USUAL[id]).mesh()
+	var mesh: ArrayMesh = CleaningStage._mesh(id, FurnitureModels.SETS.finds.USUAL.get(id, {})).mesh()
 	var box := mesh.get_aabb()
 	await Thumbs.add(_game.hud.thumbs, _game.look, _game, "find:" + id, [[mesh], maxf(box.size.x, box.size.y) * 1.25, box.size.y], null)
 
@@ -80,18 +81,31 @@ func _paint_next(id: String) -> void:
 # --- Where things are ---------------------------------------------------------------------------------------------
 
 
+## Something with a lock has nothing to choose: it is opened with a keepsake, and what was in it is taken out.
+func _is_locked() -> bool:
+	return SeaFinds.all()[stage.it.id].has("opens")
+
+
+func _can_set_out() -> bool:
+	return now == Now.WHOLE and not SeaFinds.is_owned(made.id) and not _is_locked()
+
+
+func _still_to_look() -> bool:
+	return now == Now.WHOLE and _is_locked() and not looked_in
+
+
 func _has_count() -> bool:
-	return SeaFinds.whole(_game.sim) > 0 and now != Now.MEND and now != Now.SETTLE
+	return SeaFinds.whole(_game.sim) > 0 and now != Now.MEND and now != Now.SETTLE and not _still_to_look()
 
 
 ## The lowest row: the materials and the button, or the count.
 func low_box() -> Rect2:
-	var high := 78.0 if now in [Now.MEND, Now.SETTLE] else 62.0 if _has_count() or now == Now.WHOLE else 0.0
+	var high := 62.0 if _is_locked() and now >= Now.MEND else 78.0 if now in [Now.MEND, Now.SETTLE] else 62.0 if _has_count() or now == Now.WHOLE else 0.0
 	return Rect2(0, size.y - _safe.y - high, size.x, high)
 
 
 func parts_box() -> Rect2:
-	var high := 50.0 if now in [Now.MEND, Now.SETTLE] else 0.0
+	var high := 50.0 if now in [Now.MEND, Now.SETTLE] and not _is_locked() else 0.0
 	return Rect2(10, low_box().position.y - high, size.x - 20.0, high)
 
 
@@ -127,6 +141,8 @@ func of_middle(i: int) -> Vector2:
 
 
 func mend_box() -> Rect2:
+	if _is_locked():
+		return Rect2(size.x * 0.5 - 135.0, low_box().position.y + 4.0, 270.0, 50.0)
 	var wide := 118.0 if size.x < 385.0 else 126.0
 	return Rect2(size.x - wide - 14.0, low_box().position.y + 6.0, wide, 54.0)
 
@@ -155,6 +171,10 @@ func _to_mending() -> void:
 	_tabs = SeaFinds.parts(stage.it.id).map(func(p: Dictionary) -> String: return p.part)
 	if SeaFinds.can_polish(_game.sim):
 		_tabs.append(POLISH)
+	if _tabs.is_empty():
+		help = SeaFinds.all()[stage.it.id].clean
+		who = "Nipper"
+		return
 	var open := _tabs.filter(func(p: String) -> bool: return p != POLISH and not stage.it.look.has(p))
 	help = SeaFinds.all()[stage.it.id].clean
 	who = "Nipper"
@@ -217,6 +237,8 @@ func _where_from(material: String, n: int) -> String:
 
 ## The one button: it goes to the next part, says what is missing, or mends.
 func _button() -> Dictionary:
+	if _is_locked():
+		return {"says": _said.look_in if _still_to_look() else _said.open if SeaFinds.can_mend(_game.sim) or now == Now.SETTLE else _said.wants_key, "lit": now != Now.MEND or SeaFinds.can_mend(_game.sim)}
 	var open := _open_part()
 	if open != "" and open != part:
 		return {"says": _part_name(open), "lit": true, "to": open}
@@ -229,6 +251,9 @@ func _button() -> Dictionary:
 
 
 func press() -> void:
+	if _still_to_look():
+		_look_in()
+		return
 	var b := _button()
 	if b.has("to"):
 		_show(b.to)
@@ -237,6 +262,11 @@ func press() -> void:
 	who = ""
 	if b.has("lacks"):
 		help = _where_from(b.lacks, b.n)
+		_game.sound.effect("tap", 0.8, 0.5)
+		return
+	if not b.lit and _is_locked():
+		help = SeaFinds.all()[stage.it.id].locked
+		who = "Nipper"
 		_game.sound.effect("tap", 0.8, 0.5)
 		return
 	if not b.lit:
@@ -248,13 +278,34 @@ func press() -> void:
 		return
 	now = Now.SETTLE
 	help = ""
+	if _is_locked():
+		_tell(0)
 	_game.save()
 	_game.sound.effect("make", 1.0, 0.8)
 	stage.settle(_is_whole)
 
 
+## One of the lines for something that is opened: "~ " is told, and "nipper: " is said by him.
+func _tell(i: int) -> void:
+	var line: String = SeaFinds.all()[stage.it.id].open[i]
+	who = "Nipper" if line.begins_with("nipper: ") else ""
+	help = line.trim_prefix("nipper: ").trim_prefix("~ ")
+
+
+func _look_in() -> void:
+	looked_in = true
+	_tell(1)
+	_game.sound.play("chirp")
+	stage.hand_over_what_was_in(made.got.keepsake)
+
+
 func _is_whole() -> void:
 	now = Now.WHOLE
+	if _is_locked():
+		next_picture = SeaFinds.next_special(_game.sim)
+		if next_picture != "" and is_inside_tree():
+			_paint_next(next_picture)
+		return
 	stage.hand_over()
 	if SeaFinds.is_owned(made.id):
 		help = _said.somebodys
@@ -311,13 +362,15 @@ func _what_is_at(at: Vector2) -> String:
 	if jobs_box().has_point(at):
 		return "jobs"
 	if now == Now.MEND:
-		if parts_box().has_point(at):
+		if parts_box().has_point(at) and not _is_locked():
 			return "parts"
 		if mend_box().grow(6).has_point(at):
 			return "mend"
-		if low_box().has_point(at):
+		if low_box().has_point(at) and not _is_locked():
 			return "of"
-	if now == Now.WHOLE and not SeaFinds.is_owned(made.id):
+	if _still_to_look() and mend_box().grow(6).has_point(at):
+		return "mend"
+	if _can_set_out():
 		if set_out_box().grow(4).has_point(at):
 			return "set_out"
 	elif _has_count() and at.distance_to(ask_middle()) < 30.0:
@@ -412,9 +465,11 @@ func _draw() -> void:
 	row.draw(self, jobs_box(), "find")
 	match now:
 		Now.MEND, Now.SETTLE: _draw_choices()
+		Now.WHOLE when _still_to_look():
+			_draw_button()
 		Now.WHOLE:
 			_draw_count()
-			if not SeaFinds.is_owned(made.id):
+			if _can_set_out():
 				Tray.well(self, set_out_box(), true, _press > 0.0)
 				BenchJobs.word(self, _game.words.satchel.place, set_out_box(), 20, CREAM)
 		_:
@@ -441,7 +496,7 @@ func _draw_choices() -> void:
 			draw_texture_rect(picture, Rect2(box.position + Vector2(5, 9), Vector2.ONE * 26.0), false)
 			box = box.grow_individual(-28, 0, 0, 0)
 		BenchJobs.word(self, _part_name(_tabs[i]), box, 18, Tray.RIM)
-	var all := _choices()
+	var all := [] if _is_locked() else _choices()
 	var wide := pick_wide()
 	for i in all.size():
 		var at := of_middle(i)
@@ -455,10 +510,14 @@ func _draw_choices() -> void:
 		BenchJobs.word(self, "%d of %d" % [there, needs], under, 14, CREAM if there >= needs else LACKS)
 		if there < needs:
 			draw_line(Vector2(at.x - 17.0, under.end.y - 1.0), Vector2(at.x + 17.0, under.end.y - 1.0), LACKS, 1.6)
-	if now == Now.MEND:
-		var b := _button()
-		Tray.well(self, mend_box(), b.lit, _press > 0.0)
-		BenchJobs.word(self, b.says, mend_box(), 21, LACKS if b.has("lacks") else CREAM if b.lit else Color(CREAM, 0.7))
+	if now == Now.MEND or _is_locked():
+		_draw_button()
+
+
+func _draw_button() -> void:
+	var b := _button()
+	Tray.well(self, mend_box(), b.lit, _press > 0.0)
+	BenchJobs.word(self, b.says, mend_box(), 21, LACKS if b.has("lacks") else CREAM if b.lit else Color(CREAM, 0.7))
 
 
 ## How many are whole, and the next special one as a shadow of itself.

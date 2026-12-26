@@ -7,10 +7,10 @@ extends "res://tests/pastime_kit.gd"
 const DAY := 86400.0
 ## Where each is met, where the player stands for it, and where they look at it from.
 const MET := {
-	"washed_bell": ["washing_cove", Vector2i(5, 8), Vector2i(3, 7)],
+	"washed_bell": ["washing_cove", Vector2i(5, 9), Vector2i(4, 7)],
 	"washed_trumpet": ["sounding_caves", Vector2i(11, 11), Vector2i(12, 11)],
 	"washed_board": ["sounding_caves", Vector2i(5, 11), Vector2i(4, 12)],
-	"washed_lamp": ["river_mouth", Vector2i(7, -1), Vector2i(7, -1)],
+	"washed_lamp": ["river_mouth", Vector2i(6, -1), Vector2i(4, -2)],
 }
 
 
@@ -182,8 +182,7 @@ func one(id: String) -> void:
 	main.hud.hush()
 	await picture(id + "_there")
 	var at: Array = GivenBack.where(s, id)
-	print("open tiles by %s: %s" % [id, range(36).map(func(n: int) -> Vector2i: return at[1] + Vector2i(n % 6 - 3, n / 6 - 3)).filter(func(t: Vector2i) -> bool: return s.can_walk(t) and not s.is_cut_off(t))])
-	check(not s.is_cut_off(at[1]) and s.can_walk(at[1]), "there is a way to %s, or beside it: %s" % [id, range(9).filter(func(n: int) -> bool: return s.can_walk(at[1] + Vector2i(n % 3 - 1, n / 3 - 1)))])
+	check(not s.is_cut_off(at[1]) and s.can_walk(at[1]), "there is a way to %s" % id)
 	if id == "washed_lamp":
 		light("dusk")
 		await wait(2.0)
@@ -193,6 +192,10 @@ func one(id: String) -> void:
 	if id == "washed_board":
 		check(SeaFinds.has_company(sim) and main.whereabouts.spots.sounding_caves.has_node("next_in_line"), "somebody waits behind")
 	main.hud.hush()
+	if id == "washed_bell":
+		check(not main.stories.points(s).any(func(p: Array) -> bool: return p[0] == id), "nobody rings what is out of sight, with the hut out of the way")
+		main.view.turn = PI
+		await wait(2.5)
 	check(main.stories.points(s).any(func(p: Array) -> bool: return p[0] == id), "it answers a touch")
 	main.stories.go_to(id)
 	await until(func() -> bool: return not main.walker.is_walking(), "walking over to it")

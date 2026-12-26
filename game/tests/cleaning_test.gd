@@ -23,6 +23,11 @@ func picture(what: String) -> void:
 
 
 func play() -> void:
+	if "locked" in OS.get_cmdline_user_args():
+		put("workbench", Vector2i(2, 2))
+		Unfold.met_alone(sim, SeaFinds.PART, main.clock.now())
+		await locked()
+		return
 	RenderingServer.render_loop_enabled = pictures == ""
 	put("workbench", Vector2i(2, 2))
 	Unfold.met_alone(sim, SeaFinds.PART, main.clock.now())
@@ -31,6 +36,7 @@ func play() -> void:
 	await only_taps()
 	await too_little()
 	await somebodys()
+	await locked()
 	await small_phone()
 	await still_picture()
 	await plates()
@@ -215,6 +221,34 @@ func somebodys() -> void:
 	await away()
 	await open_bench()
 	check(craft().making != null and "find" not in craft().making.jobs, "with nothing from the sea it is the bench it was")
+	await away()
+
+
+## Nothing to choose: it wants its key, and what was in it is taken out.
+func locked() -> void:
+	lump("tin_box", 4)
+	sim.state.bag.keepsakes.erase("k_key")
+	await open_bench()
+	await rub()
+	await until(func() -> bool: return page().now == Cleaning.Now.MEND, "the box is clean", 4.0)
+	await wait(1.0)
+	await picture("box_locked")
+	await tap_at(page().mend_box().get_center())
+	check(page().now == Cleaning.Now.MEND and page().help == SeaFinds.all().tin_box.locked, "without its key it stays shut, and says why")
+	sim.state.bag.keepsakes.append("k_key")
+	await wait(0.2)
+	await picture("box_key")
+	await tap_at(page().mend_box().get_center())
+	check("ticket_punch" in sim.state.bag.keepsakes and "k_key" in sim.state.bag.keepsakes, "with it, it opens, and the key stays")
+	await until(func() -> bool: return page().now == Cleaning.Now.WHOLE, "the lid is up", 4.0)
+	await wait(0.5)
+	await picture("box_open")
+	check(SeaFinds.all().tin_box.open[0].ends_with(page().help), "and it is told")
+	await tap_at(page().mend_box().get_center())
+	check(page().looked_in and SeaFinds.all().tin_box.open[1].ends_with(page().help), "Nipper says what was in it")
+	await wait(1.0)
+	await picture("box_punch")
+	await wait(2.0)
 	await away()
 
 

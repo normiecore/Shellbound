@@ -9,8 +9,8 @@ extends RefCounted
 const AT := {
 	"washed_trumpet": {"place": "sounding_caves", "foot": Vector2(5.14, 1.30), "yaw": -1.1, "size": 1.15, "tile": Vector2i(12, 10), "up": 0.62},
 	"washed_board": {"place": "sounding_caves", "foot": Vector2(-4.50, 6.30), "yaw": 0.35, "size": 1.15, "tile": Vector2i(4, 13)},
-	"washed_bell": {"place": "washing_cove", "foot": Vector2.ZERO, "yaw": 0.35, "size": 1.3, "tile": Vector2i(3, 7)},
-	"washed_lamp": {"place": "river_mouth", "foot": Vector2.ZERO, "yaw": 0.70, "size": 0.8, "tile": PoolStage.FRONT},
+	"washed_bell": {"place": "washing_cove", "foot": Vector2.ZERO, "yaw": 0.35, "size": 1.3, "tile": Vector2i(4, 7)},
+	"washed_lamp": {"place": "river_mouth", "foot": Vector2.ZERO, "yaw": 0.70, "size": 0.8, "tile": Vector2i(5, -2)},
 }
 const DOOR_OF := Vector2i(2, 5)  ## The hut with the bell. It and its door are where CoveModels.hut has them.
 const OVER_DOOR := Vector3(0.45, 1.68, 1.30)  ## The top of the bell's bracket, in the hut's own space. It stands straight out from the boards, under the edge of the roof.
@@ -122,7 +122,19 @@ static func _forked(m: MeshKit, high: float) -> void:
 
 ## Those that can be touched here by somebody on this tile. What is up at the pool is out of reach from the river's mouth.
 static func about(s: Shore, _sim: Sim, tile: Vector2i) -> Array:
-	return AT.keys().filter(func(id: String) -> bool: return AT[id].place == s.place and is_instance_valid(s.extras.get(id)) and (id != "washed_lamp" or tile.y < 0))
+	return AT.keys().filter(func(id: String) -> bool: return AT[id].place == s.place and is_instance_valid(s.extras.get(id)) and (id != "washed_lamp" or tile.y < 0) and not (id == "washed_bell" and _is_sunk(s)))
+
+
+## Whether the hut is out of the way just now, and the bell with it: the sum in look/shaders/paint.gdshader, with what it was told.
+static func _is_sunk(s: Shore) -> bool:
+	var person: Variant = s._look.tall.get_shader_parameter("person")
+	if not person is Vector4 or person.w < 0.5:
+		return false
+	var eye: Vector3 = s._look.tall.get_shader_parameter("eye")
+	var foot := s.global_transform * s.at(DOOR_OF) - eye
+	var ray := Vector2(person.x - eye.x, person.z - eye.z)
+	var along := Vector2(foot.x, foot.z).dot(ray) / maxf(ray.length_squared(), 0.01)
+	return along > -0.3 and along < 0.94 and Vector2(foot.x, foot.z).distance_to(ray * along) < 3.0
 
 
 ## Where one of them is, and the tile to walk to: [point, tile].

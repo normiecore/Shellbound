@@ -409,6 +409,9 @@ func _side_of(part: String) -> float:
 
 ## The parts settle into place, and it catches the light. `then` once it is all there.
 func settle(then: Callable) -> void:
+	if SeaFinds.all()[it.id].has("opens"):
+		_lid_up(then)
+		return
 	_show_look("")
 	turned = 0.0
 	var t := create_tween()
@@ -422,6 +425,39 @@ func settle(then: Callable) -> void:
 		t.tween_property(_find, "scale", Vector3.ONE, 0.25).from(Vector3(1.06, 0.92, 1.06)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	gleam(t, Color(1.0, 0.86, 0.55), Vector3(1, 0.45, 0), 0.75)
 	t.tween_callback(then)
+
+
+## Something with a lock is opened: it shakes a little, and then its lid is up.
+func _lid_up(then: Callable) -> void:
+	turned = 0.0
+	var t := create_tween()
+	game.sound.effect("clink", 1.5, 0.5)
+	if not still:
+		t.tween_method(func(k: float) -> void: _find.rotation.z = 0.05 * sin(k * TAU * 2.0) * (1.0 - k), 0.0, 1.0, 0.45)
+	else:
+		t.tween_interval(0.45)
+	t.tween_callback(func() -> void:
+		_drawn = ""
+		_find.mesh = _mesh(it.id, {"open": true}).mesh()
+		game.sound.effect("clink", 0.9, 0.7)
+		game.buzz(0.5))
+	gleam(t, Color(1.0, 0.86, 0.55), Vector3(1, 0.45, 0), 0.75)
+	t.tween_callback(then)
+
+
+## What was in it comes up out of it, and goes into the satchel. The rest stays on the bench.
+func hand_over_what_was_in(keepsake: String) -> void:
+	var flying := Node3D.new()
+	game.add_child(flying)
+	flying.global_position = _holds.global_transform * Vector3(0, 0.05, 0)
+	var node: MeshInstance3D = game.look.put_mesh(FoodModels.keepsake(keepsake), flying)
+	node.scale = Vector3.ONE * 0.6
+	node.rotation.y = global_rotation.y + front
+	var up := create_tween()
+	up.tween_property(flying, "position:y", flying.position.y + 0.22, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	up.tween_interval(1.4)
+	up.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+	flying.tree_exiting.connect(up.kill)
 
 
 ## Off the bench and into the satchel.
