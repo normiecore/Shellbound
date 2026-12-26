@@ -10,7 +10,7 @@ extends Node
 ## one steps ashore, with nothing of its own on it, and where no leg or claw comes while the crab settles. sea_lumps_test.gd looks at every one.
 const EDGES := {
 	"long_sand": [[13, 13, 0, 1], [1, 12, 0, 1]],
-	"river_mouth": [[6, 6, 1, 0], [15, 14, -1, 0]],
+	"river_mouth": [[6, 6, 1, 0], [6, 5, 1, 0]],
 	"grass_shoulder": [[8, 14, 0, 1], [14, 12, 0, 1]],
 	"sounding_caves": [[9, 13, -1, 0], [9, 11, -1, 0]],
 	"washing_cove": [[11, 12, 0, 1], [4, 12, 0, 1]],
