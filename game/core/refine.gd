@@ -18,6 +18,7 @@ const MACHINES := {
 }
 const NEXT := ["storehouse", "saw_bench", "kiln"]
 const FIRST := "storehouse"
+const USED := "planks_used"  ## Seen once something stands on planks or is made of them, or a second load has been sawn. The kiln waits for it, so that the saw is enjoyed first.
 
 
 static func is_machine(id: String) -> bool:
@@ -92,6 +93,8 @@ static func collect(sim: Sim, machine: Dictionary, now: float) -> int:
 		return 0
 	var made: String = MACHINES[machine.id].to
 	sim.state.bag.material_sources.get_or_add(made, sim.state.crab.place)
+	if made == "planks" and sim.seen("made:planks"):
+		sim.mark_seen(USED)
 	return _out_of(sim, machine, made, comes_of(machine))
 
 
