@@ -996,7 +996,9 @@ func _let_go_gift(job: Dictionary) -> void:
 	elif not job.stow:
 		var reach := 44.0 if thing_at(at).is_empty() else minf(44.0, gap_to_thing)  # Not for whoever is only standing beside what was meant.
 		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < reach
-		if game.nipper.body.visible and small.call(game.nipper.head()):
+		if job.how == "gift" and game.mode == game.Mode.HOME and game.dressing.is_for_dyeing(job.id, at):
+			game.hud.say(Wardrobe.words().dye_there, 5.0)
+		elif game.nipper.body.visible and small.call(game.nipper.head()):
 			game.nipper.say(game.words.nipper.not_me)
 		elif game.home.animals.keys().any(func(id: String) -> bool: return game.home.animals[id].visible and small.call(game.home.animal_middle(id))):
 			game.nipper.say(game.words.nipper.not_them)

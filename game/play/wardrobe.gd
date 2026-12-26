@@ -376,6 +376,11 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 	return true
 
 
+## Whether something out of the satchel was let go over clothes that the same out of the sewing basket would dye.
+func is_for_dyeing(plant: String, at: Vector2) -> bool:
+	return Wardrobe.dyes().has(plant) and not _clothes_at(at, 34.0).is_empty()
+
+
 ## Why a flower from the basket coloured nothing.
 func why_not_dyed(plant: String, at: Vector2) -> String:
 	var best := _clothes_at(at)
@@ -386,11 +391,11 @@ func why_not_dyed(plant: String, at: Vector2) -> String:
 
 
 ## What the player has on, or what hangs on a line, nearest to a point on the screen. Or {}.
-func _clothes_at(at: Vector2) -> Dictionary:
+func _clothes_at(at: Vector2, reach := DYE_REACH) -> Dictionary:
 	var sim: Sim = game.sim
 	var person: PersonModel = game.person
 	var best := {}
-	var near := DYE_REACH
+	var near := reach
 	var spots := {"head": 1.5, "neck": 0.95, "body": 0.62, "feet": 0.12}
 	for slot: String in Wardrobe.worn(sim):
 		var gap: float = game.screen_gap(person.global_transform * Vector3(0, spots[slot], 0), at)
