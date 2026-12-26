@@ -11,6 +11,9 @@ const SPOTS := {
 	"long_sand": [{"from": [15, 13], "at": [8.3, 8.7]}, {"from": [18, 13], "at": [11.4, 8.7]}, {"from": [22, 13], "at": [14.4, 8.4]}, {"from": [25, 14], "at": [18.2, 9.8]}],
 	"river_mouth": [{"from": [11, 10], "at": [1.0, 1.5]}, {"from": [3, 14], "at": [-5.0, 9.3]}, {"from": [13, 11], "at": [3.1, 3.6]}, {"from": [1, 14], "at": [-7.4, 9.5]},
 		{"from": [6, 12], "at": [-0.6, 5.35], "secret": "walkway"}],
+	"washing_cove": [{"from": [7, 14], "at": [-2.7, 10.0]}, {"from": [8, 15], "at": [3.0, 10.0]}, {"from": [7, 15], "at": [-0.4, 11.2]}, {"from": [3, 12], "at": [-4.6, 8.3]}],
+	"grass_shoulder": [{"from": [5, 15], "at": [-2.5, 10.6]}, {"from": [10, 14], "at": [3.6, 9.6]}, {"from": [2, 14], "at": [-6.8, 9.4]}, {"from": [21, 14], "at": [13.6, 9.8]}],
+	"sounding_caves": [{"from": [10, 10], "at": [0.5, 2.5]}, {"from": [5, 14], "at": [-1.2, 9.6]}, {"from": [12, 14], "at": [4.0, 10.0]}, {"from": [2, 14], "at": [-6.6, 9.4]}],
 	"green_pool": [{"from": [7, -4], "at": [-0.6, -14.4]}, {"from": [9, -4], "at": [2.0, -14.7]}, {"from": [4, -6], "at": [-2.2, -16.0]}],
 }
 const WATCHER := {"place": "river_mouth", "at": Vector3(-2.18, 0.10, 5.55), "tile": [5, 13], "secret": 4}  ## A bird that has been staring at the water for days.
@@ -304,7 +307,7 @@ func began() -> void:
 	_pose = []
 	_idle = 0.0
 	_crab_back = false
-	_bucket.fill(Fishing.bucket(game.sim))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.has_pail(game.sim))
 	_show_tackle(true)
 	var side := Vector3(cos(_dir), 0, -sin(_dir))
 	_bucket.position = stand + side * 0.55 - Vector3(sin(_dir), 0, cos(_dir)) * 0.05
@@ -456,7 +459,7 @@ func _into_bucket() -> void:
 		return
 	sound("plop", 0.6, 1.1)
 	_drop_fish()
-	_bucket.fill(Fishing.bucket(game.sim))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.has_pail(game.sim))
 	_after()
 
 
@@ -472,7 +475,7 @@ func _back_in() -> void:
 func _after() -> void:
 	_look_out()
 	_go_to(READY)
-	if Fishing.filled(game.sim) >= Fishing.ROOM and not Fishing.of(game.sim).told.has("full"):
+	if Fishing.filled(game.sim) >= Fishing.room(game.sim) and not Fishing.of(game.sim).told.has("full"):
 		Fishing.of(game.sim).told.full = true
 		say(game.words.fishing.full, 5.0)
 
@@ -489,14 +492,14 @@ func _ask_who_goes() -> void:
 		game.hud.close()
 		_back_in()])
 	options.append(["Back", game.hud.close])
-	game.hud.open_choice(words.who_goes, options, game.hud.close)
+	game.hud.open_choice(words.who_goes, options, game.hud.close, "", 2 if options.size() > 5 else 1)
 
 
 func _swap(i: int) -> void:
 	game.hud.close()
 	Fishing.let_go(game.sim, i)
 	sound("plop", 0.7, 0.8)
-	_bucket.fill(Fishing.bucket(game.sim))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.has_pail(game.sim))
 	_into_bucket()
 
 

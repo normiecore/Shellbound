@@ -6,10 +6,12 @@ extends RefCounted
 ## that were known already, the next one is new wherever somebody new is left. Nobody caught is ever eaten, sold or lost.
 ## They go back in the water or home in the bucket, to live in the crab's shell (play/pastimes/sea_life.gd).
 ## Saved in state.fishing as {"along": whether the rod is in the bag, "bucket": [{id, cm, place, light, t}], "best": {id:
-## the largest so far}, "first": {id: where and when}, "dry": how many in a row were known, "n": how many ever, "told"}.
+## the largest so far}, "first": {id: where and when}, "dry": how many in a row were known, "n": how many ever, "told", "pail": whether there is one}.
 
 const PART := "fishing"  ## Its turn in core/unfold.gd.
-const ROOM := 3  ## What the small bucket holds.
+const ROOM := 3  ## What the small bucket holds,
+const PAIL_ROOM := 6  ## and the wooden pail, which is made once the bucket has been full.
+const PAIL := {"planks": 3}
 const LARGE := 60.0  ## From this length on, in centimetres, one takes two places,
 const TOO_LARGE := 100.0  ## and from this one it doesn't go in at all, unless it curls up.
 const DRY := 4
@@ -21,7 +23,7 @@ const OUT_AT_ONCE := 3  ## Rings on the water of one place.
 static func ensure(sim: Sim) -> void:
 	if not sim.state.get("fishing") is Dictionary:
 		sim.state.fishing = {}
-	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}})
+	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}, "pail": false})
 
 
 static func of(sim: Sim) -> Dictionary:
@@ -146,8 +148,42 @@ static func filled(sim: Sim) -> int:
 	return bucket(sim).reduce(func(sum: int, f: Dictionary) -> int: return sum + takes(f), 0)
 
 
+static func has_pail(sim: Sim) -> bool:
+	return bool(of(sim).pail)
+
+
+static func room(sim: Sim) -> int:
+	return PAIL_ROOM if has_pail(sim) else ROOM
+
+
+## Nobody is offered a larger one before the small one has been too small.
+static func wants_pail(sim: Sim) -> bool:
+	return not has_pail(sim) and of(sim).told.has("full")
+
+
+## What it still needs: {material: how many more}. Empty once it can be made.
+static func pail_needs(sim: Sim) -> Dictionary:
+	var out := {}
+	for m: String in PAIL:
+		var short := int(PAIL[m]) - int(sim.state.bag.materials.get(m, 0))
+		if short > 0:
+			out[m] = short
+	return out
+
+
+## Whoever is in the bucket is in the pail afterwards.
+static func make_pail(sim: Sim) -> bool:
+	if not wants_pail(sim) or not pail_needs(sim).is_empty():
+		return false
+	for m: String in PAIL:
+		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(PAIL[m])
+	of(sim).pail = true
+	sim.dirty = true
+	return true
+
+
 static func has_room(sim: Sim, fish: Dictionary) -> bool:
-	return filled(sim) + takes(fish) <= ROOM
+	return filled(sim) + takes(fish) <= room(sim)
 
 
 static func keep(sim: Sim, fish: Dictionary, now: float) -> bool:
@@ -186,7 +222,7 @@ static func out_now(sim: Sim, place: String, how_many: int, light: String, now: 
 ## Whoever a build doesn't know stays: they come from a newer one.
 static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	var it: Dictionary = state.fishing
-	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0}
+	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0, "pail": false}
 	for key: String in usual:
 		var good: bool = Mend.is_number(it.get(key)) if usual[key] is int else typeof(it.get(key)) == typeof(usual[key])
 		if not good:

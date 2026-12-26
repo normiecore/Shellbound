@@ -1,7 +1,7 @@
 extends "res://tests/pastime_kit.gd"
 ## Fishing, from the rod coming off its foot to somebody new in the crab's shell. See play/pastimes/fishing.gd.
 
-const PLACES := ["long_sand", "river_mouth", "green_pool"]
+const PLACES := ["long_sand", "river_mouth", "green_pool", "washing_cove", "grass_shoulder", "sounding_caves"]
 
 
 ## Nothing is drawn between two pictures, which takes most of the time. Needs --fixed-fps.
@@ -29,6 +29,8 @@ func play() -> void:
 		await _a_trip()
 	if wants("home"):
 		await _home_again()
+	if wants("pail"):
+		await _a_larger_one()
 	if wants("chance"):
 		_chances()
 
@@ -66,7 +68,7 @@ func _rod_comes_along() -> void:
 func _every_spot() -> void:
 	Fishing.take_along(sim)
 	var fishing := pastime("fishing")
-	for landing: String in ["long_sand", "river_mouth"].filter(func(l: String) -> bool: return only.size() < 2 or l in only):
+	for landing: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"].filter(func(l: String) -> bool: return only.size() < 2 or l in only):
 		light("day")
 		await stand_on(landing)
 		await wait(0.5)
@@ -207,6 +209,77 @@ func _home_again() -> void:
 	await picture("home_4_book")
 
 
+## Once the bucket has been full, a pail for six can be made of planks, and whoever was in the one is in the other.
+func _a_larger_one() -> void:
+	light("day")
+	Fishing.take_along(sim)
+	var in_it := []
+	for i in 3:
+		in_it.append({"id": "sand_whiting", "cm": 30.0, "place": "long_sand", "light": "day", "t": 1.0})
+	sim.state.fishing.bucket = in_it
+	sim.state.fishing.told.erase("full")
+	sim.state.fishing.pail = false
+	sim.state.bag.materials.planks = 1
+	await wait(0.6)
+	var bucket := pastime("fish_bucket")
+	bucket.start()
+	await wait(1.5)
+	check(bucket.also().is_empty(), "nobody is offered a pail before the bucket was too small")
+	sim.state.fishing.told.full = true
+	await wait(0.6)
+	check(bucket.also().get("say", "") == main.words.fishing.pail, "then it is offered")
+	bucket.also().do.call()
+	await wait(0.4)
+	check(not Fishing.has_pail(sim) and sim.state.bag.materials.planks == 1, "not without the planks")
+
+	await picture("pail_1_short")
+	sim.state.bag.materials.planks = 4
+	bucket.also().do.call()
+	await wait(1.2)
+	check(Fishing.has_pail(sim) and sim.state.bag.materials.planks == 1 and Fishing.bucket(sim).size() == 3, "three planks, and everybody is still in it")
+	check(bucket.also().is_empty(), "one is enough")
+	await picture("pail_2_made")
+	bucket.leave()
+	await wait(0.5)
+	for i in 3:
+		check(Fishing.keep(sim, {"id": "luderick", "cm": 40.0, "place": "grass_shoulder", "light": "day"}, 2.0), "there is room for six")
+	check(not Fishing.keep(sim, {"id": "luderick", "cm": 40.0, "place": "grass_shoulder", "light": "day"}, 2.0), "and not for seven")
+	var ashore := pastime("fishing")
+	ashore.held = {"id": "silver_trevally", "cm": 41.0, "place": "grass_shoulder", "light": "day"}
+	for large: float in [1.0, 1.45]:
+		sim.state.options.text = large
+		main.apply_wishes()
+		ashore._ask_who_goes()
+		await wait(0.8)
+		await picture("pail_who_%d" % int(large * 100))
+		check(main.hud.is_open(), "it asks who goes, with six in it")
+		main.hud.close()
+		await wait(0.4)
+	sim.state.options.text = 1.0
+	main.apply_wishes()
+	ashore.held = {}
+	await through_file()
+	check(Fishing.has_pail(sim) and Fishing.bucket(sim).size() == 6, "it is still a pail after closing the game")
+	main.satchel.open()
+	await wait(0.8)
+	await picture("pail_3_satchel")
+	main.hud.close()
+	main.hud.cloth.open = false
+	bucket.start()
+	await wait(1.5)
+	await picture("pail_4_six")
+	bucket.next_step().do.call()
+	await until(func() -> bool: return not bucket.on, "all six going in", 25.0)
+	sim.state.fishing.pail = false
+	sim.state.bag.materials.planks = 3
+	bucket.start()
+	await wait(1.0)
+	check(bucket.next_step().get("say", "") == main.words.fishing.pail, "an empty one can be made larger too")
+	bucket.next_step().do.call()
+	await wait(0.8)
+	check(Fishing.has_pail(sim) and not bucket.on, "and then there is nothing left to do there")
+
+
 ## Everybody can be met by whoever goes on, and what is unusual stays unusual.
 func _chances() -> void:
 	var now: float = main.clock.now()
@@ -217,16 +290,16 @@ func _chances() -> void:
 	Fishing.of(sim).merge({"n": 0, "dry": 0}, true)
 	var seen := {}
 	var casts := 0
-	while seen.size() < 14 and casts < 400:
-		var place: String = PLACES[casts % 3]
-		var light_: String = ["dawn", "day", "dusk", "night"][(casts / 3) % 4]
+	while seen.size() < 24 and casts < 600:
+		var place: String = PLACES[casts % PLACES.size()]
+		var light_: String = ["dawn", "day", "dusk", "night"][(casts / PLACES.size()) % 4]
 		var fish := Fishing.plan(sim, place, casts % 4, light_, now, casts)
 		check(fish.cm >= Wildlife.all()[fish.id].caught.cm[0] and fish.cm <= Fishing.longest(fish.id), "%s is a size it can be" % fish.id)
 		fish.merge({"place": place, "light": light_})
 		Fishing.caught(sim, fish, now)
 		seen[fish.id] = int(seen.get(fish.id, 0)) + 1
 		casts += 1
-	check(seen.size() == 14, "all fourteen were met: %d in %d casts" % [seen.size(), casts])
+	check(seen.size() == 24, "all twenty-four were met: %d in %d casts" % [seen.size(), casts])
 	print("met all in %d casts: %s" % [casts, seen])
 	check(not seen.has("old_wife"), "and one that is only somewhere else wasn't")
 	var hidden := 0
