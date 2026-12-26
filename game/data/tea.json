@@ -15,7 +15,8 @@
   "fig": {"word": "fig", "color": "8a4a5e"},
   "lychee": {"word": "lychee", "color": "eeb0ac"},
   "starfruit": {"word": "starfruit", "color": "e6d45c"},
-  "papaya": {"word": "papaya", "color": "ee8450"}
+  "papaya": {"word": "papaya", "color": "ee8450"},
+  "beach_hibiscus": {"word": "hibiscus", "color": "dc8a4a"}
  },
  "named": [
   {"name": "Headland tea", "in": ["coast_rosemary", "ginger"]},
