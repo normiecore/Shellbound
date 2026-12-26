@@ -66,7 +66,7 @@ static func _beds(m: MeshKit) -> void:
 		for end: float in [-1.0, 1.0]:
 			m.box(Vector3(end * (LONG - 0.055), 0.262, side * 0.99), Vector3(0.150, 0.052, 0.730), m.vary(CAP, 0.03), Vector3.ZERO, 0.008)
 		m.stuff = "sand"
-		m.surf(8, 3, func(u: float, v: float) -> Vector3: return Vector3(lerpf(-1.82, 1.82, u), 0.250 + 0.014 * float((roundi(u * 8) + roundi(v * 3)) % 2), side * lerpf(0.60, 1.38, v if side < 0.0 else 1.0 - v)),
+		m.surf(8, 2, func(u: float, v: float) -> Vector3: return Vector3(lerpf(-1.82, 1.82, u), 0.250 + 0.014 * float((roundi(u * 8) + roundi(v * 2)) % 2), side * lerpf(0.60, 1.38, v if side < 0.0 else 1.0 - v)),
 			func(_u: float, _v: float, _p: Vector3) -> Color: return Color("5b3d2d"), false, true)
 	m.stuff = "stone"
 	m.part(3, "set")
@@ -80,11 +80,11 @@ static func _frame(m: MeshKit) -> void:
 	m.part(1, "post")
 	for x: float in RIBS:
 		for side: float in [-1.0, 1.0]:
-			m.stick(Vector3(x, 0.28, side * DEEP), Vector3(x, EAVE, side * DEEP), 0.036, paint, 7)
+			m.stick(Vector3(x, 0.28, side * DEEP), Vector3(x, EAVE, side * DEEP), 0.036, paint, 6)
 	m.part(2, "lay")
 	for x: float in RIBS:
 		for side: float in [-1.0, 1.0]:
-			m.tube(range(7).map(func(i: int) -> Vector3: return _round(x, side, i / 6.0)), [0.036, 0.036, 0.034, 0.034, 0.032, 0.032, 0.032], paint, 6, 9)
+			m.tube(range(7).map(func(i: int) -> Vector3: return _round(x, side, i / 6.0)), [0.036, 0.036, 0.034, 0.034, 0.032, 0.032, 0.032], paint, 5, 7)
 	m.stick(_round(-LONG - 0.05, 1, 1.0), _round(LONG + 0.05, 1, 1.0), 0.046, paint.lightened(0.10), 7)
 	for side: float in [-1.0, 1.0]:
 		m.stick(_round(-LONG, side, 0.55), _round(LONG, side, 0.55), 0.020, paint.lightened(0.08), 5)
@@ -93,13 +93,13 @@ static func _frame(m: MeshKit) -> void:
 		for side: float in [-1.0, 1.0]:
 			m.stick(Vector3(end, 0.02, side * DOOR), Vector3(end, 1.72, side * DOOR), 0.030, paint, 6)
 			m.stick(Vector3(end, EAVE, side * DOOR), Vector3(end, EAVE, side * DEEP), 0.024, paint, 5)
-		m.tube(range(7).map(func(i: int) -> Vector3: return Vector3(end, 1.72 + 0.24 * sin(i * PI / 6.0), DOOR * cos(i * PI / 6.0))), [0.030, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030], paint, 6, 8)
+		m.tube(range(7).map(func(i: int) -> Vector3: return Vector3(end, 1.72 + 0.24 * sin(i * PI / 6.0), DOOR * cos(i * PI / 6.0))), [0.030, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030], paint, 5, 7)
 	m.part(4, "hang")
 	m.stuff = "brass"
 	for side: float in [-1.0, 1.0]:  # The gutters, and what they lead down into each bed.
-		m.tube([Vector3(-LONG - 0.02, EAVE + 0.03, side * (DEEP + 0.035)), Vector3(LONG + 0.02, EAVE - 0.01, side * (DEEP + 0.035))], [0.044, 0.044], func(u: float, _v: float, p: Vector3) -> Color: return COPPER.lerp(GREENED, 0.35 * smoothstep(0.2, 0.9, absf(sin(p.x * 3.1 + u)))), 6, 6)
-		m.tube([Vector3(LONG - 0.10, EAVE - 0.03, side * (DEEP + 0.02)), Vector3(LONG - 0.10, 0.62, side * (DEEP - 0.05)), Vector3(LONG - 0.14, 0.42, side * (DEEP - 0.14))], [0.028, 0.028, 0.028], COPPER, 6, 5)
-		m.tube([Vector3(LONG - 0.14, 0.42, side * (DEEP - 0.14)), Vector3(-LONG + 0.16, 0.40, side * (DEEP - 0.14))], [0.020, 0.020], COPPER, 5, 4)
+		m.tube([Vector3(-LONG - 0.02, EAVE + 0.03, side * (DEEP + 0.035)), Vector3(LONG + 0.02, EAVE - 0.01, side * (DEEP + 0.035))], [0.044, 0.044], func(u: float, _v: float, p: Vector3) -> Color: return COPPER.lerp(GREENED, 0.35 * smoothstep(0.2, 0.9, absf(sin(p.x * 3.1 + u)))), 6, 5)
+		m.tube([Vector3(LONG - 0.10, EAVE - 0.03, side * (DEEP + 0.02)), Vector3(LONG - 0.10, 0.62, side * (DEEP - 0.05)), Vector3(LONG - 0.14, 0.42, side * (DEEP - 0.14))], [0.028, 0.028, 0.028], COPPER, 5, 4)
+		m.tube([Vector3(LONG - 0.14, 0.42, side * (DEEP - 0.14)), Vector3(-LONG + 0.16, 0.40, side * (DEEP - 0.14))], [0.020, 0.020], COPPER, 4, 1)
 
 
 ## One pane, a little smaller than its place, so the light and the ribs show round it. Seen from both sides.
@@ -147,10 +147,10 @@ const ROUND := Vector3(-LONG - 0.03, 2.24, 0)
 static func _window(m: MeshKit) -> void:
 	m.part(1, "hang")
 	m.stuff = "brass"
-	m.tube(range(17).map(func(i: int) -> Vector3: return ROUND + Vector3(0, sin(i * TAU / 16.0), cos(i * TAU / 16.0)) * 0.235), range(17).map(func(_i: int) -> float: return 0.040), HomeKit.BRASS, 7, 18)
+	m.tube(range(17).map(func(i: int) -> Vector3: return ROUND + Vector3(0, sin(i * TAU / 16.0), cos(i * TAU / 16.0)) * 0.235), range(17).map(func(_i: int) -> float: return 0.040), HomeKit.BRASS, 5, 16)
 	for i in 6:
 		var a := (i + 0.5) * TAU / 6.0
-		m.ball(ROUND + Vector3(-0.036, sin(a) * 0.235, cos(a) * 0.235), 0.020, HomeKit.BRASS.darkened(0.25), 6, 4)
+		m.ball(ROUND + Vector3(-0.036, sin(a) * 0.235, cos(a) * 0.235), 0.020, HomeKit.BRASS.darkened(0.25), 5, 3)
 	m.stuff = "smooth"
 	m.glow = 0.45
 	for face: float in [-1.0, 1.0]:
@@ -164,7 +164,7 @@ static func _window(m: MeshKit) -> void:
 	m.part(2, "hang")
 	for x: float in [-1.28, 0.0, 1.28]:  # Little wooden points along the ridge.
 		m.stick(_round(x, 1, 1.0), _round(x, 1, 1.0) + Vector3(0, 0.15, 0), 0.020, PAINT.large_glasshouse.lightened(0.10), 5)
-		m.ball(_round(x, 1, 1.0) + Vector3(0, 0.155, 0), 0.034, HomeKit.BRASS, 7, 5)
+		m.ball(_round(x, 1, 1.0) + Vector3(0, 0.155, 0), 0.034, HomeKit.BRASS, 6, 4)
 
 
 static func room(_thing: Dictionary) -> Vector2:
