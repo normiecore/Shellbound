@@ -7,6 +7,7 @@ extends HomeSet
 ## twist: how much of it is turning rather than tipping. lean: only leans whoever is in it back. pose: how they sit once they have settled.
 const SWAYS := {
 	"rope_swing": {"part": "swing", "idle": 0.15, "push": 0.18, "most": 0.62, "pace": 2.4, "fades": 0.55, "pose": "swing"},
+	"swing_bench": {"part": "swing", "idle": 0.11, "push": 0.12, "most": 0.40, "pace": 2.3, "fades": 0.6, "pose": "swing"},
 	"arbour": {"part": "swing", "idle": 0.10, "push": 0.10, "most": 0.34, "pace": 2.3, "fades": 0.6, "pose": "swing"},
 	"rocking_chair": {"part": "chair", "idle": 0.075, "push": 0.05, "most": 0.17, "pace": 2.7, "fades": 0.35, "rolls": 1.07},
 	"hanging_chair": {"part": "egg", "idle": 0.030, "push": 0.015, "most": 0.045, "pace": 1.6, "fades": 0.5, "twist": 7.0},
@@ -30,7 +31,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
 		"log_stool", "floor_cushion", "parasol":
 			sit(thing)
-		"deck_chair", "rocking_chair", "rope_swing", "hanging_chair":
+		"deck_chair", "rocking_chair", "rope_swing", "hanging_chair", "swing_bench":
 			ride(thing)
 		"bath_tub":
 			_bathe(thing)
@@ -49,7 +50,7 @@ func ride(thing: Dictionary) -> void:
 		var uid := int(thing.uid)
 		if not _moving.has(uid):
 			_moving[uid] = {"id": thing.id, "amp": 0.0, "goal": 0.0, "phase": 0.0}
-		if thing.id in ["rope_swing", "arbour", "rocking_chair"]:
+		if thing.id in ["rope_swing", "arbour", "rocking_chair", "swing_bench"]:
 			_tell("rock" if thing.id == "rocking_chair" else "higher"))
 
 

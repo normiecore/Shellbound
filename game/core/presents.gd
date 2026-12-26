@@ -47,7 +47,7 @@ static func knows(content: Content, line: Dictionary) -> bool:
 		"gift", "seed", "potted": return content.plants.has(line.id)
 		"dish": return Kitchen.dishes().has(line.id)
 		"stored": return content.objects.has(line.id) and line.id not in [Friends.PARCEL, Bond.SHELL]
-		"material": return line.id in Materials.ALL
+		"material": return Materials.can_give(line.id)
 		"keepsake": return Friends._is_keepsake(line.id, content)
 	return false
 
@@ -139,7 +139,7 @@ static func in_satchel(sim: Sim) -> Array:
 		stored.get_or_add(Sim.look_key(item) + (":egg" if is_same(item.get("egg"), true) else ""), []).append(item)
 	for key: String in stored:
 		add.call("stored", stored[key][0].id, stored[key].size(), {"key": key.trim_suffix(":egg"), "item": stored[key][0]})
-	for id: String in Materials.ALL:
+	for id: String in Materials.ALL.filter(Materials.can_give):
 		add.call("material", id, int(bag.materials.get(id, 0)))
 	var kept := {}
 	for id: String in bag.keepsakes:
@@ -159,7 +159,7 @@ static func held(sim: Sim, line: Dictionary) -> int:
 		"gift": return int(bag.gifts.get(line.id, 0))
 		"dish": return Kitchen.bowls(sim, line.id)
 		"seed": return int(bag.seeds.get(line.id, 0))
-		"material": return int(bag.materials.get(line.id, 0)) if line.id in Materials.ALL else 0
+		"material": return int(bag.materials.get(line.id, 0)) if Materials.can_give(line.id) else 0
 		"potted": return MakeSpace.potted(sim, line.id)
 		"keepsake": return bag.keepsakes.count(line.id) if stays(sim, "keepsake", line.id) == "" else 0
 		"stored": return _stored(sim, line).size()

@@ -1254,6 +1254,9 @@ func _take_patch(area: Shore, id: String) -> void:
 	elif game.content.plants.has(got.kind):
 		var gift_name: String = game.content.plants[got.kind].gift
 		game.hud.got("%s%s" % [Sayings.capital(gift_name), ", and a seed" if got.seed else ""])
+	elif got.kind in Materials.SPECIAL:
+		game.hud.say(game.words.home.stuff[got.kind], 6.0)
+		game.save()
 	else:
 		game.hud.got(Satchel.list({got.kind: got.n}))
 	game.wild.touched(area, id)

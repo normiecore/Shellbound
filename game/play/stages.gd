@@ -72,10 +72,10 @@ func _picture(key: String) -> Texture2D:
 	var pictures: Dictionary = game.hud.thumbs
 	if "~" in key and not pictures.has(key):
 		var id := key.get_slice("~", 0)
-		var as_built := PartBuilt.shown(id, key.get_slice("~", 1).to_int())
+		var mesh := ObjectModels.whole(PartBuilt.shown(id, key.get_slice("~", 1).to_int()))
 		var size := Vector2(game.content.size_of(id, 0))
-		var high := ObjectModels.height(id)
-		Thumbs.add(pictures, game.look, game, key, [[ObjectModels.whole(as_built)], maxf(maxf(size.x, size.y), high * 1.1), high], null)
+		var high := mesh.get_aabb().end.y  # A stage may be taller than the thing was.
+		Thumbs.add(pictures, game.look, game, key, [[mesh], maxf(maxf(size.x, size.y), high * 1.1), high], null)
 	return pictures.get(key)
 
 

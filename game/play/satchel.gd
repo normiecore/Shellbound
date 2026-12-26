@@ -851,7 +851,7 @@ func _short_of(id: String) -> Dictionary:
 static func list(cost: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for m: String in cost:
-		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood", "fibre": "grass"}.get(m, m)])
+		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood", "fibre": "grass"}.get(m, m.replace("_", " "))])
 	return ", ".join(parts)
 
 

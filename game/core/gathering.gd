@@ -102,6 +102,8 @@ static func take(sim: Sim, place: String, index: int, now: float) -> String:
 
 ## Whether some of a material lies at a place now, or will by the time anybody looks.
 static func has_lying(sim: Sim, place: String, kind: String, now: float) -> bool:
+	if kind in Materials.SPECIAL:
+		return kind in Stages.lying(sim, place).values()
 	var patch := Patches.giving(sim, place, kind)
 	if patch != "" and Patches.is_ready(sim, place, patch, now):
 		return true

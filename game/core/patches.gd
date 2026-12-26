@@ -45,11 +45,12 @@ static func at_tide(sim: Sim, place: String, now: float) -> Dictionary:
 			var lost := Favours.adrift(sim, now) if sim.state.places.get(place, {}).get("picked", {}).has(id) else ""  # Not before the boat has been seen for what it is.
 			if lost != "":
 				out[id] = lost
-	return out
+	return out.merged(Stages.lying(sim, place), true)
 
 
 static func is_ready(sim: Sim, place: String, id: String, now: float) -> bool:
-	return at_tide(sim, place, now).has(id) and now >= back_at(sim, place, id)
+	var there := at_tide(sim, place, now)
+	return there.has(id) and (there[id] in Materials.SPECIAL or now >= back_at(sim, place, id))
 
 
 static func back_at(sim: Sim, place: String, id: String) -> float:
@@ -78,6 +79,11 @@ static func take(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 			bag.seeds[kind] = int(bag.seeds.get(kind, 0)) + 1
 			bag.seed_sources[kind] = place
 		Colours.learn(sim, kind)
+	elif kind in Materials.SPECIAL:  # What else there is at that spot stays as it was.
+		bag.materials[kind] = int(bag.materials.get(kind, 0)) + 1
+		bag.material_sources[kind] = place
+		sim.dirty = true
+		return out
 	else:
 		out.n = int(sim.content.rules.gathering.patch_gives[kind])
 		bag.materials[kind] = int(bag.materials.get(kind, 0)) + int(out.n)

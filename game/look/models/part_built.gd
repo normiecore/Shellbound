@@ -41,7 +41,19 @@ static func draws(drawn_as: String) -> bool:
 	return has(id) and ("~" in drawn_as or not _has_own(id))
 
 
+## A part that moves (FurnitureModels.MOVES) on a thing with so many stages. If the file has `static func _ID_up__PART(m, n)`
+## it is drawn by that, with `n` stages done, or else by `_ID__PART` as on anything.
+static func part(thing_id: String, built_: int, name: String) -> String:
+	if has(thing_id) and script_for(thing_id).has_method("_%s_up__%s" % [thing_id, name]):
+		return "%s~%d__%s" % [thing_id, clampi(built_, 1, many[thing_id]), name]
+	return thing_id + "__" + name
+
+
 static func drawing(drawn_as: String) -> Callable:
+	if "__" in drawn_as:
+		var of := drawn_as.get_slice("__", 0)
+		var moving := Callable(script_for(of.get_slice("~", 0)), "_%s_up__%s" % [of.get_slice("~", 0), drawn_as.get_slice("__", 1)])
+		return func(m: MeshKit) -> void: moving.call(m, of.get_slice("~", 1).to_int())
 	var id := drawn_as.get_slice("~", 0)
 	var which := drawn_as.get_slice("~", 1) if "~" in drawn_as else str(many[id])
 	var up := Callable(script_for(id), "_%s_up" % id)
@@ -73,3 +85,5 @@ static func make_all() -> void:
 			for n in range(1, many[id] + 1):
 				ObjectModels.get_mesh(shown(id, n))
 				ObjectModels.get_mesh("%s~+%d" % [id, n])
+				for name: String in FurnitureModels.moves(id):
+					ObjectModels.get_mesh(part(id, n, name))
