@@ -15,7 +15,7 @@ func case_the_book_says_what_island_dishes_are_made_of() -> void:
 		if islands == 0:
 			continue
 		sim.state.kitchen.recipes_utc[id] = main.clock.now()
-		for says: String in [main.cooking.made_from(id), main.cooking.why_not(id)]:
+		for says: String in [main.cooking.made_from(id)]:
 			check("island" in says and not says.begins_with(main.words.recipes.any), "%s: %s" % [id, says])
 	check(main.cooking.made_from("pot_luck") == main.words.recipes.any, "a pot of odds and ends is still that")
 

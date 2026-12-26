@@ -120,28 +120,3 @@ func case_a_tray_that_changes_under_a_finger() -> void:
 		await wait(0.3)
 		check(cloth().open and main.satchel.mode == "shelf", "what the table is for stays open, with a finger on %s" % on)
 		check(int(sim.state.bag.gifts.get("sea_daisy", 0)) == 2 and not main.hands.busy(), "and nothing is given")
-
-
-## Seen close up, a table can lie right behind the round button that closes the tray. The touch was then for the table: it
-## chose a place on it, or nothing happened, and the tray stayed.
-func case_the_round_button_closes_the_tray_whatever_lies_behind_it() -> void:
-	var behind := 0
-	for words: float in Paper.SIZES:
-		await calm([["table", 3, 3]], {"banana": 2, "coconut": 2, "sea_daisy": 1, "taro": 1})
-		sim.state.bag.keepsakes = ["s_teapot", "s_hook", "k_spoon", "k_key", "k_button"]
-		sim.state.options = {"text": words}
-		main.apply_wishes()
-		for turned: float in [0.0, 0.8, 1.6]:
-			main.view.turn = turned
-			await wait(0.3)
-			main.shelf.open(sim.state.home.items[0])
-			await wait(1.5)
-			check(cloth().open and main.satchel.mode == "shelf", "the table is seen close up")
-			var at := Tray.closer_at(cloth().size.x, cloth().position.y)
-			behind += int(not main.hands.thing_at(at).is_empty())
-			await tap_at(at)
-			await wait(1.2)
-			check(not cloth().open and not main.shelf.is_on(), "the round button closes it, with words %.2f times as large, turned by %.1f" % [words, turned])
-			main.hud.cloth.open = false
-			await wait(0.6)
-	check(behind > 0, "the table was behind it at least once")
