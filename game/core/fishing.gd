@@ -6,18 +6,23 @@ extends RefCounted
 ## that were known already, the next one is new wherever somebody new is left. Nobody caught is ever eaten, sold or lost.
 ## They go back in the water or home in the bucket, to live in the crab's shell (play/pastimes/sea_life.gd).
 ## Saved in state.fishing as {"along": whether the rod is in the bag, "bucket": [{id, cm, place, light, t}], "best": {id:
-## the largest so far}, "first": {id: where and when}, "dry": how many in a row were known, "n": how many ever, "told", "pail", "net" and "far" (the
-## longer rod): whether they were made}.
+## the largest so far}, "first": {id: where and when}, "dry": how many in a row were known, "n": how many ever, "told", and
+## "pail", "tub", "net", "far" (the longer rod) and "strong" (the one with copper on it): whether they were made}.
 
 const PART := "fishing"  ## Its turn in core/unfold.gd.
 const ROOM := 3  ## What the small bucket holds,
-const PAIL_ROOM := 6  ## and the wooden pail, which is made once the bucket has been full.
+const PAIL_ROOM := 6  ## the wooden pail, which is made once the bucket has been full,
+const TUB_ROOM := 10  ## and the tub, once the pail has been.
 ## What can be made to go fishing with, once the bucket was too small, somebody was seen in a rock pool, or a ring lay further
 ## out than the rod reaches. `far` and `net` are also what a spot and a fish ask for ("with" in data/wildlife.json).
-const GEAR := {"pail": {"planks": 3}, "net": {"driftwood": 2, "fibre": 6}, "far": {"planks": 2, "rope": 1}}
-const ASKED_BY := {"pail": "full", "net": "small", "far": "far"}  ## What of `told` makes them worth making.
+const GEAR := {"pail": {"planks": 3}, "net": {"driftwood": 2, "fibre": 6}, "far": {"planks": 2, "rope": 1}, "tub": {"planks": 4, "copper": 2}, "strong": {"planks": 2, "rope": 1, "copper": 3}}
+const ASKED_BY := {"pail": "full", "net": "small", "far": "far", "tub": "full_pail", "strong": "heavy"}  ## What of `told` makes them worth making,
+const AFTER := {"tub": "pail", "strong": "far"}  ## and what has to be made before.
 const SMALL_AFTER := 3  ## Catches until somebody stirs in the rock pools,
-const FAR_AFTER := 8  ## and until rings show further out.
+const FAR_AFTER := 8  ## until rings show further out,
+const HEAVY_AFTER := 16  ## and until somebody heavy is thought of, if none has been on the line before.
+const SEA := "sea"  ## Where the strong rod is cast: off the crab's back, while it walks.
+const STRONGER := 0.4  ## How much of the way to their longest the strong rod brings those who grow to a metre and more.
 const LARGE := 60.0  ## From this length on, in centimetres, one takes two places,
 const TOO_LARGE := 100.0  ## and from this one it doesn't go in at all, unless it curls up.
 const DRY := 4
@@ -29,7 +34,7 @@ const OUT_AT_ONCE := 3  ## Rings on the water of one place.
 static func ensure(sim: Sim) -> void:
 	if not sim.state.get("fishing") is Dictionary:
 		sim.state.fishing = {}
-	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}, "pail": false, "net": false, "far": false})
+	sim.state.fishing.merge({"along": false, "bucket": [], "best": {}, "first": {}, "dry": 0, "n": 0, "told": {}, "pail": false, "net": false, "far": false, "tub": false, "strong": false})
 
 
 static func of(sim: Sim) -> Dictionary:
@@ -99,14 +104,14 @@ static func plan(sim: Sim, place: String, spot: int, light: String, now: float, 
 		if at <= 0.0:
 			who = id
 			break
-	return {"id": who, "cm": maxf(size(who, r), least)}
+	return {"id": who, "cm": maxf(size(who, r, STRONGER if has(sim, "strong") and longest(who) >= TOO_LARGE else 0.0), least)}
 
 
 ## In whole centimetres. Middling ones are likeliest, and a very long one is something to tell.
-static func size(id: String, r: RandomNumberGenerator) -> float:
+static func size(id: String, r: RandomNumberGenerator, more := 0.0) -> float:
 	var cm: Array = Wildlife.all()[id].caught.cm
 	var k := lerpf(r.randf(), (r.randf() + r.randf() + r.randf()) / 3.0, 1.0 - TAIL)
-	return roundf(lerpf(float(cm[0]), float(cm[1]), k))
+	return roundf(lerpf(float(cm[0]), float(cm[1]), lerpf(k, 1.0, more)))
 
 
 static func longest(id: String) -> float:
@@ -139,6 +144,8 @@ static func caught(sim: Sim, fish: Dictionary, now: float) -> Dictionary:
 		it.best[id] = here
 	it.dry = 0 if met.first else int(it.dry) + 1
 	it.n = int(it.n) + 1
+	if float(fish.cm) >= TOO_LARGE and not can_go_in(fish) or int(it.n) >= HEAVY_AFTER:
+		it.told.heavy = true
 	sim.dirty = true
 	return out
 
@@ -165,11 +172,16 @@ static func has(sim: Sim, gear: String) -> bool:
 
 
 static func room(sim: Sim) -> int:
-	return PAIL_ROOM if has(sim, "pail") else ROOM
+	return TUB_ROOM if has(sim, "tub") else PAIL_ROOM if has(sim, "pail") else ROOM
+
+
+## Which of the three it is carried in: 0 the small bucket, 1 the pail, 2 the tub.
+static func vessel(sim: Sim) -> int:
+	return 2 if has(sim, "tub") else int(has(sim, "pail"))
 
 
 static func is_wanted(sim: Sim, gear: String) -> bool:
-	return not has(sim, gear) and of(sim).told.has(ASKED_BY[gear])
+	return not has(sim, gear) and of(sim).told.has(ASKED_BY[gear]) and (not AFTER.has(gear) or has(sim, AFTER[gear]))
 
 
 ## What to offer next: something there is enough for, before something there isn't. "" for nothing.
@@ -247,7 +259,7 @@ static func out_now(sim: Sim, place: String, how_many: int, light: String, now: 
 ## Whoever a build doesn't know stays: they come from a newer one.
 static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	var it: Dictionary = state.fishing
-	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0, "pail": false, "net": false, "far": false}
+	var usual := {"along": false, "bucket": [], "best": {}, "first": {}, "told": {}, "dry": 0, "n": 0, "pail": false, "net": false, "far": false, "tub": false, "strong": false}
 	for key: String in usual:
 		var good: bool = Mend.is_number(it.get(key)) if usual[key] is int else typeof(it.get(key)) == typeof(usual[key])
 		if not good:

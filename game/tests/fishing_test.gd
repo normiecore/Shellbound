@@ -33,6 +33,8 @@ func play() -> void:
 		await _a_larger_one()
 	if wants("gear"):
 		await _further_and_smaller()
+	if wants("sea"):
+		await _open_sea()
 	if wants("chance"):
 		_chances()
 
@@ -379,6 +381,68 @@ func _a_larger_one() -> void:
 	bucket.next_step().do.call()
 	await wait(0.8)
 	check(Fishing.has(sim, "pail") and not bucket.on, "and then there is nothing left to do there")
+
+
+## With the strong rod, out over the deep water from the garden, while the crab walks.
+func _open_sea() -> void:
+	light("day")
+	var sea := pastime("open_sea")
+	var bucket := pastime("fish_bucket")
+	Fishing.take_along(sim)
+	Fishing.of(sim).merge({"pail": true, "far": true, "net": true, "tub": false, "strong": false, "bucket": []}, true)
+	Fishing.of(sim).told.merge({"full_pail": true, "heavy": true}, true)
+	sim.state.bag.materials.merge({"planks": 6, "rope": 1, "copper": 5}, true)
+	await wait(0.6)
+	bucket.start()
+	await wait(1.4)
+	for gear: String in ["tub", "strong"]:
+		check(bucket.next_step().get("say", "") == main.words.fishing.gear[gear].make, "%s can be made: %s" % [gear, bucket.next_step()])
+		bucket.next_step().do.call()
+		await wait(0.9)
+		check(Fishing.has(sim, gear), "and it is: %s" % gear)
+		await picture("sea_made_%s" % gear)
+	check(Fishing.room(sim) == 10, "ten go in a tub")
+	bucket.leave()
+	Fishing.take_along(sim, false)
+	pastime("cup").on_foot()
+	await wait(0.5)
+	check(not sea.is_open(), "there is no deep water beside a beach")
+	sim.state.crab.leaves_utc = main.clock.now() - 1.0
+	await until(func() -> bool: return main.crab_is_moving(), "the crab setting off", 60.0)
+	await wait(4.0)
+	sim.state.crab.walk_started_utc = main.clock.now()
+	pastime("cup").start()
+	await wait(1.5)
+	check(pastime("cup").also().get("say", "") == main.words.fishing.sea, "the cup says so")
+	pastime("cup").also().do.call()
+	for id: String in ["flying_fish", "dolphinfish", "sailfish"]:
+		sim.state.crab.walk_started_utc = main.clock.now()
+		await until(func() -> bool: return sea.stage == sea.OUT, "the float going out")
+		if id == "flying_fish":
+			await wait(2.5)
+			await picture("sea_out")
+		sea._who = {"id": id, "cm": Wildlife.all()[id].caught.cm[0] + 12.0}
+		await until(func() -> bool: return sea._hooked, "somebody pulling", 60.0)
+		sea._pull()
+		await until(func() -> bool: return sea._shown_up, "%s coming out of the water" % id, 10.0)
+		await picture("sea_%s" % id)
+		await wait(1.6)
+		await picture("sea_%s_along" % id)
+		check(Wildlife.has_met(sim, id), "%s is in the book" % id)
+		check(sea.next_step().get("say", "") == (main.words.what_next.open_sea.free if id == "sailfish" else main.words.fishing.sea_bring), "what can be done with it")
+		sea.next_step().do.call()
+		if id != "sailfish":
+			await wait(0.9)
+			await picture("sea_%s_up" % id)
+			await until(func() -> bool: return sea.stage == sea.READY, "%s going in" % id, 5.0)
+			check(SeaLife.who(sim).has(id), "%s lives in the shell" % id)
+		if id != "sailfish":
+			sea.next_step().do.call()
+	await wait(1.0)
+	sim.state.crab.walk_started_utc = 0.0
+	await until(func() -> bool: return not sea.on, "it being over at the shore", 60.0)
+	check(pastime("cup")._rod.visible and not SeaLife.who(sim).has("sailfish"), "the cup hangs on its rod again, and nobody that long is in the shell")
+	sim.state.crab.leaves_utc = main.clock.now() + 9e6
 
 
 ## Everybody can be met by whoever goes on, and what is unusual stays unusual.

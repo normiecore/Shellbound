@@ -191,9 +191,9 @@ func _show_tackle(yes: bool) -> void:
 		each.visible = yes
 	_net.visible = yes and _netting()
 	_rod.visible = yes and not _netting()
-	if yes and _is_far != Fishing.has(game.sim, "far"):
-		_is_far = not _is_far
-		_rod.mesh = FishingModels.rod(_is_far)
+	if yes:
+		_is_far = Fishing.has(game.sim, "far")
+		_rod.mesh = FishingModels.rod(_is_far, Fishing.has(game.sim, "strong"))
 
 
 func _netting() -> bool:
@@ -398,7 +398,7 @@ func began() -> void:
 	_idle = 0.0
 	_crab_back = false
 	game.ashore.stay_there()
-	_bucket.fill(Fishing.bucket(game.sim), Fishing.has(game.sim, "pail"))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.vessel(game.sim))
 	_show_tackle(true)
 	var side := Vector3(cos(_dir), 0, -sin(_dir))
 	_bucket.position = stand + side * 0.55 - Vector3(sin(_dir), 0, cos(_dir)) * 0.05
@@ -554,7 +554,7 @@ func _into_bucket() -> void:
 		return
 	sound("plop", 0.6, 1.1)
 	_drop_fish()
-	_bucket.fill(Fishing.bucket(game.sim), Fishing.has(game.sim, "pail"))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.vessel(game.sim))
 	_after()
 
 
@@ -570,9 +570,13 @@ func _back_in() -> void:
 func _after() -> void:
 	_look_out()
 	_go_to(READY)
-	if Fishing.filled(game.sim) >= Fishing.room(game.sim) and not Fishing.of(game.sim).told.has("full"):
-		Fishing.of(game.sim).told.full = true
-		say(game.words.fishing.full, 5.0)
+	var full: String = "full_pail" if Fishing.has(game.sim, "pail") else "full"
+	if Fishing.filled(game.sim) >= Fishing.room(game.sim) and not Fishing.of(game.sim).told.has(full):
+		Fishing.of(game.sim).told[full] = true
+		say(game.words.fishing[full], 5.0)
+	elif Fishing.is_wanted(game.sim, "strong") and not Fishing.of(game.sim).told.has("heavy_said"):
+		Fishing.of(game.sim).told.heavy_said = true
+		say(game.words.fishing.heavy, 6.0)
 
 
 ## No room. Somebody goes back, and the player says who.
@@ -580,8 +584,12 @@ func _ask_who_goes() -> void:
 	var words: Dictionary = game.words.fishing
 	var bucket := Fishing.bucket(game.sim)
 	var options := []
+	var kinds := {}  # With many in it only the smallest of each kind is asked about, or the question fills the screen.
+	for f: Dictionary in Fishing.known_in_bucket(game.sim):
+		if not kinds.has(f.id) or float(f.cm) < float(kinds[f.id].cm):
+			kinds[f.id] = f
 	for i in bucket.size():
-		if Fishing.is_fish(bucket[i].id):
+		if Fishing.is_fish(bucket[i].id) and (bucket.size() <= Fishing.PAIL_ROOM or is_same(kinds[bucket[i].id], bucket[i])):
 			options.append([words.swap.format({"name": Wildlife.all()[bucket[i].id].name, "cm": int(bucket[i].cm)}), _swap.bind(i)])
 	options.append([words.swap.format({"name": Wildlife.all()[held.id].name, "cm": int(held.cm)}), func() -> void:
 		game.hud.close()
@@ -594,7 +602,7 @@ func _swap(i: int) -> void:
 	game.hud.close()
 	Fishing.let_go(game.sim, i)
 	sound("plop", 0.7, 0.8)
-	_bucket.fill(Fishing.bucket(game.sim), Fishing.has(game.sim, "pail"))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.vessel(game.sim))
 	_into_bucket()
 
 
