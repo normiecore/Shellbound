@@ -449,7 +449,7 @@
   "copy_left": "Home again. {name} will find your tracks.",
   "copy_left_gift": "Home again. {name} will find your parcel and your tracks.",
   "visiting_copy": "You're at {host}'s home, as they last left it.",
-  "their_beach": "The beach by {host}'s home. Other crabs live here than on yours.",
+  "their_beach": "The beach by {host}'s home. You may meet crabs here that seldom come to yours.",
   "gift_back": "Your present didn't get as far as your friend, so it's back in the satchel.",
   "gift_sent": "Your parcel is on its way to {name}'s garden.",
   "gift_waits": "{name} hasn't found your last parcel yet. You can send another after that.",
