@@ -1057,7 +1057,7 @@ func _open_pal_more(pal: Dictionary, back := _open_pal.bind(pal)) -> void:
 			copies.erase(int(pal.uid))
 			var here := _who_is_here()
 			for id: String in here.keys().filter(func(who: String) -> bool: return is_same(here[who], pal)):
-				game.together.pages.send_home(id)
+				game.together.pages.send_home(id, Meeting.KEY_CHANGES)
 			Visits.let_go(game.sim, pal)
 			_next = minf(_next, 1.0)
 			open_page()], ["Keep them", open_page]])]] + ([["Report this name", func() -> void: game.together.report([pal.name], open_page)]] if Friends.is_typed(pal.name) else []) + [["Back", back]])

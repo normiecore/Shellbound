@@ -10,9 +10,9 @@ func _initialize() -> void:
 	shelf.clock = func() -> float: return phones.values()[0].main.clock.now()
 	await set_up(["ann", "ben"])
 	if OS.has_environment("ALL"):
-		await play([inviting, coming_in, ann_comes_home, little_one, bowl, home_too_soon, page_kept, twice_answered, killed_giving, host_killed, host_gives_and_dies, half_taken, no_cloud, too_full, late_note])
+		await play([inviting, coming_in, ann_comes_home, little_one, bowl, home_too_soon, page_kept, twice_answered, killed_giving, host_killed, host_gives_and_dies, half_taken, no_cloud, too_full, late_note, away_unheard])
 	else:  # What once went wrong. The rest has always held, and takes longer.
-		await play([inviting, coming_in, ann_comes_home, little_one, bowl, home_too_soon, page_kept, late_note])
+		await play([inviting, coming_in, ann_comes_home, little_one, bowl, home_too_soon, page_kept, late_note, away_unheard])
 	finish("Break gifts test")
 
 
@@ -414,3 +414,41 @@ func late_note() -> void:
 	wire.lag = 0.1
 	await until(func() -> bool: return away("ben").pal.is_empty(), "now it is", 60.0)
 	await until(func() -> bool: return int(count(phones.ann.sim.state, "ginger").parcels) == had + 1, "what he left stands there", 40.0)
+
+
+## Ben's phone goes into his pocket for a minute, and the word that he is away never comes. Ann lets go of him, while he
+## counts on his place, and a present is on its way from one to the other.
+func away_unheard() -> void:
+	for from: String in ["ben", "ann"]:
+		for dropped: bool in [false, true]:
+			await side_by_side_again()
+			for who: String in ["ann", "ben"]:
+				phones[who].sim.state.bag.gifts["ginger"] = 5
+			save_all()
+			var before := in_hand()
+			wire.cut["ben"] = true
+			if from == "ben":
+				t("ben").giving.give_to("ann", {"kind": "gift", "id": "ginger"})
+				await wait(0.5)
+			if dropped:
+				wire.drop("ben")
+			sleep("ben", true)
+			if from == "ann":  # What she sends lies waiting on his phone until he wakes.
+				wire.cut.clear()
+				t("ann").giving.give_to("ben", {"kind": "gift", "id": "ginger"})
+				wire.cut["ben"] = true
+			await wait(60.0)
+			wire.cut.clear()
+			check("ben" not in names_of("ann"), "Ann has let go of him")
+			t("ben")._slept_at = phones.ben.main.clock.now() - 60.0  # The clock on the wall is slower than the game in these tests.
+			sleep("ben", false)
+			await side_by_side_again()
+			await until(func() -> bool: return t("ann")._giving.is_empty() and t("ben")._giving.is_empty(), "nothing is on its way any more", 60.0)
+			await wait(4.0)
+			save_all()
+			check(in_hand() == before, "from %s, %s: nothing is lost or doubled" % [from, "dropped" if dropped else "silent"])
+
+
+## What is in satchels, in parcels and on its way. Notes at a door aren't counted: these two are together.
+func in_hand() -> int:
+	return on_disk("ginger").values().reduce(func(n: int, c: Dictionary) -> int: return n + c.bag + c.way + c.parcels, 0)

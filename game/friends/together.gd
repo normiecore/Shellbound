@@ -634,6 +634,7 @@ func step(dt: float) -> void:
 	_stepped_at = game.clock.now()
 	door.step(dt, meeting.is_calling() or party != null and not party.hosting and not party.is_over() and (party.host == "" or party.has_slipped(party.host)))
 	meeting.step(dt)
+	pot.step()
 	_show_button(dt)
 	neighbours.step(dt)
 	if not _listens and Friends.on() and game.mode == game.Mode.HOME and Friends.shown(game.sim) != "":

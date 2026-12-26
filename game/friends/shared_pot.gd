@@ -6,6 +6,7 @@ const POT_WAITS := 8.0  ## Seconds after the last thing before a shared pot is c
 
 var together: Together
 var _put_in := {}  ## Whoever has something in the pot. They have a bowl of it, also if they are gone when it is ready.
+var _put_at := {}  ## The home it is in.
 var game: Node:
 	get: return together.game
 
@@ -17,6 +18,12 @@ func _init(of: Together) -> void:
 ## Whether friends have put things in the pot that is waiting. Then the host's own go in with them.
 func sharing_pot() -> bool:
 	return together._pot_shared and not game.cooking.pot.is_empty()
+
+
+## Nobody is owed a bowl of a pot that was emptied, or of one in another home.
+func step() -> void:
+	if not _put_in.is_empty() and (game.cooking.pot.is_empty() and not game.cooking.busy() or not is_same(_put_at, game.sim.state)):
+		_put_in.clear()
 
 
 func _into_pot(from: String, gift: Dictionary) -> bool:
@@ -31,6 +38,7 @@ func _into_pot(from: String, gift: Dictionary) -> bool:
 		cooking._fire = int(fires[0].uid)
 	together._pot_shared = true
 	_put_in[from] = true
+	_put_at = game.sim.state
 	together.guests.did(from, "pot")
 	Friends.receive(game.sim, gift)
 	cooking.pot.append(gift.id)

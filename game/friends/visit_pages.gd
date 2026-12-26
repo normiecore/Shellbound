@@ -121,11 +121,11 @@ func _ask_to_go(id: String) -> void:
 
 
 ## They hear that the visit is over, as after a goodnight, and can't come back until the home is opened another time.
-func send_home(id: String) -> void:
+func send_home(id: String, out_for := Meeting.OUT_FOR) -> void:
 	if together.hosting() and together.party.people.has(id):
 		together.party.send_home(id)
 		together.door.gate.send_home(id)
-		together.meeting.sent_home(id)
+		together.meeting.sent_home(id, out_for)
 
 
 func _ask_goodnight() -> void:

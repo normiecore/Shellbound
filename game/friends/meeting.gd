@@ -8,6 +8,7 @@ extends RefCounted
 const HEAR_FIRST := 4.0  ## Seconds a guest waits while I look for what they left by the door.
 const ALONE := 2.0  ## Seconds after the last guest has gone before my home is my own again.
 const OUT_FOR := 3600.0  ## Seconds before somebody I have sent home comes in by themselves again.
+const KEY_CHANGES := 120.0  ## And before somebody does who is no friend any more. By then my home has another key, and if we make up they can come at once.
 const SAY_AFTER := 3.0  ## Seconds somebody waits before I hear of it, when I am busy with something.
 
 var together: Together
@@ -126,9 +127,9 @@ func _end_alone(dt: float) -> void:
 		together.stop()
 
 
-func sent_home(id: String) -> void:
+func sent_home(id: String, out_for := OUT_FOR) -> void:
 	if is_on():
-		_sent_away[id] = game.clock.now() + OUT_FOR
+		_sent_away[id] = game.clock.now() + out_for
 
 
 # --- At a friend's ------------------------------------------------------------------------------------------------
