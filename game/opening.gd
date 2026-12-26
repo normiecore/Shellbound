@@ -247,6 +247,7 @@ const TOGETHER := [
 	preload("res://look/models/passing_models.gd"),
 	preload("res://look/models/patch_models.gd"),
 	preload("res://look/models/pearl_models.gd"),
+	preload("res://look/models/pack_models.gd"),
 	preload("res://look/models/person_model.gd"),
 	preload("res://look/models/plant_models.gd"),
 	preload("res://look/models/plate_models.gd"),

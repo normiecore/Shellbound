@@ -203,6 +203,7 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 	if into.has(key) or DisplayServer.get_name() == "headless":
 		return
 	into[key] = meanwhile
+	await parent.get_tree().process_frame  # Asked for while a page is being drawn, it was painted before its camera had been put in place.
 	var view := _stage(look, parent, job[0], job[1], job[2])
 	if job.size() > 3:
 		view.get_child(0).add_child(job[3])
