@@ -52,7 +52,7 @@
 "rub_it": "Rub it with a finger.",
 "mend": "Mend it",
 "more": "Needs %d more",
-"needs": "{n} more {what}.",
+"needs": "{what}: {n} more.",
 "polish": "Polish",
 "choose_first": "Choose something for the %s first.",
 "mended": "All in one piece, and in the satchel.",

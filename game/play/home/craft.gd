@@ -392,21 +392,24 @@ func _jobs() -> BenchJobs:
 	return BenchJobs.new(first + Workshop.jobs(game.sim) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
 
 
-## A little to one side or the other, so that the big crab's face isn't right behind what lies there, and to the right of it
-## where there is a choice.
+## A little to one side or the other, wherever neither of the big crab's eyes is right behind what lies there. Where there is
+## a choice, they are to the right of it.
 func _beside_the_face() -> float:
 	var node := node_of(_bench)
 	var at := node.to_global(Models.BENCH + FIND)
 	var best := _side
 	var most := -INF
-	for lean: float in [0.30, 0.0, -0.30]:
+	for lean: float in [0.30, 0.0, -0.30, 0.48, -0.48]:
 		var side := lean if absf(_side) < PI * 0.5 else PI - lean
 		var out := (node.global_basis * Vector3(sin(side), 0, cos(side))).normalized()
-		var to: Vector3 = game.crab.face() - (at + out * FIND_FAR)
-		var off := atan2(to.dot(out.rotated(Vector3.UP, PI * 0.5)), to.dot(-out))  # From the middle of the picture, more to the right.
-		var good := minf(absf(off), 0.7) + (0.15 if off > 0.0 else 0.0)
-		if good > most + 0.02:
-			most = good
+		var near := INF
+		for i in 2:
+			var to: Vector3 = game.crab.eye(i) - (at + out * FIND_FAR)
+			var off := atan2(to.dot(out.rotated(Vector3.UP, PI * 0.5)), to.dot(-out))  # From the middle of the picture, more to the right.
+			near = minf(near, absf(off) + (0.08 if off > 0.0 else 0.0))
+		near = minf(near, 0.45)
+		if near > most + 0.03:
+			most = near
 			best = side
 	return best
 

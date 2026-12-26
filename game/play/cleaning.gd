@@ -212,7 +212,7 @@ func choose(material: String) -> void:
 func _where_from(material: String, n: int) -> String:
 	var from := Materials.home_of(material)
 	var what: String = _game.words.home.stuff_where.what[material]
-	return _said.where.format({"n": n, "what": what, "where": _game.where_from(material)}) if from == "" or _game.sim.been_to(from) else _said.needs.format({"n": n, "what": what})
+	return _said.where.format({"n": n, "what": what, "where": _game.where_from(material)}) if from == "" or _game.sim.been_to(from) else _said.needs.format({"n": n, "what": _game.words.cards.stuff[material]})
 
 
 ## The one button: it goes to the next part, says what is missing, or mends.
