@@ -30,17 +30,17 @@ func shot() -> String:
 ## From the doorstep. Returns whether this house has a room to go into. With friends about it stays a house to look into,
 ## because they only know the garden.
 func enter(house: Dictionary) -> bool:
-	if on() or game.together.party != null:
+	if on() or game.together.in_company():
 		return false
 	var first := not Rooms.has_room(house)
 	var n := Rooms.number_of(game.sim, house)
 	if n == 0:
 		return false
-	_go_in(house, n, first)
+	_go_in(house, n, first, game.together.alone_again())
 	return true
 
 
-func _go_in(house: Dictionary, n: int, first: bool) -> void:
+func _go_in(house: Dictionary, n: int, first: bool, closed := false) -> void:
 	game.hands.cancel()
 	game.crabs.cancel()
 	game.hud.hush()
@@ -54,7 +54,9 @@ func _go_in(house: Dictionary, n: int, first: bool) -> void:
 	if game.mode != game.Mode.MOVING:  # Something else has begun meanwhile.
 		return
 	game.set_mode(game.Mode.HOME)
-	if on() and first:
+	if on() and closed:
+		game.hud.say(Friends.say("closed_inside"), 5.0)
+	elif on() and first:
 		game.hud.say(game.content.said.indoors.first, 5.0)
 	elif on() and not game.sim.seen("told:walls"):
 		game.sim.mark_seen("told:walls")

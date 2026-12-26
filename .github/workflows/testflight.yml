@@ -22,6 +22,10 @@ on:
         description: Build and sign, and stop before the upload. Nobody gets anything. For a change in what Apple has to sign.
         type: boolean
         default: false
+      own_signing:
+        description: Sign with a certificate and profile made for this build alone and taken away after it. For when Apple says "Authentication failed" or "No profiles found".
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,15 +66,20 @@ jobs:
     needs: preflight
     runs-on: xcode-27
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cloudkit: ${{ fromJSON(inputs.rehearse && !inputs.own_signing && '[1, 0]' || '[1]') }}  # A rehearsal signs without it too, to tell whose fault a refusal is.
     env:
-      SHELLBOUND_CLOUDKIT: 1  # The copies of homes that friends visit. docs/TESTFLIGHT.md has what Apple needs for it.
+      SHELLBOUND_CLOUDKIT: ${{ matrix.cloudkit }}  # The copies of homes that friends visit. docs/TESTFLIGHT.md has what Apple needs for it.
       SHELLBOUND_STORE: ${{ inputs.store_version }}
       SHELLBOUND_OUTSIDE: ${{ inputs.outside }}
       SHELLBOUND_REHEARSE: ${{ inputs.rehearse }}
+      SHELLBOUND_SIGN: ${{ inputs.own_signing && 'own' || '' }}
     outputs:
       build: ${{ steps.number.outputs.build }}
     concurrency:
-      group: testflight
+      group: testflight${{ inputs.rehearse && matrix.cloudkit || '' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
@@ -110,10 +119,13 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: scripts/upload-testflight.sh
+      - name: Why Apple refused
+        if: failure()
+        run: scripts/why-refused.sh
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: testflight-logs
+          name: testflight-logs-${{ matrix.cloudkit }}
           path: build/*.log
           retention-days: 7
 

@@ -575,6 +575,7 @@ func _dress_more(id: String) -> void:
 	var place_kit: GDScript = load(path)
 	await Cover.breath()
 	await place_kit.dress(self, nature)
+	Leads.dress(self, nature)
 	await Cover.breath()
 	var nodes := nature.finish(_look)
 	for node: MeshInstance3D in nodes:
