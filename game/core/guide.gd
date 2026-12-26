@@ -184,7 +184,10 @@ static func _for_the_wheel(sim: Sim, place: String, out: Array) -> void:
 	for kind: String in cost:
 		var have := mini(int(sim.state.bag.materials.get(kind, 0)), int(cost[kind]))
 		if have < int(cost[kind]) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return not s.taken and s.kind == kind):
-			_add(out, "kin_find", "pickup", {"what": {"stone": "stones", "driftwood": "driftwood", "fibre": "long grass"}.get(kind, kind)}, {"kind": kind, "have": have, "need": int(cost[kind])})
+			var parts: Array = Kin.wheel_parts(sim)  # All of it at once, so nobody comes home with the wood and without the stones.
+			var short := cost.keys().filter(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) < int(cost[m]))
+			var names := short.map(func(m: String) -> String: return {"stone": "stones", "fibre": "long grass"}.get(m, m))
+			_add(out, "kin_find", "pickup", {"what": Content.listed(names)}, {"kind": kind, "have": parts[0], "need": parts[1]})
 			return
 
 

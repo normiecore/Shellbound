@@ -115,7 +115,7 @@ func wheel() -> void:
 	await until(func() -> bool: return page() == null, "it is kept")
 	await picture("kept")
 	await back_to_normal("after keeping it")
-	check(int(sim.state.bag.materials.stone) == stone - 1 and stored("clay_vase").size() == 1, "one stone, one vase: %s" % [sim.state.bag.stored_items])
+	check(int(sim.state.bag.materials.stone) == stone and stored("clay_vase").size() == 1, "one vase, of the clay that came with the wheel: %s" % [sim.state.bag.stored_items])
 	check(not thing("potters_wheel").look.has("clay"), "the wheel is empty again")
 	sim.state.bag.materials.stone = 0
 	await tap_thing("potters_wheel", Vector3(-0.66, 0.4, 0))

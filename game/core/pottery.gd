@@ -22,6 +22,7 @@ const PLANTER := 0.150  ## Half the width of the smallest top a plant fits in, o
 const CLAY := Color("c9714f")
 const COST := {"stone": 1}
 const MAKES := {"pot": "", "bowl": "clay_bowl", "plate": "clay_plate", "nest": "clay_nest"}  ## What the clay can be for. A pot is one to plant in or a vase, whichever its shape is.
+const SHAPED := "shaped"  ## Seen once something has come off the wheel.
 const NEST_COST := {"stone": 1, "fibre": 2}  ## With something soft in it.
 const LOW_RIM := 0.205  ## As high as a bowl or a nest gets, or nobody small could reach in.
 const NEST_GROWS := 1.80
@@ -233,8 +234,16 @@ static func cost_of(makes: String) -> Dictionary:
 	return NEST_COST if makes == "nest" else COST
 
 
+## What it takes in this home. A new wheel comes with its first lump of clay, or the stones it was built of would be missed at once.
+static func due(sim: Sim, makes := "pot") -> Dictionary:
+	var cost := cost_of(makes).duplicate()
+	if not sim.seen(SHAPED):
+		cost.erase("stone")
+	return cost
+
+
 static func can_pay(sim: Sim, makes := "pot") -> bool:
-	var cost := cost_of(makes)
+	var cost := due(sim, makes)
 	return cost.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(cost[m]))
 
 
@@ -283,7 +292,8 @@ static func becomes(look: Dictionary) -> String:
 static func fire(sim: Sim, look: Dictionary, makes := "pot") -> Dictionary:
 	if not can_pay(sim, makes):
 		return {}
-	var cost := cost_of(makes)
+	var cost := due(sim, makes)
+	sim.mark_seen(SHAPED)
 	for m: String in cost:
 		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(cost[m])
 	var pot := tidy(look)
