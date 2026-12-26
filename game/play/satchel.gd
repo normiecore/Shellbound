@@ -882,6 +882,8 @@ static func list(cost: Dictionary) -> String:
 func _touch(event: InputEvent) -> void:
 	var cloth: Cloth = game.hud.cloth
 	if event is InputEventScreenTouch and event.pressed:
+		if _touching and event.index != _finger:  # Another finger takes over. What the first was at ends here, or it would never end.
+			lose_finger()
 		_touching = true
 		cloth.touched = true
 		_finger = event.index

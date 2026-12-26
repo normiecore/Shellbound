@@ -95,3 +95,41 @@ func case_today_more_things_keep_the_rows() -> void:
 		check(roundi(in_sight()) == 2, "it doesn't go up by itself: %.2f" % in_sight())
 		main.satchel._roll_up()
 		await wait(0.5)
+
+
+## A second finger comes down while the first pulls the tray, and both go.
+func case_today_a_second_finger_while_it_is_pulled() -> void:
+	await full()
+	await satchel()
+	var from := top()
+	touch(from, true)
+	for i in 6:
+		slide_to(from - Vector2(0, 20.0 * (i + 1)), from - Vector2(0, 20.0 * i))
+		await process_frame
+	touch(cloth().position + Vector2(300, 200), true, 1)
+	await process_frame
+	touch(cloth().position + Vector2(300, 200), false, 1)
+	await process_frame
+	touch(from - Vector2(0, 120), false)
+	await whole("after a second finger")
+
+
+## A thing has come loose under one finger, and another slides the rows.
+func case_today_a_second_finger_while_a_thing_is_loose() -> void:
+	await full()
+	await satchel()
+	await tap_at(puller())
+	await wait(0.8)
+	var at := cloth().middle_of(7)
+	touch(at, true)
+	await wait(0.6)
+	check(cloth().lifted, "it is loose")
+	var other := cloth().middle_of(11)
+	touch(other, true, 1)
+	for i in 6:
+		slide_to(other - Vector2(0, 12.0 * (i + 1)), other - Vector2(0, 12.0 * i), 1)
+		await process_frame
+	check(not main.hands.busy() and cloth().open and cloth().down > 20.0, "it slides the rows, and takes nothing out: %d" % cloth().down)
+	touch(other - Vector2(0, 72), false, 1)
+	touch(at, false)
+	await wait(1.0)
