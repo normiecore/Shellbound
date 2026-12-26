@@ -45,19 +45,19 @@ static func _beds(m: MeshKit) -> void:
 	for side: float in [1.0, -1.0]:
 		m.part(1 if side > 0.0 else 2, "set")
 		m.stuff = "clay"
-		for row in 2:  # Two courses of bricks, the joints of one over the middle of the other, and a ledge of stone on top.
-			var long := 9 if row == 0 else 10
+		for row in 2:  # Two courses of bricks, long ones at the foot, and a ledge of stone on top.
+			var long := 4 if row == 0 else 7
 			for wall: float in [0.55, 1.42]:
 				for i in long:
 					var wide := 2.0 * LONG / long
 					m.box(Vector3(-LONG + (i + 0.5) * wide, 0.060 + 0.118 * row, side * wall), Vector3(wide - 0.020, 0.108, 0.115), m.vary(BRICK, 0.07), Vector3.ZERO, 0.008)
 			for end: float in [-1.0, 1.0]:
-				for i in 2:
-					m.box(Vector3(end * (LONG - 0.055), 0.060 + 0.118 * row, side * (0.80 + 0.38 * i)), Vector3(0.115, 0.108, 0.360), m.vary(BRICK, 0.07), Vector3.ZERO, 0.008)
+				for i in row + 1:
+					m.box(Vector3(end * (LONG - 0.055), 0.060 + 0.118 * row, side * (0.80 + 0.38 * i if row == 1 else 0.99)), Vector3(0.115, 0.108, 0.360 if row == 1 else 0.740), m.vary(BRICK, 0.07), Vector3.ZERO, 0.008)
 		m.stuff = "stone"
 		for wall: float in [0.55, 1.42]:
-			for i in 3:
-				m.box(Vector3((i - 1) * 1.293, 0.262, side * wall), Vector3(1.275, 0.052, 0.150), m.vary(CAP, 0.03), Vector3.ZERO, 0.008)
+			for i in 2:
+				m.box(Vector3((i - 0.5) * 1.940, 0.262, side * wall), Vector3(1.922, 0.052, 0.150), m.vary(CAP, 0.03), Vector3.ZERO, 0.008)
 		for end: float in [-1.0, 1.0]:
 			m.box(Vector3(end * (LONG - 0.055), 0.262, side * 0.99), Vector3(0.150, 0.052, 0.730), m.vary(CAP, 0.03), Vector3.ZERO, 0.008)
 		m.stuff = "sand"
@@ -65,8 +65,8 @@ static func _beds(m: MeshKit) -> void:
 			func(_u: float, _v: float, _p: Vector3) -> Color: return Color("5b3d2d"), false, true)
 	m.stuff = "stone"
 	m.part(3, "set")
-	for i in 5:  # The walk between them.
-		m.box(Vector3(-1.52 + i * 0.76, 0.014, 0.0), Vector3(0.71, 0.030, 0.90), m.vary(Color("cdbf9f") if i % 2 == 0 else Color("bfae90"), 0.04), Vector3.ZERO, 0.010)
+	for i in 4:  # The walk between them.
+		m.box(Vector3(-1.425 + i * 0.95, 0.014, 0.0), Vector3(0.90, 0.030, 0.90), m.vary(Color("cdbf9f") if i % 2 == 0 else Color("bfae90"), 0.04), Vector3.ZERO, 0.010)
 
 
 static func _frame(m: MeshKit) -> void:
@@ -147,7 +147,7 @@ static func _window(m: MeshKit) -> void:
 		var x := (i - 1) * 1.28
 		m.part(2 + i, "hang")
 		m.stick(_round(x, 1, 1.0), _round(x, 1, 1.0) + Vector3(0, 0.15, 0), 0.020, PAINT.large_glasshouse.lightened(0.10), 5)
-		m.ball(_round(x, 1, 1.0) + Vector3(0, 0.155, 0), 0.034, HomeKit.BRASS, 6, 4)
+		m.ball(_round(x, 1, 1.0) + Vector3(0, 0.155, 0), 0.034, HomeKit.BRASS, 5, 3)
 
 
 ## Off a ship: a rim of brass with its bolts, and in it four lights, two like the sea and two like a low sun. It faces +z of `where`.
@@ -155,8 +155,8 @@ static func round_window(m: MeshKit, where: Transform3D, radius: float) -> void:
 	var on := func(a: float, out: float, forth: float) -> Vector3: return where * Vector3(cos(a) * out, sin(a) * out, forth)
 	m.stuff = "brass"
 	m.tube(range(17).map(func(i: int) -> Vector3: return on.call(i * TAU / 16.0, radius, 0.0)), range(17).map(func(_i: int) -> float: return radius * 0.17), HomeKit.BRASS, 5, 16)
-	for i in 6:
-		m.ball(on.call((i + 0.5) * TAU / 6.0, radius, radius * 0.15), radius * 0.085, HomeKit.BRASS.darkened(0.25), 5, 3)
+	for i in 4:
+		m.ball(on.call((i + 0.5) * TAU / 4.0, radius, radius * 0.15), radius * 0.085, HomeKit.BRASS.darkened(0.25), 5, 3)
 	for i in 2:  # The cross between the lights.
 		m.stick(on.call(i * PI * 0.5, radius, 0.0), on.call(i * PI * 0.5 + PI, radius, 0.0), radius * 0.075, HomeKit.BRASS, 5)
 	m.stuff = "smooth"

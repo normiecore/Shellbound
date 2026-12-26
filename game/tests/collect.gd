@@ -85,7 +85,7 @@ func _furniture(kit: Variant) -> void:
 		for i in range(from, kit.seen.size()):
 			all += kit.seen[i].indices.size() / 3
 		for i in range(from, kit.seen.size()):
-			kit.seen[i].most = maxi(12, int((1900.0 if size.x * size.y == 1 else 3800.0) * kit.seen[i].indices.size() / 3 / maxi(all, 1)))
+			kit.seen[i].most = maxi(12, int((1900.0 if size.x * size.y == 1 else 5300.0 if Stages.has(content, id) else 3800.0) * kit.seen[i].indices.size() / 3 / maxi(all, 1)))
 
 
 ## The other side of tools/mesh_file.py. Every packed array in a model goes along under its own name.
