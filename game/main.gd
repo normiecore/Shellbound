@@ -76,6 +76,7 @@ var hopes := HopePlay.new(self)
 var arrivals := Arrivals.new(self)
 var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
+var showing := LookIn.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
 var field := FieldPlay.new(self)
@@ -617,6 +618,7 @@ func _process(dt: float) -> void:
 	postcards.step(dt)
 	crab_button.step(dt)
 	turn_button.step(dt)
+	showing.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
@@ -925,7 +927,7 @@ func _aim_view(dt: float) -> void:
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
-		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
+		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
 	var close_to: bool = close.has_view() and is_instance_valid(close.node)
 	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close_to else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
@@ -1147,6 +1149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if build.takes(event) or trying.takes(event) or arrange.takes(event) or wild.takes(event):
 			return
+		if showing.is_on():
+			showing.touched()
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
 			if event is InputEventScreenDrag and _slid > TAP_SLIP or event is InputEventScreenTouch and event.pressed and not _touches.is_empty():
@@ -1289,6 +1293,7 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 
 
 func _tap(at: Vector2) -> void:
+	showing.tapped(at)
 	if postcards.framing:
 		if hud.dial_has(at):
 			turn_light()

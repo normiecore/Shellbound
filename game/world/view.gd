@@ -94,6 +94,7 @@ var _slide := Vector3.ZERO
 var _lean := Vector3.ZERO
 var _focus := Vector3.ZERO
 var _fresh := true
+var borrowed := {}  ## How the player had it, as kept() gives it, while they are being shown something (play/look_in.gd).
 var _swinging: Tween  ## What is turning or moving the view by itself just now. It ends when the view is put back.
 var _easing: Tween
 
@@ -163,6 +164,9 @@ func reframe(to: String) -> void:
 
 ## To a view made up on the spot, from wherever it is now. See `framed`.
 func frame(what: Dictionary, how_far := []) -> void:
+	for t: Tween in [_swinging, _easing]:  # Or it would go on moving this one.
+		if t:
+			t.kill()
 	framed = what
 	reach = how_far
 	shot = "framed"
@@ -183,7 +187,7 @@ func frame(what: Dictionary, how_far := []) -> void:
 
 ## What the player's own hand has done to this view, to give to unframe() later.
 func kept() -> Dictionary:
-	return {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
+	return borrowed.duplicate() if not borrowed.is_empty() else {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
 
 
 ## Back from such a view to the one before, just as the player had it, from wherever it is now.
@@ -260,6 +264,22 @@ func ease_to(where: Dictionary, seconds: float) -> void:
 	_easing = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for what: String in where:
 		_easing.tween_property(self, what, where[what], seconds)
+
+
+## The same, slowly, to something the player wants to see. Where that would be a wide sweep it melts instead, and with less
+## movement always. Returns whether it is on its way, and not there already behind the old picture.
+func glide(where: Dictionary, seconds: float) -> bool:
+	if _swinging:
+		_swinging.kill()
+	if _easing:
+		_easing.kill()
+	if still or absf(where.turn - turn) > WIDE:
+		for what: String in where:
+			set(what, where[what])
+		blink()
+		return false
+	ease_to(where, seconds)
+	return true
 
 
 func recentre() -> void:

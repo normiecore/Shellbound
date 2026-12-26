@@ -314,6 +314,7 @@ const TOGETHER := [
 	preload("res://play/make_space.gd"),
 	preload("res://play/making.gd"),
 	preload("res://play/name_card.gd"),
+	preload("res://play/look_in.gd"),
 	preload("res://play/neighbours.gd"),
 	preload("res://play/nipper.gd"),
 	preload("res://play/nipper_life.gd"),

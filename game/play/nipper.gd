@@ -1000,6 +1000,9 @@ func _where_from() -> String:
 
 ## Turns the view so that what he is talking about can be seen, unless it already can.
 func show_it() -> void:
+	if game.showing.is_on():
+		game.showing.look_round()
+		return
 	if _in_view():
 		return
 	var to := Vector3.INF
