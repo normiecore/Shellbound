@@ -32,13 +32,14 @@ class Filter extends "res://tests/together_test.gd".Wire:
 
 	func carry(from: String, to: String, text: String, sure: bool) -> void:
 		if old.has(to) or old.has(from):
-			var m: Dictionary = JSON.parse_string(text)
+			var said: Variant = JSON.parse_string(text)
+			var m: Dictionary = said if said is Dictionary else {}
 			if m.get("k") == "x" and m.x == "inside":
 				m.x = "never_heard_of"
 				m.w = {}
 			elif m.get("k") == "x" and m.x == "down":
 				m.w.erase("in")
-			text = JSON.stringify(m)
+			text = JSON.stringify(m) if said is Dictionary else text
 		super.carry(from, to, text, sure)
 
 

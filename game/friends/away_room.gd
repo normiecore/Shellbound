@@ -144,7 +144,8 @@ func _put_up(uid: int, n: int) -> void:
 	game.person.action = ""
 	game.person.visible = true
 	game.person.reparent(room, false)
-	game.walker.enter(game.free_tile_near(room.door_tile()), room.tile_middle, game.open_at_home)
+	# Two steps in, so that the door stays clear for the next one.
+	game.walker.enter(game.free_tile_near(room.door_tile() - Vector2i(2, 0)), room.tile_middle, game.open_at_home)
 	game.person.rotation.y = -PI * 0.5
 	game.hud.show_labels({})
 	game.view.recentre()

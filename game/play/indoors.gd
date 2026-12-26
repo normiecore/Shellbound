@@ -130,7 +130,7 @@ func _put_up(uid: int, n: int) -> void:
 	game.person.action = ""
 	game.person.visible = true
 	game.person.reparent(room, false)
-	game.walker.enter(game.free_tile_near(room.door_tile()), room.tile_middle, game.open_at_home)
+	game.walker.enter(game.free_tile_near(room.door_tile() - Vector2i(2 if game.together.hosting() else 0, 0)), room.tile_middle, game.open_at_home)
 	game.person.rotation.y = -PI * 0.5
 	game.hud.set_goal("")
 	game.hud.cog_wants = 0.0
