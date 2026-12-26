@@ -133,6 +133,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	}
 	tell(@"signed_in", @{@"id": player.gamePlayerID ?: @"", @"name": player.displayName ?: @"",
 		@"allowed": @(!player.isMultiplayerGamingRestricted),
+		@"personal": @(!player.isUnderage && !player.isPersonalizedCommunicationRestricted),
 		@"most": @([GKMatchRequest maxPlayersAllowedForMatchOfType:GKMatchTypePeerToPeer])});
 }
 

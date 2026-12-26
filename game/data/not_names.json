@@ -1,5 +1,5 @@
 {
- "note": "Rude words that a name for friends to see can't have in it, each letter moved on by thirteen so that nobody has to read them. `inside` counts anywhere in a name, `whole` only as a word by itself, because many good names have one of those in them. `good` are names and words that are fine all the same, and `good_pairs` a first name with what may follow it. `letters` says which of ours each other letter looks like.",
+ "note": "Rude words that a name for friends to see can't have in it, each letter moved on by thirteen so that nobody has to read them. `inside` counts anywhere in a name, `whole` only as a word by itself, because many good names have one of those in them. `good` are names and words that are fine all the same, and `good_pairs` a first name with what may follow it. `said_fine` are words that are only wrong in a name and may be written to a friend, and `said_never` words together that may not. `letters` says which of ours each other letter looks like.",
  "inside": [
   "shpx",
   "phag",
@@ -92,6 +92,23 @@
   "fhvpvqr",
   "cbea",
   "cbeab"
+ ],
+ "said_fine": [
+  "qnza",
+  "penc",
+  "xvyy",
+  "xvyyf",
+  "ubr",
+  "gvg"
+ ],
+ "said_never": [
+  "xvyy lbhefrys",
+  "xvyy hefrys",
+  "xvyy he frys",
+  "xlf",
+  "tb qvr",
+  "unat lbhefrys",
+  "fraq ahqrf"
  ],
  "good": [
   "raccoon",
