@@ -453,7 +453,7 @@
   "gift_back": "Your present didn't get as far as your friend, so it's back in the satchel.",
   "gift_sent": "Your parcel is on its way to {name}'s garden.",
   "gift_waits": "{name} hasn't found your last parcel yet. You can send another after that.",
-  "gift_one": "Your last parcel is still here for {name} to find. You can leave another after that.",
+  "gift_one": "{name} hasn't found your last parcel yet. You can leave another after that.",
   "gift_up_there": "Leave it up in the garden, where {name} will see it.",
   "called_sent": "{name} has sent you a parcel. It's in the garden.",
   "called_gift": "{name} came by while you were out. There's a parcel.",
