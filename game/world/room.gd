@@ -62,6 +62,8 @@ func dress() -> void:
 		_finish.append(_look.put_mesh(RoomModels.mat(), self, tile_middle(door_tile()) + Vector3(0.26, 0, 0), false))
 		if stair != null:
 			_finish.append(_look.put_mesh(HouseView.sample("stairs"), self, tile_middle(stair)))
+	if side_tile() != null:
+		_finish.append(_look.put_mesh(RoomModels.mat(), self, tile_middle(side_tile()) - Vector3(0.26, 0, 0), false))
 	_spill = _look.put_mesh(null, self, middle, false)
 	_finish.append(_spill)
 	for side: String in RoomModels.SIDES:
@@ -77,7 +79,7 @@ func dress() -> void:
 		if _deck:
 			_look.put_mesh(RoomModels.rail(long), node, Vector3.ZERO, false)
 			continue
-		_look.put_mesh(RoomModels.wall(side, long, INF if upstairs else _door_at(), style), node, Vector3.ZERO, false)
+		_look.put_mesh(RoomModels.wall(side, long, _door_at(side), style), node, Vector3.ZERO, false)
 		if RoomModels.window_of(side, long) != Vector2.ZERO:
 			_panes[side] = _look.put_mesh(null, node, Vector3.ZERO, false)
 			_dress_window(side, long, node)
@@ -149,9 +151,29 @@ func _long(side: String) -> float:
 	return size.x if side in ["back", "front"] else size.y
 
 
-## How far along its wall the door is.
-func _door_at() -> float:
-	return DOOR_ROW[level] + 0.5 - Content.rect_of(level).size.y * 0.5
+## How far along this wall a door is, or INF where there is none.
+func _door_at(side: String) -> float:
+	var r := Content.rect_of(level)
+	if side == "left" and side_tile() != null:  # Drawn from the other end.
+		return r.size.y * 0.5 - 0.5 - (side_tile().y - r.position.y)
+	return DOOR_ROW[level] + 0.5 - r.size.y * 0.5 if side == "right" and DOOR_ROW.has(level) else INF
+
+
+## The tile before the door into the room that somebody drew against this house, or null.
+func side_tile() -> Variant:
+	return House.side_door_here(sim)
+
+
+func side_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if side_tile() == null:
+		return out
+	var on_mat := tile_middle(side_tile()) + Vector3(-0.26, 0.03, 0)
+	out.append(on_mat)
+	if _walls.left.visible:
+		for y: float in [0.45, 0.9, 1.35]:
+			out.append(Vector3(_bounds(level).position.x, on_mat.y + y, on_mat.z))
+	return out
 
 
 ## The tile just inside the door of one of these, and upstairs, where there is none, the one above that.

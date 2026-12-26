@@ -55,7 +55,7 @@ static func _is_under(thing: Dictionary, sim: Sim) -> bool:
 static func drawn(thing: Dictionary, sim: Sim) -> String:
 	if Groundwork.is_surface(thing.id) and _is_under(thing, sim):
 		return thing.id + "~under"
-	if thing.id == Land.LAWN and (there[1].has(Sim.tile_of(thing)) if not there.is_empty() else not sim.item_at(Sim.tile_of(thing), true).is_empty()):  # Nothing comes up through a rug.
+	if thing.id == Land.LAWN and (there[1].has(Sim.tile_of(thing)) if not there.is_empty() else not sim.item_at(Sim.tile_of(thing), true).is_empty()) or thing.id == Land.LAWN and House.is_room(sim, Sim.tile_of(thing)):  # Nothing comes up through a rug, or a floor.
 		return "lawn~flat"
 	if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):
 		return "lawn~new"

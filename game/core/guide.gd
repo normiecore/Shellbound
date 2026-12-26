@@ -477,7 +477,7 @@ static func _nice_to_try(sim: Sim, out: Array) -> void:
 		_add(out, "sky", "sky")
 	if not sim.seen("dressed"):
 		for item: Dictionary in sim.state.home.items:
-			var hung := Wardrobe.on_line(sim, int(item.uid)) if item.id == "washing_line" else {}
+			var hung := Wardrobe.on_line(sim, int(item.uid)) if Sizes.kind(item.id) == "washing_line" else {}
 			if not hung.is_empty():
 				_add(out, "wear", "thing", {"thing": Wardrobe.about(hung.values()[0].id).name.to_lower()}, {"uid": int(item.uid)})
 				break
@@ -527,8 +527,8 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 		var line := Tales.line_of(sim)
 		if not line.is_empty():
 			_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(line.uid)})
-		elif not _behind_a_door(sim, out, "washing_line", "sock_inside", {"thing": "washing line"}) and sim.stored_count("washing_line") > 0:
-			_add(out, "sock_line", "satchel", {}, {"show": "washing_line"})
+		elif not _behind_a_door(sim, out, "washing_line", "sock_inside", {"thing": "washing line"}) and Sizes.stored(sim, "washing_line") != "":
+			_add(out, "sock_line", "satchel", {}, {"show": Sizes.stored(sim, "washing_line")})
 
 
 # --- Any other time ---------------------------------------------------------------------------------------------------
