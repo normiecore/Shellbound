@@ -33,6 +33,10 @@ var PAGES := {
 		main.satchel.open("making"),
 	"sew": func() -> void: main.satchel.open("sewing"),
 	"cook": func() -> void: main.satchel.open("cooking"),
+	"recipes_islands": func() -> void:  # The longest words about what goes in.
+		main.sim.state.kitchen.recipes_utc.island_crumble = main.clock.now()
+		main.cooking.open_page()
+		main.crabs.book.show_one("island_crumble"),
 	"dress": func() -> void: main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c)),
 	"looks": func() -> void: main.dressing.open_looks(),
 	"mind": func() -> void: main.hopes.open_page(),
@@ -69,6 +73,11 @@ var PAGES := {
 	"tides_one": func() -> void:
 		main.tides.open_page()
 		main.tides.page.show_one(Tides.met(main.sim)[0]),
+	"tides_letters": func() -> void:
+		Tides.of(main.sim).letters = 2  # The second can be answered.
+		Tides.of(main.sim).erase("replies")
+		main.tides.open_page()
+		main.tides.page.show_mine(),
 	"cups": func() -> void: main.cups.open_page(),
 	"cups_one": func() -> void: main.cups.open_page(Cups.of(main.sim)[0]),
 	"cups_then_one": func() -> void:

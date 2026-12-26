@@ -178,11 +178,13 @@ func _next_picture(thing: Dictionary, seen: Image) -> void:
 	var ids := Paintings.ids(sim)
 	var at := ids.find(before)
 	gesture("tie", 0.6)
+	var mine: String = own(thing, "mine", "")
+	if before != "":
+		game.arrange.changed(thing, _show_again.bind(int(thing.uid), before, mine, Paintings.all(sim).duplicate()))
 	if at + 1 < ids.size():
 		game.sound.effect("page", 1.1, 0.8)
 		keep(thing, "shows", ids[at + 1])
 		return
-	var mine: String = own(thing, "mine", "")
 	if mine != "" and not Paintings.is_shown(sim, mine, int(thing.uid)):
 		Paintings.remove(sim, mine)
 	var id := Paintings.add(sim, seen, game.clock.now())
@@ -190,6 +192,30 @@ func _next_picture(thing: Dictionary, seen: Image) -> void:
 	game.sound.effect("knock", 1.5, 0.5)
 	keep(thing, "shows", id)
 	say("look", 3.6)
+
+
+## Undo beside a frame: it shows what it did before the last touch, also if that had been painted over. `were` is all the
+## paintings there were then.
+func _show_again(uid: int, before: String, mine: String, were: Array) -> void:
+	var thing: Dictionary = game.sim.by_uid(uid)
+	if thing.is_empty():
+		return
+	var over: String = own(thing, "mine", "")
+	if over != mine:
+		var list: Array = Paintings.all(game.sim)
+		if not Paintings.is_shown(game.sim, over, uid):
+			Paintings.remove(game.sim, over)
+		var first := 0
+		for painting: Dictionary in were:  # Back where it was in the row. What came meanwhile stays.
+			var i := list.find_custom(func(p: Dictionary) -> bool: return p.id == painting.id)
+			if i < 0:
+				list.insert(first, painting)
+				i = first
+			first = i + 1
+		thing.look.mine = mine
+	game.sound.effect("page", 0.95, 0.8)
+	game.hud.hush()
+	keep(thing, "shows", before)
 
 
 func _touch_line(thing: Dictionary, at: Vector2) -> void:

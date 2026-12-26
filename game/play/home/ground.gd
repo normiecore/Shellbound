@@ -150,7 +150,7 @@ func _eat_from(thing: Dictionary, at: Vector2) -> bool:
 	var up := func() -> void:
 		var now: Dictionary = game.sim.by_uid(uid)
 		var left: Array = own(now, "dishes", []).duplicate()
-		if dish not in left or game.cooking._bites > 0.0:  # One at a time.
+		if dish not in left or game.cooking.mouth_full():
 			return
 		left.erase(dish)
 		Kitchen.give_bowl(game.sim, dish)
