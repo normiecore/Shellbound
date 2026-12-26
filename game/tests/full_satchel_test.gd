@@ -97,6 +97,14 @@ func what_is_at_hand() -> void:
 	check(int(Carry.pack(s).driftwood) == 4, "at home what lies there is used first")
 	s.state.bag.materials.driftwood = 1
 	check(int(Carry.pack(s).driftwood) == 1, "then what is in the satchel")
+	var field := fresh(Fields.PLOUGH.duplicate())
+	check(Fields.can_mend_plough(field), "a plough could be mended with all there is")
+	field.go_ashore(T0)
+	check(not Fields.can_mend_plough(field), "but not ashore with what stayed at home")
+	field.come_home(T0 + 60.0)
+	field.state.pack = Fields.PLOUGH.duplicate()
+	field.go_ashore(T0 + 120.0)
+	check(Fields.can_mend_plough(field) and Fields.mend_plough(field) and Carry.pack(field).is_empty(), "with it brought along it can, and it is used up")
 
 
 func nothing_is_lost() -> void:

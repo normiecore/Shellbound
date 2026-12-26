@@ -501,6 +501,8 @@ func crab_name() -> String:
 func where_from(kind: String) -> String:
 	if Materials.SPECIAL.has(kind) and not Stages.is_wanted(sim, kind):  # It has been found.
 		return ""
+	if sim.ashore and int(sim.state.bag.materials.get(kind, 0)) > Carry.at_hand(sim, kind):
+		return words.home.stuff_at_home
 	var where := sim.where_is(kind, clock.now())
 	var said: Dictionary = words.home.stuff_where
 	return (said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})

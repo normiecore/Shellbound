@@ -57,6 +57,8 @@ func case_everything_has_a_name_and_a_word_about_it() -> void:
 func case_what_is_said_to_take_something_does() -> void:
 	var dish: String = Kitchen.dishes().keys()[0]
 	var ids: Array = main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) == Content.SOLID and not Sites.is_site(id))
+	ids.erase(Carry.PILE)
+	ids.append(Carry.PILE)  # Not in the same garden as a storehouse, which takes it in.
 	var left_out := []
 	for from in range(0, ids.size(), 4):
 		var some: Array = ids.slice(from, from + 4)
