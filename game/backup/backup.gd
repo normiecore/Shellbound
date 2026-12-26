@@ -30,7 +30,8 @@ var _open_for := 0.0
 var _changed := false
 var _on_purpose := false  ## The player asked to start again, so there is no lost home to look for.
 var _before := {}  ## The notes as they were, while there is a home here that can't be read. It may open yet, and they are its own.
-var _page: Node  ## Settings > Homes, while it is on the screen.
+var _page: Node  ## Settings > Homes, or its Backups, while it is on the screen.
+var _again: Callable  ## Lays that page once more.
 var _next := EVERY
 var _filing := false  ## The share sheet that is open is for a home, not a postcard.
 
@@ -143,7 +144,7 @@ func _on_apple(event: Dictionary) -> void:
 			if on:
 				_think()
 			if is_instance_valid(_page) and _page == game.hud._sheet:
-				open_page(false)
+				_again.call()
 		"shared", "share_failed":
 			if _filing:
 				_filing = false
@@ -367,10 +368,6 @@ func _older() -> Array:
 	return out
 
 
-func has_kept() -> bool:
-	return not game.save_file.kept().is_empty() or DirAccess.dir_exists_absolute(_spare_folder())
-
-
 func _spare_folder() -> String:
 	return game.save_file.path.get_basename() + "_spares"
 
@@ -378,24 +375,71 @@ func _spare_folder() -> String:
 # --- Settings > Homes ---------------------------------------------------------------------------------------------
 
 
-func open_page(look := true) -> void:
-	if not can():
-		open_list(0)
-		return
+## Each home once, whatever days there are of it, with the one that is open at the top.
+func open_page(look := true, from := 0) -> void:
 	var words: Dictionary = game.words.backup
-	var say: String = words.off
-	if on:
-		say = words.full if told_full else (words.kept % _when(last_kept) if last_kept else words.not_yet)
-	var options := [[words.turn_off if on else words.turn_on, func() -> void:
-		switch()
-		open_page()], [words.others, open_list.bind(0)]]
-	if not on and not copies.all.is_empty():
-		options.append([words.delete, _ask_delete])
-	options.append([words.back, game.open_settings.bind(true)])  # It is behind More.
-	game.hud.open_choice(say, options)
+	var here := _here()
+	var others := by_home().filter(func(days: Array) -> bool: return not _is_here(days[0]))
+	var rows := []
+	if from == 0:
+		rows.append(["home", words.home_of % here, words.here, true, open_days.bind("", 0)])
+	var dates := _dates(others.map(func(days: Array) -> int: return days[0].at))
+	for i in range(from, mini(from + PAGE, others.size())):
+		var days: Array = others[i]
+		rows.append(["home", words.home_of % _name_of(days[0]), dates[i], false, _confirm.bind(days[0], open_page.bind(false, from))])
+	var under := []
+	if from == 0:
+		under.append([[words.start_new, ask_new], [words.backups, open_backups]])
+	if others.size() > from + PAGE:
+		under.append([[words.more, open_page.bind(false, from + PAGE)]])
+	under.append([[words.back, game.open_settings.bind(true) if from == 0 else open_page.bind(false, maxi(0, from - PAGE))]])  # It is behind More.
+	game.hud.open_rows(words.homes, "", rows, under)
+	_shown(open_page.bind(false, from), look)
+
+
+## `again` lays the page that is open now once more, when iCloud has said what is there.
+func _shown(again: Callable, look := false) -> void:
 	_page = game.hud._sheet
-	if look:
+	_again = again
+	if look and can():
 		_look(true)
+
+
+func _here() -> String:
+	var name: String = game.sim.state.crab.get("name", "")
+	return name if name != "" else game.words.backup.unnamed
+
+
+func _is_here(copy: Dictionary) -> bool:
+	return copy.get("home", "") == game.sim.state.get("save_id")
+
+
+## The question before a new home.
+func ask_new() -> void:
+	var words: Dictionary = game.words.backup
+	game.hud.open_rows(words.new_sure, words.new_note % (words.home_of % _here()), [], [[[words.start_new, game.start_again]], [[words.back, open_page.bind(false)]]])
+
+
+func open_backups(look := true) -> void:
+	var words: Dictionary = game.words.backup
+	var rows := []
+	var note := ""
+	if can():
+		rows.append(["cloud", words.to_cloud, in_short(), on, func() -> void:
+			switch()
+			open_backups()])
+		note = words.off if not on else words.full if told_full else ""
+		if ProjectSettings.get_setting("shellbound/test_version", false):  # So that iCloud can be tried on one phone with nothing to lose.
+			rows.append(["down", words.to_files, words.to_files_note % (words.home_of % _here()), false, save_to_files])
+			rows.append(["home", words.from_files, words.stays % (words.home_of % _here()), false, open_from_files])
+	else:
+		note = words.no_cloud
+	var under := []
+	if can() and not on and not copies.all.is_empty():
+		under.append([[words.delete, _ask_delete]])
+	under.append([[words.back, open_page.bind(false)]])
+	game.hud.open_rows(words.backups, note, rows, under)
+	_shown(open_backups.bind(false), look)
 
 
 ## What the switch on the first page of Settings says, beginning with "on" or "off".
@@ -434,25 +478,56 @@ func homes() -> Array:
 	return list
 
 
-func open_list(from: int) -> void:
+## The same homes, but all the days of one home together, newest first.
+func by_home() -> Array:
+	var out := {}
+	for copy: Dictionary in homes():
+		(out.get_or_add(_id_of(copy), []) as Array).append(copy)
+	return out.values()
+
+
+func _id_of(copy: Dictionary) -> String:
+	return str(copy.get("home", "")) if copy.get("home") else str(copy.get("writer", ""))
+
+
+## Every day there is of one home. "" is the home that is open.
+func open_days(home: String, from: int) -> void:
 	var words: Dictionary = game.words.backup
-	var list := homes()
-	var options := []
-	for copy: Dictionary in list.slice(from, from + PAGE):
-		options.append(["%s, %s" % [_name_of(copy), _when(copy.at)], _confirm.bind(copy, from)])
-	if list.size() > from + PAGE:
-		options.append([words.more, open_list.bind(from + PAGE)])
-	options.append([words.back, (open_page if can() else game.open_settings.bind(true)) if from == 0 else open_list.bind(maxi(0, from - PAGE))])
-	game.hud.open_choice((words.list if can() else game.words.saving.homes) if not list.is_empty() else words.none, options)
+	var days := homes().filter(func(c: Dictionary) -> bool: return _is_here(c) if home == "" else _id_of(c) == home)
+	var rows := []
+	var dates := _dates(days.map(func(c: Dictionary) -> int: return c.at))
+	for i in range(from, mini(from + PAGE, days.size())):
+		var copy: Dictionary = days[i]
+		rows.append(["home", dates[i], words.day_note % [copy.things, _phrase(copy.on)], false, _confirm.bind(copy, open_days.bind(home, from))])
+	var under := []
+	if days.size() > from + PAGE:
+		under.append([[words.more, open_days.bind(home, from + PAGE)]])
+	var before := open_page.bind(false)
+	if from > 0:
+		before = open_days.bind(home, maxi(0, from - PAGE))
+	elif home != "" and not days.is_empty():
+		before = _confirm.bind(days[0], open_page.bind(false))
+	under.append([[words.back, before]])
+	var title: String = words.home_of % (_here() if home == "" or days.is_empty() else _name_of(days[0]))
+	game.hud.open_rows(title, words.no_days if days.is_empty() else words.days, rows, under)
 
 
-func _confirm(copy: Dictionary, from: int) -> void:
+## The question before a home, or an earlier day of one, takes the place of the one that is open. `back` is the page before.
+func _confirm(copy: Dictionary, back: Callable) -> void:
 	var words: Dictionary = game.words.backup
 	if not HomeCopies.can_open(copy):
-		game.hud.open_choice(words.too_new, [[words.back, open_list.bind(from)]])
+		game.hud.open_rows(words.home_of % _name_of(copy), words.too_new, [], [[[words.back, back]]])
 		return
-	game.hud.open_choice(words.confirm % [_name_of(copy), _when(copy.at), _phrase(copy.on), copy.things],
-			[[words.open_it, take.bind(copy)], [words.back, open_list.bind(from)]])
+	var here: String = words.home_of % _here()
+	var name: String = words.home_of % _name_of(copy)
+	var says: String = words.as_it_was % [_date(copy.at), _phrase(copy.on), copy.things]
+	if _is_here(copy):
+		game.hud.open_rows(words.go_back_sure % _date(copy.at), says + " " + words.now_kept, [], [[[words.go_back % _date(copy.at), take.bind(copy)]], [[words.back, back]]])
+		return
+	var under := [[words.back, back]]
+	if by_home().any(func(days: Array) -> bool: return days.size() > 1 and days[0] == copy):
+		under.push_front([words.earlier, open_days.bind(_id_of(copy), 0)])
+	game.hud.open_rows(words.go_sure % name, says + " " + words.stays_so % here, [], [[[words.go % name, take.bind(copy)]], under])
 
 
 func _ask_delete() -> void:
@@ -463,7 +538,7 @@ func _ask_delete() -> void:
 		copies.all.clear()
 		last_kept = 0
 		_write_notes()
-		open_page()], [words.back, open_page]])
+		open_backups()], [words.back, open_backups]])
 
 
 # --- A copy in the Files app, for testers ---------------------------------------------------------------------------
@@ -495,9 +570,9 @@ func _filed(done: bool) -> void:
 		return
 	var words: Dictionary = game.words.backup
 	if done:
-		game.hud.open_choice(words.filed, [[words.check_file, open_from_files], [words.back, game.open_testing]])
+		game.hud.open_choice(words.filed, [[words.check_file, open_from_files], [words.back, open_backups.bind(false)]])
 	else:
-		game.hud.open_choice(words.not_filed, [[words.back, game.open_testing]])
+		game.hud.open_choice(words.not_filed, [[words.back, open_backups.bind(false)]])
 
 
 func open_from_files() -> void:
@@ -508,9 +583,9 @@ func _from_file(event: Dictionary) -> void:
 	if _is_out():
 		return
 	var words: Dictionary = game.words.backup
-	var back := [words.back, game.open_testing]
+	var back := [words.back, open_backups.bind(false)]
 	if not event.get("chosen", false):
-		game.open_testing()
+		open_backups(false)
 		return
 	var copy := HomeCopies.read(str(event.get("text", "")))
 	if copy.is_empty():
@@ -520,7 +595,7 @@ func _from_file(event: Dictionary) -> void:
 	elif HomeCopies.open(copy).is_empty():
 		game.hud.open_choice(words.broken, [back])
 	else:
-		game.hud.open_choice(words.file_opens % [_name_of(copy), _when(copy.at), copy.things], [[words.open_it, take.bind(copy)], back])
+		game.hud.open_choice(words.file_opens % [_name_of(copy), _when(copy.at), copy.things, words.home_of % _here()], [[words.go % (words.home_of % _name_of(copy)), take.bind(copy)], back])
 
 
 # --- Words --------------------------------------------------------------------------------------------------------
@@ -538,6 +613,16 @@ func _name_of(copy: Dictionary) -> String:
 	return copy.crab if copy.crab != "" else game.words.backup.unnamed
 
 
+## Plain dates for a list, with the time as well for those that share a day.
+static func _dates(all: Array) -> Array:
+	var days := all.map(_date)
+	return range(all.size()).map(func(i: int) -> String:
+		if days.count(days[i]) == 1:
+			return days[i]
+		var t := Time.get_datetime_dict_from_unix_time(int(all[i]) + int(GameClock.zone()))
+		return "%s, %d:%02d" % [days[i], t.hour, t.minute])
+
+
 func _when(at: int) -> String:
 	var zone := int(GameClock.zone())
 	var then := at + zone
@@ -551,6 +636,12 @@ func _when(at: int) -> String:
 		return "yesterday at " + hour
 	if ago < 7:
 		return "%s at %s" % [["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][t.weekday], hour]
+	return _date(at)
+
+
+## The day alone, such as "20 December".
+static func _date(at: int) -> String:
+	var t := Time.get_datetime_dict_from_unix_time(at + int(GameClock.zone()))
 	return "%d %s" % [t.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][t.month]]
 
 
