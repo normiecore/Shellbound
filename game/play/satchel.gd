@@ -114,6 +114,10 @@ func _process(dt: float) -> void:
 func open(what_for := "", show := "") -> void:
 	if game.hud.is_open() or game.crabs.busy():
 		return
+	if _touching and game.hud.cloth.open:  # Another tray is laid out under a finger. What it was on is gone, and letting go does nothing.
+		lose_finger()
+		_touching = true
+		_moved = true
 	mode = what_for
 	only = ""
 	many = 1

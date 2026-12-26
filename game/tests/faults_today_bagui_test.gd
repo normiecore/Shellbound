@@ -178,6 +178,35 @@ func case_today_words_stay_on_the_screen() -> void:
 	main.hud.resize_words()
 
 
+## Somebody walks to the sewing basket, and looks into the satchel on the way. The basket opens under a finger that rests on
+## something, and there are fewer things in it.
+func case_today_another_tray_opens_under_a_finger() -> void:
+	await calm()
+	await satchel()
+	some_things(40)
+	main.satchel.fill()
+	cloth().begin(4)
+	await wait(0.3)
+	var on := 17
+	touch(cloth().middle_of(on), true)
+	await process_frame
+	check(main.satchel._pull == on, "a finger is on a thing")
+	main.satchel.open("hang")
+	check(cloth().things.size() <= on, "there are fewer: %d" % cloth().things.size())
+	await wait(0.4)
+	touch(Vector2(195, 780), false)
+	await wait(0.4)
+	check(cloth().open and main.satchel.mode == "hang" and not main.satchel._touching, "letting go does nothing there")
+	touch(cloth().middle_of(0), true)
+	main.satchel.open("cooking")
+	slide_to(cloth().middle_of(0) + Vector2(4, 3), cloth().middle_of(0))
+	touch(cloth().middle_of(0), false)
+	await wait(0.4)
+	check(cloth().open and main.cooking.pot.is_empty(), "and nothing goes into the pot by itself: %s" % [main.cooking.pot])
+	main.satchel._roll_up()
+	await wait(0.5)
+
+
 ## Anything at all, by one finger or two, on every page and at every size of words. It never ends with a row cut in half,
 ## a thing out of reach or a tray that can't be closed.
 func case_today_fingers_that_do_anything() -> void:
