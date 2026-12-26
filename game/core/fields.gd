@@ -213,6 +213,13 @@ static func can_water(sim: Sim, place: String, b: String, now: float) -> bool:
 	return at >= 0 and at < 2 and int(_in(sim, place, b).get("cared", -1)) < at
 
 
+## Seconds until what stands there is bigger, or bears again.
+static func waits(sim: Sim, place: String, b: String, now: float) -> float:
+	var p := _in(sim, place, b)
+	var at := stage(sim, place, b, now)
+	return float(p.get("gift_utc", now)) - now if at == 2 else _half(sim, place, p.id) * (at + 1) - (now - float(p.t))
+
+
 ## Works once in each stage.
 static func water(sim: Sim, place: String, b: String, now: float) -> bool:
 	if not can_water(sim, place, b, now):

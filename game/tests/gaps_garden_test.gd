@@ -67,3 +67,22 @@ func case_a_pot_gets_what_it_asked_for() -> void:
 	main.satchel._do()
 	await wait(2.0)
 	check(sim.item_at(Sim.tile_of(sim.state.home.plants[-1])).is_empty(), "from the satchel alone it goes on open ground, as before")
+
+
+## A bed ashore told neither what grew in it nor when to come back, which a plant at home always does.
+func case_a_bed_says_what_grows_and_when() -> void:
+	await by_the_field(1)
+	var now: float = main.clock.now()
+	Fields.put_in(sim, "long_sand", "0_0", "seed", "pigface", now)
+	Fields.water(sim, "long_sand", "0_0", now)
+	main.field._use_bed("long_sand", "0_0")
+	check(main.hud.toast_text().begins_with("Pigface. Bigger in "), "one that grows: " + main.hud.toast_text())
+	check(absf(Fields.waits(sim, "long_sand", "0_0", now) - 2700.0) < 5.0, "an hour here, less a quarter for the water: %s" % Fields.waits(sim, "long_sand", "0_0", now))
+	Fields.beds(sim, "long_sand")["0_0"].t = now - 90000.0
+	Fields.pick(sim, "long_sand", "0_0", now)
+	main.field._asked = ""
+	main.field._use_bed("long_sand", "0_0")
+	check(main.hud.toast_text().begins_with("Pigface. More pink flowers "), "one that was picked: " + main.hud.toast_text())
+	Revive.ensure(sim, "dunes")
+	Revive.plant(sim, "dunes", "plot_1", "sea_daisy", now)
+	check(absf(Revive.waits(sim, "dunes", "plot_1", now) - 8.0 * 3600.0) < 5.0, "in the dunes as at home")

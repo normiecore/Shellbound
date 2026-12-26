@@ -265,7 +265,7 @@ func _use_bed(place: String, b: String) -> void:
 		_asked_at = game.time()
 		var up := Fields.stage(sim, place, b, now) == 2
 		var at_home := Fields.pace(sim, place, id) > 1.0
-		game.hud.say(words.picked if up else words.fast if at_home else words.growing, 5.0)
+		game.hud.say(game.beds.of_a_plant(id, up, Fields.waits(sim, place, b, now), words.picked if up else words.fast if at_home else words.growing), 6.0)
 		game.sound.effect("plant", 1.0, 0.5)
 
 
