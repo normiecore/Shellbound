@@ -317,7 +317,7 @@
   "then_now": "As we found it, and as it is. Touch the picture for only today.",
   "turn": "Drag to turn it. Touch the words to change them.",
   "fresh": {"ferns": "A new edge: ferns, from the Green Pool.", "ice": "A new edge: ice, from the iceberg."},
-  "sent": "Sent. Somebody will be pleased with that.",
+  "sent": "Sent. Somebody will be pleased with that.", "in_photos": "That one is in your photos now.",
   "saved": "Saved with your downloads.",
   "trouble": "That didn't work. Give it another go in a moment."
  },
