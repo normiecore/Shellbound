@@ -485,7 +485,9 @@ func _set_side() -> void:
 		return
 	_line = found[0]
 	var before := BuildUndo.look(game.sim)
-	if House.set_side(game.sim, found[1][0], found[1][1], what.trim_prefix("side_")):
+	var kind := what.trim_prefix("side_")
+	var doors := House.ways_in(game.sim)
+	if House.set_side(game.sim, found[1][0], found[1][1], kind):
 		undo.keep(game.sim, before)
 		game.on_walls.sweep()
 		game.sim.mark_seen("house_drawn")
@@ -495,8 +497,13 @@ func _set_side() -> void:
 		game.hands._make_room()
 		game.sound.effect("place", 1.05, 0.8)
 		game.buzz(0.4)
+		if House.ways_in(game.sim).any(func(l: Vector3i) -> bool: return l != _line and l not in doors):
+			game.hud.say(game.words.hints.house_door_moved, 4.0)
 	else:
 		game.sound.effect("tap", 0.8, 0.5)
+		var why := House.why_side(game.sim, found[1][0], found[1][1], kind)
+		if why != "":
+			game.hud.say(game.words.hints["house_" + why], 4.0)
 
 
 ## The stairs of a house come up where it is touched.

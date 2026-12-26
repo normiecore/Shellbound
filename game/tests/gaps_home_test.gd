@@ -112,3 +112,29 @@ func case_what_hung_inside_is_told_of() -> void:
 	main.build.take_down(Vector2i(2, 3))
 	await wait(0.4)
 	check(sim.stored_count("wall_lamp") == 1 and main.hud.toast_text() == main.words.hints.house_down_hung, "it is said where that went: " + main.hud.toast_text())
+
+
+## Doors: the only way into a room can't be shut. That was refused with a tap and no word, and the wall that had been asked
+## for came by itself as soon as there was another way in.
+func case_the_only_way_in_stays() -> void:
+	await home([["bench", 2, 2], ["table", 1, 3], ["table", 3, 3]])
+	await room([Vector2i(2, 3)])
+	check(kind(Vector2i(2, 3), 2) == "door", "the front is the only way out")
+	var said := await touch_side("wall", Vector2i(2, 3))
+	check(kind(Vector2i(2, 3), 2) == "door" and said == main.words.hints.house_only, "it stays, and is told why: " + said)
+	check(House.at(sim, Vector2i(2, 3)).sides.is_empty() and not main.build.undo.can(sim), "nothing waits to change by itself")
+	sim.put_away(thing("table"))
+	sim.put_away(thing("table"))
+	main.home.refresh()
+	said = await touch_side("wall", Vector2i(2, 3))
+	check(kind(Vector2i(2, 3), 2) == "wall" and House.ways_in(sim).size() == 1 and said == main.words.hints.house_door_moved, "with another way in it is a wall, and it is said where the door went: " + said)
+	said = await touch_side("wall", Vector2i(2, 3))
+	check(said == "", "a wall that is one already needs no words: " + said)
+
+
+func case_a_bench_through_the_wall_is_told_of() -> void:
+	await home([["bench", 3, 3]])
+	await room([Vector2i(2, 3), Vector2i(3, 3)])
+	check(kind(Vector2i(3, 3), 1) == "open", "a bench half out keeps the wall open")
+	var said := await touch_side("wall", Vector2i(3, 3), 1)
+	check(kind(Vector2i(3, 3), 1) == "open" and said == main.words.hints.house_across, "and that is said: " + said)
