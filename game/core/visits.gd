@@ -571,6 +571,11 @@ static func invite(sim: Sim, now: float) -> Dictionary:
 	return d.invites[-1]
 
 
+## Whether somebody I don't know yet may come by an invitation.
+static func is_inviting(sim: Sim) -> bool:
+	return of(sim).invites.any(func(i: Dictionary) -> bool: return not i.has("over"))
+
+
 ## Those that have run out are taken away. Who came by one is still let in, however long their note has waited.
 static func end_invites(sim: Sim, now: float) -> void:
 	for i: Dictionary in of(sim).invites:

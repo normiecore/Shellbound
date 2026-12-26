@@ -542,6 +542,8 @@ func _join() -> void:
 	_there = to
 	await meeting.join(state)
 	if party != to or not is_together():
+		if away.on() and away.pal.is_empty():  # We were sent home, or asked over elsewhere, while the page was turning.
+			_walk_home()
 		return
 	company.settle(away.home)
 	for id: String in others():

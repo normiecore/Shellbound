@@ -146,11 +146,14 @@ func join(state: Dictionary) -> void:
 	if state.crab.place == away.sim.state.crab.place and state.crab.next_place == away.sim.state.crab.next_place:
 		away.join(state)
 		return
+	var of := together.party
 	together._turning = true
 	game.hud.close()
 	await game._turn_page(func() -> void:
-		if not away.pal.is_empty():
-			away.join(state))
+		if together.party == of and not away.pal.is_empty():  # Otherwise they have gone again, and it stays a copy.
+			away.join(state)
+		elif not away.pal.is_empty():
+			pal = {})
 	together._turning = false
 
 

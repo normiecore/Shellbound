@@ -723,7 +723,7 @@ func coming_in_for() -> float:
 
 func _tick() -> void:
 	var now := clock.now()
-	if now - sim.state.last_seen_utc > 120.0:
+	if is_behind():
 		_come_back(now)
 		return
 	_set_dark()
@@ -732,6 +732,11 @@ func _tick() -> void:
 	cooking.tick()
 	chill.place()
 	dressing.refresh()  # Rosy cheeks fade when the meal has worn off.
+
+
+## Whether the game was away for so long that the home has to catch up.
+func is_behind() -> bool:
+	return clock.now() - sim.state.last_seen_utc > 120.0
 
 
 ## The phone was put away with the game still open.
