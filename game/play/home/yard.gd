@@ -223,6 +223,7 @@ func _move_over(pieces: Array, from: Vector3, to: Dictionary) -> void:
 	var top := maxf(0.3, ObjectModels.height(to.id) * 0.45)
 	var end: Vector3 = node_of(to).to_global(Vector3(0, top, 0.1))
 	for i in pieces.size():
+		var hard: bool = pieces[i] in ["stone", "clay", "bricks", "copper", "sandstone"]
 		var flying := Node3D.new()
 		game.add_child(flying)
 		game.look.put_mesh(_piece(pieces[i]), flying)
@@ -236,7 +237,7 @@ func _move_over(pieces: Array, from: Vector3, to: Dictionary) -> void:
 		t.parallel().tween_property(flying, "scale", Vector3.ONE * 0.95, 0.85)
 		t.tween_callback(func() -> void:
 			flying.queue_free()
-			game.sound.effect("place_clay" if pieces[i] in ["stone", "clay", "bricks", "copper", "sandstone"] else "place", 1.0 + 0.05 * i, 0.5)
+			game.sound.effect("place_clay" if hard else "place", 1.0 + 0.05 * i, 0.5)
 			game.buzz(0.1)
 			if not still(to).is_empty():
 				game.home.pop(int(to.uid), 0.04, false))
