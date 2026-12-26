@@ -192,6 +192,8 @@ func stand_by(node: Node3D, side: int) -> void:
 		main.hud.close()
 		await wait(0.2)
 	main.close.finish()
+	if not is_instance_valid(node):  # At home they can be put up afresh meanwhile.
+		return
 	main.nipper._queue.clear()
 	main.view.recentre()
 	var inside: Node3D = main.shore if main.shore else main.home
