@@ -421,8 +421,9 @@ static func fire(sim: Sim, look: Dictionary, makes := "pot") -> Dictionary:
 	return item
 
 
-## Where the earth is in one that stands in the garden, and how large a plant fits, from 0 to 1.
-static func room(look: Variant) -> Vector2:
+## Where the earth is in one that stands in the garden, and how large a plant fits, from 0 to 1. `grows` is how much larger it
+## is there than on the wheel.
+static func room(look: Variant, grows := GROWS) -> Vector2:
 	var rings: Array = tidy(look).rings
-	var inside: float = (rings[-1][1] - WALL) * GROWS
-	return Vector2((height(rings) - 0.020) * GROWS, clampf(inside / 0.375, 0.4, 1.0))
+	var inside: float = (rings[-1][1] - WALL) * grows
+	return Vector2((height(rings) - 0.020) * grows, clampf(inside / 0.375, 0.4, 1.0))

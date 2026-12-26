@@ -22,7 +22,7 @@ const ON := {
 	"floor_cushion": [Vector3(0, 0.22, 0)], "patchwork_cushion": [Vector3(0, 0.23, 0)],
 }
 const WARM := ["stove"]  ## Only while they are lit.
-const WATER := ["tin_bath", "water_bowl", "fish_bowl", "clay_bowl"]
+const WATER := ["tin_bath", "water_bowl", "fish_bowl", "clay_bowl", "clay_fountain"]
 
 const UP := {"dining_chair": 0.45, "log_stool": 0.47, "armchair": 0.45}  ## How high somebody sits who eats at a table.
 

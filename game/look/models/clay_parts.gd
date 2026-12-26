@@ -49,7 +49,7 @@ static func _handle(m: MeshKit, line: PackedVector2Array, low: float, high: floa
 	m.tube([Vector3(-to, tall * high, 0), Vector3(-lerpf(to, far, 0.75), tall * (high + 0.02), 0), Vector3(-far, tall * lerpf(low, high, 0.58), 0),
 		Vector3(-lerpf(from, far, 0.60), tall * lerpf(low, high, 0.16), 0), Vector3(-from, tall * low, 0)],
 		[thick * 1.15, thick, thick * 0.92, thick * 0.92, thick], func(_u: float, v: float, p: Vector3) -> Color:
-			return paint.coat.lerp(paint.thin, 0.35 * smoothstep(0.75, 1.0, p.y / (tall * high))).lerp(paint.deep, 0.35 * v), 8, 16)
+			return paint.coat.lerp(paint.thin, 0.35 * smoothstep(0.75, 1.0, p.y / (tall * high))).lerp(paint.deep, 0.35 * v), 7, 10)
 
 
 ## From low on the belly up to as high as the rim, or the tea would run out before the pot was full.
@@ -58,7 +58,7 @@ static func _spout(m: MeshKit, line: PackedVector2Array, paint: Dictionary) -> v
 	var wide := Pottery.wide_at(line, tall * 0.42)
 	var out := wide + 0.125
 	m.tube([Vector3(wide - 0.035, tall * 0.36, 0), Vector3(wide + 0.030, tall * 0.46, 0), Vector3(out - 0.030, tall * 0.82, 0), Vector3(out + 0.012, tall * 1.04, 0)],
-		[0.052, 0.040, 0.024, 0.019], func(_u: float, v: float, _p: Vector3) -> Color: return paint.deep.lerp(paint.coat, smoothstep(0.0, 0.4, v)).lerp(paint.thin, smoothstep(0.9, 1.0, v)), 10, 16)
+		[0.052, 0.040, 0.024, 0.019], func(_u: float, v: float, _p: Vector3) -> Color: return paint.deep.lerp(paint.coat, smoothstep(0.0, 0.4, v)).lerp(paint.thin, smoothstep(0.9, 1.0, v)), 8, 10)
 	m.ball(Vector3(out + 0.014, tall * 1.05, 0), Vector3(0.012, 0.004, 0.012), paint.deep.darkened(0.6), 8, 4)
 
 
@@ -71,11 +71,11 @@ static func _lid(m: MeshKit, line: PackedVector2Array, paint: Dictionary) -> voi
 		var a := k * PI / 12.0
 		shape.append(Vector2((rim + 0.004) * cos(a), 0.018 + dome * sin(a)))
 	shape.append(Vector2(0.014, 0.018 + dome))
-	m.surf(24, shape.size() - 1, func(u: float, v: float) -> Vector3:
+	m.surf(20, shape.size() - 1, func(u: float, v: float) -> Vector3:
 		var p := shape[mini(roundi(v * (shape.size() - 1)), shape.size() - 1)]
 		return Vector3(cos(u * TAU) * p.x, tall + p.y, -sin(u * TAU) * p.x), func(_u: float, v: float, _p: Vector3) -> Color:
 			return paint.thin.lerp(paint.coat, smoothstep(0.15, 0.45, v)).lerp(paint.deep, 0.35 * smoothstep(0.75, 1.0, v)), true)
-	m.ball(Vector3(0, tall + 0.018 + dome + 0.016, 0), Vector3(0.027, 0.021, 0.027), paint.coat, 12, 8)
+	m.ball(Vector3(0, tall + 0.018 + dome + 0.016, 0), Vector3(0.027, 0.021, 0.027), paint.coat, 8, 6)
 
 
 # --- Lines ------------------------------------------------------------------------------------------------------------
@@ -193,21 +193,22 @@ static func tile(look: Dictionary) -> ArrayMesh:
 	m.stuff = "smooth"
 	var one := WareModels.about(look.get("ware", Wares.PLAIN), look.glaze)
 	var two := WareModels.about(look.over, look.get("over_glaze", "")) if look.has("over") else one
-	m.box(Vector3(0, 0.010, 0), Vector3(0.98, 0.020, 0.98), Color(one.body).darkened(0.25), Vector3.ZERO, 0.0)
+	m.box(Vector3(0, 0.010, 0), Vector3(1.0, 0.020, 1.0), Color(one.body).darkened(0.25), Vector3.ZERO, 0.0)
 	for i in 4:
 		var about: Dictionary = one if i in [0, 3] else two
-		var at := Vector3(i % 2 - 0.5, 0, i / 2 - 0.5) * 0.49
+		var at := Vector3(i % 2 - 0.5, 0, i / 2 - 0.5) * 0.50
 		var color := m.vary(Color(about.coat), 0.025)
 		m.surf(6, 6, func(u: float, v: float) -> Vector3:
 			var edge := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
-			return at + Vector3((u - 0.5) * 0.465, 0.040 - 0.020 * pow(edge, 9.0) + 0.002 * sin(u * 7.0 + i) * sin(v * 6.0), (v - 0.5) * 0.465), func(u: float, v: float, _p: Vector3) -> Color:
+			return at + Vector3((u - 0.5) * 0.475, 0.040 - 0.020 * pow(edge, 9.0) + 0.002 * sin(u * 7.0 + i) * sin(v * 6.0), (v - 0.5) * 0.475), func(u: float, v: float, _p: Vector3) -> Color:
 				var edge := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
 				return color.lerp(Color(about.deep), 0.45 * smoothstep(0.5, 0.92, edge)).lerp(Color(about.thin), 0.6 * smoothstep(0.96, 1.0, edge)))
 	return m.mesh()
 
 
-## Everything but the basin: a foot under it, a small bowl over it, and the water.
-static func fountain(look: Dictionary, grows: float) -> ArrayMesh:
+## Everything but the basin: a foot under it, a small bowl over it, and the water. Without `runs` nothing falls from the small
+## bowl. At home what falls moves, see falling().
+static func fountain(look: Dictionary, grows: float, runs := true) -> ArrayMesh:
 	var m := MeshKit.new(12)
 	m.glow = WareModels.LIT
 	m.stuff = "smooth"
@@ -217,7 +218,7 @@ static func fountain(look: Dictionary, grows: float) -> ArrayMesh:
 	var tall := line[-1].y
 	var rim := line[-1].x
 	m.tube([Vector3(0, 0.03, 0), Vector3(0, tall * 0.9, 0), Vector3(0, tall + 0.10, 0)], [0.050, 0.030, 0.024], func(_u: float, v: float, _p: Vector3) -> Color: return paint.deep.lerp(paint.coat, v), 10, 8)
-	var top := tall + 0.10
+	var top := tall + TOP_HIGH
 	var small := PackedVector2Array([Vector2(0.018, -0.012), Vector2(0.060, 0.004), Vector2(0.092, 0.028), Vector2(0.106, 0.050), Vector2(0.100, 0.054), Vector2(0.084, 0.032), Vector2(0.010, 0.020)])
 	m.surf(20, small.size() - 1, func(u: float, v: float) -> Vector3:
 		var p := small[roundi(v * (small.size() - 1))]
@@ -225,8 +226,63 @@ static func fountain(look: Dictionary, grows: float) -> ArrayMesh:
 	for pool: Array in [[rim - Pottery.WALL * 1.1, tall * 0.80], [0.093, top + 0.044]]:
 		m.surf(20, 3, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * pool[0] * (1.0 - v), pool[1] + 0.002 * sin(v * 9.0), -sin(u * TAU) * pool[0] * (1.0 - v)),
 			func(_u: float, v: float, _p: Vector3) -> Color: return WATER.lerp(Color("c4ecee"), v), true)
-	for i in 4:  # It runs over in four places.
+	for i in 4 if runs else 0:  # It runs over in four places.
 		var a := i * TAU / 4.0 + 0.4
 		var way := Vector3(cos(a), 0, sin(a))
 		m.tube([way * 0.098 + Vector3(0, top + 0.052, 0), way * 0.122 + Vector3(0, top + 0.030, 0), way * 0.132 + Vector3(0, tall * 0.78, 0)], [0.006, 0.0075, 0.010], Color("d6f2f2"), 5, 6)
+	return m.mesh()
+
+
+const TOP_WIDE := 0.106  ## The small bowl of a fountain, on the wheel, and how high it stands over the rim of the basin.
+const TOP_HIGH := 0.10
+
+
+## The water of a fountain that moves, for look/shaders/fountain.gdshader: red is how far it has fallen, or how far out a point
+## of a pool is, green how far round, and blue 1 for a pool. One drawing.
+static func falling(look: Dictionary, grows: float) -> ArrayMesh:
+	var m := MeshKit.new(13)
+	m.xf = Transform3D(Basis.from_scale(Vector3.ONE * grows), Vector3.ZERO)
+	var line := Pottery.outline(look.rings, 32)
+	var tall := line[-1].y
+	var top := tall + TOP_HIGH
+	var low := tall * 0.80 + 0.004
+	for i in 8:
+		var a := i * TAU / 8.0 + 0.4
+		var way := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-sin(a), 0, cos(a)) * (0.017 if i % 2 == 0 else 0.010)
+		m.surf(2, 10, func(u: float, v: float) -> Vector3:
+			var out := TOP_WIDE - 0.012 + 0.034 * sqrt(v)
+			return way * (out + 0.004 * sin(u * PI)) + side * (u * 2.0 - 1.0) * (1.0 - 0.35 * sin(v * PI)) + Vector3(0, lerpf(top + 0.053, low, v * v) + 0.006 * sin(minf(v * 5.0, 1.0) * PI), 0),
+			func(u: float, v: float, _p: Vector3) -> Color: return Color(v, fposmod(u * 0.33 + i * 0.37, 1.0), 0.0))
+	for pool: Array in [[line[-1].x - Pottery.WALL * 1.2, low], [0.092, top + 0.047]]:
+		m.surf(24, 4, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * pool[0] * (1.0 - v), pool[1], -sin(u * TAU) * pool[0] * (1.0 - v)),
+			func(u: float, v: float, _p: Vector3) -> Color: return Color(1.0 - v, u, 1.0), true)
+	return m.mesh()
+
+
+# --- Where it pours ---------------------------------------------------------------------------------------------------
+
+
+## The mouth of the spout of a teapot, or the lip of a jug, in the size it stands in: what leaves it leaves it here.
+static func spout(makes: String, look: Dictionary, grows: float) -> Vector3:
+	var line := Pottery.outline(look.rings, 32)
+	if makes == "jug":
+		return Vector3(line[-1].x + LIP, line[-1].y, 0) * grows
+	return Vector3(Pottery.wide_at(line, line[-1].y * 0.42) + 0.139, line[-1].y * 1.05, 0) * grows
+
+
+## What it turns about when it is tipped: where the hand is, in the handle behind.
+static func turning(makes: String, look: Dictionary, grows: float) -> Vector3:
+	var line := Pottery.outline(look.rings, 32)
+	var high := 0.60 if makes == "jug" else 0.54
+	return Vector3(-Pottery.wide_at(line, line[-1].y * high) - (0.095 if makes == "jug" else 0.105) * 0.8, line[-1].y * high, 0) * grows
+
+
+## Only the lid.
+static func lid(look: Dictionary, grows: float) -> ArrayMesh:
+	var m := MeshKit.new(3)
+	m.glow = WareModels.LIT
+	m.stuff = "smooth"
+	m.xf = Transform3D(Basis.from_scale(Vector3.ONE * grows), Vector3.ZERO)
+	_lid(m, Pottery.outline(look.rings, 32), colours_of(look))
 	return m.mesh()
