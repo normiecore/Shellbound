@@ -287,13 +287,26 @@ func _fill_frame(cloth: Cloth, thing: Dictionary) -> void:
 	var cards: Array = Album.cards(sim).filter(func(c: Dictionary) -> bool: return int(c.uid) != int(up.get("uid", -1)))
 	cards.reverse()
 	for c: Dictionary in cards:
-		cloth.things.append({"kind": "card", "id": str(int(c.uid)), "picture": _small.get(int(c.uid), _blank()), "under": Postcards._date(c.t), "name": c.words})
+		cloth.things.append({"kind": "card", "id": str(int(c.uid)), "picture": _small.get(int(c.uid), _blank()), "under": Postcards._date(c.t), "name": _who(c.who[0])})
 	if _seen != null:
 		cloth.things.append({"kind": "view", "id": "view", "picture": _picture({"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": Paintings.dabs_of(_seen)}), "under": line("view_under"), "name": line("view")})
 	var paintings := Paintings.all(sim).filter(func(p: Dictionary) -> bool: return p.id != under.get("id"))
 	paintings.reverse()
 	for p: Dictionary in paintings:
 		cloth.things.append({"kind": "painting", "id": p.id, "picture": _picture(p), "under": line("painting_under"), "name": line("painting")})
+
+
+## Whoever is in a picture, short enough to go under it.
+func _who(key: String) -> String:
+	var sim: Sim = game.sim
+	var id := key.get_slice(":", 1)
+	if key.begins_with("crab:"):
+		var crab := sim.crabs.by_uid(int(id))
+		return line("card") if crab.is_empty() else sim.crabs.name_of(crab)
+	for c: Dictionary in Kin.of(sim).get("mine", []):
+		if Kin.key(c) == key:
+			return c.name if c.name != "" else Wildlife.all()[c.id].name
+	return Wildlife.all()[id].name if Wildlife.all().has(id) else line("card")
 
 
 ## The pictures come one after another while the cloth is open, so that it never waits for a hundred of them.

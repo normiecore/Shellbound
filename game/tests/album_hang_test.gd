@@ -4,8 +4,13 @@ extends "res://tests/home_base.gd"
 
 const AT := Vector3(0, 0.76, 0.05)
 
+var _seen: Image
+
 
 func play() -> void:
+	if pictures:  # Only what is saved is drawn, which needs --fixed-fps 60. Take this out if the game gets GPU particles.
+		_seen = main.look.stage.get_texture().get_image()
+		RenderingServer.render_loop_enabled = false
 	if wants("rules"):
 		rules()
 	if wants("frame"):
@@ -27,6 +32,15 @@ func wants(part: String) -> bool:
 	return not OS.has_environment("ONLY") or part in OS.get_environment("ONLY").split(" ")
 
 
+func picture(what: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	if pictures:
+		for i in 6:
+			await RenderingServer.frame_post_draw
+	await super(what)
+	RenderingServer.render_loop_enabled = pictures == ""
+
+
 func clear() -> void:
 	main.hud.hush()
 	sim.state.home.items = []
@@ -39,7 +53,7 @@ func album(many: int, drawn := true) -> Array:
 	sim.state.album = {"next": 1, "cards": []}
 	var out := []
 	for i in many:
-		var card := Album.add(sim, "habit" if i % 2 else "ride", ["crab:%d" % (i / 2 + 1)], ["The best seat", "Hello, slowly", "Quite comfortable, thanks"][i % 3], "long_sand", "", 1766000000.0 + i * 86400.0)
+		var card := Album.add(sim, "habit" if i % 2 else "ride", ["crab:%d" % (i / 2 + 1) if i else "wild:quokka"], ["The best seat", "Hello, slowly", "Quite comfortable, thanks"][i % 3], "long_sand", "", 1766000000.0 + i * 86400.0)
 		out.append(card)
 		var file: String = main.album.file_of(card)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(file.get_base_dir()))
@@ -59,7 +73,7 @@ func _shot(i: int) -> Image:
 	var out := Image.create_empty(632, 760, false, Image.FORMAT_RGB8)
 	out.fill(Color.from_hsv(fmod(i * 0.17, 1.0), 0.5, 0.8))
 	if pictures:
-		var seen := main.look.stage.get_texture().get_image() as Image
+		var seen := _seen.duplicate() as Image
 		seen.convert(Image.FORMAT_RGB8)
 		var high := seen.get_width() * 760 / 632
 		seen = seen.get_region(Rect2i(0, clampi(120 + 25 * i, 0, maxi(0, seen.get_height() - high)), seen.get_width(), high))
@@ -251,6 +265,19 @@ func large() -> void:
 	main.arrange.resize(sim.state.home.items[1], "large_picture_frame")
 	await wait(2.0)
 	await picture("large")
+	put("picture_frame", Vector2i(3, 4)).look = {"card": 44}
+	sim.state.home.items[1].look = {"card": 43}
+	main.home.refresh()
+	main.walker.enter(Vector2i(6, 6), main.home.tile_middle, main.open_at_home)
+	main.view.slide = Vector3.ZERO
+	await wait(2.0)
+	main.view.zoom = main.view.limits()[0]
+	main.view.slide = main.home.things[int(item.uid)].global_position + Vector3(-0.2, 0, 0.9) - main.view._focus
+	main.view.slide.y = 0.0
+	await wait(3.0)
+	await picture("large_near")
+	main.view.zoom = 1.0
+	main.view.slide = Vector3.ZERO
 	await undo()
 	check(sim.state.home.items[1].id == "picture_frame", "and small again with Undo")
 	await clear()

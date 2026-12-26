@@ -65,19 +65,21 @@ static func mesh(sim: Sim, thing: Dictionary, room: Vector2) -> ArrayMesh:
 				return null
 		if _made.size() >= MOST:
 			_made.clear()
-		_made[key] = _sheet(mounted(_photos[_key(card)], Vector2i(roundi(TALL * room.x / room.y), TALL)), room)
+		_made[key] = _sheet(mounted(_photos[_key(card)], Vector2i(roundi(TALL * room.x / room.y), TALL), ROOM, true), room)
 		_photos.erase(_key(card))
 	return _made[key]
 
 
 ## A picture in the middle of a mount, whole, with a fine line round it.
-static func mounted(picture: Image, size: Vector2i, room := ROOM) -> Image:
+static func mounted(picture: Image, size: Vector2i, room := ROOM, deep := false) -> Image:
 	var out := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGB8)
 	out.fill(MOUNT)
 	var by := minf(size.x * room / picture.get_width(), size.y * room / picture.get_height())
 	var small := picture.duplicate() as Image
 	small.convert(Image.FORMAT_RGB8)
 	small.resize(roundi(picture.get_width() * by), roundi(picture.get_height() * by), Image.INTERPOLATE_LANCZOS)
+	if deep:  # It was lit by the sun once already, and hanging in the sun it would come out pale.
+		small.adjust_bcs(0.80, 1.10, 1.0)
 	var at := (size - small.get_size()) / 2
 	var rim := maxi(1, size.y / 170)
 	out.fill_rect(Rect2i(at, small.get_size()).grow(rim), Color("c9b48c"))
