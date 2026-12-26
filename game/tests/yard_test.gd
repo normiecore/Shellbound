@@ -87,6 +87,7 @@ func order_rules() -> void:
 		check(s.where_is(made, T0).how == "made_to_make", "then it could be built")
 		var one := lay(s, id)
 		check(s.where_is(made, T0).how == "made_machine", "then it only has to be filled")
+		s.state.bag.materials.fibre = 3
 		Refine.fill(s, one, 1, T0)
 		check(s.where_is(made, T0).how == "made_working" and s.where_is(made, T0 + 9999.0).how == "made_ready", "and then it is waited for")
 

@@ -115,6 +115,11 @@ var PAGES := {
 	"ideas": func() -> void:
 		main.sim.state.get("sayings", {}).erase("told " + main.nipper._name_of(main.nipper.idea))  # He explains it only once.
 		main._touch_note("line"),
+	"build_on": func() -> void:
+		main.sim.state.places.get_or_add("sounding_caves", {"spots": [], "refills_utc": 0.0}).visits = 1
+		var walk := {"id": "rope_walk", "uid": 90210, "from_place": "long_sand", "skin": null, "tile": [2, 2], "turn": 0, "built": 3, "given": {"driftwood": 2}}
+		main.sim.state.home.items.append(walk)
+		main.stages.open(walk),
 	"build_ground": func() -> void: main.build.open(),
 	"build_walls": func() -> void:
 		main.build.open()

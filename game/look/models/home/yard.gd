@@ -707,7 +707,7 @@ static func _net_bed(m: MeshKit) -> void:
 		m.tube(range(7).map(func(k: int) -> Vector3: return at.call(u, k / 6.0)), range(7).map(func(_k: int) -> float: return 0.030), HomeKit.ROPE, 6, 6)
 	m.part(3, "rope")
 	for i in range(1, 7):
-		m.tube(range(9).map(func(k: int) -> Vector3: return at.call(k / 8.0, i / 7.0)), range(9).map(func(_k: int) -> float: return 0.0135), HomeKit.ROPE.darkened(0.05), 4, 9)
+		m.tube(range(8).map(func(k: int) -> Vector3: return at.call(k / 7.0, i / 7.0)), range(8).map(func(_k: int) -> float: return 0.0135), HomeKit.ROPE.darkened(0.05), 4, 7)
 	m.part(4, "rope")
 	for i in range(1, 12):
 		m.tube(range(7).map(func(k: int) -> Vector3: return at.call(i / 12.0, k / 6.0)), range(7).map(func(_k: int) -> float: return 0.0135), HomeKit.ROPE, 4, 7)
