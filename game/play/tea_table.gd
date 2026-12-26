@@ -10,6 +10,7 @@ const Models := preload("res://look/models/home/dining.gd")
 const SIPS := 4  ## Out of a full cup.
 const POURS := 2.0  ## Seconds the whole pouring takes, or a little more at a long table.
 const MOVES := 0.26  ## Seconds from one cup to the next.
+const TIPS := 0.10  ## And to tip.
 const HIGH := 0.20  ## How far over a cup the spout is.
 const TIP := -0.62
 
@@ -182,7 +183,7 @@ func _draw_tea() -> void:
 func _round() -> Array:
 	var slots: Array = Models.SLOTS[_table.id]
 	var vase: Vector3 = Models.VASE_AT[_table.id]
-	var from := atan2(vase.z, vase.x)
+	var from := atan2(vase.z, vase.x) - 0.5
 	var out := _cups.keys()
 	out.sort_custom(func(a: int, b: int) -> bool: return fposmod(atan2(slots[a].z, slots[a].x) - from, TAU) < fposmod(atan2(slots[b].z, slots[b].x) - from, TAU))
 	return out
@@ -200,18 +201,26 @@ func _pour(places: Array, then := Callable()) -> void:
 			_pouring.tween_interval(0.25)
 	else:
 		_pot.set_meta("rest", _pot.transform)
-		var runs := maxf(0.24, (POURS - MOVES) / places.size() - MOVES)
-		var from: Transform3D = _pot.transform
+		var slots: Array = Models.SLOTS[_table.id]
+		var at: Array = Models.POT_AT[_table.id]
+		var rest := [_pot.transform * Models.SPOUT, float(at[1]), 0.0]
+		var runs := maxf(0.24, POURS / places.size() - MOVES - TIPS)
+		var from := rest
 		for place: int in places:
-			var over := _over(place)
-			_pouring.tween_method(_carry.bind(from, over, 0.10), 0.0, 1.0, MOVES).set_trans(Tween.TRANS_SINE)
-			var tipped := over * Transform3D(Basis(Vector3.BACK, TIP), Vector3.ZERO)
-			tipped.origin += over * Models.SPOUT - tipped * Models.SPOUT  # It turns about its spout.
-			_pouring.tween_method(_carry.bind(over, tipped, 0.0), 0.0, 1.0, 0.10)
-			_pouring.tween_callback(_run.bind(place, tipped * Models.SPOUT, runs))
+			var side := signf(slots[place].z)
+			var turn := -side * PI * 0.5  # Tipped towards whoever sits there, and so over the middle and clear of the other cups.
+			turn += TAU * roundf((from[1] - turn) / TAU)
+			if absf(turn - from[1]) > 3.0 and (cos((turn + from[1]) * 0.5) < 0.0) != (slots[place].x > 0.1):  # Half round, over the end of the table.
+				turn += TAU * signf(from[1] - turn)
+			var over := [slots[place] + Vector3(0, 0.12 + HIGH, 0), turn, 0.0]
+			_carry(from, over)
+			var tipped := [over[0], turn, TIP]
+			_pouring.tween_method(_hold.bind(over, tipped, 0.0), 0.0, 1.0, TIPS)
+			_pouring.tween_callback(_run.bind(place, over[0], runs))
 			_pouring.tween_interval(runs)
 			from = tipped
-		_pouring.tween_method(_carry.bind(from, _pot.transform, 0.10), 0.0, 1.0, MOVES + 0.1).set_trans(Tween.TRANS_SINE)
+		rest[1] += TAU * roundf((from[1] - rest[1]) / TAU)
+		_carry(from, rest)
 	_pouring.tween_callback(func() -> void:
 		_put_down()
 		_pouring = null
@@ -219,20 +228,21 @@ func _pour(places: Array, then := Callable()) -> void:
 			then.call())
 
 
-## The pot upright beside a cup, on the side of its own place, with the spout over it.
-func _over(place: int) -> Transform3D:
-	var at: Array = Models.POT_AT[_table.id]
-	var cup: Vector3 = Models.SLOTS[_table.id][place]
-	var way: Vector3 = (cup - at[0]) * Vector3(1, 0, 1)
-	var out := Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x)).scaled(Vector3.ONE * at[2]), Vector3.ZERO)
-	out.origin = cup + Vector3(0, 0.12 + HIGH, 0) - out * Models.SPOUT
-	return out
+## From one place to the next, in a low arc, or a high one where flowers may stand.
+func _carry(from: Array, to: Array) -> void:
+	var vase: float = Models.VASE_AT[_table.id].x
+	var across: bool = (from[0].x - vase) * (to[0].x - vase) < 0.0
+	_pouring.tween_method(_hold.bind(from, to, 0.36 if across else 0.08), 0.0, 1.0, MOVES * (1.6 if across else 1.0)).set_trans(Tween.TRANS_SINE)
 
 
-func _carry(k: float, from: Transform3D, to: Transform3D, hop: float) -> void:
-	if is_instance_valid(_pot):
-		_pot.transform = from.interpolate_with(to, k)
-		_pot.position.y += hop * sin(k * PI)
+## Holds the pot part of the way from one pose to another. A pose is where its spout is, how far it is turned and how far
+## it is tipped, so that it always turns about its spout.
+func _hold(k: float, from: Array, to: Array, hop: float) -> void:
+	if not is_instance_valid(_pot):
+		return
+	var size: float = Models.POT_AT[_table.id][2]
+	_pot.basis = (Basis(Vector3.UP, lerpf(from[1], to[1], k)) * Basis(Vector3.BACK, lerpf(from[2], to[2], k))).scaled(Vector3.ONE * size)
+	_pot.position = (from[0] as Vector3).lerp(to[0], k) + Vector3(0, hop * sin(k * PI), 0) - _pot.basis * Models.SPOUT
 
 
 func _run(place: int, from: Vector3, seconds: float) -> void:
