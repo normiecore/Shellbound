@@ -1,5 +1,5 @@
 {"things": [
-{"id": "large_glasshouse", "name": "Large glasshouse", "pocket": "garden", "size": [4, 3], "under": [4, 5, 6, 7], "tags": ["planter"], "turn": 55, "after": [{"seen": "made:bricks"}],
+{"id": "large_glasshouse", "name": "Large glasshouse", "pocket": "garden", "cost": {"bricks": 8, "stone": 7}, "size": [4, 3], "under": [4, 5, 6, 7], "tags": ["planter"], "turn": 55, "after": [{"seen": "made:bricks"}],
  "stages": [
   {"name": "The beds", "about": "Eight beds with a walk between them. You can plant in them straight away.", "cost": {"bricks": 8, "stone": 7}},
   {"name": "The frame", "about": "Ribs, and copper gutters that water the beds by themselves.", "cost": {"planks": 8, "copper": 4}},
