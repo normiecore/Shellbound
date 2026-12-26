@@ -8,7 +8,7 @@
 {"id": "welcome_sign", "name": "Welcome sign", "cost": {"driftwood": 2}, "tags": ["display"], "day": 2, "after": [{"made": "fence"}],
  "about": "It says what sort of place this is without using any words.",
  "idea": "We've a fence. It ought to say something friendlier than fence."},
-{"id": "shell_mobile", "name": "Shell mobile", "cost": {"driftwood": 2, "fibre": 1}, "or": {"driftwood": 1, "shells": 2}, "tags": ["chime"], "day": 5, "after": [{"been": "long_sand"}],
+{"id": "shell_mobile", "name": "Shell mobile", "cost": {"driftwood": 2, "fibre": 1}, "or": {"shells": 2, "fibre": 1}, "tags": ["chime"], "day": 5, "after": [{"been": "long_sand"}],
  "about": "Six shells and a glass bead, going round to see where they were.",
  "idea": "The small shells on the sand all have a hole in already. It seems rude not to string them."},
 {"id": "fish_bowl", "name": "Fish bowl", "cost": {"stone": 2}, "tags": ["water"], "day": 9, "after": [{"been": "green_pool"}],

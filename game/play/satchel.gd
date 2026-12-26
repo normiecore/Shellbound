@@ -512,7 +512,8 @@ func _offer() -> void:
 				cloth.more.see = game.words.satchel.see
 			var instead := Either.instead(game.sim, thing.id)
 			if not instead.is_empty():
-				cloth.more.either = game.words.satchel.either % list(instead)
+				var new: Array = instead.keys().filter(func(m: String) -> bool: return not thing.cost.has(m))
+				cloth.more.either = game.words.satchel.either % game.words.home.stuff_where.what[new[0]]  # The rest of it is on the thing once it is touched.
 			_offer_many(0 if cloth.act.get("short", false) or Sites.is_site(thing.id) else _most(thing.id))
 			if many > 1:
 				cloth.act.says = "%s %d" % [game.words.satchel.make, many]

@@ -25,6 +25,7 @@ func case_every_second_price_can_be_paid() -> void:
 		if other.is_empty():
 			continue
 		check(not main.content.objects[id].cost.is_empty() and other != main.content.objects[id].cost, "%s has a first price too" % id)
+		check(other.keys().any(func(m: String) -> bool: return not main.content.objects[id].cost.has(m)) and main.content.objects[id].cost.keys().any(func(m: String) -> bool: return not other.has(m)), "each price of %s has something to call it by" % id)
 		for m: String in other:
 			check(m in Materials.PLAIN + Materials.FOUND and int(other[m]) > 0, "%s for %s lies ashore somewhere" % [m, id])
 			if m in Materials.FOUND:
@@ -109,9 +110,9 @@ func case_the_button_changes_the_price() -> void:
 	check(cloth.chosen >= 0, "the wall is on the page")
 	if cloth.chosen < 0:
 		return
-	check(whole(cloth.things[cloth.chosen].cost) == {"stone": 2} and "2 sandstone" in str(cloth.more.get("either")), "it says what else would do: %s" % cloth.more)
+	check(whole(cloth.things[cloth.chosen].cost) == {"stone": 2} and "sandstone" in str(cloth.more.get("either")), "it says what else would do: %s" % cloth.more)
 	main.satchel._do_more("either")
-	check(whole(cloth.things[cloth.chosen].cost) == {"sandstone": 2} and "2 stone" in str(cloth.more.get("either")), "one touch, and the price is the other: %s" % cloth.more)
+	check(whole(cloth.things[cloth.chosen].cost) == {"sandstone": 2} and "Use stone" in str(cloth.more.get("either")), "one touch, and the price is the other: %s" % cloth.more)
 	await wait(0.5)
 	main.satchel._do()
 	await wait(0.5)

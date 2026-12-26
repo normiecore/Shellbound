@@ -1,0 +1,46 @@
+extends "res://tests/shot.gd"
+## Pictures of things that have two prices (core/either.gd), each beside itself made the other way, and of the button that
+## changes the price. Same command as shot.gd, with OUT_FOLDER and any of: both others make short
+
+
+func _set_up(main: Node, shot: String) -> void:
+	furnish(main)
+	var sim: Sim = main.sim
+	var now: float = main.clock.now()
+	sim.state.home.items = []
+	sim.state.home.plants = []
+	sim.state.bag.stored_items = []
+	for id: String in main.content.objects:
+		if not Either.second(main.content, id).is_empty():
+			sim.state.get_or_add("patterns_utc", {})[id] = now
+	sim.state.bag.materials = {"driftwood": 60, "stone": 60, "fibre": 60, "sandstone": 60, "glass": 60, "copper": 60, "shells": 60, "reeds": 60, "wax": 60}
+	var y := 0
+	if shot in ["both", "others"]:
+		var x := 0
+		for id: String in (["low_wall", "steps", "stone_lantern", "stone_planter", "bread_oven"] if shot == "both" else ["shell_lamp", "candle_jars", "spark_jar", "bottle_tree", "weathervane", "harbour_lamp", "shell_chime", "shell_mobile"]):
+			for other: bool in [false, true]:
+				if other:
+					sim.state.either = {id: true}
+				sim.make(id)
+				var done := false
+				for t: Vector2i in sim.tiles_of("terrace_1"):
+					if not done and not sim.place_stored(id, t, 0, now).is_empty():
+						done = true
+				if not done:
+					print("no room for ", id)
+				sim.state.bag.stored_items = []
+	else:
+		if shot == "short":
+			sim.state.bag.materials = {"sandstone": 1, "stone": 1}
+		main.satchel.open()
+		await create_timer(0.6).timeout
+		main.satchel.mode = "making"
+		main.satchel.pocket = main.satchel._pocket_of("low_wall")
+		main.satchel._chosen = "made:low_wall"
+		main.satchel.fill()
+		if shot == "make":
+			main.satchel._do_more("either")
+		else:
+			main.satchel._do()
+	main.home.refresh()
+	main._approach = 0.0

@@ -124,7 +124,7 @@ static func _to_sandstone(colors: PackedColorArray) -> void:
 		var top := maxf(c.r, maxf(c.g, c.b))
 		var grey := 1.0 - smoothstep(0.24, 0.34, c.s) if top > 0.2 else 0.0
 		if grey > 0.0:
-			var new := Color("e0a866") * minf(top / 0.78, 1.12)
+			var new := Color("dcaa72") * minf(top / 0.78, 1.12)
 			colors[i] = Color(lerpf(c.r, new.r, grey), lerpf(c.g, new.g, grey), lerpf(c.b, new.b, grey), c.a)
 
 
