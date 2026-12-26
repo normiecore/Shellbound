@@ -1,5 +1,5 @@
 {
- "note": "Clothes. Ids are permanent, because saves refer to them. cost is in materials, or flower for any picked flower. base is the colour a dye replaces. bowl is how many more bowls a pot gives when it is worn. found is for something that can only be come upon. knit is for what is knitted by hand: opens after so many rows, takes so many, and perhaps has a stitch of its own (core/knitted.gd).",
+ "note": "Clothes. Ids are permanent, because saves refer to them. cost is in materials, or flower for any picked flower. base is the colour a dye replaces. bowl is how many more bowls a pot gives when it is worn. found is for something that can only be come upon. knit is for what is knitted by hand: opens after so many rows, takes so many, and perhaps has a stitch of its own. With by in place of opens, that neighbour shows how it is made (core/knitted.gd).",
  "garments": [
   {"id": "rain_hat", "name": "Rain hat", "slot": "head", "base": "f2b632"},
   {"id": "straw_hat", "name": "Straw hat", "slot": "head", "cost": {"fibre": 2}, "base": "e6cf8e"},
@@ -34,7 +34,11 @@
   {"id": "knit_poncho", "name": "Poncho", "slot": "body", "warm": true, "knit": {"opens": 4700, "rows": 110}, "base": "f4f0e4"},
   {"id": "knit_lace", "name": "Lace cape", "slot": "neck", "warm": true, "knit": {"opens": 5500, "rows": 120, "stitch": "lace"}, "base": "f4f0e4"},
   {"id": "knit_patterned", "name": "Patterned jumper", "slot": "body", "warm": true, "knit": {"opens": 7500, "rows": 130, "stitch": "two_colour"}, "base": "f4f0e4"},
-  {"id": "knit_cable", "name": "Cable jumper", "slot": "body", "warm": true, "knit": {"opens": 9000, "rows": 150, "stitch": "cable"}, "base": "f4f0e4"}
+  {"id": "knit_cable", "name": "Cable jumper", "slot": "body", "warm": true, "knit": {"opens": 9000, "rows": 150, "stitch": "cable"}, "base": "f4f0e4"},
+  {"id": "knit_collar", "name": "Bobble collar", "slot": "neck", "warm": true, "knit": {"by": "nettle", "rows": 46}, "base": "f4f0e4"},
+  {"id": "knit_flat_cap", "name": "Flat cap", "slot": "head", "warm": true, "knit": {"by": "norris", "rows": 64}, "base": "f4f0e4"},
+  {"id": "knit_pockets", "name": "Pocket scarf", "slot": "neck", "warm": true, "knit": {"by": "doris", "rows": 116}, "base": "f4f0e4"},
+  {"id": "knit_robe", "name": "Bath robe", "slot": "body", "warm": true, "knit": {"by": "walter", "rows": 170}, "base": "f4f0e4"}
  ],
  "worn_at_first": ["rain_hat", "yellow_coat"],
  "on_the_line_at_first": ["striped_shirt", "scarf"],

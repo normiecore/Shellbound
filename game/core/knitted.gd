@@ -11,6 +11,7 @@ extends RefCounted
 ##                           for anything else. The runs of a piece are made of the same keys
 ##   total                   the rows of all finished pieces together. That alone opens the next pattern or material
 ##   wish                    the pattern somebody is collecting for
+##   taught                  the patterns neighbours have shown the player, which no number of rows opens
 ## There is no wool but what was collected, and a piece waits for more as long as it likes. Taking rows back, or a whole piece
 ## apart, puts the wool back on its ball.
 ##
@@ -50,7 +51,7 @@ static func part(sim: Sim) -> Dictionary:
 static func ladder() -> Array:
 	if _ladder.is_empty():
 		for id: String in Wardrobe.garments():
-			if is_knitted(id):
+			if is_knitted(id) and taught_by(id) == "":
 				_ladder.append({"id": id, "kind": "pattern", "opens": int(Wardrobe.about(id).knit.opens)})
 		for y: Dictionary in _data.yarns:
 			if y.id != WOOL:
@@ -72,7 +73,7 @@ static func is_open(k: Dictionary, step: Dictionary) -> bool:
 
 
 static func open_patterns(k: Dictionary) -> Array:
-	return ladder().filter(func(s: Dictionary) -> bool: return s.kind == "pattern" and is_open(k, s)).map(func(s: Dictionary) -> String: return s.id)
+	return ladder().filter(func(s: Dictionary) -> bool: return s.kind == "pattern" and is_open(k, s)).map(func(s: Dictionary) -> String: return s.id) + taught(k)
 
 
 static func open_materials(k: Dictionary) -> Array:
@@ -97,6 +98,43 @@ static func count(k: Dictionary, piece: Dictionary) -> Array:
 	piece.counted = maxi(rows, int(piece.get("counted", 0)))
 	k.total = before + fresh
 	return ladder().filter(func(s: Dictionary) -> bool: return int(s.opens) > before and is_open(k, s))
+
+
+# --- What a neighbour shows -------------------------------------------------------------------------------------------
+
+
+## Whose pattern this is, as an id in core/named.gd, or "" for one that opens by itself.
+static func taught_by(id: String) -> String:
+	return Wardrobe.about(id).get("knit", {}).get("by", "")
+
+
+## Those there are, the quickest to knit first.
+static func to_teach() -> Array:
+	var out: Array = Wardrobe.garments().keys().filter(func(id: String) -> bool: return taught_by(id) != "")
+	out.sort_custom(func(a: String, b: String) -> bool: return rows_of(a) < rows_of(b))
+	return out
+
+
+static func taught(k: Dictionary) -> Array:
+	return to_teach().filter(func(id: String) -> bool: return id in k.get("taught", []))
+
+
+## Somebody has had their present for its days, and shows how their own pattern goes, the first time. Returns it, or "".
+static func learn_from(sim: Sim, k: Dictionary, who: String) -> String:
+	for id: String in to_teach():
+		if who == "named:" + taught_by(id) and id not in k.get("taught", []):
+			(k.get_or_add("taught", []) as Array).append(id)
+			sim.dirty = true
+			return id
+	return ""
+
+
+## The one pattern that is still to be had from a neighbour the player knows, or "". Nobody is told before they have finished a garment.
+static func to_ask(sim: Sim, k: Dictionary) -> String:
+	for id: String in to_teach() if sim.seen("knitted") else []:
+		if id not in k.get("taught", []) and Named.is_met(sim, taught_by(id)):
+			return id
+	return ""
 
 
 # --- Collected and spun -----------------------------------------------------------------------------------------------
@@ -392,3 +430,8 @@ static func mend(k: Dictionary, said: PackedStringArray) -> void:
 	if k.has("wish") and not k.wish is String:
 		said.append("quiet.knitting.wish")
 		k.erase("wish")
+	if k.has("taught"):
+		var good: Array = k.taught.filter(func(id: Variant) -> bool: return id is String) if k.taught is Array else []
+		if not k.taught is Array or good.size() < k.taught.size():
+			said.append("quiet.knitting.taught")
+			k.taught = good

@@ -50,6 +50,11 @@ func open_at(show: String, opened: Array) -> void:
 	open(int(_knit.basket().get("uid", -1)), show)
 
 
+## A pattern a neighbour has just shown, which has a daisy the next time the tray is out.
+func taught_now(id: String) -> void:
+	_new_here.append(id)
+
+
 ## One tray in place of another, with something on it chosen.
 func _turn_to(show: String) -> void:
 	game.sound.effect("page", 1.1, 0.5)
@@ -87,6 +92,9 @@ func fill(cloth: Cloth) -> void:
 		_add(cloth, "pattern", id, GarmentShape.pattern(id), _short(id), says.rows.format({"n": Knitted.rows_of(id)}))
 		cloth.things[-1].new = id in _new_here
 	CraftSteps.lay(cloth, Knitted.ladder(), Knitted.total(k), _shadow, says.until)
+	var theirs := Knitted.to_ask(game.sim, k)
+	if theirs != "":
+		_add(cloth, CraftSteps.KIND, theirs, GarmentShape.shadow(theirs), "", says.knows.format({"name": game.dressing.name_of("named:" + Knitted.taught_by(theirs))}))
 	for each: Dictionary in Knitted.materials():  # Also one that hasn't opened, if a friend sent some.
 		var of: String = each.id
 		if Fleece.raw(game.sim, of) > 0 and (of not in Fleece.FROM_WOOL or of in Knitted.open_materials(k)):
@@ -251,6 +259,7 @@ func tell(thing: Dictionary) -> void:
 			line = says.new_says
 			if thing.id != NEW:
 				line = (says.pattern if Fleece.have(game.sim) >= Knitted.rows_of(thing.id) else says.pattern_short).format({"what": Wardrobe.about(thing.id).name, "rows": Knitted.rows_of(thing.id), "have": Fleece.have(game.sim)})
+		"shadow" when Knitted.taught_by(thing.id) != "": line = says.teach[thing.id].ask
 		"shadow": line = CraftSteps.tell(Knitted.ladder(), Knitted.total(k), thing.id, says.shadow)
 		"raw" when thing.id == TWEED: line = _about_tweed(k)
 		"raw": line = says.raw.format({"what": Knitted.material(thing.id).name, "n": Fleece.raw(game.sim, thing.id)}) + " " + Knitted.material(thing.id).says

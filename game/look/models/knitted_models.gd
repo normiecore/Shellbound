@@ -236,6 +236,9 @@ static func _by_row(low: float, high: float) -> Callable:
 
 
 static func hat(m: MeshKit, id: String) -> void:
+	if id in TaughtModels.IDS:
+		TaughtModels.cap(m)
+		return
 	m.stuff = "knit"
 	var tall := 0.27 if id != "knit_long_cap" else 0.25
 	var end := 1.0 if id != "knit_long_cap" else 0.55
@@ -266,6 +269,8 @@ static func hat(m: MeshKit, id: String) -> void:
 static func neck(m: MeshKit, id: String) -> void:
 	m.stuff = "knit"
 	match id:
+		"knit_collar": TaughtModels.collar(m)
+		"knit_pockets": TaughtModels.pockets(m)
 		"knit_cowl":
 			m.surf(22, 10, func(u: float, v: float) -> Vector3:
 				var a := v * TAU
@@ -294,6 +299,9 @@ const HIGH := 1.03
 
 
 static func torso(m: MeshKit, id: String) -> void:
+	if id in TaughtModels.IDS:
+		TaughtModels.robe(m)
+		return
 	if id == "knit_poncho":
 		ClothesModels._cone(m, 0.98, 0.50, 0.17, 0.275, ClothesModels.CREAM)
 		ClothesModels._hips(m, ClothesModels.DENIM)
@@ -328,6 +336,9 @@ static func sleeve(m: MeshKit, s: float) -> void:
 
 ## Round a neck that reaches 1 from its middle. See Outfit.band.
 static func band(m: MeshKit, id: String) -> void:
+	if id in TaughtModels.IDS:
+		TaughtModels.band(m, id)
+		return
 	m.stuff = "knit"
 	if id == "knit_cowl":
 		m.surf(18, 8, func(u: float, v: float) -> Vector3:
@@ -349,6 +360,9 @@ static func band(m: MeshKit, id: String) -> void:
 
 ## Pegged on a line, facing +z.
 static func hung(m: MeshKit, id: String) -> void:
+	if id in TaughtModels.IDS:
+		TaughtModels.hung(m, id)
+		return
 	var up := func(_u: float, v: float, _p: Vector3) -> Color: return wool(1.0 - v)
 	m.stuff = "knit"
 	match id:

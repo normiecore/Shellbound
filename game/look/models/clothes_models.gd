@@ -34,6 +34,7 @@ static func limbs(id: String) -> Array:
 		"fishers_jumper": return [Color("9c3b4a"), DENIM]
 		"knit_jumper", "knit_patterned", "knit_cable": return [Color(Wardrobe.about(id).base), DENIM]
 		"knit_poncho": return [CREAM, DENIM]
+		"knit_robe": return [Color(Wardrobe.about(id).base), SKIN]
 	return [SKIN, DENIM]
 
 
@@ -71,7 +72,10 @@ static func hung(id: String, dye := "") -> Mesh:
 static func arm(id: String, dye: String, side: float) -> Mesh:
 	return _keep("arm:%s:%d" % [id, side], id, dye if limbs(id)[0] == Color(Wardrobe.about(id).base) else "", func(m: MeshKit) -> void:
 		if Knitted.is_knitted(id) and limbs(id)[0] != CREAM:
-			KnittedModels.sleeve(m, side)
+			if id == "knit_robe":
+				TaughtModels.robe_sleeve(m, side)
+			else:
+				KnittedModels.sleeve(m, side)
 		else:
 			_arm(m, limbs(id)[0], side, limbs(id)[0] != SKIN), 9)
 
@@ -588,7 +592,7 @@ static func _hung(m: MeshKit, id: String) -> void:
 			m.xf = Transform3D.IDENTITY
 			m.box(Vector3(0, 0.01, -0.02), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
 		_:  # Hats hang by the brim, crown to the front.
-			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40, "shell_hat": -0.30, "gumnut_hat": -0.30, "paper_hat": -0.34, "night_cap": -0.28, "knit_hat": -0.26, "knit_bobble": -0.26, "knit_ears": -0.26, "knit_long_cap": -0.27}.get(id, -0.35), 0.04))
+			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40, "shell_hat": -0.30, "gumnut_hat": -0.30, "paper_hat": -0.34, "night_cap": -0.28, "knit_hat": -0.26, "knit_bobble": -0.26, "knit_ears": -0.26, "knit_long_cap": -0.27, "knit_flat_cap": -0.33}.get(id, -0.35), 0.04))
 			_hat(m, id)
 			m.xf = Transform3D.IDENTITY
 			m.box(Vector3(0, 0.01, 0.01), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
