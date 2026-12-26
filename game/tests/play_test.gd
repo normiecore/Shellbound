@@ -506,11 +506,13 @@ func touch_hook() -> void:
 		return
 	await wait(3.0)
 	var at := func() -> Vector2: return on_screen(main.ashore.shores.river_mouth.transform * Shore.HOOK)
-	for i in 10:
-		if in_view(at.call()) and not main.view.is_position_behind(main.ashore.shores.river_mouth.transform * Shore.HOOK) and not is_for_the_four(at.call()):  # The four may stand in front of it.
-			break
-		await drag(Vector2(120, 380), Vector2(200, 380))
-		await wait(0.8)
+	var look_round := func() -> void:
+		for i in 10:
+			if in_view(at.call()) and not main.view.is_position_behind(main.ashore.shores.river_mouth.transform * Shore.HOOK) and not is_for_the_four(at.call()):  # The four may stand in front of it.
+				break
+			await drag(Vector2(120, 380), Vector2(200, 380))
+			await wait(0.8)
+	await look_round.call()
 	await tap_at(at.call())
 	# Somebody small may be standing in front of it. Hear them out, then touch
 	# it again, as anybody would.
@@ -520,6 +522,9 @@ func touch_hook() -> void:
 			break
 		await end_talk("what somebody in front of the hook had to say")
 		await until(func() -> bool: return not main.close.is_on(), "the view is back")
+		if "s_hook" in sim.state.secrets:
+			break
+		await look_round.call()  # After a talk the view may be back where it began, with the hook out of sight.
 		await tap_at(at.call())
 	await until(func() -> bool: return "s_hook" in sim.state.secrets, "reaching the lamp hook from the garden", 25.0)
 	await end_talk("the story of the hook")
@@ -1029,8 +1034,9 @@ var _last_tap := ""  ## For the message when something was waited for in vain.
 
 func tap_at(at: Vector2) -> void:
 	if not Rect2(0, 0, 390, 844).has_point(at):
-		print("Asked for by ", Engine.capture_script_backtraces()[0].format() if not Engine.capture_script_backtraces().is_empty() else "somebody unknown")
-	check(Rect2(0, 0, 390, 844).has_point(at), "a tap at %s is on the screen (mode %s, view %s, slide %s, person %s)" % [at.round(), main.mode, main.view.shot, main.view.slide, main.walker.tile])
+		var asked := Engine.capture_script_backtraces()
+		var by := asked[0].format().replace("\n", " ") if not asked.is_empty() else "somebody unknown"
+		check(false, "a tap at %s is on the screen (mode %s, view %s, slide %s, person %s), asked for by %s" % [at.round(), main.mode, main.view.shot, main.view.slide, main.walker.tile, by])
 	var from := Time.get_ticks_msec()
 	touch(at, true)
 	await process_frame
