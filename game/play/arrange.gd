@@ -1309,7 +1309,6 @@ func _picture(kind: String, clear: float) -> void:
 		"wash": _suds(clear)
 		"size": _boxes(clear)
 		"stow", "down": _into(clear)
-		"build": _hammer(clear)
 		"wear": _shirt(Vector2.ZERO, 1.0, clear)
 		"gather":
 			for one: Array in [[Vector2(-7, -5), 0.62], [Vector2(7, 4), 0.62]]:
@@ -1327,7 +1326,7 @@ func _picture(kind: String, clear: float) -> void:
 		"stay": _cross(clear)
 		"eat": _bowl(clear)
 		"add": _plus(Vector2.ZERO, clear)
-		"mend": _hammer(clear)
+		"mend", "build": _hammer(clear)
 		"size": _boxes(clear)
 
 
@@ -1514,14 +1513,6 @@ func _sprout(clear: float) -> void:
 				var k := i / 8.0
 				leaf.append(Vector2(way * 11.0 * k, -1.0 - 8.0 * k + 3.4 * sin(k * PI)) + pass_[0])
 			_layer.draw_colored_polygon(leaf, pass_[1])
-
-
-## A mallet, its handle down to one side.
-func _hammer(clear: float) -> void:
-	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
-		var by: Vector2 = pass_[0]
-		_layer.draw_line(Vector2(-9, 11) + by, Vector2(4, -4) + by, pass_[1], 4.0, true)
-		_layer.draw_line(Vector2(-3, -9) + by, Vector2(10, 2) + by, pass_[1], 9.0, true)
 
 
 ## A shirt, seen from the front.
