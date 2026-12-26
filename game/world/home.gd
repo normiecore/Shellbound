@@ -394,7 +394,7 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 	return out if fits >= 1.0 else out + " %.2f" % fits
 
 
-const CARRIES := ["holds", "shows", "spots", "sewn", "skin", "look"]
+const CARRIES := ["given", "holds", "shows", "spots", "sewn", "skin", "look"]
 
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
