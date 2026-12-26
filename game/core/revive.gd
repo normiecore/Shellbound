@@ -169,6 +169,13 @@ static func can_water(sim: Sim, place: String, spot: String, now: float) -> bool
 	return _known(sim, p) and stage(sim, p, now) < 2 and int(p.get("cared", -1)) < stage(sim, p, now)
 
 
+## Seconds until what stands there is bigger, or bears again.
+static func waits(sim: Sim, place: String, spot: String, now: float) -> float:
+	var p: Dictionary = planted(sim, place)[spot]
+	var at := stage(sim, p, now)
+	return float(p.get("gift_utc", now)) - now if at == 2 else _half(sim, p.id) * (at + 1) - (now - float(p.t))
+
+
 ## Works once in each stage.
 static func water(sim: Sim, place: String, spot: String, now: float) -> bool:
 	if not can_water(sim, place, spot, now):
