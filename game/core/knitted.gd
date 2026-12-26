@@ -1,0 +1,358 @@
+class_name Knitted
+extends RefCounted
+## The rules of the craft of knitting: collect, prepare, knit. What is made is one of the garments in data/clothes.json that
+## say "knit", in whatever the player has spun, row by row. The needles and the crab's scarves are in core/scarves.gd; a
+## garment is on the same needles, with `what` for its pattern. Finished, it is an item in core/wardrobe.gd with `runs` in
+## place of a dye, and is gone from the needles.
+##
+## Everything is counted in rows, from the bush to the pattern: ten of wool knit ten rows. In state.quiet.knitting are
+##   raw: {material: rows}   what was collected, not yet spun. The materials are in data/knitting.json
+##   balls: {key: rows}      what is ready to knit with. A key is a dye, such as "ginger", for plain wool, and "silk.ginger"
+##                           for anything else. The runs of a piece are made of the same keys
+##   total                   the rows of all finished pieces together. That alone opens the next pattern or material
+##   wish                    the pattern somebody is collecting for
+## There is no wool but what was collected, and a piece waits for more as long as it likes. Taking rows back, or a whole piece
+## apart, puts the wool back on its ball.
+##
+## Somebody given something knitted keeps it on for DAYS (`given_utc` on the item) before they are ready for another there.
+
+const SCARF := ""  ## The pattern of the crab's scarf.
+const WOOL := "wool"
+const DAYS := 3
+const DAY := 86400.0
+const MOST_A_PIECE := 460  ## Rows of one piece that count. A scarf without an end doesn't open everything by itself.
+const MOST := 80  ## Knitted garments in one wardrobe. They are saved, so there is an end to them.
+const AHEAD := 3  ## Shadows shown of what is still to come.
+const BALL := 20  ## Rows in one ball. One flower colours one.
+const AT_FIRST := {"moonflower": 35, "ginger": 25}  ## In the basket when it comes: enough for the first scarf.
+const KEPT := 60  ## Of each of the seven, for a home that knitted while the basket was always full.
+const NATURAL := "moonflower"  ## The colour of wool nobody has dyed.
+const PLAIN := "moonflower*1"  ## A garment nobody has chosen colours for, in pictures.
+
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/knitting.json"))
+static var _ladder := []
+
+
+static func kept(sim: Sim) -> Dictionary:
+	return sim.state.get("quiet", {}).get("knitting", {})
+
+
+# --- What there is to learn -------------------------------------------------------------------------------------------
+
+
+## Patterns and materials in the order they open: {id, kind: "pattern" or "material", opens}.
+static func ladder() -> Array:
+	if _ladder.is_empty():
+		for id: String in Wardrobe.garments():
+			if is_knitted(id):
+				_ladder.append({"id": id, "kind": "pattern", "opens": int(Wardrobe.about(id).knit.opens)})
+		for y: Dictionary in _data.yarns:
+			if y.id != WOOL:
+				_ladder.append({"id": y.id, "kind": "material", "opens": int(y.opens)})
+		_ladder.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.opens < b.opens)
+	return _ladder
+
+
+static func is_knitted(id: String) -> bool:
+	return Wardrobe.about(id).has("knit")
+
+
+static func total(k: Dictionary) -> int:
+	return int(k.get("total", 0))
+
+
+static func is_open(k: Dictionary, step: Dictionary) -> bool:
+	return total(k) >= int(step.opens)
+
+
+static func open_patterns(k: Dictionary) -> Array:
+	return ladder().filter(func(s: Dictionary) -> bool: return s.kind == "pattern" and is_open(k, s)).map(func(s: Dictionary) -> String: return s.id)
+
+
+static func open_materials(k: Dictionary) -> Array:
+	return [WOOL] + ladder().filter(func(s: Dictionary) -> bool: return s.kind == "material" and is_open(k, s)).map(func(s: Dictionary) -> String: return s.id)
+
+
+## The next few things, the nearest first.
+static func ahead(k: Dictionary) -> Array:
+	return ladder().filter(func(s: Dictionary) -> bool: return not is_open(k, s)).slice(0, AHEAD)
+
+
+## Rows until something opens.
+static func rows_until(k: Dictionary, step: Dictionary) -> int:
+	return maxi(0, int(step.opens) - total(k))
+
+
+## Counts the rows of a finished piece, once however often it is taken up and finished again. Returns what that opens.
+static func count(k: Dictionary, piece: Dictionary) -> Array:
+	var before := total(k)
+	var rows := mini(Scarves.rows(piece), MOST_A_PIECE)
+	var fresh := maxi(0, rows - int(piece.get("counted", 0)))
+	piece.counted = maxi(rows, int(piece.get("counted", 0)))
+	k.total = before + fresh
+	return ladder().filter(func(s: Dictionary) -> bool: return int(s.opens) > before and is_open(k, s))
+
+
+# --- Collected and spun -----------------------------------------------------------------------------------------------
+
+
+## Gives a home its first wool. What was knitted before any had to be collected stays, and so does some of every colour.
+static func ensure(k: Dictionary) -> void:
+	if k.has("balls"):
+		return
+	k.balls = {}
+	if Scarves.all(k).is_empty():
+		k.balls = AT_FIRST.duplicate()
+	else:
+		for dye: String in KnittingModels.WOOL:
+			k.balls[dye] = KEPT
+
+
+static func materials() -> Array:
+	return _data.yarns
+
+
+static func material(id: String) -> Dictionary:
+	for y: Dictionary in _data.yarns:
+		if y.id == id:
+			return y
+	return _data.yarns[0]
+
+
+static func is_material(id: Variant) -> bool:
+	return id is String and _data.yarns.any(func(y: Dictionary) -> bool: return y.id == id)
+
+
+static func key_of(of: String, dye: String) -> String:
+	return dye if of == WOOL else "%s.%s" % [of, dye]
+
+
+## What a ball is spun of.
+static func spun_of(key: String) -> String:
+	return key.get_slice(".", 0) if "." in key else WOOL
+
+
+static func dye_of(key: String) -> String:
+	return key.get_slice(".", 1) if "." in key else key
+
+
+static func raw(k: Dictionary, of: String) -> int:
+	return int(k.get("raw", {}).get(of, 0))
+
+
+static func ball(k: Dictionary, key: String) -> int:
+	return int(k.get("balls", {}).get(key, 0))
+
+
+## The balls there are, in the order of the materials, and in that the fullest first.
+static func balls(k: Dictionary) -> Array:
+	var out: Array = k.get("balls", {}).keys().filter(func(b: String) -> bool: return ball(k, b) > 0)
+	var order: Array = _data.yarns.map(func(y: Dictionary) -> String: return y.id)
+	out.sort_custom(func(a: String, b: String) -> bool:
+		var x: int = order.find(spun_of(a))
+		var y: int = order.find(spun_of(b))
+		return x < y if x != y else ball(k, a) > ball(k, b) if ball(k, a) != ball(k, b) else a < b)
+	return out
+
+
+static func collect(sim: Sim, k: Dictionary, of: String, rows: int) -> void:
+	var all: Dictionary = k.get_or_add("raw", {})
+	all[of] = int(all.get(of, 0)) + rows
+	sim.dirty = true
+
+
+## Rows of wool on a ball again, or off it.
+static func wind(k: Dictionary, key: String, rows: int) -> void:
+	var all: Dictionary = k.get_or_add("balls", {})
+	all[key] = maxi(0, int(all.get(key, 0)) + rows)
+
+
+## Everything there is to knit with, spun or not.
+static func have(k: Dictionary) -> int:
+	var all := 0
+	for part: String in ["raw", "balls"]:
+		for id: String in k.get(part, {}):
+			all += int(k[part][id])
+	return all
+
+
+## How many rows one ball of this would have now.
+static func ball_of(k: Dictionary, of: String) -> int:
+	return mini(BALL, raw(k, of))
+
+
+## One ball of what was collected, coloured with a flower, or as it came with "". Returns its key, or "" if it can't be.
+static func spin(sim: Sim, k: Dictionary, of: String, flower: String) -> String:
+	var rows := ball_of(k, of)
+	if rows <= 0 or flower != "" and (not Wardrobe.dyes().has(flower) or not sim.give_away(flower)):
+		return ""
+	k.raw[of] = raw(k, of) - rows
+	var key := key_of(of, flower if flower != "" else NATURAL)
+	wind(k, key, rows)
+	k.wool = key
+	sim.mark_seen("spun")
+	sim.dirty = true
+	return key
+
+
+static func fond_of(kind: String) -> String:
+	return _data.fond.get(kind, "")
+
+
+# --- On the needles ---------------------------------------------------------------------------------------------------
+
+
+static func rows_of(id: String) -> int:
+	return int(Wardrobe.about(id).get("knit", {}).get("rows", Scarves.FIRST))
+
+
+## Begins a garment. What was on the needles goes into the basket. Returns "" or why not: "full" or "shut".
+static func begin(sim: Sim, k: Dictionary, id: String) -> String:
+	if id not in open_patterns(k):
+		return "shut"
+	if not Scarves.has_room(k) or many(sim) >= MOST:
+		return "full"
+	Scarves.begin_new(k, rows_of(id))
+	k.what = id
+	if k.get("wish", "") == id:
+		k.erase("wish")
+	sim.dirty = true
+	return ""
+
+
+## One row of the piece on the needles, if there is wool for it.
+static func knit_row(k: Dictionary, key: String) -> bool:
+	if ball(k, key) <= 0:
+		return false
+	wind(k, key, -1)
+	Scarves.add_row(k.get_or_add("runs", []), key)
+	return true
+
+
+## The youngest row off again, and its wool on the ball. Returns the key, or "".
+static func take_back(k: Dictionary) -> String:
+	var key := Scarves.take_row(k.get_or_add("runs", []))
+	if key != "":
+		wind(k, key, 1)
+	return key
+
+
+## A piece that isn't finished, or a scarf, turned back into the wool it was made of.
+static func unravel(sim: Sim, k: Dictionary, id: int) -> void:
+	for run: Array in Scarves.by_id(k, id).get("runs", []):
+		wind(k, run[0], int(run[1]))
+	Scarves.unravel(k, id)
+	sim.dirty = true
+
+
+## The same for a finished garment, as long as nobody has it on. Its rows stay counted.
+static func unravel_item(sim: Sim, k: Dictionary, uid: int) -> bool:
+	var item := Wardrobe.by_uid(sim, uid)
+	if item.is_empty() or not is_knitted(item.id) or item.at != "basket":
+		return false
+	for run: Array in item.get("runs", []):
+		wind(k, run[0], int(run[1]))
+	Wardrobe.items(sim).erase(item)
+	sim.dirty = true
+	return true
+
+
+static func many(sim: Sim) -> int:
+	return Wardrobe.items(sim).filter(func(i: Dictionary) -> bool: return is_knitted(i.id)).size()
+
+
+## Off the needles and into the wardrobe. Returns {item, opened}, or {} if it isn't done yet.
+static func finish(sim: Sim, k: Dictionary, now: float) -> Dictionary:
+	var id: String = str(k.get("what", SCARF))
+	if id == SCARF or not Scarves.is_full(k):
+		return {}
+	var opened := count(k, k)
+	var item := Wardrobe.find(sim, id, now)
+	item.runs = k.runs.duplicate(true)
+	Scarves.clear_needles(k)
+	sim.mark_seen("knitted")
+	sim.dirty = true
+	return {"item": item, "opened": opened}
+
+
+# --- Given ------------------------------------------------------------------------------------------------------------
+
+
+## When somebody is ready for something else there, or 0 if they are now.
+static func ready_utc(item: Dictionary, now: float) -> float:
+	if item.get("at") != "friend" or not is_knitted(str(item.get("id", ""))) or item.get("given_utc") == null:
+		return 0.0
+	var until := float(item.given_utc) + DAYS * DAY
+	return until if now < until else 0.0
+
+
+## What keeps somebody from putting this on: something knitted that is still new to them. Or {}.
+static func in_the_way(sim: Sim, who: String, id: String, now: float) -> Dictionary:
+	for other: Dictionary in Wardrobe.items_on(sim, who):
+		if (Wardrobe.about(other.id).slot == Wardrobe.about(id).slot or Wardrobe.taste(who, "").get("one", false)) and ready_utc(other, now) > 0.0:
+			return other
+	return {}
+
+
+# --- As it is drawn ---------------------------------------------------------------------------------------------------
+
+
+## Its rows in a few letters, which go wherever a dye does: "ginger*4,silk.moonflower*2", the first row first.
+static func code(item: Dictionary) -> String:
+	var out := ",".join((item.get("runs", []) as Array).map(func(r: Array) -> String: return "%s*%d" % [r[0], int(r[1])]))
+	return out if out != "" else PLAIN
+
+
+static func is_code(dye: String) -> bool:
+	return "*" in dye
+
+
+## The runs again. Whatever makes no sense is left out, because it may come from another phone.
+static func read(text: String) -> Array:
+	var runs := []
+	for part: String in text.split(",", false).slice(0, Scarves.RUNS):
+		var key := part.get_slice("*", 0)
+		var rows := int(part.get_slice("*", 1)) if part.get_slice_count("*") == 2 else 0
+		if Wardrobe.dyes().has(dye_of(key)) and is_material(spun_of(key)) and rows > 0:
+			runs.append([key, mini(rows, 1000)])
+	return runs
+
+
+## The same with only what this game knows, for what a friend's phone sends.
+static func tidy(text: Variant) -> String:
+	return code({"runs": read(text)}) if text is String and text.length() < 3000 else PLAIN
+
+
+## What a row in this wool looks like, or that of the stitch a garment has of its own.
+static func stuff(id: String, key: String) -> String:
+	var stitch: String = Wardrobe.about(id).get("knit", {}).get("stitch", "")
+	return stitch + "_knit" if stitch != "" else str(material(spun_of(key)).stuff)
+
+
+# --- A damaged home ---------------------------------------------------------------------------------------------------
+
+
+static func mend_item(item: Dictionary, said: PackedStringArray) -> void:
+	if not is_knitted(item.id):
+		return
+	var called := "wardrobe.items.%s" % item.id
+	var piece := {"runs": item.get("runs", [])}
+	Scarves.mend_runs(piece, called, said)
+	item.runs = piece.runs
+	if item.get("given_utc") != null and not Mend.is_number(item.given_utc):
+		said.append(called + ".given_utc")
+		item.erase("given_utc")
+
+
+static func mend(k: Dictionary, said: PackedStringArray) -> void:
+	for part: String in ["raw", "balls"]:
+		if k.has(part) and not k[part] is Dictionary:
+			said.append("quiet.knitting." + part)
+			k.erase(part)
+		for id: Variant in k.get(part, {}).keys():
+			if not id is String or not Mend.is_number(k[part][id]) or float(k[part][id]) < 0.0:
+				said.append("quiet.knitting.%s.%s" % [part, id])
+				k[part].erase(id)
+	if k.has("wish") and not k.wish is String:
+		said.append("quiet.knitting.wish")
+		k.erase("wish")

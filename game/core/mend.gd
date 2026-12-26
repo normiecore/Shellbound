@@ -53,6 +53,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		for g: Dictionary in state.wardrobe.items:
 			_fill(g, GARMENT, "wardrobe.items.%s" % g.id, said)
 			Laundry.mend(g, said)
+			Knitted.mend_item(g, said)
 			if g.at == "line" and not is_number(g.line_uid):
 				g.at = "basket"
 			if g.at == "friend" and not g.get("who") is String:

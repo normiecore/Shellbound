@@ -1,5 +1,5 @@
 {
- "note": "Clothes. Ids are permanent, because saves refer to them. cost is in materials, or flower for any picked flower. base is the colour a dye replaces. bowl is how many more bowls a pot gives when it is worn. found is for something that can only be come upon.",
+ "note": "Clothes. Ids are permanent, because saves refer to them. cost is in materials, or flower for any picked flower. base is the colour a dye replaces. bowl is how many more bowls a pot gives when it is worn. found is for something that can only be come upon. knit is for what is knitted by hand: opens after so many rows, takes so many, and perhaps has a stitch of its own (core/knitted.gd).",
  "garments": [
   {"id": "rain_hat", "name": "Rain hat", "slot": "head", "base": "f2b632"},
   {"id": "straw_hat", "name": "Straw hat", "slot": "head", "cost": {"fibre": 2}, "base": "e6cf8e"},
@@ -23,7 +23,18 @@
   {"id": "gumnut_hat", "name": "Gumnut hat", "slot": "head", "cost": {"driftwood": 1}, "base": "8f9a52"},
   {"id": "night_cap", "name": "Night cap", "slot": "head", "cost": {"fibre": 2}, "base": "8fa9d6"},
   {"id": "shell_hat", "name": "Shell hat", "slot": "head", "found": true, "base": "e08a6e"},
-  {"id": "odd_socks", "name": "Pair of socks", "slot": "feet", "found": true, "base": "d9694a"}
+  {"id": "odd_socks", "name": "Pair of socks", "slot": "feet", "found": true, "base": "d9694a"},
+  {"id": "knit_cowl", "name": "Cowl", "slot": "neck", "warm": true, "knit": {"opens": 50, "rows": 36}, "base": "f4f0e4"},
+  {"id": "knit_hat", "name": "Knitted hat", "slot": "head", "warm": true, "knit": {"opens": 90, "rows": 44}, "base": "f4f0e4"},
+  {"id": "knit_bobble", "name": "Bobble hat", "slot": "head", "warm": true, "knit": {"opens": 300, "rows": 50}, "base": "f4f0e4"},
+  {"id": "knit_shawl", "name": "Knitted shawl", "slot": "neck", "warm": true, "knit": {"opens": 480, "rows": 80}, "base": "f4f0e4"},
+  {"id": "knit_jumper", "name": "Knitted jumper", "slot": "body", "warm": true, "knit": {"opens": 1200, "rows": 100}, "base": "f4f0e4"},
+  {"id": "knit_ears", "name": "Hat with ears", "slot": "head", "warm": true, "knit": {"opens": 1700, "rows": 60}, "base": "f4f0e4"},
+  {"id": "knit_long_cap", "name": "Long cap", "slot": "head", "warm": true, "knit": {"opens": 3400, "rows": 72}, "base": "f4f0e4"},
+  {"id": "knit_poncho", "name": "Poncho", "slot": "body", "warm": true, "knit": {"opens": 4700, "rows": 110}, "base": "f4f0e4"},
+  {"id": "knit_lace", "name": "Lace cape", "slot": "neck", "warm": true, "knit": {"opens": 5500, "rows": 120, "stitch": "lace"}, "base": "f4f0e4"},
+  {"id": "knit_patterned", "name": "Patterned jumper", "slot": "body", "warm": true, "knit": {"opens": 7500, "rows": 130, "stitch": "two_colour"}, "base": "f4f0e4"},
+  {"id": "knit_cable", "name": "Cable jumper", "slot": "body", "warm": true, "knit": {"opens": 9000, "rows": 150, "stitch": "cable"}, "base": "f4f0e4"}
  ],
  "worn_at_first": ["rain_hat", "yellow_coat"],
  "on_the_line_at_first": ["striped_shirt", "scarf"],

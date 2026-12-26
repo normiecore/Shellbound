@@ -32,6 +32,8 @@ static func limbs(id: String) -> Array:
 		"sun_dress": return [SKIN, SKIN]
 		"night_shirt": return [Color("8fa9d6"), SKIN]
 		"fishers_jumper": return [Color("9c3b4a"), DENIM]
+		"knit_jumper", "knit_patterned", "knit_cable": return [Color(Wardrobe.about(id).base), DENIM]
+		"knit_poncho": return [CREAM, DENIM]
 	return [SKIN, DENIM]
 
 
@@ -67,7 +69,11 @@ static func hung(id: String, dye := "") -> Mesh:
 
 
 static func arm(id: String, dye: String, side: float) -> Mesh:
-	return _keep("arm:%s:%d" % [id, side], id, dye if limbs(id)[0] == Color(Wardrobe.about(id).base) else "", func(m: MeshKit) -> void: _arm(m, limbs(id)[0], side, limbs(id)[0] != SKIN), 9)
+	return _keep("arm:%s:%d" % [id, side], id, dye if limbs(id)[0] == Color(Wardrobe.about(id).base) else "", func(m: MeshKit) -> void:
+		if Knitted.is_knitted(id) and limbs(id)[0] != CREAM:
+			KnittedModels.sleeve(m, side)
+		else:
+			_arm(m, limbs(id)[0], side, limbs(id)[0] != SKIN), 9)
 
 
 static func leg(id: String, dye: String) -> Mesh:
@@ -98,9 +104,19 @@ static func cheeks() -> Mesh:
 
 
 static func _keep(key: String, id: String, dye: String, draw: Callable, seed_value: int) -> Mesh:
+	if Knitted.is_knitted(id) and not Knitted.is_code(dye):
+		dye = Knitted.PLAIN
 	var full := key + "/" + dye
 	if not _made.has(full):
-		if dye == "" or not Wardrobe.dyes().has(dye):
+		if Knitted.is_code(dye):
+			var wool := key + "/wool"
+			if not _made.has(wool):
+				var m := MeshKit.new(seed_value)
+				m.usual = "cloth"
+				draw.call(m)
+				_made[wool] = m.mesh()
+			_made[full] = KnittedModels.paint(_made[wool], id, dye)
+		elif dye == "" or not Wardrobe.dyes().has(dye):
 			var m := MeshKit.new(seed_value)
 			m.usual = STUFFS.get(id, "smooth" if key == "shoe" else "cloth")
 			draw.call(m)
@@ -195,6 +211,9 @@ static func _hips(m: MeshKit, color: Color) -> void:
 
 
 static func _torso(m: MeshKit, id: String) -> void:
+	if Knitted.is_knitted(id):
+		KnittedModels.torso(m, id)
+		return
 	match id:
 		"yellow_coat":
 			_cone(m, 0.98, 0.36, 0.17, 0.34, Color("f2b632"))
@@ -280,6 +299,9 @@ static func _torso(m: MeshKit, id: String) -> void:
 
 
 static func _hat(m: MeshKit, id: String) -> void:
+	if Knitted.is_knitted(id):
+		KnittedModels.hat(m, id)
+		return
 	m.glow = -2.62
 	match id:
 		"straw_hat":
@@ -377,6 +399,9 @@ static func _hat(m: MeshKit, id: String) -> void:
 
 
 static func _neck(m: MeshKit, id: String) -> void:
+	if Knitted.is_knitted(id):
+		KnittedModels.neck(m, id)
+		return
 	match id:
 		"scarf": _scarf_worn(m)
 		"shawl": _shawl_worn(m)
@@ -485,6 +510,9 @@ static func _top(m: MeshKit, wide: float, long: float, color: Variant, sleeve: C
 
 
 static func _hung(m: MeshKit, id: String) -> void:
+	if Knitted.is_knitted(id) and Wardrobe.about(id).slot != "head":
+		KnittedModels.hung(m, id)
+		return
 	match id:
 		"yellow_coat":
 			_top(m, 0.34, 0.68, Color("f2b632"), Color("f2b632"), 0.14)
@@ -560,7 +588,7 @@ static func _hung(m: MeshKit, id: String) -> void:
 			m.xf = Transform3D.IDENTITY
 			m.box(Vector3(0, 0.01, -0.02), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
 		_:  # Hats hang by the brim, crown to the front.
-			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40, "shell_hat": -0.30, "gumnut_hat": -0.30, "paper_hat": -0.34, "night_cap": -0.28}.get(id, -0.35), 0.04))
+			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40, "shell_hat": -0.30, "gumnut_hat": -0.30, "paper_hat": -0.34, "night_cap": -0.28, "knit_hat": -0.26, "knit_bobble": -0.26, "knit_ears": -0.26, "knit_long_cap": -0.27}.get(id, -0.35), 0.04))
 			_hat(m, id)
 			m.xf = Transform3D.IDENTITY
 			m.box(Vector3(0, 0.01, 0.01), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))

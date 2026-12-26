@@ -4,7 +4,8 @@ extends RefCounted
 ## it wears. Kept in state.quiet.knitting. The one on the needles is in there by itself, as it always was, so that older
 ## builds still find it: {runs: [[wool, rows]...] oldest first, stitches, on: whether the crab wears any}. Beside it:
 ## {id, goal: the rows it is to have, 0 for no end, done, wears: the id of the one that is worn, more: the others, each as
-## {id, runs, stitches, goal, done}}. A home from before there were several has one, without an end, and wears that.
+## {id, runs, stitches, goal, done, what, counted}}. Those last two are for core/knitted.gd: the pattern, which is
+## "" for a scarf, and how many of its rows have been counted. A home from before there were several has one, without an end, and wears that.
 
 const RUNS := 60  ## Stripes in one scarf.
 const MOST := 12  ## Scarves in the basket, beside the one on the needles. They are saved, so there is an end to them.
@@ -12,7 +13,7 @@ const PACE := 4.4  ## Stitches in a second.
 ## How long one can be: how often it goes round, just short of the row where the crab would wear it another way (CrabScarf.STAGES).
 const SIZES := [["short", 55], ["middle", 140], ["long", 260], ["longest", 460]]
 const FIRST := 55  ## The first one is short, so that a few minutes are enough to see it on the crab.
-const PIECE := {"id": 1, "runs": [], "stitches": 0, "goal": 0, "done": false}
+const PIECE := {"id": 1, "runs": [], "stitches": 0, "goal": 0, "done": false, "what": "", "counted": 0}
 
 
 static func rows(piece: Dictionary) -> int:
@@ -43,9 +44,18 @@ static func id_of(piece: Dictionary) -> int:
 	return int(piece.get("id", 1))
 
 
-## Every scarf there is, the one on the needles first.
+static func is_scarf(piece: Dictionary) -> bool:
+	return piece.get("what", "") == ""
+
+
+## Every piece there is, the one on the needles first.
 static func all(k: Dictionary) -> Array:
-	return ([k] if rows(k) > 0 else []) + k.get("more", []).filter(func(p: Dictionary) -> bool: return rows(p) > 0)
+	return ([k] if is_begun(k) else []) + k.get("more", []).filter(is_begun)
+
+
+## A garment is there from its first stitch, because of what was spun for it.
+static func is_begun(piece: Dictionary) -> bool:
+	return rows(piece) > 0 or not is_scarf(piece)
 
 
 static func by_id(k: Dictionary, id: int) -> Dictionary:
@@ -60,7 +70,8 @@ static func by_id(k: Dictionary, id: int) -> Dictionary:
 
 ## The one the crab wears, or {}.
 static func worn(k: Dictionary) -> Dictionary:
-	return by_id(k, int(k.get("wears", id_of(k)))) if k.get("on", true) else {}
+	var one := by_id(k, int(k.get("wears", id_of(k)))) if k.get("on", true) else {}
+	return one if not one.is_empty() and is_scarf(one) else {}
 
 
 static func is_worn(k: Dictionary, piece: Dictionary) -> bool:
@@ -81,7 +92,7 @@ static func take_off(k: Dictionary) -> void:
 
 
 static func has_room(k: Dictionary) -> bool:
-	return rows(k) == 0 or k.get("more", []).size() < MOST
+	return not is_begun(k) or k.get("more", []).size() < MOST
 
 
 ## Nothing on the needles, for one of `rows_` rows. What was on them goes into the basket as it is, and the crab keeps on
@@ -89,26 +100,31 @@ static func has_room(k: Dictionary) -> bool:
 static func begin_new(k: Dictionary, rows_: int) -> bool:
 	if not has_room(k):
 		return false
-	if rows(k) > 0:
+	if is_begun(k):
 		_lay_by(k)
-		var last := id_of(k)
-		for piece: Dictionary in k.more:
-			last = maxi(last, id_of(piece))
-		_put_on_needles(k, {"id": last + 1, "runs": [], "stitches": 0, "done": false})
+		clear_needles(k)
 	k.goal = rows_
 	k.done = false
 	return true
 
 
+## Nothing on them, and a number for the next piece that nothing else has.
+static func clear_needles(k: Dictionary) -> void:
+	var last := maxi(id_of(k), int(k.get("wears", 0)))
+	for piece: Dictionary in k.get("more", []):
+		last = maxi(last, id_of(piece))
+	_put_on_needles(k, {"id": last + 1, "runs": []})
+
+
 ## This one goes on the needles, and what was on them into the basket.
 static func take_up(k: Dictionary, id: int) -> void:
-	if rows(k) > 0 and id == id_of(k):
+	if is_begun(k) and id == id_of(k):
 		return
 	var piece := by_id(k, id)
 	if piece.is_empty():
 		return
 	k.more.erase(piece)
-	if rows(k) > 0:
+	if is_begun(k):
 		_lay_by(k)
 	_put_on_needles(k, piece)
 
@@ -131,11 +147,10 @@ static func _put_on_needles(k: Dictionary, piece: Dictionary) -> void:
 static func unravel(k: Dictionary, id: int) -> void:
 	if not worn(k).is_empty() and id_of(worn(k)) == id:
 		take_off(k)
-	if id == id_of(k) and rows(k) > 0:
-		k.runs = []
-		k.stitches = 0
-		k.goal = 0
-		k.done = false
+	if id == id_of(k) and is_begun(k):
+		for part: String in PIECE:
+			if part != "id":
+				k[part] = [] if part == "runs" else PIECE[part]
 	else:
 		k.more = k.get("more", []).filter(func(p: Dictionary) -> bool: return id_of(p) != id)
 
@@ -180,6 +195,7 @@ static func wools(piece: Dictionary) -> Array:
 
 static func mend(k: Dictionary, said: PackedStringArray) -> void:
 	_mend_piece(k, "quiet.knitting", said)
+	Knitted.mend(k, said)
 	for part: String in ["on", "shown", "told"]:
 		if k.has(part) and not k[part] is bool:
 			said.append("quiet.knitting." + part)
@@ -210,15 +226,22 @@ static func mend(k: Dictionary, said: PackedStringArray) -> void:
 
 
 static func _mend_piece(piece: Dictionary, called: String, said: PackedStringArray) -> void:
-	for part: String in ["id", "goal", "stitches"]:
+	for part: String in ["what"]:
+		if piece.has(part) and not piece[part] is String:
+			said.append("%s.%s" % [called, part])
+			piece.erase(part)
+	for part: String in ["id", "goal", "stitches", "counted", "total"]:
 		if piece.has(part) and not Mend.is_number(piece[part]):
 			said.append("%s.%s" % [called, part])
 			piece.erase(part)
 	if piece.has("done") and not piece.done is bool:
 		said.append(called + ".done")
 		piece.erase("done")
-	if not piece.has("runs"):
-		return
+	if piece.has("runs"):
+		mend_runs(piece, called, said)
+
+
+static func mend_runs(piece: Dictionary, called: String, said: PackedStringArray) -> void:
 	if not piece.runs is Array:
 		said.append(called + ".runs")
 		piece.runs = []

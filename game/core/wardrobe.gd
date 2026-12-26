@@ -10,7 +10,7 @@ extends RefCounted
 const PEGS := 4
 const OWN := "own"  ## Among the dyes, in place of a flower: the colour a garment came with.
 const SLOTS := ["head", "body", "neck", "feet"]
-const FITS_ANYONE := ["head", "neck"]  ## What a small crab or an animal can wear. The rest is cut for a person.
+const FITS_ANYONE := ["head", "neck"]  ## What a small crab or an animal can wear. The rest is cut for a person, or knitted.
 const SUN_DRIED := 3600.0  ## Hung this long, a thing is warm from the sun for the rest of the visit.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/clothes.json"))
@@ -132,6 +132,8 @@ static func look_of(item: Dictionary) -> Dictionary:
 	for more: String in ["material", "finish", "marks"]:
 		if item.get(more) != null:
 			out[more] = item[more]
+	if Knitted.is_knitted(item.id):
+		out.dye = Knitted.code(item)
 	if Laundry.is_wet(item):
 		out.wet = Laundry.stage(item)
 	return out
@@ -152,16 +154,26 @@ static func items_on(sim: Sim, who: String) -> Array:
 	return items(sim).filter(func(i: Dictionary) -> bool: return i.at == "friend" and i.get("who") == who)
 
 
+## Whether a garment is for one of these places on somebody. What is knitted gives, so a jumper goes on an animal too.
+static func fits(id: String, slots: Array) -> bool:
+	return about(id).slot in slots and (about(id).slot in FITS_ANYONE or about(id).has("knit"))
+
+
 ## Puts a garment on somebody. What they had there goes into the basket. It stays on until the player takes it off.
-static func lend_to(sim: Sim, uid: int, who: String) -> bool:
+## `now` is for something given by the player: what is knitted is then worn for a while, see Knitted.in_the_way().
+static func lend_to(sim: Sim, uid: int, who: String, now := -1.0) -> bool:
 	var item := by_uid(sim, uid)
-	if item.is_empty() or item.at == "friend" and item.get("who") == who or about(item.id).slot not in FITS_ANYONE:
+	if item.is_empty() or item.at == "friend" and item.get("who") == who or not (about(item.id).slot in FITS_ANYONE or about(item.id).has("knit")):
+		return false
+	if now >= 0.0 and (not Knitted.in_the_way(sim, who, item.id, now).is_empty() or Knitted.ready_utc(item, now) > 0.0):
 		return false
 	for other: Dictionary in items_on(sim, who):
 		if about(other.id).slot == about(item.id).slot or taste(who, "").get("one", false):
 			_free(other)
 	_free(item)
 	item.merge({"at": "friend", "who": who}, true)
+	if now >= 0.0 and about(item.id).has("knit"):
+		item.given_utc = now
 	sim.mark_seen("dressed_friend")
 	sim.dirty = true
 	return true
@@ -191,6 +203,7 @@ static func arrive_in(sim: Sim, who: String, id: String, dye_ := "") -> void:
 static func _free(item: Dictionary) -> void:
 	item.merge({"at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null, "sunny": null}, true)
 	item.erase("who")
+	item.erase("given_utc")
 	item.erase("aired")
 
 
@@ -215,11 +228,17 @@ static func answer(sim: Sim, item: Dictionary, who: String, kind: String) -> Str
 	var likes := taste(who, kind)
 	if item.id == likes.get("wont") or likes.get("bare", false) or item.id not in likes.get("only", [item.id]) or not Deeds.met(sim, likes.get("after", [])):
 		return "wont"
-	if not likes_dye(item.dye, who, kind):
+	var of: Variant = colour_of(item)
+	if not likes_dye(of, who, kind):
 		return "wont"
 	if item.id == likes.get("loves"):
 		return "loves"
-	return "colour" if item.dye != null and item.dye in likes.get("colours", []) else "fine"
+	return "colour" if of != null and of in likes.get("colours", []) or about(item.id).has("knit") and Knitted.fond_of(kind) in Scarves.wools(item).map(Knitted.spun_of) else "fine"
+
+
+## What it was dyed with, or the wool there is most of in it. Null for its own colour.
+static func colour_of(item: Dictionary) -> Variant:
+	return Knitted.dye_of(Scarves.wools(item)[0]) if about(item.id).has("knit") and not item.get("runs", []).is_empty() else item.dye
 
 
 ## Whether somebody would have on something of this colour. Most don't mind.
@@ -373,7 +392,7 @@ static func sew(sim: Sim, id: String, now: float) -> Dictionary:
 ## One picked flower or leaf gives a garment its colour. Dyeing again replaces it.
 static func dye(sim: Sim, uid: int, plant: String) -> bool:
 	var item := by_uid(sim, uid)
-	if item.is_empty() or not dyes().has(plant) or item.dye == plant or not sim.give_away(plant):
+	if item.is_empty() or about(item.id).has("knit") or not dyes().has(plant) or item.dye == plant or not sim.give_away(plant):
 		return false
 	if _came_dyed(item) and not item.has("first_dye"):
 		item.first_dye = item.dye if item.dye != null else ""
@@ -456,6 +475,6 @@ static func has_made_warm(sim: Sim) -> bool:
 
 static func shift(sim: Sim, by: float) -> void:
 	for item: Dictionary in items(sim):
-		for key: String in ["hung_utc", "worn_utc", "wet_utc"]:
+		for key: String in ["hung_utc", "worn_utc", "wet_utc", "given_utc"]:
 			if item.get(key) != null:
 				item[key] += by
