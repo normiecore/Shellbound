@@ -7,6 +7,7 @@ extends Node
 var game: Node
 var page: StagePage
 var _of := -1  ## What it is open for.
+var _errand := -1  ## The walker's, when it opened.
 
 
 func _init(main: Node) -> void:
@@ -27,6 +28,7 @@ func open(thing: Dictionary) -> void:
 	if page != null or game.hud.is_open() or game.hud.cloth.open or not can_build(thing):
 		return
 	game.walker.stop()
+	_errand = game.walker.errand
 	_of = int(thing.uid)
 	var stage := Stages.next(game.content, thing)
 	var n := Stages.built(thing) + 1
@@ -62,8 +64,9 @@ func close() -> void:
 	game.hud.show_dial(game.mode != game.Mode.VISITING)
 
 
+## Setting off somewhere puts the page away. The step they were in the middle of when it opened doesn't.
 func _process(_dt: float) -> void:
-	if page != null and (game.sim.by_uid(_of).is_empty() or game.walker.is_walking() or game.mode != game.Mode.HOME):
+	if page != null and (game.sim.by_uid(_of).is_empty() or game.walker.errand != _errand or game.mode != game.Mode.HOME):
 		close()
 
 

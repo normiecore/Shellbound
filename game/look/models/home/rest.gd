@@ -15,9 +15,9 @@ const SEATS := {
 }
 const UNDER := {"log_stool": [0.44, 0.44, 0.82], "floor_cushion": [0.52, 0.50, 0.75], "deck_chair": [0.48, 0.50, 0.62],
 	"parasol": [[0.0, 0.0, 1.05, 1.05, 0.34], [-0.50, -0.12, 0.30, 0.30, 0.75], [0.38, -0.02, 0.46, 0.92, 0.45]],
-	"rocking_chair": [0.50, 0.50, 0.70], "rope_swing": [[-0.84, 0.0, 0.26, 0.26, 0.8], [0.84, 0.0, 0.26, 0.26, 0.8], [0.0, 0.0, 0.62, 0.34, 0.42]], "swing_bench": [[-0.86, 0.0, 0.16, 0.46, 0.7], [0.86, 0.0, 0.16, 0.46, 0.7], [0.0, 0.0, 0.66, 0.34, 0.45]],
+	"rocking_chair": [0.50, 0.50, 0.70], "rope_swing": [[-0.84, 0.0, 0.26, 0.26, 0.8], [0.84, 0.0, 0.26, 0.26, 0.8], [0.0, 0.0, 0.62, 0.34, 0.42]], "swing_bench": [[-0.90, 0.0, 0.12, 0.46, 0.7], [0.90, 0.0, 0.12, 0.46, 0.7], [0.0, 0.0, 0.82, 0.34, 0.45]],
 	"bath_tub": [1.02, 0.56, 0.85], "hanging_chair": [0.52, 0.52, 0.72]}
-const TOUCH := {"swing_bench": [Vector3(-0.35, 0.45, 0), Vector3(0.35, 0.45, 0), Vector3(-0.60, 1.2, 0), Vector3(0.60, 1.2, 0), Vector3(-0.86, 1.0, 0), Vector3(0.86, 1.0, 0)],
+const TOUCH := {"swing_bench": [Vector3(-0.35, 0.45, 0), Vector3(0.35, 0.45, 0), Vector3(-0.80, 1.2, -0.16), Vector3(0.80, 1.2, -0.16), Vector3(-0.94, 1.0, 0), Vector3(0.94, 1.0, 0)],
 	"rope_swing": [Vector3(0, 0.45, 0), Vector3(-0.60, 1.2, 0), Vector3(0.60, 1.2, 0), Vector3(-0.86, 1.0, 0), Vector3(0.84, 1.0, 0)],
 	"parasol": [Vector3(0.38, 0.05, 0.3), Vector3(0.38, 0.05, -0.4), Vector3(-0.05, 1.95, 0), Vector3(-0.35, 0.6, -0.1)]}
 const PAINT := {"floor_cushion": HomeKit.CORAL, "deck_chair": HomeKit.CORAL, "parasol": HomeKit.CORAL, "rocking_chair": HomeKit.CORAL,
@@ -250,15 +250,15 @@ static func _rope_swing__swing(m: MeshKit) -> void:
 static func _swing_bench(m: MeshKit) -> void:
 	m.part(1, "post")
 	m.stuff = "wood"
-	for x: float in [-0.86, 0.86]:
+	for x: float in [-0.94, 0.94]:
 		for z: float in [-0.44, 0.44]:
 			m.stick(Vector3(x, 0, z), Vector3(x * 0.985, 2.04, z * 0.02), 0.050, HomeKit.WOOD, 9)
 		m.stick(Vector3(x, 0.72, -0.285), Vector3(x, 0.72, 0.285), 0.030, HomeKit.DARK_WOOD, 8)
 	m.part(2, "lay")
-	m.stick(Vector3(-0.96, 1.98, 0), Vector3(0.96, 1.98, 0), 0.058, HomeKit.DARK_WOOD, 10)
+	m.stick(Vector3(-0.99, 1.98, 0), Vector3(0.99, 1.98, 0), 0.058, HomeKit.DARK_WOOD, 10)
 	m.part(3, "rope")
 	m.stuff = "rope"
-	for x: float in [-0.85, -0.55, 0.55, 0.85]:
+	for x: float in [-0.92, -0.80, 0.80, 0.92]:
 		for j in 3:
 			m.tube(range(9).map(func(k: int) -> Vector3: return Vector3(x + (j - 1) * 0.036, 1.98 + cos(k * TAU / 8.0) * 0.074, sin(k * TAU / 8.0) * 0.074)), range(9).map(func(_k: int) -> float: return 0.019), HomeKit.ROPE, 5, 8)
 	m.stuff = ""
@@ -267,19 +267,19 @@ static func _swing_bench(m: MeshKit) -> void:
 static func _swing_bench__swing(m: MeshKit) -> void:
 	m.part(1, "rope")
 	m.stuff = "rope"
-	for x: float in [-0.55, 0.55]:
-		m.stick(Vector3(x, 1.94, 0), Vector3(x, 1.30, 0), 0.023, HomeKit.ROPE, 6)
-		m.ball(Vector3(x, 1.29, 0), Vector3(0.042, 0.050, 0.042), HomeKit.ROPE.darkened(0.06), 8, 5)
-		m.stick(Vector3(x, 1.29, 0), Vector3(x, 0.44, 0.19), 0.019, HomeKit.ROPE, 6)
-		m.stick(Vector3(x, 1.29, 0), Vector3(x, 0.90, -0.205), 0.019, HomeKit.ROPE, 6)
+	for x: float in [-0.80, 0.80]:  # Clear of the widest hat, and behind it.
+		m.stick(Vector3(x, 1.94, 0), Vector3(x, 1.30, -0.16), 0.023, HomeKit.ROPE, 6)
+		m.ball(Vector3(x, 1.29, -0.16), Vector3(0.042, 0.050, 0.042), HomeKit.ROPE.darkened(0.06), 8, 5)
+		m.stick(Vector3(x, 1.29, -0.16), Vector3(x, 0.44, 0.19), 0.019, HomeKit.ROPE, 6)
+		m.stick(Vector3(x, 1.29, -0.16), Vector3(x, 0.90, -0.205), 0.019, HomeKit.ROPE, 6)
 		m.stick(Vector3(x, 0.90, -0.205), Vector3(x, 0.44, -0.17), 0.019, HomeKit.ROPE, 6)
 	m.part(2, "lay")
 	m.stuff = "boards"
 	for i in 3:
-		m.box(Vector3(0, 0.445, -0.13 + i * 0.135), Vector3(1.24, 0.040, 0.125), m.vary(Color("d8b27a"), 0.05), Vector3.ZERO, 0.006)
+		m.box(Vector3(0, 0.445, -0.13 + i * 0.135), Vector3(1.68, 0.040, 0.125), m.vary(Color("d8b27a"), 0.05), Vector3.ZERO, 0.006)
 	for i in 2:
-		m.box(Vector3(0, 0.70 + i * 0.165, -0.200 - i * 0.012), Vector3(1.24, 0.140, 0.034), HomeKit.CORAL, Vector3(-0.06, 0, 0), 0.006)
-	for x: float in [-0.46, 0.46]:
+		m.box(Vector3(0, 0.70 + i * 0.165, -0.200 - i * 0.012), Vector3(1.68, 0.140, 0.034), HomeKit.CORAL, Vector3(-0.06, 0, 0), 0.006)
+	for x: float in [-0.64, 0.64]:
 		m.box(Vector3(x, 0.40, 0), Vector3(0.06, 0.05, 0.42), HomeKit.DARK_WOOD, Vector3.ZERO, 0.005)
 	m.stuff = ""
 
