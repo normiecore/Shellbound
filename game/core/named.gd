@@ -231,7 +231,7 @@ static func small_talk(sim: Sim, id: String) -> String:
 	var said: Dictionary = of(sim).get(id, NEW).said
 	var best := ""
 	var least := INF
-	for l: Variant in about(id).get("lines", []):
+	for l: Variant in about(id).get("lines", []) + TeaParty.hints(sim, id):
 		if l is Dictionary and not Deeds.met(sim, l.get("after", [])):
 			continue
 		var words: String = l if l is String else l.say
