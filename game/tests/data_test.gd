@@ -71,6 +71,8 @@ func would_do(want: Dictionary) -> Array:
 func can_be_grown(id: String) -> bool:
 	if Crosses.is_one(id):
 		return Crosses.ALL[id].of.all(can_be_grown)
+	if Fruits.is_one(id):  # One of them turns up in every home, and the others come from friends.
+		return true
 	var first: String = content.plants[id].get("first_at", "")
 	return content.places.keys().any(func(p: String) -> bool:
 		return content.places[p].spots.get("seed", 0) > 0 and content.plants[id].area in content.places[p].get("seed_areas", [content.places[p].area])) and (first == "" or content.places.has(first))

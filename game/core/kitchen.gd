@@ -56,7 +56,13 @@ static func dish_from(what: Array, oven := false) -> String:
 	for id: String in dishes():
 		if dishes()[id].from == in_pot and dishes()[id].get("oven", false) == oven:
 			return id
-	return dish_from(what) if oven else "pot_luck"
+	if oven:
+		return dish_from(what)
+	var islands := in_pot.filter(Fruits.is_one).size()
+	for id: String in dishes():
+		if islands > 0 and dishes()[id].get("islands", 0) == islands:
+			return id
+	return "pot_luck"
 
 
 ## Something they hold the makings of and have never made: one thing first, then two, then the threes that have a name.
@@ -77,6 +83,10 @@ static func untried(sim: Sim, oven := false) -> Array:
 		if worth > score:
 			score = worth
 			best = from
+	var fruits := have.filter(Fruits.is_one)
+	for n: int in [2, 3]:  # Better than any other, since some of it came from a friend.
+		if fruits.size() >= n and not known.has(dish_from(fruits.slice(0, n))):
+			return fruits.slice(0, n)
 	return best
 
 

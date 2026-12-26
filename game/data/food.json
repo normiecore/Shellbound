@@ -1,5 +1,5 @@
 {
- "note": "What can go in the pot, and what comes out. from is the set of things that went in, whatever the amounts. Every one thing and every two things make a dish of their own, and some threes do. Any other three make pot_luck. honey comes from a beehive, never from the pot, so nothing goes into it. form is how it is drawn, in look/models/food_models.gd. say is read out the first time. Plants tagged food in content.json can be cooked too.",
+ "note": "What can go in the pot, and what comes out. from is the set of things that went in, whatever the amounts. Every one thing and every two things make a dish of their own, and some threes do. Any other three make pot_luck. islands is how many different fruits that are some island's own (core/fruits.gd) went in, whatever came with them. honey comes from a beehive, never from the pot, so nothing goes into it. form is how it is drawn, in look/models/food_models.gd. say is read out the first time. Plants tagged food in content.json can be cooked too.",
  "edible": ["sea_spinach", "taro", "lilly_pilly", "coconut", "finger_lime", "coast_rosemary", "ginger", "pandanus"],
  "dishes": [
   {"id": "green_soup", "name": "Green soup", "from": ["sea_spinach"], "color": "7fae55", "bits": "cfe08a", "say": "It tastes of low tide, in a good way."},
@@ -57,6 +57,14 @@
   {"id": "sore_throat_tea", "name": "Sore throat tea", "from": ["coast_rosemary", "finger_lime", "ginger"], "form": "tea", "color": "d9a83e", "bits": "a9c25a", "say": "You feel better, and you felt fine."},
   {"id": "breakfast_bowl", "name": "Breakfast bowl", "from": ["banana", "coconut", "lilly_pilly"], "form": "salad", "color": "f3ead0", "bits": "c23f63", "say": "It works at any hour. That is the secret."},
   {"id": "ferry_supper", "name": "Ferry supper", "from": ["coconut", "sea_spinach", "taro"], "form": "parcels", "color": "6f9a50", "bits": "d9b48a", "say": "It keeps warm in a coat pocket."},
+  {"id": "mango_pudding", "name": "Mango pudding", "from": ["mango"], "form": "pudding", "color": "f7c04a", "bits": "e2603f", "say": "Somebody will want to lick the pot."},
+  {"id": "fig_cake", "name": "Fig cake", "from": ["fig"], "form": "cake", "color": "c98f5a", "bits": "5b3563", "say": "Dark and sticky, and gone by evening."},
+  {"id": "lychee_fizz", "name": "Lychee fizz", "from": ["lychee"], "form": "drink", "color": "f6b8b4", "bits": "d8405a", "say": "It tickles your nose first."},
+  {"id": "star_slices", "name": "Star slices", "from": ["starfruit"], "form": "squares", "color": "f3e26a", "bits": "d9c234", "say": "You saved the best star for last."},
+  {"id": "papaya_salad", "name": "Papaya salad", "from": ["papaya"], "form": "salad", "color": "f29a4a", "bits": "7fae5a", "say": "Sweet, then sour, then sweet again."},
+  {"id": "island_crumble", "name": "Island crumble", "from": [], "islands": 1, "form": "crumble", "color": "e3b26a", "bits": "d9824a", "say": "It tastes like where you live."},
+  {"id": "two_island_tart", "name": "Two-island tart", "from": [], "islands": 2, "form": "baked", "color": "f0c060", "bits": "c2486a", "say": "Half of it grew at a friend's. You can't tell which half."},
+  {"id": "far_shores_punch", "name": "Far shores punch", "from": [], "islands": 3, "form": "drink", "color": "f28a5a", "bits": "f7e26a", "say": "Three islands in one cup, and they all get on."},
   {"id": "honey", "name": "Honey and bread", "from": [], "form": "honey", "color": "f0a228", "bits": "f6ead0", "say": "You find some on your elbow later."},
   {"id": "pot_luck", "name": "Pot luck", "from": [], "color": "c9a060", "bits": "e8d7a8", "say": "It never comes out the same twice."}
  ],
