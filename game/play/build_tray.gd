@@ -1059,7 +1059,7 @@ func _price(id: String) -> String:
 	if id in Groundwork.PIECES:
 		var stored: int = game.sim.stored_count(id)
 		var about: Dictionary = game.content.objects[id]
-		return "%d ready" % stored if stored > 0 else "%s = %d" % [Satchel.list(about.cost), int(about.gives)]
+		return "%d ready" % stored if stored > 0 else "%s = %d" % [Satchel.list(Either.price(game.sim, id)), int(about.gives)]
 	return Satchel.list(_wants(id))
 
 

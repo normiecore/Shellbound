@@ -129,12 +129,20 @@ static func drawn(thing: Dictionary, sim: Sim, usual: String) -> String:
 	return _script_of[thing.id].drawn(thing, sim) if _with_drawn.get(thing.id, false) else usual
 
 
+## What is of sandstone when the second price was paid for it (core/either.gd). The others look right as they are: there
+## were always shells on the shell lamp.
+const OF_SANDSTONE := ["low_wall", "steps", "stone_planter", "stone_lantern", "bread_oven"]
+const SANDSTONE := "=sandstone"
+
+
 ## The flower whose colour a thing has, or "~" and whatever makes this one different from every other.
 static func dye_of(thing: Dictionary) -> String:
 	var file: Variant = _script_of.get(thing.get("id", ""))
 	if file != null and file.has_method("own_look") and file.own_look(thing) != "":
 		return "~" + file.own_look(thing)
-	return "" if thing.get("skin") == null else str(thing.skin)
+	if thing.get("skin") != null:
+		return str(thing.skin)
+	return SANDSTONE if thing.get("other", false) and thing.id in OF_SANDSTONE else ""
 
 
 ## How high the earth is in a planter, and how large a plant is in it.

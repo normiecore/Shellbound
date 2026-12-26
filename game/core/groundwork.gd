@@ -383,7 +383,7 @@ class Stroke extends RefCounted:
 				for id: String in Groundwork.PLANKS:
 					if int(_copy.state.bag.materials.get(id, 0)) < int(Groundwork.PLANKS[id]):
 						return id
-		var needs: Dictionary = House.cost_of(what) if House.is_ours(what) else (Groundwork.COST[what] if Groundwork.COST.has(what) else _copy.content.objects[what].cost)
+		var needs: Dictionary = House.cost_of(what) if House.is_ours(what) else (Groundwork.COST[what] if Groundwork.COST.has(what) else Either.price(_copy, what))
 		for id: String in needs:
 			if int(_copy.state.bag.materials.get(id, 0)) < int(needs[id]):
 				return id
