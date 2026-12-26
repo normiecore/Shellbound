@@ -856,6 +856,12 @@ func workshop(busy: float) -> void:
 		var larder := Kitchen.larder(sim)
 		if Workshop.food(f) == 0 and not larder.is_empty() and r.randf() < 0.6:
 			Workshop.fill(sim, f, pick(larder))
+	for heap: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Heap.ID):
+		for id: String in sim.state.bag.gifts.keys():  # Only what there is plenty of.
+			if int(sim.state.bag.gifts.get(id, 0)) > 12:
+				Heap.put(sim, heap, id)
+		for p: Dictionary in Heap.hungry(sim, heap):
+			Heap.feed(sim, heap, p)
 	if here_count(sim, "workbench") == 0:
 		return
 	var asked := likes("follow") and r.randf() < 0.4 * busy and Guide.ideas(sim, t).any(func(i: Dictionary) -> bool: return i.id == "bench")
@@ -1141,6 +1147,8 @@ func turn_out(when: String) -> void:
 		Refine.clear(sim, item)  # What lies in a saw or a kiln, made or not.
 	for feeder: Dictionary in Workshop.feeders(sim):
 		Workshop.collect(sim, feeder)  # And what guests have left in a feeder.
+	for shell: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Bond.SHELL):
+		Bond.take(sim, shell)  # And what the giant crab left that morning, which nobody has opened.
 	var had := ledger()
 	for n: String in Rooms.all(sim).keys():
 		Rooms.enter(sim, int(n))

@@ -438,6 +438,8 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "cottage", "from_place": "long_sand", "skin": null, "room": 2, "built": Loft.WALLS, "given": {"driftwood": 2}})
 	h.bag.stored_items.append({"id": "saw_bench", "from_place": "long_sand", "skin": null, "look": {"n": 3, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.stored_items.append({"id": "rope_walk", "from_place": "long_sand", "skin": null, "built": 2, "given": {"reeds": 3, "fibre": 4}, "look": {"n": 2, "walks": 2, "done_utc": now + 100.0}})
+	h.bag.stored_items.append({"id": "leaf_heap", "from_place": "long_sand", "skin": null, "look": {"holds": 4, "soil": 2}})
+	h.home.plants[0].rich = 2
 	h.bag.stored_items.append({"id": "water_wheel", "from_place": "long_sand", "skin": null, "built": 4, "look": {"belt": 0}})
 	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1})
 	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
@@ -454,6 +456,7 @@ func _lived_in() -> Dictionary:
 	h.fruits = {"own": ["mango", "fig"], "visit": 3, "gave": true}
 	h.swaps = {"waiting": [{"id": "00ab00ab00ab00ab", "gave": [{"kind": "material", "id": "glass", "many": 2}], "want": [{"kind": "seed", "id": "taro", "many": 1}], "t_utc": now - 50.0}], "done": [{"id": "10ab00ab00ab00ab", "gift": {"kind": "seed", "id": "taro"}, "t_utc": now - 60.0}]}
 	h.cuttings = {"middle": {"boronia": {"back_utc": now + 500.0}}, "river_mouth": {"beach_hibiscus": {"back_utc": now - 60.0}}}
+	h.brought = {"norris": {"id": "coast_rosemary", "place": "sounding_caves", "given_utc": now - 90000.0, "heard": true}, "monty": {"id": "blue_glory", "place": "green_pool", "given_utc": now - 50.0, "heard": false}}
 	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}, "tree_0_6": {"t": now - 60.0, "grows_utc": null},
 		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true},
 		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}}}}

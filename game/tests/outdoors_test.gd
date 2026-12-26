@@ -16,6 +16,8 @@ func play() -> void:
 		by_the_rules()
 	if wants("guests"):
 		await who_comes()
+	if wants("given"):
+		await beside_the_given()
 	if wants("touch"):
 		await by_touch()
 	if wants("show"):
@@ -161,6 +163,32 @@ func who_comes() -> void:
 	main.set_mode(main.Mode.HOME)
 	sim.state.wild = {}
 	await wait(0.5)
+
+
+## A plant given to somebody (core/brought.gd) has its own ground, where nothing wild can be cleared.
+func beside_the_given() -> void:
+	var asked := 0
+	var seen := {}
+	Revive.set_step(sim, "dunes", Revive.LAST, main.clock.now())
+	sim.mark_seen("pool_way")
+	for place: String in ["long_sand", "river_mouth", "sounding_caves"]:
+		await stand_on(place)
+		await wait(0.5)
+		var land: Shore = main.shore
+		for area: Shore in land.parts() + land.drawn():
+			var spots: Array = Patches.AT.get(area.place, {}).keys() + Cuttings.TREES.get(area.place, {}).keys()
+			for who: String in Brought.SPOTS:
+				for given: Array in Brought.SPOTS[who].values():
+					if given[0] == area.place:
+						asked += 1
+						for id: String in spots:
+							seen[area.place] = true
+							check(area.spot(id) != given[1], "%s's plant at %s and %s stand on one tile, %s" % [who, area.place, id, given[1]])
+		main.ashore.leave_now()
+		main.set_mode(main.Mode.HOME)
+		await wait(0.5)
+	check(asked >= 8 and seen.size() >= 6, "%d of them were looked at, at %s" % [asked, seen.keys()])
+	print("given: %d at %s" % [asked, seen.keys()])
 
 
 func press(kind: String) -> void:

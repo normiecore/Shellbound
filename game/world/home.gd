@@ -397,6 +397,8 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 	var out := str(plant.stage)
 	if sim.content.plants.has(plant.id):
 		out += " gift" if sim.has_gift(plant, now) else " dry" if sim.can_care(plant) else ""
+	if Heap.richness(plant) > 0:
+		out += " rich"
 	return out if fits >= 1.0 else out + " %.2f" % fits
 
 
@@ -479,6 +481,8 @@ func _ground_things() -> void:
 			if Joins.joins(thing.id) and "~" in shape:
 				Joins.shade(_contact, rest_of(thing, soils), shape)
 			else:
+				if thing.has("stage") and Heap.richness(thing) > 0:
+					_contact.add_soil(rest_of(thing, soils), 0.27 if soils.has(Sim.tile_of(thing)) else 0.47)
 				_contact.add_thing(rest_of(thing, soils), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
 

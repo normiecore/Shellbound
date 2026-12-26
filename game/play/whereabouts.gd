@@ -103,7 +103,7 @@ func hide() -> void:
 
 
 func talking_to() -> String:
-	return game.neighbours.talking_to
+	return game.neighbours.talking_to if game.neighbours.talking_to != "" else game.neighbours.bringing.waits()
 
 
 func _all() -> Array:
@@ -291,6 +291,14 @@ func node_of(id: String) -> Node3D:
 		if AT_HOME[called] == id and game.shore == null and not game.rooms.on() and game.home.animals.has(called) and game.home.animals[called].visible:
 			return game.home.animals[called].get_child(0)
 	return null
+
+
+## The place somebody is in, if the player can see them there, or "".
+func where_is(id: String) -> String:
+	for place: String in spots:
+		if is_instance_valid(spots[place]) and spots[place].has(id) and spots[place].is_visible_in_tree():
+			return place
+	return ""
 
 
 ## Tiles that somebody with a name stands on, where the player is, for others to walk round.

@@ -13,9 +13,9 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "uses": "Uses"}
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "uses": "Uses", "feed": "Feed", "spread": "Spread"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
-	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "sow": Color("4f9070"), "uses": Color("7d6a9c")}
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "feed": Color("b0763c"), "spread": Color("b0763c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -211,6 +211,8 @@ func _fill() -> void:
 		elif not game.sim.is_first_visit() and not _is_new(_uid):
 			want.append({"kind": "move"})
 			want.append({"kind": "dig"})
+			if can_feed(thing):
+				want.append({"kind": "feed"})
 			if has_uses(thing):
 				want.append({"kind": "uses"})
 		if _undo_of == _uid or _is_changed(_uid) or game.space.can_undo(_uid) or _is_new(_uid) or _is_picked(_uid):
@@ -564,6 +566,8 @@ func _act(token: Dictionary) -> void:
 			game.hands.dig_up(thing)
 		"rest":
 			tend_rest()
+		"feed":
+			game.furniture.sets.garden.feed(thing)
 		"uses":
 			game.cards.open(thing.id)
 
@@ -597,9 +601,16 @@ func ask_plant(plant: Dictionary) -> void:
 	if not game.sim.is_first_visit():
 		offers.append(["move", begin_move.bind(plant)])
 		offers.append(["dig", game.hands.dig_up.bind(plant)])
+		if can_feed(plant):
+			offers.append(["feed", game.furniture.sets.garden.feed.bind(plant)])
 		if has_uses(plant):
 			offers.append(["uses", game.cards.open.bind(plant.id)])
 	ask(plant, offers)
+
+
+## Whether there is dark soil on a leaf heap for this plant.
+func can_feed(plant: Dictionary) -> bool:
+	return Heap.can_feed(game.sim, plant) and not Heap.ready(game.sim, Sim.tile_of(plant)).is_empty()
 
 
 ## Whether its card has anything to tell yet.
@@ -1321,7 +1332,7 @@ func _picture(kind: String, clear: float) -> void:
 	match kind:
 		"turn": _arrow(clear)
 		"back": _back(clear)
-		"dig", "rake": _spade(clear)
+		"dig", "rake", "spread": _spade(clear)
 		"take": _up(clear)
 		"wash": _suds(clear)
 		"size": _boxes(clear)
@@ -1335,7 +1346,7 @@ func _picture(kind: String, clear: float) -> void:
 		"rest": _drops(clear)
 		"colour": _flowers(clear)
 		"clear": _sickle(clear)
-		"grow", "cut", "plant", "sow": _sprout(clear)
+		"grow", "cut", "plant", "sow", "feed": _sprout(clear)
 		"pick": _bloom(Vector2(0, -4), 1.0, clear)
 		"all":
 			for one: Array in [[Vector2(-8, -1), 0.66], [Vector2(8, -1), 0.66], [Vector2(0, -7), 0.72]]:
