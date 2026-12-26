@@ -174,7 +174,8 @@ func _begin(g: Dictionary, at: Variant, things: Dictionary) -> void:
 		g.done = true
 		return
 	var sight := _sight(ROOM)
-	var job := {"sight": sight}
+	var made := [null, null]  # The other thread writes here and nowhere else. Two that add to one dictionary at once can break it.
+	var job := {"sight": sight, "made": made}
 	job.task = WorkerThreadPool.add_task(func() -> void:
 		var read := {}
 		for each: Array in from:
@@ -182,8 +183,9 @@ func _begin(g: Dictionary, at: Variant, things: Dictionary) -> void:
 				if not read.has(each[0]):
 					read[each[0]] = Better.parts_of(each[0])
 				each[0] = read[each[0]]
-		job.patch = StillPatch.new(from)
-		job.out = job.patch.pick(sight, PackedByteArray()))
+		var patch := StillPatch.new(from)
+		made[1] = patch
+		made[0] = patch.pick(sight, PackedByteArray()))
 	g.job = job
 
 
@@ -200,7 +202,7 @@ func _drop(g: Dictionary) -> void:
 
 func _finish(g: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(g.job.task)
-	g.patch = g.job.patch
+	g.patch = g.job.made[1]
 	g.shade.mesh = g.patch.shade
 	_show(g)
 	g.piece.visible = true
@@ -224,7 +226,7 @@ func _widen() -> bool:
 		if not w.job.is_empty():
 			if WorkerThreadPool.is_task_completed(w.job.task):
 				WorkerThreadPool.wait_for_task_completion(w.job.task)
-				w.node.mesh = w.job.mesh
+				w.node.mesh = w.job.made[0]
 				w.job = {}
 				_cast(w.of[0])
 			return true
@@ -246,8 +248,9 @@ func _widen() -> bool:
 		node.visible = false
 		add_child(node)
 		var from: Array = sets[key].map(func(g: Dictionary) -> Array: return [g.patch.shade_arrays, g.patch.far_shade])
-		var job := {}
-		job.task = WorkerThreadPool.add_task(func() -> void: job.mesh = _together(from))
+		var made := [null]
+		var job := {"made": made}
+		job.task = WorkerThreadPool.add_task(func() -> void: made[0] = _together(from))
 		_wide[key] = {"node": node, "of": sets[key], "job": job}
 		for g: Dictionary in sets[key]:
 			g.wide = key
@@ -314,7 +317,7 @@ func _process(dt: float) -> void:
 		if not g.done or g.patch == null:
 			continue
 		if not g.job.is_empty() and WorkerThreadPool.is_task_completed(g.job.task):
-			if g.job.get("patient", false) and _has_to_wait(g.job.out) and _moved_on(g, now) < 1.0:
+			if g.job.get("patient", false) and _has_to_wait(g.job.made[0]) and _moved_on(g, now) < 1.0:
 				continue
 			_refit(g)
 		var late := _late(g, now)
@@ -361,8 +364,9 @@ func _fit(g: Dictionary, sight: StillPatch.Sight, closely := true, patient := fa
 	var was: PackedByteArray = g.levels
 	var soft := _jumped <= 0.0 and (Melt.has_room(1) or patient and not Melt.off)
 	var by_parts := soft and patient
-	var job := {"sight": sight, "patient": patient}
-	job.task = WorkerThreadPool.add_task(func() -> void: job.out = patch.pick(sight, was, closely, soft, by_parts))
+	var made := [null]
+	var job := {"sight": sight, "patient": patient, "made": made}
+	job.task = WorkerThreadPool.add_task(func() -> void: made[0] = patch.pick(sight, was, closely, soft, by_parts))
 	g.job = job
 
 
@@ -372,7 +376,7 @@ func _refit(g: Dictionary) -> void:
 
 
 func _show(g: Dictionary) -> void:
-	var out: Dictionary = g.job.out
+	var out: Dictionary = g.job.made[0]
 	if out.mesh:
 		g.piece.mesh = out.mesh
 		if out.left and _jumped <= 0.0 and Melt.has_room(out.left_many):
