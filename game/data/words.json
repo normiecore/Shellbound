@@ -636,7 +636,7 @@
   "no_line": "Clean. It dries in the sewing basket by itself. On a washing line it would be quicker.",
   "next": "Touch another peg for the next one.",
   "damp": "Still damp. It dries as you go.",
-  "is_damp": "{what}, still damp",
+  "is_damp": "{what}, still damp.",
   "down": "In the sewing basket.",
   "rail": "On the rail to dry. Quicker with a fire lit near it."
  },

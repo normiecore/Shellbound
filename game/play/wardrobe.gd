@@ -106,7 +106,7 @@ func ask_hung(on: Dictionary, peg: int) -> void:
 		if hung.size() > 1:
 			offers.append(["gather", _go_and.bind(on, peg, _take_down.bind(hung.values().map(func(i: Dictionary) -> int: return int(i.uid))))])
 	game.arrange.ask(on, offers)
-	game.hud.say((game.words.laundry.is_damp if Laundry.is_wet(item) else "{what}").format({"what": Wardrobe.about(item.id).name}), 4.0)
+	game.hud.say((game.words.laundry.is_damp if Laundry.is_wet(item) else "{what}.").format({"what": Wardrobe.about(item.id).name}), 4.0)
 
 
 ## Walks to it and reaches up.
