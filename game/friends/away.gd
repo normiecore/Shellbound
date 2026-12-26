@@ -498,7 +498,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, game.hands.gap_to_thing) and game.person.action == "":
 		game.view.recentre()
 		return
-	if not thing.is_empty() and game.content.is_ground(thing.id) and thing.id != Friends.BLANKET and (thing.id != "rug" or game.walker.tile != tile):
+	if not thing.is_empty() and game.content.is_ground(thing.id) and thing.id != Friends.BLANKET and (Sizes.kind(thing.id) != "rug" or game.walker.tile != tile):
 		thing = {}
 	if not thing.is_empty():
 		_use(thing)

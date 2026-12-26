@@ -342,7 +342,7 @@ func refresh(drying := false) -> void:
 			if fresh and thing.id == Friends.BLANKET:
 				_sew_on(thing)
 			elif fresh and sim.content.layer_of(thing.id) not in [Content.LAND, Content.SURFACE, Content.HOUSE]:  # The ground stays where it is under what stands on it.
-				if thing.id == Meals.TABLE or drying:
+				if thing.id in Meals.TABLES or drying:
 					pop(uid, 0.02, false)  # It changes with every bite, or as it dries, and would keep jumping and going pale.
 				else:
 					pop(uid)
@@ -507,7 +507,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 				_look.put_mesh(pot, node).transform = Shelf.stand(thing, places[place], pot.get_aabb(), true)
 		if thing.get("holds") != null:
 			var held: Dictionary = thing.holds
-			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.PLATE)
+			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.plate(thing.id))
 			if held.kind == "keepsake":
 				part.scale = Vector3.ONE * Shelf.scale_of(thing, FoodModels.keepsake(held.id).get_aabb().size)
 			if held.kind == "gift":  # A plant is taller than a table wants.

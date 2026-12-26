@@ -35,7 +35,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"rock_pool": go_to(thing, _dip.bind(thing, _nearest(thing, Drawn.ANEMONES, at)))
 		"shell_mobile": go_to(thing, _spin.bind(thing))
 		"bottle_tree": go_to(thing, _ring.bind(thing))
-		"photo_line": _touch_line(thing, at)
+		"photo_line", "short_photo_line", "long_photo_line": _touch_line(thing, at)
 		_: return false
 	return true
 
@@ -221,7 +221,7 @@ func _show_again(uid: int, before: String, mine: String, were: Array) -> void:
 func _touch_line(thing: Dictionary, at: Vector2) -> void:
 	_seen = Paintings.sight(game.look)
 	var pegs := Drawn.pegged(thing)
-	var spots := range(Drawn.PEGS).map(func(i: int) -> Vector3: return Drawn.peg(i) - Vector3(0, 0.2, 0))
+	var spots := range(pegs.size()).map(func(i: int) -> Vector3: return Drawn.peg(i, pegs.size()) - Vector3(0, 0.2, 0))
 	var i := _nearest(thing, spots, at)
 	var on_peg: bool = game.screen_gap(node_of(thing).global_transform * (spots[i] as Vector3), at) < 40.0
 	if not on_peg and "" in pegs:  # The posts and the string: wherever there is room.
@@ -257,7 +257,7 @@ func _unpeg(thing: Dictionary, i: int) -> void:
 			var node := Node3D.new()
 			game.add_child(node)
 			game.look.put_mesh(PlantModels.gift(what.get_slice(":", 1)), node)
-			node.global_position = node_of(thing).global_transform * (Drawn.peg(i) - Vector3(0, 0.3, 0))
+			node.global_position = node_of(thing).global_transform * (Drawn.peg(i, pegs.size()) - Vector3(0, 0.3, 0))
 			game.into_satchel(node, node.queue_free)
 	keep(thing, "pegs", pegs)
 
@@ -306,7 +306,7 @@ static func _picture(painting: Dictionary) -> Texture2D:
 func act(choice: Dictionary) -> void:
 	game.hud.cloth.open = false
 	var thing: Dictionary = game.sim.by_uid(_line)
-	if thing.get("id") != "photo_line" or Drawn.pegged(thing)[_peg] != "":
+	if not Drawn.PEGS.has(thing.get("id")) or _peg >= Drawn.pegged(thing).size() or Drawn.pegged(thing)[_peg] != "":
 		return
 	match choice.kind:
 		"view": _hang(thing, _peg, "painting:" + Paintings.add(game.sim, _seen, game.clock.now()))
@@ -317,14 +317,14 @@ func act(choice: Dictionary) -> void:
 
 
 func takes(thing: Dictionary, how: String, id: String) -> bool:
-	return thing.id == "photo_line" and how == "gift" and "" in Drawn.pegged(thing) or thing.id == "cabinet" and how == "keepsake" and Shelf.first_free(thing, how) >= 0
+	return Drawn.PEGS.has(thing.id) and how == "gift" and "" in Drawn.pegged(thing) or Sizes.kind(thing.id) == "cabinet" and how == "keepsake" and Shelf.first_free(thing, how) >= 0
 
 
 ## A flower let go over the line, or a find over the cabinet.
 func given(thing: Dictionary, how: String, id: String) -> bool:
-	if thing.id == "cabinet" and how == "keepsake":
+	if Sizes.kind(thing.id) == "cabinet" and how == "keepsake":
 		return game.uses.given(thing, how, id)
-	if thing.id == "photo_line" and how == "gift" and "" in Drawn.pegged(thing) and game.sim.give_away(id):
+	if Drawn.PEGS.has(thing.id) and how == "gift" and "" in Drawn.pegged(thing) and game.sim.give_away(id):
 		_hang(thing, Drawn.pegged(thing).find(""), "flower:" + id)
 		return true
 	return false
@@ -332,7 +332,7 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 
 ## Flowers go back to the satchel. Paintings are kept anyway, so the line remembers them.
 func put_away(thing: Dictionary) -> void:
-	if thing.id != "photo_line":
+	if not Drawn.PEGS.has(thing.id):
 		return
 	var pegs := Drawn.pegged(thing)
 	for i in pegs.size():

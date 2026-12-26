@@ -4,19 +4,23 @@ extends RefCounted
 
 const Kit := preload("res://look/models/home/kitchen.gd")
 
-const HEIGHT := {"dining_table": 0.70, "dining_chair": 1.02, "dish_cupboard": 1.74}
+const HEIGHT := {"dining_table": 0.70, "round_table": 0.70, "long_dining_table": 0.70, "dining_chair": 1.02, "dish_cupboard": 1.74}
 const SEATS := {"dining_chair": [[Vector3(0, 0.23, 0.10), 0.0, "sit"]]}
-const UNDER := {"dining_table": [0.94, 0.46, 0.80], "dining_chair": [0.36, 0.36, 0.70], "dish_cupboard": [0.47, 0.36, 0.88]}
+const UNDER := {"dining_table": [0.94, 0.46, 0.80], "round_table": [0.46, 0.46, 0.80], "long_dining_table": [1.42, 0.46, 0.80], "dining_chair": [0.36, 0.36, 0.70], "dish_cupboard": [0.47, 0.36, 0.88]}
 const TOUCH := {
+	"round_table": [Vector3(0, 0.70, 0.20), Vector3(0, 0.70, -0.20), Vector3(0, 0.3, 0)],
+	"long_dining_table": [Vector3(-0.95, 0.70, 0.235), Vector3(0, 0.70, 0.235), Vector3(0.95, 0.70, 0.235), Vector3(-0.95, 0.70, -0.235), Vector3(0, 0.70, -0.235), Vector3(0.95, 0.70, -0.235), Vector3(-0.6, 0.3, 0), Vector3(0.6, 0.3, 0)],
 	"dining_table": [Vector3(-0.47, 0.70, 0.235), Vector3(0.47, 0.70, 0.235), Vector3(-0.47, 0.70, -0.235), Vector3(0.47, 0.70, -0.235), Vector3(0, 0.66, 0), Vector3(0, 0.3, 0)],
 	"dining_chair": [Vector3(0, 0.45, 0), Vector3(0, 0.85, -0.2)],
 	"dish_cupboard": [Vector3(0, 0.3, 0.2), Vector3(0, 0.9, 0), Vector3(0, 1.4, 0)],
 }
-const PAINT := {"dining_table": HomeKit.CORAL, "dining_chair": HomeKit.CORAL, "dish_cupboard": HomeKit.SEA}
-const MATTER := {"dining_table": "wood", "dining_chair": "wood", "dish_cupboard": "wood"}
+const PAINT := {"dining_table": HomeKit.CORAL, "round_table": HomeKit.CORAL, "long_dining_table": HomeKit.CORAL, "dining_chair": HomeKit.CORAL, "dish_cupboard": HomeKit.SEA}
+const MATTER := {"dining_table": "wood", "round_table": "wood", "long_dining_table": "wood", "dining_chair": "wood", "dish_cupboard": "wood"}
 
 const TOP := 0.685  ## How high the table is.
 const SLOTS := {
+	"round_table": [Vector3(0, TOP, 0.215), Vector3(0, TOP, -0.215)],
+	"long_dining_table": [Vector3(-0.95, TOP, 0.235), Vector3(0, TOP, 0.235), Vector3(0.95, TOP, 0.235), Vector3(-0.95, TOP, -0.235), Vector3(0, TOP, -0.235), Vector3(0.95, TOP, -0.235)],
 	"dining_table": [Vector3(-0.47, TOP, 0.235), Vector3(0.47, TOP, 0.235), Vector3(-0.47, TOP, -0.235), Vector3(0.47, TOP, -0.235)],
 	"dish_cupboard": [Vector3(-0.21, 1.31, -0.09), Vector3(0.21, 1.31, -0.09), Vector3(-0.21, 0.90, -0.05), Vector3(0.21, 0.90, -0.05), Vector3(-0.21, 0.475, 0.08), Vector3(0.21, 0.475, 0.08)],
 }
@@ -30,7 +34,7 @@ const FULL := 0.88  ## And how large a plain bowl is there.
 
 static func state(thing: Dictionary, sim: Sim) -> String:
 	match thing.id:
-		"dining_table":
+		"dining_table", "round_table", "long_dining_table":
 			if Holds.count(thing) == 0:
 				return ""
 			return str(Holds.on(thing).map(func(dish: Variant) -> Array:
@@ -62,7 +66,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 	var laid := has_cutlery(sim)
 	for i in on.size():
 		if on[i] != null and int(on[i].get("done", 0)) < 3:
-			_serve(look, node, on[i], Meals.ware_of(sim, on[i]), SLOTS.dining_table[i], i < 2, laid)
+			_serve(look, node, on[i], Meals.ware_of(sim, on[i]), SLOTS[thing.id][i], i < on.size() / 2, laid)
 
 
 static func _put_up(look: Look, node: Node3D, ware: Dictionary, at: Vector3) -> void:
@@ -173,29 +177,53 @@ static func make_more() -> void:
 
 ## Two broad feet joined by a beam, round-cornered boards on top, and a woven runner with a fringe down the middle.
 static func _dining_table(m: MeshKit) -> void:
-	for s: float in [-1.0, 1.0]:
-		m.part(1 if s < 0.0 else 2, "post")
-		Kit.slab(m, Vector3(s * 0.62, 0.045, 0), Vector3(0.13, 0.09, 0.66), HomeKit.DARK_WOOD, 4.0, Vector3.ZERO, 14)
-		m.tube([Vector3(s * 0.62, 0.07, 0), Vector3(s * 0.62, 0.17, 0), Vector3(s * 0.62, 0.30, 0), Vector3(s * 0.62, 0.46, 0), Vector3(s * 0.62, 0.60, 0)], [0.075, 0.095, 0.060, 0.075, 0.060], HomeKit.WOOD, 10, 10)
-		m.tube([Vector3(s * 0.62, 0.595, -0.30), Vector3(s * 0.62, 0.585, 0), Vector3(s * 0.62, 0.595, 0.30)], [0.032, 0.045, 0.032], HomeKit.DARK_WOOD, 8, 4)
+	_long(m, 1.90, [-0.62, 0.62])
+
+
+static func _long_dining_table(m: MeshKit) -> void:
+	_long(m, 2.88, [-1.08, 0.0, 1.08])
+
+
+## A table `wide` metres long, with a foot at each of `feet`.
+static func _long(m: MeshKit, wide: float, feet: Array[float]) -> void:
+	for x in feet:
+		m.part(1 if x < 0.0 else 2, "post")
+		Kit.slab(m, Vector3(x, 0.045, 0), Vector3(0.13, 0.09, 0.66), HomeKit.DARK_WOOD, 4.0, Vector3.ZERO, 14)
+		m.tube([Vector3(x, 0.07, 0), Vector3(x, 0.17, 0), Vector3(x, 0.30, 0), Vector3(x, 0.46, 0), Vector3(x, 0.60, 0)], [0.075, 0.095, 0.060, 0.075, 0.060], HomeKit.WOOD, 10, 10)
+		m.tube([Vector3(x, 0.595, -0.30), Vector3(x, 0.585, 0), Vector3(x, 0.595, 0.30)], [0.032, 0.045, 0.032], HomeKit.DARK_WOOD, 8, 4)
 	m.part(3, "lay")
-	m.tube([Vector3(-0.62, 0.30, 0), Vector3(0, 0.285, 0), Vector3(0.62, 0.30, 0)], [0.034, 0.030, 0.034], HomeKit.DARK_WOOD, 8, 6)
+	m.tube([Vector3(feet[0], 0.30, 0), Vector3(0, 0.285, 0), Vector3(feet[-1], 0.30, 0)], [0.034, 0.030, 0.034], HomeKit.DARK_WOOD, 8, 6)
 	m.part(4, "lay")
 	for i in 3:  # Three broad boards, the outer ones with rounded corners.
 		var z := (i - 1) * 0.302
-		Kit.slab(m, Vector3(0, 0.652, z), Vector3(1.90 if i == 1 else 1.86, 0.062, 0.300), Kit.grain(m, Color("c99b63") if i % 2 else Color("bf9059")), 9.0 if i == 1 else 5.0, Vector3.ZERO, 26)
+		Kit.slab(m, Vector3(0, 0.652, z), Vector3(wide if i == 1 else wide - 0.04, 0.062, 0.300), Kit.grain(m, Color("c99b63") if i % 2 else Color("bf9059")), 9.0 if i == 1 else 5.0, Vector3.ZERO, 26)
 	m.part(5, "drape")
 	var cloth := HomeKit.CORAL
+	var end := wide * 0.5 - 0.005
 	for back in 2:  # It hangs over both ends.
-		m.surf(12, 18, func(u: float, v: float) -> Vector3:
-			var x := lerpf(-1.06, 1.06, v)
-			var over := maxf(0.0, absf(x) - 0.945)
-			return Vector3(signf(x) * (minf(absf(x), 0.945) + 0.10 * over), TOP + 0.001 - over * 1.45 - 0.004 * back, lerpf(-0.105, 0.105, u if back == 0 else 1.0 - u)), func(_u: float, v: float, p: Vector3) -> Color:
-				return HomeKit.CREAM if absf(absf(p.z) - 0.0725) < 0.012 or absf(absf(v - 0.5) - 0.40) < 0.02 else cloth, false, false)
+		m.surf(12, roundi(18 * wide / 1.9), func(u: float, v: float) -> Vector3:
+			var x := lerpf(-end - 0.115, end + 0.115, v)
+			var over := maxf(0.0, absf(x) - end)
+			return Vector3(signf(x) * (minf(absf(x), end) + 0.10 * over), TOP + 0.001 - over * 1.45 - 0.004 * back, lerpf(-0.105, 0.105, u if back == 0 else 1.0 - u)), func(_u: float, v: float, p: Vector3) -> Color:
+				return HomeKit.CREAM if absf(absf(p.z) - 0.0725) < 0.012 or absf(absf(v - 0.5) * (end + 0.115) * 2.0 - end * 0.897) < 0.0424 else cloth, false, false)
 	for s: float in [-1.0, 1.0]:
 		for i in 6:
-			var at := Vector3(s * 0.958, TOP - 0.163, -0.09 + i * 0.036)
+			var at := Vector3(s * (end + 0.013), TOP - 0.163, -0.09 + i * 0.036)
 			m.stick(at, at + Vector3(s * 0.004, -0.045, 0), 0.006, HomeKit.CREAM, 4)
+
+
+## For two: a round top on one turned foot, with a small round cloth in the middle.
+static func _round_table(m: MeshKit) -> void:
+	m.part(1, "post")
+	for i in 3:
+		var way := Vector3(cos(i * TAU / 3.0 + 0.5), 0, sin(i * TAU / 3.0 + 0.5))
+		m.tube([way * 0.34 + Vector3(0, 0.035, 0), way * 0.20 + Vector3(0, 0.075, 0), Vector3(0, 0.16, 0)], [0.036, 0.042, 0.050], HomeKit.DARK_WOOD, 8, 5)
+	m.tube([Vector3(0, 0.10, 0), Vector3(0, 0.20, 0), Vector3(0, 0.32, 0), Vector3(0, 0.48, 0), Vector3(0, 0.62, 0)], [0.070, 0.092, 0.055, 0.074, 0.110], HomeKit.WOOD, 10, 10)
+	m.part(2, "lay")
+	HomeKit.turned(m, Vector3.ZERO, [[0.620, 0.0], [0.620, 0.440], [0.632, 0.462], [0.660, 0.470], [0.678, 0.462], [TOP, 0.445], [TOP, 0.0]], Kit.grain(m, Color("c99b63")), 32)
+	m.part(3, "drape")
+	HomeKit.turned(m, Vector3.ZERO, [[TOP + 0.001, 0.215], [TOP + 0.005, 0.210], [TOP + 0.005, 0.170], [TOP + 0.005, 0.150], [TOP + 0.005, 0.0]], func(_u: float, v: float, _p: Vector3) -> Color:
+		return HomeKit.CREAM if v > 0.38 and v < 0.62 else HomeKit.CORAL, 28)
 
 
 # --- The chair --------------------------------------------------------------------------------------------------------
