@@ -98,3 +98,13 @@ func case_weed_with_nowhere_to_go() -> void:
 	sim.state.fields.at.long_sand.weed_utc = 0.0
 	main.field._use_weed("long_sand", "")
 	check(main.hud.toast_text() == main.words.fields.weed_enough, "with all of it raked it says that: " + main.hud.toast_text())
+
+
+## A second touch on the first day said that a jar had been taken, and there had never been one.
+func case_no_jar_was_taken_yet() -> void:
+	await quiet_home([["beehive", 2, 2]], [["pigface", 1, 2, 2], ["pigface", 3, 2, 2]])
+	for i in 2:
+		await calm_down()
+		await tap_at(on_screen(main.home.things[int(thing("beehive").uid)].global_position + Vector3(0, 0.3, 0)))
+		await until(func() -> bool: return main.hud.toast_text() != "", "the hive says something")
+		check("tomorrow" in main.hud.toast_text() and "taken" not in main.hud.toast_text(), "honey is for tomorrow: " + main.hud.toast_text())

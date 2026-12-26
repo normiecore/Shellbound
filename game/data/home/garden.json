@@ -24,7 +24,7 @@
  "no_clothes": "There is nothing to lend it. You're wearing it all.",
  "hive_empty": "Nobody home. Bees want two plants in flower within three steps.",
  "hive_new": "The bees have moved in. There'll be a jar of honey tomorrow.",
- "hive_done": "Today's jar is taken. There'll be another tomorrow.",
+ "hive_done": "They're hard at it. There'll be a jar of honey tomorrow.",
  "honey": "Honey. It goes on bread, and the bread is in there too.",
  "too_tall": "The {plant} has grown out of the top. The lid stays up."
 }
