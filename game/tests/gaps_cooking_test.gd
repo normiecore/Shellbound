@@ -78,3 +78,11 @@ func case_where_the_fire_is() -> void:
 	sim.state.rooms["1"] = {"items": [{"id": "stove", "uid": 900, "tile": [0, 0], "turn": 0, "from_place": "long_sand", "skin": null}], "plants": [], "terraces": ["room_hut"], "next_uid": 901, "style": 0}
 	check("another room" in main.cooking.why_not("roast_taro"), "one in a house is told of: " + main.cooking.why_not("roast_taro"))
 	sim.state.rooms.erase("1")
+
+
+func case_a_dish_away_from_home() -> void:
+	await home_at("long_sand")
+	sim.state.kitchen.dishes = {"roast_taro": 2}
+	await down()
+	main.satchel._tell({"kind": "dish", "id": "roast_taro"})
+	check("table" not in said() and "Eat" in said(), "on a beach it is only to be eaten: " + said())

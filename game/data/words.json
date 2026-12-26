@@ -1196,7 +1196,7 @@
     "no_shelf": "It wants a table or a shelf with room on it. You can make one of those.",
     "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
     "pot": "Pull up a seed or a plant and let go over it.",
-    "dish": "For you. Or pull it up, for the table or for %s.",
+    "dish": "For you. Or pull it up, for the table or for %s.", "dish_inside": "For you. Or pull it up, for a table.", "dish_out": "For you. Touch Eat whenever you like.",
     "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]
   },
  "saving": {
