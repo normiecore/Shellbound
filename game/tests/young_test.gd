@@ -203,11 +203,11 @@ func jobs() -> void:
 	var s := fresh()
 	var dot: Dictionary = Kin.about(s)[0]
 	var learnt := {}
-	for i in Jobs.WATCHES:
+	for i in Jobs.WATCHES.water:
 		learnt = Jobs.watched(s, "water")
 	check(learnt.is_empty() and int(dot.seen.water) == Jobs.DAILY, "not everything is learnt in a day")
 	Kin.step(s, T0 + DAY)
-	for i in Jobs.WATCHES - Jobs.DAILY:
+	for i in Jobs.WATCHES.water - Jobs.DAILY:
 		learnt = Jobs.watched(s, "water")
 	check(learnt == dot and dot.job == "water", "but on the next")
 	s.state.home.plants.clear()
