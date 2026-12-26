@@ -22,7 +22,7 @@ const TOUCHED := {
 	"hanging_chair": ["rope", 1.05, 0.6], "bookcase": ["page", 0.95, 0.9], "map_table": ["page", 0.9, 0.9],
 	# Workshop and garden.
 	"workbench": ["sand_wood", 1.0, 0.9], "storehouse": ["knock", 0.9, 0.5], "saw_bench": ["creak", 1.1, 0.6], "kiln": ["place_clay", 0.8, 0.5], "water_wheel": ["creak", 0.85, 0.5], "pergola": ["rustle", 1.0, 0.9], "easel": ["brush", 1.0, 0.9], "beehive": ["hum", 1.0, 1.0], "barrow": ["creak", 0.9, 0.8], "bark_hollow": ["knock", 0.8, 0.6],
-	"feeder": ["scoop", 1.25, 0.5], "trellis": ["rustle", 1.08, 0.9], "arbour": ["rustle", 0.92, 0.9], "hedge": ["rustle", 1.0, 1.0],
+	"feeder": ["scoop", 1.25, 0.5], "leaf_heap": ["rustle", 0.85, 0.9], "trellis": ["rustle", 1.08, 0.9], "arbour": ["rustle", 0.92, 0.9], "hedge": ["rustle", 1.0, 1.0],
 	# Sand.
 	"sandcastle": ["pat", 0.95, 0.5], "small_sandcastle": ["pat", 1.05, 0.5], "sandpit": ["pat", 0.9, 0.5],
 	# Whatever lies in a heap.
