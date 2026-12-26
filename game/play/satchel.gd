@@ -63,6 +63,7 @@ var _on_puller := false  ## The finger is on the button that pulls the tray up.
 var many := 1  ## How many of it are made or cooked at once.
 var _on_help := false  ## Or on the question mark.
 var _on_act := false  ## The finger is on that button.
+var _on_brew := -1  ## Or on something in the teapot.
 var _on_more := ""  ## Or on one of the small ones beside it: "see" or "many".
 var _to_paint := []  ## Pictures of things nobody has looked at yet: [id, dye, key].
 
@@ -190,6 +191,7 @@ func _lay_out() -> void:
 	cloth.pages = []
 	cloth.chips.all = []
 	cloth.help = ""
+	cloth.brew.on = false
 	cloth.stuff = pictures
 	cloth.purse_of = bag.materials
 	for m: String in Materials.shown(game.sim):
@@ -504,6 +506,10 @@ func _offer() -> void:
 		if cloth.chosen >= 0:
 			_scarves().offer(cloth.things[cloth.chosen], cloth)
 		return
+	if mode == "home:kitchen":
+		cloth.act = game.furniture.sets.kitchen.offer()
+		cloth.more = game.furniture.sets.kitchen.offer_more()
+		return
 	if _chosen == "" or not (mode in ["", "making"] or _chosen.begins_with("sew")):
 		return
 	cloth.chosen = cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == _chosen)
@@ -552,6 +558,10 @@ func _do_more(what: String) -> void:
 	if mode == "scarves":
 		_touching = false
 		_scarves().press(game.hud.cloth.things[game.hud.cloth.chosen], what)
+	elif what == "keep":
+		game.furniture.sets.kitchen.press_keep()
+	elif what == "cold":
+		game.furniture.sets.kitchen.press_cold()
 	elif what == "many":
 		var most: int = game.cooking.most() if mode == "cooking" else _most(game.hud.cloth.things[game.hud.cloth.chosen].id)
 		var next := MANY.filter(func(n: int) -> bool: return n > many and n <= most)
@@ -677,6 +687,9 @@ func _do() -> void:
 		return
 	if mode == "home:dining":
 		game.furniture.sets.dining.press()
+		return
+	if mode == "home:kitchen":
+		game.furniture.sets.kitchen.press()
 		return
 	if cloth.chosen < 0 or cloth.act.is_empty():
 		return
@@ -1048,7 +1061,9 @@ func _touch(event: InputEvent) -> void:
 		_on_act = cloth.act_has(event.position)
 		cloth.act_held = _on_act
 		_on_more = cloth.more_at(event.position) if not _on_act else ""
-		_on_puller = cloth.puller_has(event.position)
+		_on_brew = cloth.brew_at(event.position)
+		cloth.brew.held = _on_brew
+		_on_puller = cloth.puller_has(event.position) and _on_brew < 0
 		cloth.puller_held = _on_puller
 		_on_help = not _on_puller and cloth.help_has(event.position)
 		cloth.help_held = _on_help
@@ -1069,6 +1084,7 @@ func _touch(event: InputEvent) -> void:
 		if by.length() > 8.0:
 			cloth.page_held = -1
 			cloth.chips.held = -1
+			cloth.brew.held = -1
 			cloth.puller_held = false
 			cloth.help_held = false
 			if not (_on_act and cloth.act_has(event.position) or _on_more != "" and cloth.more_at(event.position) == _on_more):  # A thumb rolls a little on a button.
@@ -1129,6 +1145,8 @@ func _touch(event: InputEvent) -> void:
 				_do()
 			elif _on_more != "":
 				_do_more(_on_more)
+			elif _on_brew >= 0:
+				game.furniture.sets.kitchen.take_out(_on_brew)
 			elif _on_puller:
 				_pull_up(not cloth.spread or cloth.pull.want < 0.9)
 			elif _on_help:
@@ -1202,6 +1220,7 @@ func _hold_nothing() -> void:
 	cloth.puller_held = false
 	cloth.help_held = false
 	cloth.chips.held = -1
+	cloth.brew.held = -1
 	cloth.lifted = false
 	cloth.touched = false
 
@@ -1209,6 +1228,7 @@ func _hold_nothing() -> void:
 func _let_go() -> void:
 	_on_act = false
 	_on_more = ""
+	_on_brew = -1
 	_on_puller = false
 	_on_help = false
 	_on_chip = -1
