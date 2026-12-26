@@ -59,6 +59,8 @@ static func ensure(sim: Sim, now: float) -> void:
 ## Anything said to hang on a line that is no longer there is in the basket after all.
 static func _gather_loose(sim: Sim) -> void:
 	for item: Dictionary in items(sim):
+		if item.has("whose") and not _is_here(sim, str(item.whose)):
+			item.erase("whose")
 		if item.at == "friend" and not _is_here(sim, str(item.get("who", ""))):
 			_free(item)
 			continue
@@ -118,6 +120,7 @@ static func lend(sim: Sim, uid: int, scarecrow_uid: int) -> bool:
 		if about(other.id).slot == about(item.id).slot:
 			take_off(sim, int(other.uid))
 	item.merge({"at": "scarecrow", "line_uid": scarecrow_uid, "peg": null, "hung_utc": null, "worn_utc": null, "sunny": null}, true)
+	item.erase("whose")
 	sim.dirty = true
 	return true
 
@@ -162,6 +165,7 @@ static func lend_to(sim: Sim, uid: int, who: String) -> bool:
 			_free(other)
 	_free(item)
 	item.merge({"at": "friend", "who": who}, true)
+	item.erase("whose")
 	sim.mark_seen("dressed_friend")
 	sim.dirty = true
 	return true
@@ -260,6 +264,7 @@ static func wear(sim: Sim, uid: int, now: float) -> bool:
 		before.merge({"at": "line" if item.at == "line" else "basket", "line_uid": item.line_uid if item.at == "line" else null, "peg": item.peg if item.at == "line" else null,
 			"hung_utc": now if item.at == "line" else null, "worn_utc": null, "sunny": null}, true)
 	_free(item)
+	item.erase("whose")
 	item.merge({"at": "worn", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": now,
 		"sunny": int(sim.state.visit.number) if sunny else null}, true)
 	sim.mark_seen("dressed")

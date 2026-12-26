@@ -5,7 +5,7 @@ extends "res://tests/faults_animals_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["marks", "drying", "rain", "odd_saves", "round_by_hand", "a_flower", "the_rail", "a_bath", "taking_in", "nothing_to_tell", "in_the_wind", "crabs_come"]))
+		OS.set_environment("ONLY", ",".join(["marks", "drying", "rain", "odd_saves", "round_by_hand", "a_flower", "the_rail", "a_bath", "taking_in", "nothing_to_tell", "in_the_wind", "crabs_come", "whose_it_is", "given_back", "washed_from_their_page", "somebody_notices"]))
 
 
 func set_up(more := []) -> void:
@@ -299,3 +299,114 @@ func case_crabs_come() -> void:
 	await wait(1.0)
 	check(main.pastimes.named("suds")._crabs.is_empty(), "and nobody comes")
 	main.pastimes.leave()
+
+
+## A small crab at home with a bow on: [its key, the bow].
+func dressed_crab() -> Array:
+	sim.crabs.data.waiting["long_sand"] = {"kind": "pebble", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
+	sim.crabs.bring_home("long_sand", main.clock.now())
+	main.crabs._show_home()
+	await wait(1.0)
+	var who := "crab:%d" % int(main.crabs.at_home.pals[0].c.uid)
+	var bow := add("bow")
+	Wardrobe.lend_to(sim, int(bow.uid), who)
+	return [who, bow]
+
+
+func case_whose_it_is() -> void:
+	await set_up()
+	var now: float = main.clock.now()
+	var got: Array = await dressed_crab()
+	var who: String = got[0]
+	var bow: Dictionary = got[1]
+	Laundry.undress(sim, [int(bow.uid)], now)
+	check(bow.at == "basket" and not bow.has("who") and bow.get("whose") == who, "off for the wash, it is still somebody's")
+	Wardrobe.put_up(sim, int(bow.uid), int(line().uid), 0, now)
+	Wardrobe.ensure(sim, now)
+	check(bow.get("whose") == who and bow.at == "line", "also when the home is opened again")
+	check(Friends.clothes_out(sim.state).all(func(i: Dictionary) -> bool: return not i.has("whose")), "friends on a visit aren't told")
+	Wardrobe.wear(sim, int(bow.uid), now)
+	check(not bow.has("whose"), "worn by the player, it is nobody else's")
+	bow.whose = who
+	Wardrobe.lend_to(sim, int(bow.uid), "named:norris")
+	check(not bow.has("whose") and bow.who == "named:norris", "nor on somebody else")
+	Wardrobe.take_off(sim, int(bow.uid))
+	bow.whose = "crab:987654"
+	Wardrobe.ensure(sim, now)
+	check(not bow.has("whose") and bow.at == "basket", "and nobody's once they no longer live here")
+	bow.whose = 4
+	var said := PackedStringArray()
+	Laundry.mend(bow, said)
+	check(not bow.has("whose") and said.size() == 1, "nonsense is left out")
+
+
+func case_given_back() -> void:
+	await set_up()
+	var got: Array = await dressed_crab()
+	var bow: Dictionary = got[1]
+	main.dressing.drop_garment(int(bow.uid), Vector2.INF, Vector2.INF)
+	check(bow.at == "friend", "let go over nothing, it stays on them")
+	var at := on_screen(main.home.things[int(tub().uid)].global_position + Vector3(0, 0.5, 0))
+	main.crabs.at_home.visible = false  # Whoever walks past the bucket just now would get it.
+	for p: SmallCrabs.Pal in main.crabs.at_home.pals:
+		p.node.visible = false
+	main.dressing.drop_garment(int(bow.uid), at, at)
+	await until(func() -> bool: return main.pastimes.now == main.pastimes.named("suds"), "let go over the bucket, it is washed")
+	check(bow.at == "basket" and bow.get("whose") == got[0], "and off")
+	main.crabs.at_home.visible = true
+	main.pastimes.leave()
+	await wait(0.5)
+	Laundry.wash(sim, [int(bow.uid)], main.clock.now(), "pigface")
+	Wardrobe.put_up(sim, int(bow.uid), int(line().uid), 0, main.clock.now())
+	Laundry.dry(sim, main.clock.now() + 9000.0, 1.0)
+	main.home.refresh()
+	main.dressing.touch_line(line(), on_screen(main.home.things[int(line().uid)].global_transform * (ObjectModels.peg(0) - Vector3(0, 0.32, 0))))
+	check(bow.at == "line", "a touch only shows what can be done")
+	check(main.arrange._ask.offers[0][0] == "give", "giving it back comes first")
+	await touch_button("give")
+	await until(func() -> bool: return bow.at == "friend", "it goes back on")
+	check(bow.who == got[0] and not bow.has("whose") and bow.get("scent") == "pigface", "on the one it belongs to, and it still smells nice")
+
+
+func case_washed_from_their_page() -> void:
+	await set_up()
+	var got: Array = await dressed_crab()
+	main.dressing.dress_up(got[0])
+	await until(func() -> bool: return main.hud.cloth.out > 0.95, "their clothes are laid out")
+	var washes: Array = main.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "wash")
+	check(washes.size() == 1, "with a way to wash them: %s" % [main.hud.cloth.things])
+	if washes.is_empty():
+		return
+	main.dressing.act_for(washes[0])
+	await until(func() -> bool: return main.pastimes.now == main.pastimes.named("suds"), "which begins it")
+	check(got[1].at == "basket" and got[1].get("whose") == got[0], "with what they had on")
+	main.pastimes.leave()
+	await wait(0.5)
+	main.dressing.dress_up(got[0])
+	await wait(0.5)
+	check(not main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "wash"), "nothing on, nothing to wash")
+	main.hud.close()
+
+
+## Nell and Olive have a word for washing on the line, while there is some.
+func case_somebody_notices() -> void:
+	await set_up()
+	var about := [{"hung": 1}]
+	check(not Deeds.met(sim, about) and Deeds.fault(sim.content, about) == "" and not Deeds.is_lasting(about), "an empty line is nothing to talk about")
+	Wardrobe.put_up(sim, int(add("scarf").uid), int(line().uid), 0, main.clock.now())
+	check(Deeds.met(sim, about) and not Deeds.met(sim, [{"hung": 3}]), "one thing on it is, and is only one")
+	var says_so := func(line_: Dictionary) -> bool: return line_.get("after", []).any(func(w: Dictionary) -> bool: return w.has("hung"))
+	for who: Array in [["nell", "home"], ["olive", "beach"], ["olive", "aboard"]]:
+		sim.state.people[who[0]] = {"talks": 9}
+		var heard := []
+		for i in 60:
+			var line_: Dictionary = Folk._line_for(sim, who[0], [who[1]])
+			if line_.is_empty():
+				break
+			heard.append(says_so.call(line_))
+			Folk._say(sim, Folk._name(who[0], line_))
+		check(heard.count(true) == 1, "%s says so once in a while (%s)" % who)
+	Wardrobe.take_off(sim, int(Wardrobe.on_line(sim, int(line().uid))[0].uid))
+	Folk.of(sim).today.clear()
+	Folk.of(sim).said.clear()
+	check(not says_so.call(Folk._line_for(sim, "nell", ["home"])), "and not of an empty one")

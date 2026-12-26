@@ -690,6 +690,8 @@
   "damp": "Still damp. It dries as you go.",
   "is_damp": "{what}, still damp.",
   "down": "In the sewing basket.",
+  "whose": "It's {name}'s.",
+  "smells": "{name} smells of {flower} now, and knows it.",
   "rail": "On the rail to dry. Quicker with a fire lit near it."
  },
  "bucket": {
