@@ -105,13 +105,16 @@ void vertex() {
 		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 wind = vec3(sin(TIME * 1.3 + w.x * 0.9 + w.z * 1.1) + 0.5 * sin(TIME * 2.9 + w.x * 2.3 + w.z),
 				0.25 * sin(TIME * 2.1 + w.z * 2.0), cos(TIME * 1.1 + w.z * 0.8 + w.x));
-		VERTEX += UV2.x * g_wind * wind * mat3(MODEL_MATRIX);
+		// Back from the world into the thing's own space, whatever its size, or a small one alone would sway less than one that is joined.
+		mat3 turned = mat3(MODEL_MATRIX);
+		vec3 undo = 1.0 / max(vec3(dot(turned[0], turned[0]), dot(turned[1], turned[1]), dot(turned[2], turned[2])), vec3(0.0001));
+		VERTEX += UV2.x * g_wind * wind * turned * undo;
 		if (g_feet.w > 0.0) {  // Leaves lean out of the way of whoever walks among them. The foot of a plant stays where it is.
 			vec2 off = w.xz - g_feet.xz;
 			float high = w.y - g_feet.y;
 			float gap = length(off);
 			float lean = g_feet.w * max(0.52 - gap, 0.0) * smoothstep(0.0, 0.35, high) * smoothstep(1.9, 1.3, high);
-			VERTEX += vec3(off.x, -0.35 * gap, off.y) / max(gap, 0.05) * lean * mat3(MODEL_MATRIX);
+			VERTEX += vec3(off.x, -0.35 * gap, off.y) / max(gap, 0.05) * lean * turned * undo;
 		}
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
