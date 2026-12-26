@@ -46,7 +46,7 @@ func place_at(thing: Dictionary, at: Vector2) -> int:
 	var near := 60.0
 	var places := slots_of(thing.id)
 	for i in places.size():
-		var gap: float = game.screen_gap(node.global_transform * (places[i] + Vector3(0, 0.12 if thing.id != "drying_rack" else -0.25, 0)), at)
+		var gap: float = game.screen_gap(node.global_transform * (places[i] + Vector3(0, 0.12 if thing.id not in ["drying_rack", Bunches.ID] else -0.25, 0)), at)
 		if gap < near:
 			near = gap
 			best = i
