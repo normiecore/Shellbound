@@ -1,6 +1,6 @@
 extends "res://tests/shot.gd"
 ## Pictures of things that have two prices (core/either.gd), each beside itself made the other way, and of the button that
-## changes the price. Same command as shot.gd, with OUT_FOLDER and any of: both others make short
+## changes the price. Same command as shot.gd, with OUT_FOLDER and any of: both others make candles short
 
 
 func _set_up(main: Node, shot: String) -> void:
@@ -35,10 +35,10 @@ func _set_up(main: Node, shot: String) -> void:
 		main.satchel.open()
 		await create_timer(0.6).timeout
 		main.satchel.mode = "making"
-		main.satchel.pocket = main.satchel._pocket_of("low_wall")
-		main.satchel._chosen = "made:low_wall"
+		main.satchel.pocket = main.satchel._pocket_of("candle_jars" if shot == "candles" else "low_wall")
+		main.satchel._chosen = "made:candle_jars" if shot == "candles" else "made:low_wall"
 		main.satchel.fill()
-		if shot == "make":
+		if shot in ["make", "candles"]:
 			main.satchel._do_more("either")
 		else:
 			main.satchel._do()
