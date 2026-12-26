@@ -39,9 +39,13 @@ func called_uid() -> int:
 
 
 ## Where that name goes, as Hud.show_labels wants it: {name: a point on the screen}. Nothing while something is in the hand.
+## For somebody who was looked for (play/finding.gd) `at` gives the point over them.
 func _called_at() -> Dictionary:
-	if game._called.is_empty() or game.mode != game.Mode.HOME or game._called.left <= 0.0 or game.hands.busy():
+	if game._called.is_empty() or game.mode != game.Mode.HOME and not (game.mode == game.Mode.SHORE and game._called.has("at")) or game._called.left <= 0.0 or game.hands.busy():
 		return {}
+	if game._called.has("at"):
+		var over: Variant = game._called.at.call()
+		return {} if over == null or game.view.is_position_behind(over) else {game._called.name: game.view.unproject_position(over)}
 	var thing: Dictionary = game.sim.by_uid(game._called.uid)
 	if thing.is_empty() or not game.home.things.has(game._called.uid) or not game.home.things[game._called.uid].is_visible_in_tree():
 		return {}

@@ -45,7 +45,7 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 	for id: String in content.objects:
 		if id == Friends.PARCEL or s.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
 			continue
-		s.bag.stored_items.append({"id": id, "from_place": "river_mouth", "skin": null})
+		s.bag.stored_items.append({"id": Hanging.of(id), "from_place": "river_mouth", "skin": null})
 		var at: Variant = Friends.room_for(sim, id, Vector2i(sim.rng.randi_range(-2, 6), sim.rng.randi_range(-10, 5)))
 		if at != null:
 			sim.place_stored(id, at, 0, now - 40.0 * DAY)

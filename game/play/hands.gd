@@ -253,7 +253,7 @@ func take_out(how: String, id: String, like := {}) -> bool:
 	match how:
 		"seed": mesh = PlantModels.body(id, 0, true)
 		"potted": mesh = PlantModels.body(id, int(MakeSpace.next_potted(game.sim, id).stage))
-		"gift", "dye": mesh = PlantModels.gift(id)
+		"gift", "dye": mesh = PlantModels.gift(id) if id != Wardrobe.OWN else ObjectModels.whole("water_bowl", "")
 		"dish": mesh = FoodModels.bowl(id)
 		"garment": mesh = game.dressing.in_hand(int(id))
 		"keepsake": mesh = FoodModels.keepsake(id)
@@ -280,6 +280,12 @@ func _go_to_face(dt: float) -> void:
 	if carrying.by_itself > 0.3 and not game.view.is_position_behind(game.crab.face()):
 		finger = finger.lerp(game.view.unproject_position(game.crab.face()) + Vector2(0, ABOVE * 0.6), 1.0 - exp(-dt * 7.0))
 	if carrying.by_itself > 1.15:
+		hand_over()
+
+
+## Something on its way to the crab by itself is given now. Nothing else can be touched while it is in the hand.
+func hand_over() -> void:
+	if carrying.has("by_itself"):
 		carrying.face = true
 		carrying.stow = false
 		let_go()

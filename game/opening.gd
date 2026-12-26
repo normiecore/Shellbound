@@ -253,6 +253,7 @@ const TOGETHER := [
 	preload("res://play/calling.gd"),
 	preload("res://play/crab_meeting.gd"),
 	preload("res://play/crab_moving.gd"),
+	preload("res://play/finding.gd"),
 	preload("res://play/first_touch.gd"),
 	preload("res://play/nipper_walk.gd"),
 	preload("res://play/nipper_words.gd"),

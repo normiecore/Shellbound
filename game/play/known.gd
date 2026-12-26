@@ -9,12 +9,14 @@ const SEVERAL := 3  ## With this many to remember, Nipper mentions the page, onc
 
 var game: Node
 var page: NeighbourBook
-var seek: Seeking  ## The way to any of them.
+var seek: Seeking  ## The way to any of them,
+var find: Finding  ## and to an animal or a small crab that lives here.
 
 
 func _init(main: Node) -> void:
 	game = main
 	seek = Seeking.new(main)
+	find = Finding.new(main)
 
 
 func is_ready() -> bool:

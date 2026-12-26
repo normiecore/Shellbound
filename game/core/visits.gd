@@ -294,6 +294,7 @@ static func welcome(sim: Sim, pal: Dictionary) -> void:
 		sim.state.bag.stored_items.append({"id": HALF, "from_place": sim.state.crab.place, "skin": null})
 		var scarf := Wardrobe.find(sim, "scarf", float(pal.since_utc))
 		scarf.dye = shared_dye(d.code, pal.code)
+		scarf.first_dye = scarf.dye  # Its own colour, whatever it is dyed later.
 	sim.dirty = true
 
 
@@ -569,6 +570,11 @@ static func invite(sim: Sim, now: float) -> Dictionary:
 			d.invites = d.invites.slice(-MOST_INVITES)
 		sim.dirty = true
 	return d.invites[-1]
+
+
+## Whether somebody I don't know yet may come by an invitation.
+static func is_inviting(sim: Sim) -> bool:
+	return of(sim).invites.any(func(i: Dictionary) -> bool: return not i.has("over"))
 
 
 ## Those that have run out are taken away. Who came by one is still let in, however long their note has waited.
