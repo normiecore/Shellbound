@@ -6,7 +6,7 @@ extends "res://tests/faults_arranging_test.gd"
 ## Only what is in this file. The rest has a test of its own.
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", "the_words_fit_one_and_many,a_pond_is_not_called_tall,undo_beside_a_thing_says_why_not,a_fifth_house_says_why_it_is_bare,what_hung_inside_is_told_of,the_only_way_in_stays,a_bench_through_the_wall_is_told_of,a_view_in_a_frame_comes_back")
+		OS.set_environment("ONLY", "the_words_fit_one_and_many,a_pond_is_not_called_tall,undo_beside_a_thing_says_why_not,a_fifth_house_says_why_it_is_bare,what_hung_inside_is_told_of,the_only_way_in_stays,a_bench_through_the_wall_is_told_of,a_view_in_a_frame_comes_back,a_roof_needs_no_walls")
 
 
 func home(items := [], plants := []) -> void:
@@ -164,3 +164,19 @@ func case_a_view_in_a_frame_comes_back() -> void:
 	await tap_at(undo.call()[0].at)
 	await wait(0.4)
 	check(shows.call() == "p1" and Paintings.ids(sim) == ["p1"] and frame.look.mine == "p1", "the first view is back: %s %s" % [frame.look, Paintings.ids(sim)])
+
+
+## At Roof it was said that walls come first, and then a touch on the ground drew a porch. At Doors a porch had walls to touch.
+func case_a_roof_needs_no_walls() -> void:
+	await home()
+	main.build.open()
+	await wait(1.5)
+	main.build.show_tab(2)
+	await wait(0.2)
+	check("ground" in main.hud.toast_text() and "walls first" not in main.hud.toast_text(), "a roof can go on the ground: " + main.hud.toast_text())
+	await tap_at(ground(Vector2i(2, 3)))
+	await wait(0.4)
+	check(House.at(sim, Vector2i(2, 3)).get("wall", "-") == "", "and does")
+	main.build.show_tab(3)
+	await wait(0.2)
+	check(main.hud.toast_text() == main.words.hints.house_no_wall, "but there is no wall for a door yet: " + main.hud.toast_text())

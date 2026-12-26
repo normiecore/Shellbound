@@ -308,7 +308,7 @@ func takes(event: InputEvent) -> bool:
 	elif _pressed == "sides":
 		_pressed = ""
 		if _line == Vector3i.MAX:
-			game.hud.say(game.words.hints.house_no_wall if House.map(game.sim).is_empty() else game.words.hints.house_side, 4.0)
+			game.hud.say(game.words.hints.house_no_wall if House.plan(game.sim).sides.is_empty() else game.words.hints.house_side, 4.0)
 	elif _pressed == "house":
 		_pressed = ""
 		if _at.distance_to(_from) <= SLIP * 2.0:
@@ -710,8 +710,10 @@ func _how() -> String:
 		return game.words.hints.whole_house
 	if is_removing():
 		return how.remove if tab == 0 else how.remove_house
-	if tab in [2, 3] and House.map(game.sim).is_empty():
-		return game.words.hints.house_no_wall if tab == 3 else how.no_room
+	if tab == 3 and House.plan(game.sim).sides.is_empty():  # A roof on posts has none either.
+		return game.words.hints.house_no_wall
+	if tab == 2 and House.map(game.sim).is_empty():
+		return how.no_room
 	return how.stairs if what == "stairs" else how[TABS[tab]]
 
 
