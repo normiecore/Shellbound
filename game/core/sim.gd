@@ -127,6 +127,7 @@ func _furnish(now: float) -> void:
 	Album.ensure(self)
 	Handy.ensure(self)
 	Either.ensure(state)
+	HomeTune.ensure(self)
 	Recent.ensure(self)
 
 
