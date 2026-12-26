@@ -4,6 +4,7 @@ extends HomeShelves
 const Models := preload("res://look/models/home/kitchen.gd")
 const POURS := 0.75  ## Seconds the pot is tipped.
 const SIPS := 2.4
+const BACK := ["pantry", "kitchen_counter"]
 const LEAVES := ["coast_rosemary", "sea_spinach", "ginger", "lilly_pilly", "finger_lime"]  ## What goes in a pot of tea first.
 
 var _tea := {}  ## The tea being made or drunk: {left, color, line, uid}.
@@ -63,16 +64,16 @@ func take(thing: Dictionary, i: int) -> void:
 	super(thing, i)
 
 
-# --- The pantry's dishes can all come back at once --------------------------------------------------------------------------
+# --- What is in a pantry or on a counter can all come back at once ----------------------------------------------------------
 
 
 func choose(thing: Dictionary) -> void:
-	if thing.id == "tea_tray" or thing.id != "pantry" or how_many(thing) == 0:
+	if thing.is_empty() or thing.id not in BACK or how_many(thing) == 0:
 		super(thing)
 		return
 	_for = int(thing.uid)
 	lay_out()
-	say("pantry_choose" if how_many(thing) < room(thing) else "pantry_full")
+	say(words_for(thing.id)["choose" if how_many(thing) < room(thing) else "full"])
 
 
 ## The rack takes a mended plate straight off the mending tray too.
@@ -88,10 +89,10 @@ func fill(cloth: Cloth) -> void:
 	if thing.get("id") == "tea_tray":
 		_fill_tea(cloth)
 		return
-	if thing.get("id") != "pantry" or how_many(thing) < room(thing):
+	if thing.get("id") not in BACK or how_many(thing) < room(thing):
 		super(cloth)
-	if thing.get("id") == "pantry" and how_many(thing) > 0:
-		cloth.things.append({"kind": "back", "id": "back", "picture": game.hud.thumbs.get("satchel"), "under": "all %d" % how_many(thing) if how_many(thing) > 1 else "one dish", "name": "Take back"})
+	if thing.get("id") in BACK:
+		offer_back(cloth, thing)
 
 
 func act(choice: Dictionary) -> void:
@@ -104,11 +105,10 @@ func act(choice: Dictionary) -> void:
 			else:
 				game.satchel.fill()
 		"back":
-			Holds.clear(game.sim, thing)
-			game.home.refresh()
-			game.sound.play("pick")
-			game.hud.bump()
-			game.hud.cloth.open = false
+			if thing.is_empty():
+				game.hud.cloth.open = false
+			else:
+				give_back(thing)
 		"tea":
 			game.hud.cloth.open = false
 			if not thing.is_empty():

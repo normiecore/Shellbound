@@ -151,6 +151,22 @@ func take(thing: Dictionary, i: int) -> void:
 	game.into_satchel(flying, flying.queue_free)
 
 
+## What was laid out by mistake need not be eaten: all of it goes back at one touch. It comes first, as at the fire: behind a
+## dozen dishes nobody would see it.
+func offer_back(cloth: Cloth, thing: Dictionary) -> void:
+	var n := how_many(thing)
+	if n > 0:
+		cloth.things.push_front({"kind": "back", "id": "back", "picture": game.hud.thumbs.get("satchel"), "under": "all %d" % n if n > 1 else "just one", "name": "Take back"})
+
+
+func give_back(thing: Dictionary) -> void:
+	Holds.clear(game.sim, thing)
+	game.home.refresh()
+	game.sound.play("pick")
+	game.hud.bump()
+	game.hud.cloth.open = false
+
+
 ## Let go over it out of the satchel.
 func takes(thing: Dictionary, how: String, id: String) -> bool:
 	if room(thing) == 0 or how_many(thing) >= room(thing):
