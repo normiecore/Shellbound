@@ -33,6 +33,14 @@ static func is_edible(content: Content, id: String) -> bool:
 	return id in _data.edible or "food" in content.plants.get(id, {}).get("tags", [])
 
 
+## Every dish made here, the newest first. Not one that this version doesn't know.
+static func known(sim: Sim) -> Array:
+	var made: Dictionary = sim.state.kitchen.recipes_utc
+	var out := made.keys().filter(func(id: String) -> bool: return dishes().has(id))
+	out.sort_custom(func(a: String, b: String) -> bool: return float(made[a]) > float(made[b]))
+	return out
+
+
 ## What the player holds that could go in the pot.
 static func larder(sim: Sim) -> Array:
 	return sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return int(sim.state.bag.gifts[id]) > 0 and is_edible(sim.content, id))

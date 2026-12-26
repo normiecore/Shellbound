@@ -104,7 +104,7 @@ func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
 			_told(id, chapter)
 			return
 		game.hud.open_choice(chapter.choice.ask, chapter.choice.options.map(func(o: Dictionary) -> Array:
-			return [o.label, _answer.bind(id, node, o, chapter)]), game.hud.close))
+			return [o.label, _answer.bind(id, node, o, chapter)]), game.hud.close, game.words.known.once))
 
 
 func _answer(id: String, node: Node3D, option: Dictionary, chapter: Dictionary) -> void:

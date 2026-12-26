@@ -54,7 +54,8 @@ static func care(sim: Sim, plant: Dictionary, now: float) -> bool:
 	return true
 
 
-## Pick what a grown plant is offering, and one more where bees come. Returns {gift, seed, n} or nothing.
+## Pick what a grown plant is offering, and one more where bees come. Returns {gift, seed, n, crossed} or nothing, and with it
+## what `unpick` needs: `was` and `until`, when it bore and when it will again, and `bloom`, since when the new sort's was open.
 static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	if not sim.has_gift(plant, now):
 		return {}
@@ -66,11 +67,42 @@ static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 		bag.seeds[plant.id] = int(bag.seeds.get(plant.id, 0)) + int(sim.content.rules.harvest_gives.seed)
 		bag.seed_sources[plant.id] = plant.from_place
 	Colours.learn(sim, plant.id)
+	var was := float(plant.gift_ready_utc)
+	var blooms: Dictionary = sim.state.crosses.duplicate()
 	var crossed := Crosses.take(sim, plant, now)
 	plant.gift_ready_utc = now + sim.content.plants[plant.id].bear_hours * Sim.HOUR * Workshop.haste(sim, Sim.tile_of(plant))
 	sim.mark_seen("picked")
 	sim.dirty = true
-	return {"gift": plant.id, "seed": seed_given, "n": n, "crossed": crossed}
+	return {"gift": plant.id, "seed": seed_given, "n": n, "crossed": crossed, "was": was, "until": plant.gift_ready_utc, "bloom": blooms.get(crossed, 0.0)}
+
+
+## What was just picked goes back on the plant, all of it or nothing. `got` is what `pick` returned. False if some of it has
+## been used since, or the plant is no longer as it was left. A colour once learnt stays known.
+static func unpick(sim: Sim, plant: Dictionary, got: Dictionary) -> bool:
+	if plant.is_empty() or got.is_empty() or plant.get("id") != got.gift or plant.get("gift_ready_utc") != got.until:
+		return false
+	var bag: Dictionary = sim.state.bag
+	var seeds := {}
+	if got.seed:
+		seeds[got.gift] = 1
+	if got.crossed != "":
+		seeds[got.crossed] = int(seeds.get(got.crossed, 0)) + 1
+	if int(bag.gifts.get(got.gift, 0)) < int(got.n) or seeds.keys().any(func(id: String) -> bool: return int(bag.seeds.get(id, 0)) < seeds[id]):
+		return false
+	_take_from(bag.gifts, got.gift, int(got.n))
+	for id: String in seeds:
+		_take_from(bag.seeds, id, seeds[id])
+	if got.crossed != "":
+		sim.state.crosses[got.crossed] = got.bloom
+	plant.gift_ready_utc = got.was
+	sim.dirty = true
+	return true
+
+
+static func _take_from(what: Dictionary, id: String, n: int) -> void:
+	what[id] = int(what[id]) - n
+	if what[id] == 0:
+		what.erase(id)
 
 
 ## One picked thing leaves the satchel.

@@ -96,9 +96,9 @@ func _on_settings(what: String) -> void:
 			open_settings()
 		"play_with":
 			game.together.open_page()
-		"credits", "privacy":
+		"credits", "privacy", "moving":
 			game.look.covered = true  # The page covers the world, so it rests.
-			game.hud.open_credits(open_settings.bind(true), Privacy.pieces(game.backup.can()) if what == "privacy" else [])
+			game.hud.open_credits(open_settings.bind(true), Privacy.pieces(game.backup.can()) if what == "privacy" else game.words.moving if what == "moving" else [])
 			game.hud._reading.tree_exiting.connect(func() -> void: game.look.covered = false)  # However it goes.
 		"testing":
 			open_testing()

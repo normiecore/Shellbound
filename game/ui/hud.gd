@@ -869,8 +869,9 @@ func _bubble_room() -> Rect2:
 	return Rect2(16.0, _safe.x + 8.0, size.x - 32.0, size.y - _safe.x - _safe.y - 24.0)
 
 
-func open_choice(question: String, options: Array, outside := Callable()) -> void:
-	var parts := [_line(question)]
+## `note` is a smaller line under the question, such as that it is asked only once.
+func open_choice(question: String, options: Array, outside := Callable(), note := "") -> void:
+	var parts := [_line(question)] + ([_line(note, 16, THREAD)] if note != "" else [])
 	for o: Array in options:
 		var answer := _answer(o[0], o[1])
 		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -925,6 +926,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 	if more:
 		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("What you're called", act.bind("you"), 17), _answer("How you look", act.bind("looks"), 17),
 				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
+		links.append(_answer("How to move", act.bind("moving"), 17))
 		if options.get("homes", false):
 			links.append(_answer("Homes", act.bind("homes"), 17))
 		if options.get("privacy", false):

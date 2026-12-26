@@ -622,6 +622,8 @@ func shelf() -> Array:
 		out.append(["animals", "Animals"])
 	if not Tides.met(game.sim).is_empty():
 		out.append(["tides", "The tide"])
+	if not Kitchen.known(game.sim).is_empty():
+		out.append(["recipes", "Recipes"])
 	if GuestBook.has_any(game.sim):
 		out.append(["guests", Friends.say_in("guest_book", "tab")])
 	return out
@@ -637,6 +639,7 @@ func open_shelf(id := "") -> void:
 		"neighbours": game.known.open_page()
 		"animals": game.wildlife.open_page()
 		"tides": game.tides.open_page()
+		"recipes": game.cooking.open_page()
 		"guests": game.together.guests.open_page()
 		_: game.crabs.open_book()
 
@@ -969,7 +972,7 @@ func _tell(thing: Dictionary) -> void:
 		"dish":
 			game.hud.say((game.words.home.dish as String) % game.crab_name(), 5.0)
 		"gift":
-			game.hud.say(game.words.hints.present % game.crab_name(), 4.0)
+			game.hud.say(UsesOf.line(game.sim, game.words, thing.id, game.crab_name()), 5.0)
 		"potted":
 			game.hud.say(game.words.space.potted % game.content.name_of(thing.id).to_lower(), 5.0)
 		"seed":

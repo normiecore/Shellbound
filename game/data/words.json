@@ -1,6 +1,6 @@
 {
   "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way", "tidy": "Tuck this away"},
-  "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Only the light changes"},
+  "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
  "cards": {
   "not_found": "Not found yet.",
   "home": "Yours is in the garden.",
@@ -131,6 +131,8 @@
   "only_home": "Those are for the garden. They only stand on %s's back."
  },
  "nipper": {
+  "home_kept": "Everything up here keeps itself, by the way. Close the game whenever you like, and it'll be just as you left it.",
+  "home_copies": "If you ever get another phone, this home can come along. Touch the cog, then Save to iCloud.",
   "s_old_shell": "I don't think it was a wreck. I think somebody just moved out.",
   "s_marks": "I counted the marks. Then I lost count and pretended I hadn't.",
   "s_sock": "I've been here all day. I'd have seen somebody. I'd like to think I'd have seen somebody.",
@@ -791,9 +793,9 @@
  },
  "choices": {
   "c_lamp": {"ask": "Light the river lamp for Bartle? It stays that way.", "options": ["Light it", "Leave it dark"], "results": ["The lamp catches on the second try. The landing turns gold.", "You leave it. Out in the channel, something blue comes and goes."], "by_day": "The lamp catches on the second try. You can hardly see it in the sun, but Bartle can."},
-  "c_boat": {"ask": "A penguin has nested in Nell's boat. Leave it there, or move the nest somewhere safe?", "options": ["Leave the nest", "Move it under the jetty"], "results": ["Nell gives the boat up to the penguins, and says a walk will do her good.", "The nest goes under the jetty, eggs and all. Nell has her boat back. The penguin watched the whole time."]},
-  "c_garden": {"ask": "The old garden has gone wild. Clear a path through it, or let it carry on?", "options": ["Clear a path", "Leave it wild"], "results": ["A path, some steps, and a bench that was there all along. You can see the whole island.", "You leave it be. By the time you look back it is already fuller, and the flowers are starting down the hill."]},
-  "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it?", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}
+  "c_boat": {"ask": "A penguin has nested in Nell's boat. Leave it there, or move the nest somewhere safe? It stays that way.", "options": ["Leave the nest", "Move it under the jetty"], "results": ["Nell gives the boat up to the penguins, and says a walk will do her good.", "The nest goes under the jetty, eggs and all. Nell has her boat back. The penguin watched the whole time."]},
+  "c_garden": {"ask": "The old garden has gone wild. Clear a path through it, or let it carry on? It stays that way.", "options": ["Clear a path", "Leave it wild"], "results": ["A path, some steps, and a bench that was there all along. You can see the whole island.", "You leave it be. By the time you look back it is already fuller, and the flowers are starting down the hill."]},
+  "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it? It stays that way.", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}
  },
  "handed": {
   "thing": "{thing}. It's in your satchel, to put out at home.",
@@ -1008,7 +1010,18 @@
     "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
     "crossed": ", and the seed of a %s"
   },
-  "known": {"title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
+  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "colour": "give its colour to things", "glaze": "glaze pots with it", "all": "You can {what}. {crab} would like it too."},
+  "moving": [["How to move and look", 26],
+    ["With one finger", 20], ["Touch the ground to walk there. Touch a thing to use it, or an animal to say hello.", 15], ["Drag to look around.", 15], ["Touch once, then touch the same spot again and slide down to come closer, or up to go further off.", 15],
+    ["With two fingers", 20], ["Spread them to come closer, pinch to go further off, and twist to turn. Slide both to look further along.", 15], ["In the garden, pinch as far as it goes to see the whole crab. Spread your fingers to come back.", 15],
+    ["Moving things", 20], ["Hold something in the garden until it lifts, then carry it. Let go to put it down.", 15], ["Put away and Turn are on the round buttons beside a thing. Undo is there for a moment after.", 15],
+    ["The satchel", 20], ["Touch it to open it. Drag something out of it to put it in the garden.", 15], ["To close any page, touch Close. To close a tray, touch the world.", 15]],
+  "recipes": {
+    "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time",
+    "first": "First made on %s.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
+    "cook": "Cook it", "bake": "Bake it", "home": "You can make it again at home.", "short": "To make it again, pick {what}.",
+    "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The fire is out in the garden.", "busy": "Something is on the fire already."},
+  "known": {"once": "You'll only be asked this once. Either is fine.","title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
     "all": "Everything {who} has told you", "you": "You: {what}", "room": "There's room", "day": "{first}, {date}",
     "go": "Go", "to": "Go to {who}", "up": "Climb up to {who}",
     "way": {

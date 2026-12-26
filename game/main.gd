@@ -89,7 +89,8 @@ var beckon := Beckon.new(self)
 var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
 
-var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
+var _last_pick := {}  ## What came off the plant picked last. See Growing.unpick.
+var light_override := ""  ## Set by the hammock, the sky dial or the animal book, until the game is closed. Who is about goes by it. Nothing grows or is told by it.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
 var _sweep_from := 0.0  ## The hour the light is moving on from, after a touch on the dial.
 var _sweep := 1.0
@@ -1717,6 +1718,7 @@ func _pick(plant: Dictionary) -> void:
 		person.action = ""
 	if take_ripe(plant):
 		kin.saw("pick")
+		arrange.picked(plant, _last_pick)
 
 
 ## What a plant has to give flies into the satchel. Returns whether there was any.
@@ -1724,6 +1726,7 @@ func take_ripe(plant: Dictionary) -> bool:
 	var got := sim.pick(plant, clock.now())
 	if got.is_empty():
 		return false
+	_last_pick = got
 	home.refresh()
 	home.pop(int(plant.uid), 0.25)
 	sound.play("pick")
@@ -1840,7 +1843,7 @@ func _lie_down(item: Dictionary) -> void:
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])
 		options.append(["Now", _get_up.bind("")])
-		hud.open_choice("When would you like to get up? Only the light changes.", options)
+		hud.open_choice("When would you like to get up? Some animals are only about at one time of day.", options)
 		quiet.lies_down())
 
 

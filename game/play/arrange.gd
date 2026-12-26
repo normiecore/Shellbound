@@ -32,6 +32,8 @@ var _undo_of := -1
 var _new := {}  ## What was last set down out of the satchel, sown or coloured: {uid, how, fresh, skin}.
 var _away := {}  ## What was just put away: {step, at: where it stood, left, home}.
 var _tended := {}  ## The plant that was just touched for water or for what it bears, while others want something too: {uid, warmed}.
+var _by_hand := -1  ## The ripe plant touched last, until it is picked.
+var _picked := {}  ## What has just come off it, which can go back: {uid, got, warmed}.
 var _way := Vector2i.ZERO  ## Which way the row is going, while the next piece is being laid.
 var _layer := Control.new()
 var _bold: Font
@@ -133,6 +135,8 @@ func clear() -> void:
 	_undo_of = -1
 	_new = {}
 	_tended = {}
+	_by_hand = -1
+	_picked = {}
 	_away = {}
 	stop_laying()
 
@@ -172,9 +176,11 @@ func _fill() -> void:
 		elif _is_tending(_uid):
 			if rest().size() >= REST:
 				want.append({"kind": "rest"})
+		elif _is_picked(_uid):  # Only what was picked can be put back. Digging it up waits for another touch.
+			pass
 		elif not game.sim.is_first_visit() and not _is_new(_uid):
 			want.append({"kind": "dig"})
-		if _undo_of == _uid or game.space.can_undo(_uid) or _is_new(_uid):
+		if _undo_of == _uid or game.space.can_undo(_uid) or _is_new(_uid) or _is_picked(_uid):
 			want.append({"kind": "back"})
 	var had := tokens.duplicate()
 	tokens.clear()
@@ -189,7 +195,7 @@ func _fill() -> void:
 
 ## What has just come out of the satchel is put back there. What was only moved hops to where it stood, which is Undo, as in Build.
 func _says(token: Dictionary) -> String:
-	return "Undo" if token.kind == "back" and not _is_new(_uid) else SAYS.get(token.kind, "")
+	return "Undo" if token.kind == "back" and not _is_new(_uid) and not _is_picked(_uid) else SAYS.get(token.kind, "")
 
 
 ## Whether it can go into the satchel from here. Ground is taken up with Build, and what waits to be opened is opened.
@@ -531,9 +537,44 @@ func _bring_out() -> void:
 ## A plant has been touched for water or for what it bears. If more of them want something, one touch does for them all.
 func tending(plant: Dictionary) -> void:
 	_tended = {}
+	_picked = {}
+	_by_hand = int(plant.uid) if game.sim.has_gift(plant, game.clock.now()) else -1
 	if ready() and rest(plant).size() >= REST:
 		game.hands.keep_warm(int(plant.uid))
 		_tended = {"uid": int(plant.uid), "warmed": game.hands.warmed, "picks": game.sim.has_gift(plant, game.clock.now())}
+
+
+## It has been picked. Somebody who only wanted to know its name, or would rather see it in flower, can put that back for as
+## long as the tokens stay. Not after The rest, which was asked for.
+func picked(plant: Dictionary, got: Dictionary) -> void:
+	if _by_hand != int(plant.uid):
+		return
+	_by_hand = -1
+	var tended := _is_tending(int(plant.uid))
+	game.hands.keep_warm(int(plant.uid))
+	if tended:
+		_tended.warmed = game.hands.warmed
+	_picked = {"uid": int(plant.uid), "got": got, "warmed": game.hands.warmed}
+
+
+func _is_picked(uid: int) -> bool:
+	return _picked.get("uid", -1) == uid and _picked.warmed == game.hands.warmed
+
+
+func _unpick() -> void:
+	var plant: Dictionary = game.sim.by_uid(_uid)
+	var done := Growing.unpick(game.sim, plant, _picked.got)
+	_picked = {}
+	_tended = {}
+	_gone = game.hands.warmed
+	if not done:  # Some of it has been used in the meantime.
+		game.hud.say(game.words.hints.undo_not, 4.0)
+		return
+	game.hud.hush()
+	game.home.refresh()
+	game.home.pop(_uid, 0.18)
+	game.hud.bump()
+	game.sound.effect("pick", 0.9, 0.7)
 
 
 func _is_tending(uid: int) -> bool:
@@ -696,6 +737,9 @@ func moved(before: Array) -> void:
 
 
 func put_back() -> void:
+	if _is_picked(_uid):
+		_unpick()
+		return
 	var new := _new if _is_new(_uid) else {}
 	_new = {}
 	if new.get("how") == "paint":
