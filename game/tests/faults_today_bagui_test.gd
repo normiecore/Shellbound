@@ -133,3 +133,104 @@ func case_today_a_second_finger_while_a_thing_is_loose() -> void:
 	touch(other - Vector2(0, 72), false, 1)
 	touch(at, false)
 	await wait(1.0)
+
+
+## Pulled quickly, held still, and let go: it stays there.
+func case_today_held_still_before_letting_go() -> void:
+	await full()
+	await satchel()
+	var from := top()
+	var pull := cloth().pull
+	var far := pull.tall(2) + cloth().cell().y * 0.45 - cloth().height()  # A little nearer to two rows than to three.
+	touch(from, true)
+	for i in 8:
+		OS.delay_msec(20)  # How fast a finger goes is measured by the real clock.
+		await process_frame
+		slide_to(from - Vector2(0, far / 8.0 * (i + 1)), from - Vector2(0, far / 8.0 * i))
+	check(main.satchel._flick < -200.0, "it goes fast: %d" % main.satchel._flick)
+	await wait(0.7)
+	touch(from - Vector2(0, far), false)
+	await whole("held still")
+	check(roundi(in_sight()) == 2, "it goes to the nearest height, and doesn't fly on: %.2f" % in_sight())
+
+
+## What is said about a thing can be read, however high the tray and however large the words.
+func case_today_words_stay_on_the_screen() -> void:
+	await full()
+	main.hud.notch = Vector2(59, 34)
+	var was: float = Paper.text
+	for size: float in Paper.SIZES:
+		Paper.text = size
+		main.hud.resize_words()
+		await satchel()
+		cloth().pull_up(true)
+		await wait(0.8)
+		for i in cloth().things.size():
+			main.satchel._choose(cloth().things[i], i)
+			await process_frame
+			await process_frame
+			var said: Label = main.hud._said
+			check(said.position.y >= 40.0, "%s at %.2f begins at %d (tray %d, over %d): %s" % [cloth().things[i].id, size, said.position.y, cloth().position.y, cloth().over(), said.text])
+		main.satchel._roll_up()
+		await wait(0.6)
+	Paper.text = was
+	main.hud.notch = Vector2.ZERO
+	main.hud.resize_words()
+
+
+## Anything at all, by one finger or two, on every page and at every size of words. It never ends with a row cut in half,
+## a thing out of reach or a tray that can't be closed.
+func case_today_fingers_that_do_anything() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7
+	for size: float in Paper.SIZES:
+		await full()
+		some_things(20)
+		Paper.text = size
+		main.hud.resize_words()
+		await satchel()
+		for round_ in 18:
+			if not cloth().open:
+				if main.hands.busy():
+					main._lose_fingers()
+				await until(func() -> bool: return not main.hands.busy(), "the hand is free", 10.0)
+				if main.trying.id != "":
+					main.trying.close()
+				main.hud.close()
+				main.satchel.open(["", "", "making", "sewing", "cooking"][dice.randi() % 5])
+				await wait(0.5)
+			var at := []
+			for finger in 2:
+				at.append(Vector2(dice.randf_range(5, 385), clampf(cloth().position.y + dice.randf_range(-60, cloth().size.y), 0, 840)))
+			var two := dice.randf() < 0.3
+			touch(at[0], true, 0)
+			if dice.randf() < 0.3:
+				await wait(0.5)
+			for i in dice.randi() % 12:
+				for finger in (2 if two else 1):
+					if finger == 1 and i == 3:
+						touch(at[1], true, 1)
+					if finger == 0 or i >= 3:
+						var by := Vector2(dice.randf_range(-30, 30), dice.randf_range(-40, 40)) if dice.randf() < 0.4 else Vector2(0, -25 if round_ % 2 == 0 else 25)
+						slide_to(at[finger] + by, at[finger], finger)
+						at[finger] += by
+				await process_frame
+			if two:
+				touch(at[1], false, 1)
+			touch(at[0], false, 0)
+			await wait(0.1)
+			if cloth().open and not main.hands.busy():
+				await whole("round %d at %.2f, %s" % [round_, size, main.satchel.mode])
+				check(not cloth().lifted and not cloth().touched and cloth().held < 0 and not main.satchel._touching, "nothing is held any more")
+				var last := cloth().down / cloth().cell().y
+				check(not cloth().spread or cloth().down >= cloth().widest_down() - 1.0 or absf(last - roundf(last)) < 0.03 or cloth().glide != 0.0, "the rows rest whole: %.2f" % last)
+		touch(at_nothing(), false, 0)
+		main.hud.close()
+		main._lose_fingers()
+		await wait(0.5)
+	Paper.text = Paper.SIZES[1]
+	main.hud.resize_words()
+
+
+func at_nothing() -> Vector2:
+	return Vector2(195, 5)

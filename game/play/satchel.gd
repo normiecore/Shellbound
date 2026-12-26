@@ -37,6 +37,7 @@ var _touching := false
 var _read := "book"  ## The book that was read last.
 var _finger := -1  ## The one that is on the cloth. Another may be resting somewhere, and what it does is nothing to do with this.
 var _flick := 0.0
+var _slid_at := 0.0  ## When it last moved. One that is held still before it lets go flicks nothing.
 var _spent := false  ## It has pulled the tray up or down, and does nothing more until it is lifted.
 var _sizing := false  ## The finger is pulling the tray to a height.
 var _since := 0.0  ## When the finger came down.
@@ -916,6 +917,7 @@ func _touch(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and _spent:
 		return
 	elif event is InputEventScreenDrag:
+		_slid_at = game.time()
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
 			cloth.page_held = -1
@@ -966,6 +968,8 @@ func _touch(event: InputEvent) -> void:
 			cloth.slide = clampf(cloth.slide - event.relative.x, 0.0, cloth.widest())
 			_flick = event.velocity.x
 	elif event is InputEventScreenTouch:
+		if game.time() - _slid_at > 0.15:
+			_flick = 0.0
 		if _moved and _pull >= 0 and cloth.open:
 			cloth.glide = clampf(_flick, -3000.0, 3000.0)
 		if _sizing:
