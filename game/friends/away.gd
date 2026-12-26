@@ -480,6 +480,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
 			_water(plant)
 			return
+	var beside: Dictionary = game.stories.house_through(at, sim, home)
+	if not beside.is_empty():
+		indoors.go_to(beside)
+		return
 	if thing.is_empty() and tile != null and game._go_in(tile):  # Whoever is under the roof can't be meant.
 		return
 	var near := 30.0

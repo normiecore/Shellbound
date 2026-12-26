@@ -1466,7 +1466,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_touch_thing(said)
 		return
 	var thing := hands.thing_at(at)
-	if stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
+	if stories.tap_between(at) or stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
 	if thing.is_empty() and tile != null and _go_in(tile):
