@@ -114,7 +114,7 @@ func fill(cloth: Cloth) -> void:
 	if TWEED in Knitted.open_materials(k):
 		_add(cloth, "raw", TWEED, GarmentShape.ball(Knitted.key_of(TWEED, _tweed_dye(k)), true), Knitted.material(TWEED).name, says.from_three)
 	for key: String in Knitted.balls(k):
-		_add(cloth, "ball", key, GarmentShape.ball(key, true), _wool_name(key, true), says.rows.format({"n": Knitted.ball(k, key)}))
+		_add(cloth, "ball", key, GarmentShape.ball(key, true), "%s %s" % [_wool_name(Knitted.dye_of(key), false), on_ball(Knitted.spun_of(key))], says.rows.format({"n": Knitted.ball(k, key)}))
 	for piece: Dictionary in Scarves.all(k):
 		if piece.get("done", false):
 			_add_scarf(cloth, k, piece)
@@ -126,7 +126,7 @@ func fill(cloth: Cloth) -> void:
 
 
 func _add(cloth: Cloth, kind: String, id: String, picture: Texture2D, called: String, under: String) -> void:
-	cloth.things.append({"kind": kind, "id": id, "picture": picture, "name": Sayings.capital(called), "under": under})
+	cloth.things.append({"kind": kind, "id": id, "picture": picture, "name": Sayings.capital(called), "under": Sayings.rows(under)})
 
 
 func _tweed_dye(k: Dictionary) -> String:
@@ -183,6 +183,12 @@ func _name_of(piece: Dictionary) -> String:
 	return Sayings.capital((says.two as String).format({"a": wools[0], "b": wools[1]})) if wools.size() > 1 else (says.one as String).format({"a": wools[0]})
 
 
+## What a ball is of, where there is only room for a word or two.
+static func on_ball(of: String) -> String:
+	var yarn := Knitted.material(of)
+	return yarn.get("on_ball", str(yarn.name).to_lower())
+
+
 ## "red", or "red silk". With `whole`, plain wool says so too.
 func _wool_name(key: String, whole: bool) -> String:
 	var dye := Knitted.dye_of(key)
@@ -219,7 +225,7 @@ func offer(thing: Dictionary, cloth: Cloth) -> void:
 		"flower":
 			var n := mini(Knitted.BALL, Fleece.raw(game.sim, _spinning))
 			if n > 0:
-				cloth.act = {"says": says.spin_n.format({"n": n})}
+				cloth.act = {"says": Sayings.rows(says.spin_n.format({"n": n}))}
 				if _all_of(thing.id) > 1:
 					cloth.more.all = says.spin_all.format({"n": mini(Fleece.raw(game.sim, _spinning), _all_of(thing.id) * Knitted.BALL)})
 			if not _spun.is_empty():
@@ -294,7 +300,7 @@ func tell(thing: Dictionary) -> void:
 			var piece := _piece(thing)
 			line = _knit.tell(piece) if not piece.is_empty() else ""
 	if line != "":
-		game.hud.say(line, 6.0)
+		game.hud.say(Sayings.rows(line), 6.0)
 
 
 func _about_tweed(k: Dictionary) -> String:
@@ -481,7 +487,7 @@ func _spin(flower: String, times: int) -> void:
 	if flower != "":
 		game.sound.effect("water", 1.2, 0.5)
 	game.buzz(0.25)
-	game.hud.say(Sayings.capital((game.words.scarves.spun as String).format({"what": _wool_name(key, true), "n": _spun.rows, "all": Knitted.ball(k, key)})), 5.0)
+	game.hud.say(Sayings.rows(Sayings.capital((game.words.scarves.spun as String).format({"what": _wool_name(key, true), "n": _spun.rows, "all": Knitted.ball(k, key)}))), 5.0)
 	game.satchel.turn_to("flower:" + (flower if int(game.sim.state.bag.gifts.get(flower, 0)) > 0 else ""))
 
 
@@ -647,7 +653,7 @@ func _press_blanket(b: Dictionary, what: String) -> void:
 			_close()
 			take_off_bed(int(b.on))
 		"unravel":
-			_ask_unravel(func() -> void: Blankets.unravel(game.sim, _knit.kept(), uid))
+			_ask_unravel(func() -> void: Blankets.unravel(game.sim, _knit.kept(), uid), "blanket:%d" % uid)
 
 
 ## Every bed and nest but the one it lies on, those in sight first.

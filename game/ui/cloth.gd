@@ -61,7 +61,7 @@ static func each() -> float:
 
 ## What something is called where there is only room for a word or two.
 static func short(name_: String) -> String:
-	return Satchel.SHORT_NAMES.get(name_, name_)
+	return Satchel.SHORT_NAMES.get(name_, Sayings.capital(name_.trim_prefix("The ")))
 
 
 ## Height of a cloth without its row of pages.

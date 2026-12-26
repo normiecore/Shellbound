@@ -16,6 +16,7 @@ extends "res://tests/explains_itself_test.gd"
 const KEEPS := {
 	"trellis": "the flower grows there, and another takes its place",
 	"feeder": "the food is for whoever drops in",
+	"leaf_heap": "it turns into soil, and Undo beside it gives the last handful back",
 	"picnic_blanket": "a meal is eaten off it",
 }
 const NOT_HERE := ["parcel", "doorstep_shell"]  ## Only there for a moment, when somebody leaves one.

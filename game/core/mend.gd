@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "fishing": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "fishing": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "tune": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -48,6 +48,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 				state.crabs.book[id].erase("waved")
 	Kin.mend(state, said)
 	GuestBook.mend(state, said)
+	HomeTune.mend(state, said)
 	if state.has("wardrobe"):
 		_only(state.wardrobe.items, "wardrobe.items", said, func(g: Variant) -> bool: return g is Dictionary and g.get("id") is String)
 		for g: Dictionary in state.wardrobe.items:
@@ -90,6 +91,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			said.append("kitchen.good_utc")
 			state.kitchen.erase("good_utc")
 		_keep(state.kitchen.get("good_utc", {}), "kitchen.good_utc", said, is_number)
+	if state.get("either") is Dictionary:
+		_keep(state.either, "either", said, func(v: Variant) -> bool: return v is bool)
 	if state.has("handy"):
 		_keep(state.handy, "handy", said, is_number)
 	if state.has("recent"):
@@ -154,6 +157,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Wild.mend(state, said)
 	if state.has("cuttings"):
 		Cuttings.mend(state, said)
+	if state.has("brought"):
+		Brought.mend(state, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
@@ -441,6 +446,9 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 	if item.has("on") and not item.on is bool:
 		said.append("%s.on" % item.id)
 		item.erase("on")
+	if item.has("other") and not item.other is bool:
+		said.append("%s.other" % item.id)
+		item.erase("other")
 	if item.get("holds") != null and not _is_one(item.holds):
 		said.append("%s.holds" % item.id)
 		item.erase("holds")
@@ -469,6 +477,11 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if look.get("eats_utc") != null and not is_number(look.eats_utc):
 			said.append("feeder.look.eats_utc")
 			look.eats_utc = null
+	if item.id == Heap.ID and item.get("look") is Dictionary:
+		for part: String in ["holds", "soil"]:
+			if item.look.has(part) and not (is_number(item.look[part]) and item.look[part] >= 0 and item.look[part] <= Heap.MOST):
+				said.append("%s.look.%s" % [item.id, part])
+				item.look.erase(part)
 	Refine.mend(item, said)
 	Wheel.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
@@ -678,6 +691,9 @@ static func _plant(plant: Dictionary, stages: int, now: float, said: PackedStrin
 	for key: String in ["stage_ready_utc", "gift_ready_utc"]:
 		if not is_number(plant.get(key)):
 			plant[key] = null
+	if plant.has("rich") and not (is_number(plant.rich) and plant.rich >= 1 and plant.rich <= Heap.TIMES):
+		said.append("%s.rich" % plant.id)
+		plant.erase("rich")
 	var grown := int(plant.stage) >= stages
 	if grown and plant.gift_ready_utc == null or not grown and plant.stage_ready_utc == null and (int(plant.stage) > 0 or plant.cared_this_stage):
 		said.append("%s.waits" % plant.id)

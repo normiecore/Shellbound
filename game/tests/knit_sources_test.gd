@@ -21,6 +21,7 @@ func play() -> void:
 	thanks()
 	tweed()
 	wished()
+	names()
 	seedlings()
 	moved_over()
 	put_back()
@@ -103,6 +104,9 @@ func wished() -> void:
 	check(task.size() == 1 and int(task[0].steps[0].have) == 30 + Fleece.A_HEAD, "and it stands in In mind")
 	Hopes.pick(sim, task[0].pin)
 	check(Hopes.now(sim).get("id") == "hope_knit" and Hopes.now(sim).need == need, "it can be kept at the top")
+	k.balls.ginger = need
+	check(Hopes.now(sim).get("id") == "hope_knit_it" and Hopes.now(sim).need == 0, "with enough, it says to knit it: %s" % [Hopes.now(sim)])
+	k.balls.ginger = 30
 	Fleece.ready(sim, "cotton")
 	check(Knitted.spin(sim, k, "cotton", "") == "cotton.moonflower" and Knitted.ball(k, "cotton.moonflower") == Fleece.A_HEAD and not sim.state.bag.gifts.has("cotton"), "a head is one ball")
 	Knitted.wind(k, "cotton.moonflower", -20)
@@ -113,6 +117,17 @@ func wished() -> void:
 	Hopes.step(sim)
 	check(Fleece.wish(sim).is_empty() and sim.state.hope == "", "begun, it is no longer looked forward to")
 	Scarves.clear_needles(k)
+
+
+func names() -> void:
+	var says: Dictionary = main.words.scarves
+	check(Sayings.rows("1 rows") == "1 row" and Sayings.rows("21 rows, 1 more rows") == "21 rows, 1 more row", "one row is one row")
+	var room: Font = Paper.font("Alegreya", 700)
+	for dye: String in Wardrobe.dyes():
+		check(says.wools.has(dye), "there is a word for wool of " + dye)
+		for of: Dictionary in Knitted.materials():
+			var called: String = Cloth.short(Sayings.capital("%s %s" % [says.wools.get(dye, dye), ScarfTray.on_ball(of.id)]))
+			check(room.get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x <= Cloth.each(), "it isn't cut off: " + called)
 
 
 func seedlings() -> void:

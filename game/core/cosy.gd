@@ -64,10 +64,10 @@ static func choose(sim: Sim, animal: String, room: Dictionary, but: Dictionary, 
 
 
 ## Seconds it stays. It is longer after dark.
-static func stay(light: String, chance: float) -> float:
-	return lerpf(45.0, 90.0, chance) * (2.0 if light in NIGHT else 1.0)
+static func stay(light: String, chance: float, soft := false) -> float:
+	return lerpf(45.0, 90.0, chance) * (2.0 if light in NIGHT else 1.0) * (2.0 if soft else 1.0)
 
 
-## How many there is room for.
-static func most(level: String) -> int:
-	return 1 if level == "room_hut" else MOST
+## How many there is room for, and one more where a bunch of soft leaves hangs.
+static func most(level: String, soft := false) -> int:
+	return (1 if level == "room_hut" else MOST) + int(soft)

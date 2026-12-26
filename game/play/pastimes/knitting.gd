@@ -133,7 +133,7 @@ func tell_all() -> String:
 		many[Knitted.spun_of(key)] += Knitted.ball(k, key)
 	many[Fleece.COTTON] += Fleece.in_heads(game.sim)
 	var parts := many.keys().filter(func(of: String) -> bool: return many[of] > 0).map(func(of: String) -> String: return "%s %d" % [(Knitted.material(of).name as String).to_lower(), many[of]])
-	return game.words.scarves.in_all.format({"n": Fleece.have(game.sim), "list": Content.listed(parts, "and")})
+	return Sayings.rows(game.words.scarves.in_all.format({"n": Fleece.have(game.sim), "list": Content.listed(parts, "and")}))
 
 
 ## Somebody has had their present for a while, and has left something for it.
@@ -666,9 +666,9 @@ func tell(piece: Dictionary) -> String:
 	var says: Dictionary = game.words.scarves
 	var about := {"rows": Scarves.rows(piece), "goal": Scarves.goal(piece)}
 	if piece.get("done", false):
-		return says.tell_done.format(about)
+		return Sayings.rows(says.tell_done.format(about))
 	if about.goal == 0:
-		return says.tell_open.format(about)
+		return Sayings.rows(says.tell_open.format(about))
 	if Scarves.is_full(piece):
 		return says.tell_full.format(about)
 	var n := Scarves.minutes(Scarves.left(piece))
@@ -856,7 +856,7 @@ func _used_up() -> String:
 		return says.ball_empty
 	if Knitted.open_materials(kept()).any(func(of: String) -> bool: return Fleece.raw(game.sim, of) > 0):
 		return says.loose_left
-	return says.all_empty.format({"n": Scarves.left(kept())}) if Scarves.left(kept()) > 0 else says.none_left
+	return Sayings.rows(says.all_empty.format({"n": Scarves.left(kept())})) if Scarves.left(kept()) > 0 else says.none_left
 
 
 ## What stands beside the knitting is only drawn again when it has changed.

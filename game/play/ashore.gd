@@ -1044,7 +1044,7 @@ func _say_about(what: String, there: Vector3) -> void:
 		return
 	var way: Vector3 = there - game.person.global_position
 	game.person.rotation.y = atan2(way.x, way.z) - game.shore.rotation.y
-	var lines: Array = game.words.steps.look_at[what]
+	var lines: Array = game.neighbours.bringing.about(what) if what.begins_with(BroughtPlants.MARK) else game.words.steps.look_at[what]
 	if game.hud.toast_text() == "":
 		_say_with(lines, game.wild.touched_tree(part(), what, there, 2.2))
 
@@ -1305,7 +1305,9 @@ func _take_patch(area: Shore, id: String) -> void:
 		game.save()
 	else:
 		game.hud.got(Satchel.list({got.kind: got.n}))
-	game.pastimes.wool_came({Knitted.WOOL: tuft})
+	var came := Fleece.of_heads(got.kind, int(got.get("n", 1)))
+	came[Knitted.WOOL] = tuft
+	game.pastimes.wool_came(came)
 	game.wild.touched(area, id)
 
 

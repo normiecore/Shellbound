@@ -3,7 +3,7 @@
 {"id": "washstand", "name": "Washstand", "cost": {"driftwood": 2, "stone": 2}, "tags": [], "day": 15, "turn": 70, "after": [{"made": "inner_wall"}], "pocket": "indoors",
  "about": "A bowl, a jug, and just enough room for one opinion about the morning.",
  "idea": "You wash your face in the crab's rock pool. The crab hasn't said anything. A bowl on legs, indoors, would be kinder to both of you."},
-{"id": "folding_screen", "name": "Folding screen", "short": "Screen", "cost": {"driftwood": 2, "fibre": 2}, "tags": [], "after": [{"made": "washstand"}], "pocket": "indoors",
+{"id": "folding_screen", "name": "Folding screen", "short": "Screen", "cost": {"driftwood": 2, "fibre": 2}, "or": {"driftwood": 2, "reeds": 2}, "tags": [], "after": [{"made": "washstand"}], "pocket": "indoors",
  "about": "Three leaves of reeds. You go behind it as one person and come out as another.",
  "idea": "Now you've somewhere to wash, you'll want something to change behind. Reeds in a frame, folded so it stands up by itself."},
 {"id": "towel_rail", "name": "Towel rail", "cost": {"driftwood": 1, "fibre": 1}, "tags": ["wall"], "after": [{"made": "washstand"}], "pocket": "indoors",
