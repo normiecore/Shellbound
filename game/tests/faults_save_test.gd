@@ -431,6 +431,11 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "clay_plate", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("plate", "japan"), "glaze": "white", "ware": "tobikanna"})})
 	h.bag.stored_items.append({"id": "potters_wheel", "from_place": "long_sand", "skin": null, "look": {"clay": Pottery.tidy({"ware": "jun", "glaze": "white"}), "makes": "plate", "shapes": {"pot": Pottery.form("pot")}, "open": 1.0}})
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
+	var foot := Content.rect_of("room_cottage").position
+	var head := Content.rect_of(Loft.LEVEL).position
+	h.rooms["2"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8008, "tile": [foot.x + 1, foot.y + 1], "turn": 0}], "plants": [], "terraces": ["room_cottage"], "next_uid": 8009, "style": 0, "stair": [foot.x, foot.y]}
+	h.rooms["12"] = {"items": [{"id": "bed", "from_place": "long_sand", "skin": null, "uid": 8009, "tile": [head.x + 1, head.y + 1], "turn": 0}], "plants": [], "terraces": [Loft.LEVEL], "next_uid": 8010, "style": 1, "built": Loft.WALLS, "stair": [head.x, head.y]}
+	h.bag.stored_items.append({"id": "cottage", "from_place": "long_sand", "skin": null, "room": 2, "built": Loft.WALLS, "given": {"driftwood": 2}})
 	h.bag.stored_items.append({"id": "saw_bench", "from_place": "long_sand", "skin": null, "look": {"n": 3, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.stored_items.append({"id": "rope_walk", "from_place": "long_sand", "skin": null, "built": 2, "given": {"reeds": 3, "fibre": 4}, "look": {"n": 2, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.stored_items.append({"id": "leaf_heap", "from_place": "long_sand", "skin": null, "look": {"holds": 4, "soil": 2}})
@@ -439,7 +444,7 @@ func _lived_in() -> Dictionary:
 	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1})
 	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
 	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
-	h.home.next_uid = 8008
+	h.home.next_uid = 8010
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
 	h.links = {"found": {"bees": now - 100.0}, "seed": {"id": "taro", "tile": [2, 2]}, "seed_utc": now - 50.0, "clouds": 1, "rain": false, "room": {"long_sand": 2}, "shells_utc": now - 10.0}

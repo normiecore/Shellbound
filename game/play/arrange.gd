@@ -309,7 +309,7 @@ func _thing_rect() -> Rect2:
 	if thing.is_empty() or not game.home.things.has(_uid):
 		return Rect2()
 	var plant := thing.has("stage")
-	return _rect_of(game.home.things[_uid], thing.id if not plant else "", PlantModels.height(thing.id, int(thing.stage)) if plant else ObjectModels.height(thing.id))
+	return _rect_of(game.home.things[_uid], thing.id if not plant else "", PlantModels.height(thing.id, int(thing.stage)) if plant else ObjectModels.height_of(thing))
 
 
 ## Below the thing, beside it or above it, in that order, and rather where nothing else is.

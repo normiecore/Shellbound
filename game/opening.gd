@@ -71,6 +71,7 @@ const TOGETHER := [
 	preload("res://core/layouts.gd"),
 	preload("res://core/links.gd"),
 	preload("res://core/locals.gd"),
+	preload("res://core/loft.gd"),
 	preload("res://core/make_space.gd"),
 	preload("res://core/materials.gd"),
 	preload("res://core/meals.gd"),

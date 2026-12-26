@@ -304,7 +304,7 @@ func _in_the_way(at: Vector3, towards: Vector2) -> float:
 	if game.shore == null:
 		for item: Dictionary in game.sim.state.home.items:
 			if game.home.things.has(int(item.uid)):
-				things.append([game.home.things[int(item.uid)].global_position, ObjectModels.height(item.id) * (1.5 if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour"] else 1.0)])
+				things.append([game.home.things[int(item.uid)].global_position, ObjectModels.height_of(item) * (1.5 if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour"] else 1.0)])
 		for plant: Dictionary in game.sim.state.home.plants:
 			if game.home.things.has(int(plant.uid)):
 				things.append([game.home.things[int(plant.uid)].global_position, PlantModels.height(plant.id, int(plant.stage)) if game.content.plants.has(plant.id) else 0.5])

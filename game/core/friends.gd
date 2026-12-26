@@ -830,8 +830,11 @@ static func tidy_inside(with: Dictionary, content: Content) -> Dictionary:
 	var look := _group(with.get("look"))
 	var put := _list(with.get("put")).slice(0, MOST_THINGS).map(func(t: Variant) -> Dictionary:
 		return tidy_thing(t, content, rect))
-	return {"n": n, "house": whole(with.house), "level": level, "all": yes(with.get("all")),
-		"look": {"style": clampi(whole(look.get("style")), 0, Rooms.STYLES.size() - 1), "floor": clampi(whole(look.get("floor")), 0, Rooms.STYLES.size() - 1), "curtains": yes(look.get("curtains"))},
+	var tidy_look := {"style": clampi(whole(look.get("style")), 0, Rooms.STYLES.size() - 1), "floor": clampi(whole(look.get("floor")), 0, Rooms.STYLES.size() - 1), "curtains": yes(look.get("curtains"))}
+	var stair := tile(look.get("stair"))
+	if rect.has_point(stair) and level in [Rooms.LEVELS[Loft.HOUSE], Loft.LEVEL]:
+		tidy_look.merge({"stair": [stair.x, stair.y], "built": clampi(whole(look.get("built")), Loft.FLOOR, Loft.ROOF)})
+	return {"n": n, "house": whole(with.house), "level": level, "all": yes(with.get("all")), "look": tidy_look,
 		"put": put.filter(func(t: Dictionary) -> bool: return not t.is_empty()),
 		"gone": _list(with.get("gone")).slice(0, MOST_THINGS * 2).map(func(uid: Variant) -> int: return whole(uid))}
 

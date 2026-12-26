@@ -122,6 +122,8 @@ static func paint(id: String) -> Variant:
 
 ## The whole of a thing in one mesh, with whatever moves on it.
 static func whole(id: String, dye := "") -> ArrayMesh:
+	if id == "%s~%d" % [Loft.HOUSE, Loft.ROOF]:
+		return ClothesModels.joined([get_mesh(id), BuildModels.vane(BuildModels.VANE)])
 	return get_mesh(id, dye) if FurnitureModels.moves(id.get_slice("~", 0) if PartBuilt.draws(id) else id).is_empty() else FurnitureModels.whole(id, dye)
 
 
@@ -223,6 +225,11 @@ static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "short_bench": 0.6, "long_bench": 0.6, "table": 0.6, "long_table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45, "knitting_basket": 0.6,
 		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else CupModels.HEIGHT.get(id, 0.15))))
+
+
+## The same for one that stands somewhere, which may have been built higher.
+static func height_of(thing: Dictionary) -> float:
+	return height(thing.id) + BuildModels.lift(thing)
 
 
 static func _tarp_shelter(m: MeshKit) -> void:
