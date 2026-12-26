@@ -18,6 +18,7 @@ const LIGHTER := 0.72  ## A copy is only kept if it is this much of the one befo
 const FEW := 3  ## Up to this many of a kind are joined with others.
 const PIECE := 12  ## Of those, how many in one joined mesh.
 const SHADE_PIECE := 64  ## How many plants throw their shadow as one.
+const JUMP := 2.0  ## Metres in one picture: the view was cut and didn't move.
 const MOVED := 0.12  ## Metres the camera may move before it is worked out again,
 const TURNED := 0.012  ## and how far it may turn. Plants that much outside the picture are drawn already.
 
@@ -41,6 +42,7 @@ var _mid := PackedVector3Array()  ## its middle,
 var _wide := PackedFloat32Array()  ## how far it reaches from there,
 var _size := PackedFloat32Array()  ## how large it is beside its model,
 var _now := PackedInt32Array()  ## and which copy it has. -1 is out of the picture.
+var _drawn := PackedInt32Array()  ## The copy it was last drawn with, which is a finer one when few have the same.
 var _batches := {}  ## Kind: Batchful.
 var _joined: Array[MeshInstance3D] = []  ## The few of each, and all the shadows.
 var _joined_was := {}  ## What each of those was made of, so that only what has changed is made again.
@@ -193,6 +195,7 @@ func _sort() -> void:
 			for node in _batches[id].nodes:
 				node.queue_free()
 			_batches.erase(id)
+	Melt.stop(self)
 	var before := {}  # Those that were there keep their copy.
 	for i in _names.size():
 		before[_names[i]] = _now[i]
@@ -236,6 +239,8 @@ func _sort() -> void:
 		_split(few[sinks], PIECE, "few %d" % sinks, wanted)
 		_split(plants.keys().filter(func(id: Variant) -> bool: return kinds[plants[id][0]].sinks == bool(sinks)), SHADE_PIECE, "shade %d" % sinks, wanted)
 	_join_all(wanted)
+	_drawn.resize(_names.size())
+	_drawn.fill(-1)  # They come at once.
 	_seen_lens = Vector2.ZERO  # So that it is worked out again.
 
 
@@ -390,6 +395,10 @@ func pick(anyway := false) -> void:
 	if not anyway and lens.is_equal_approx(_seen_lens) and from.origin.distance_squared_to(_seen_from.origin) < MOVED * MOVED \
 			and from.basis.z.distance_squared_to(_seen_from.basis.z) < TURNED * TURNED and from.basis.x.distance_squared_to(_seen_from.basis.x) < TURNED * TURNED:
 		return
+	var soft := _eye == null and not anyway and not far and Melt.has_room(1) and from.origin.distance_squared_to(_seen_from.origin) < JUMP * JUMP
+	if not soft:
+		Melt.stop(self)
+	var left := {}  # Kind: by the copy it had, where those stand that get another.
 	_seen_from = from
 	_seen_lens = lens
 	repicks += 1
@@ -415,9 +424,19 @@ func pick(anyway := false) -> void:
 		_gather(_batches[id])
 	for i in _names.size():
 		if _now[i] < 0:
+			_drawn[i] = -1
 			continue
 		var b := _of[i]
 		var l := b.into[_now[i]]
+		var had := _drawn[i]
+		_drawn[i] = l
+		if soft and had >= 0 and had != l:
+			if not left.has(b):
+				left[b] = {}
+			if not left[b].has(had):
+				var places: Array[Transform3D] = []
+				left[b][had] = places
+			left[b][had].append(_at[i])
 		var k := b.next[l]
 		b.next[l] = k + 1
 		if b.slots[l][k] != i:
@@ -430,6 +449,11 @@ func pick(anyway := false) -> void:
 			if many.visible_instance_count != b.next[l]:
 				many.visible_instance_count = b.next[l]
 				b.nodes[l].visible = b.next[l] > 0
+	for b: Batchful in left:
+		for had: int in left[b]:
+			var many: int = left[b][had].size() * b.shape.triangles[had]
+			if Melt.has_room(many):
+				Melt.many(self, b.shape.copies[had], left[b][had], many, _look, b.shape.sinks)
 
 
 ## A copy that only a few plants have is not worth a draw of its own: they are drawn with the next finer one in use.
