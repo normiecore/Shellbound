@@ -301,7 +301,7 @@ func _tile(line: Dictionary, have: int) -> Tile:
 	t.line = line
 	t.have = have
 	t.face = func() -> Texture2D: return game.satchel.face_of(line.kind, line.id, dye)[0]
-	t.name_text = game.satchel.face_of(line.kind, line.id, dye)[1] + str({"seed": " seed" if have == 1 else " seeds", "potted": " plant" if have == 1 else " plants"}.get(line.kind, ""))
+	t.name_text = game.satchel.face_of(line.kind, line.id, dye)[1] + str({"seed": " " + Cuttings.seed_word(line.id, have), "potted": " plant" if have == 1 else " plants"}.get(line.kind, ""))
 	return t
 
 

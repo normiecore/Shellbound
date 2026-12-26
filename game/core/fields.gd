@@ -142,7 +142,7 @@ static func pace(sim: Sim, place: String, id: String) -> float:
 
 ## In the dunes only what stands the wind takes, until there is shelter. Anywhere else everything does.
 static func suits(sim: Sim, place: String, id: String) -> bool:
-	return sim.content.plants.has(id) and (place != "dunes" or Revive.suits(sim, place, id))
+	return sim.content.plants.has(id) and id not in Cuttings.IN_WATER and (place != "dunes" or Revive.suits(sim, place, id))
 
 
 ## Seconds in each of its two stages here.
@@ -179,7 +179,7 @@ static func put_in(sim: Sim, place: String, b: String, kind: String, id: String,
 		if bag.seeds[id] == 0:
 			bag.seeds.erase(id)
 		_open(sim, place).beds[b] = {"id": id, "t": now, "from": bag.seed_sources.get(id, place)}
-		sim.dirty = true
+		_is_sown(sim, place, b)
 		return true
 	var was := MakeSpace.next_potted(sim, id)
 	if was.is_empty():
@@ -194,18 +194,25 @@ static func put_in(sim: Sim, place: String, b: String, kind: String, id: String,
 	if was.get("gift_ready_utc") != null:
 		here.gift_utc = now + float(was.gift_ready_utc) / pace(sim, place, id)
 	_open(sim, place).beds[b] = here
-	sim.dirty = true
+	_is_sown(sim, place, b)
 	return true
 
 
-## The same seed all along a row. Returns the beds it went into.
+## A row with something in every bed is the last step of the field's task. See core/tasks.gd.
+static func _is_sown(sim: Sim, place: String, b: String) -> void:
+	sim.dirty = true
+	if place == "long_sand" and Array(empty_beds(sim, place)).all(func(each: String) -> bool: return row_of(each) != row_of(b)):
+		sim.mark_seen("sown_row")
+
+
+## The same seed all along a row, as far as it lasts. Returns the beds it went into.
 static func sow_row(sim: Sim, place: String, row: int, id: String, now: float) -> PackedStringArray:
 	var out := PackedStringArray()
 	for b: String in empty_beds(sim, place):
 		if row_of(b) == row and put_in(sim, place, b, "seed", id, now):
 			out.append(b)
 	if not out.is_empty() and place == "long_sand":
-		sim.mark_seen("sown_row")  # The last step of the field's task. See core/tasks.gd.
+		sim.mark_seen("sown_row")  # Somebody with few seeds has done it too.
 	return out
 
 

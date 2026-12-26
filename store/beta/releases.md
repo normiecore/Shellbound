@@ -10,7 +10,7 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
-## Next build
+## 20261226.1118
 
 New
 - Visit friends whenever you like, whether they're in or out. When you're both playing, you see each other. You both need this version.

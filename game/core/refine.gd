@@ -18,6 +18,7 @@ const MACHINES := {
 }
 const NEXT := ["storehouse", "saw_bench", "kiln"]
 const FIRST := "storehouse"
+const USED := "planks_used"  ## Seen once something stands on planks or is made of them, or a second load has been sawn. The kiln waits for it, so that the saw is enjoyed first.
 
 
 static func is_machine(id: String) -> bool:
@@ -92,6 +93,8 @@ static func collect(sim: Sim, machine: Dictionary, now: float) -> int:
 		return 0
 	var made: String = MACHINES[machine.id].to
 	sim.state.bag.material_sources.get_or_add(made, sim.state.crab.place)
+	if made == "planks" and sim.seen("made:planks"):
+		sim.mark_seen(USED)
 	return _out_of(sim, machine, made, comes_of(machine))
 
 
@@ -161,7 +164,8 @@ static func next(sim: Sim) -> String:
 ## What that one still waits for: [[the line about it in data/home/yard.json, whether it has come]].
 static func waits_for(sim: Sim, id: String) -> Array:
 	return sim.content.objects[id].get("after", []).map(func(want: Dictionary) -> Array:
-		return ["wait_%s_%s" % [Deeds.kind_of(want), str(want[Deeds.kind_of(want)]).replace(":", "_")], Deeds.holds(sim, want)])
+		var named: Dictionary = want.any[0] if want.get("any") is Array else want  # Of several ways, the first is the one to tell.
+		return ["wait_%s_%s" % [Deeds.kind_of(named), str(named[Deeds.kind_of(named)]).replace(":", "_")], Deeds.holds(sim, want)])
 
 
 ## Where to get something that is made: {how, place, when} as Sim.where_is() has it. `how` is "ready" with some waiting at the

@@ -8,7 +8,7 @@ const LEAF := {"coconut": Color("9fbf58"), "pandanus": Color("7f9f58"), "silver_
 const HEIGHT := {"beach_glory": 0.45, "sea_daisy": 0.55, "coconut": 3.0, "pandanus": 2.3, "silver_grass": 0.95, "paper_daisy": 0.6, "coast_rosemary": 1.0,
 	"finger_lime": 1.45, "banksia": 2.4, "grass_tree": 2.3}
 
-const PERCH := {"coast_rosemary": 0.93, "banksia": 2.26, "grass_tree": 1.12, "ginger": 1.02}  ## Where a small bird would sit.
+const PERCH := {"coast_rosemary": 0.93, "banksia": 2.26, "grass_tree": 1.12, "ginger": 1.02, "boronia": 0.92, "white_boronia": 0.92}  ## Where a small bird would sit.
 
 
 static func has(id: String) -> bool:

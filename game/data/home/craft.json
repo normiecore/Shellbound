@@ -1,5 +1,5 @@
 {"things": [
-{"id": "workbench", "name": "Workbench", "cost": {"driftwood": 4, "stone": 1}, "size": [2, 1], "tags": ["bench"], "day": 3, "after": [{"made": "table"}],
+{"id": "workbench", "name": "Workbench", "cost": {"driftwood": 4, "stone": 1}, "size": [2, 1], "tags": ["bench"], "turn": 12, "after": [{"made": "any", "n": 5}],
  "about": "The boat on it has been nearly finished for some time. Nobody is in a hurry.",
  "idea": "You keep hammering things on the grass. A bench would be kinder to the grass.",
  "try": {"goal": "Make something at the workbench", "say": "That bench isn't only for boats. Touch it and see what it would make.", "stuck": "The workbench, here. Touch it, then touch what you'd like it made of."}},

@@ -433,7 +433,12 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 				out.on = _list(value).slice(0, 12).map(func(on: Variant) -> Variant:
 					if thing.get("id") == Meals.CUPBOARD:
 						return Meals.tidy(on) if on is Dictionary else null
-					return {"kind": on.kind, "id": on.id, "t": moment(on.get("t"))} if on is Dictionary and _is_id(on.get("kind")) and _is_id(on.get("id")) and Holds.fits(thing, on.kind, on.id) and _is_known(on.kind, on.id) else null)
+					if not (on is Dictionary and _is_id(on.get("kind")) and _is_id(on.get("id")) and Holds.fits(thing, on.kind, on.id) and _is_known(on.kind, on.id)):
+						return null
+					var each := {"kind": on.kind, "id": on.id, "t": moment(on.get("t"))}
+					if on.has("done"):  # Eaten, or nearly, and no meal again for whoever gets the table.
+						each.done = clampi(whole(on.done), 0, 3)
+					return each)
 			"clay":
 				out.clay = Pottery.tidy(value)
 			"last":  # On the workbench: only what is made next time starts from it.
@@ -466,7 +471,7 @@ static func thing_name(content: Content, gift: Dictionary) -> String:
 	match gift.kind:
 		"gift": return content.plants.get(gift.id, {}).get("gift", "something")
 		"dish": return "a bowl of " + Kitchen.about(gift.id).name.to_lower()
-		"seed": return "a %s seed" % content.name_of(gift.id).to_lower()
+		"seed": return "a %s %s" % [content.name_of(gift.id).to_lower(), Cuttings.seed_word(gift.id)]
 		"potted": return "a potted " + content.name_of(gift.id).to_lower()
 		"material": return "some " + {"driftwood": "wood", "fibre": "long grass", "glass": "sea glass"}.get(gift.id, gift.id)
 		"keepsake": return "a keepsake"
