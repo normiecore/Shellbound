@@ -54,7 +54,8 @@ func _close() -> void:
 
 func _show(uid: int) -> void:
 	game.hud.close()
-	game.nipper.point_out(uid)
+	if not game.showing.thing(uid):
+		game.nipper.point_out(uid)
 
 
 ## One thing an animal comes for, with how many are here. The whole line opens the card of it.

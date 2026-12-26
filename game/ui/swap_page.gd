@@ -367,7 +367,7 @@ func _face_of(line: Dictionary) -> Callable:
 
 
 func _called(line: Dictionary, many := 1) -> String:
-	return play.game.satchel.face_of(line.kind, line.id)[1] + str({"seed": " seed" if many == 1 else " seeds", "potted": " plant" if many == 1 else " plants"}.get(line.kind, ""))
+	return play.game.satchel.face_of(line.kind, line.id)[1] + str({"seed": " " + Cuttings.seed_word(line.id, many), "potted": " plant" if many == 1 else " plants"}.get(line.kind, ""))
 
 
 # --- What the player does -----------------------------------------------------------------------------------------

@@ -350,6 +350,7 @@
  ],
  "lines": {
   "bartle": [
+   {"where": ["beach", "cove", "aboard"], "after": [{"seen": "told:boathouse"}], "say": "That big old tree won't mind if you take a cutting. Nor the one with its feet wet. I've asked."},
    {"where": ["beach", "cove", "aboard"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "That gull? He's only grumpy. Storm got his wing, I believe. I was indoors."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:low"}, {"told": "m_wave"}], "say": "I had a word with that Norris. I told him about waving. We both looked at the sea."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:stops"}], "say": "I've had a door knob back. I'd forgotten I had a door."},
@@ -443,6 +444,7 @@
    {"where": ["beach", "cove"], "after": [{"heard": "m_tam_told"}], "say": "Tam was all elbows at twelve. I'd say good morning to Fitch, and Tam would tell him what I'd meant."}
   ],
   "olive": [
+   {"after": [{"seen": "told:bath"}], "say": "Take a cutting off that tall fern, love, if you've somewhere damp for it. I shan't count it."},
    {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
    {"after": [{"heard": "button:fall"}], "say": "I count him now, as well as the towels. Eleven and one."},
    {"after": [{"heard": "monty:crooked"}], "say": "I did the left side. It's the side that leans. I don't mind who knows."},
@@ -627,6 +629,7 @@
    {"where": "cove", "after": [{"heard": "m_dot_last"}, {"heard": "m_tam_quarter"}], "say": "I used to bring Fitch a card that said 'Going well.' I know one of those by the weight."}
   ],
   "gardener": [
+   {"where": ["beach", "cove"], "after": [{"seen": "told:shell"}], "say": "The tea tree on the shoulder will take from a cutting. I came out for one, you know. I've been looking at it."},
    {"where": ["beach", "cove"], "after": [{"heard": "doris:met"}], "say": "Another pot's gone down. Straight down, as if somebody'd sent for it."},
    {"where": ["beach", "cove"], "after": [{"heard": "doris:digs"}], "say": "I put my ear to the bed and it said, 'Pass the jam.'"},
    {"where": ["beach", "cove"], "after": [{"heard": "button:splint"}], "say": "Bones are like cuttings. Tie them straight, keep them warm, don't keep looking."},
