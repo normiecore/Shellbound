@@ -44,6 +44,52 @@ func add(mesh: Mesh, at := Transform3D.IDENTITY, bone := -1) -> void:
 func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Color.WHITE) -> void:
 	var a: Array = parts[0]
 	var base := points.size()
+	_add_points(a, at, bone, tint)
+	var kept: Dictionary = parts[1]
+	var size := at.basis.get_scale().abs()
+	var grown := maxf(size.x, maxf(size.y, size.z))
+	var full := _shifted(finest(parts, least / grown), base)
+	corners.append_array(full)
+	if shaded:
+		shade.append_array(_shifted(Better.shade_of(parts), base))
+	var last := full
+	var offs := kept.keys()
+	offs.sort()
+	var next := 0
+	for i in STEPS.size():
+		var best := -1
+		while next < offs.size() and offs[next] * grown <= STEPS[i] * 1.05:
+			best = next
+			next += 1
+		if best >= 0:
+			last = _shifted(kept[offs[best]], base)
+		simpler[i].append_array(last)
+
+
+## Its points without any corners, for a mesh that is put together anew as the eye moves (world/still_patch.gd). Returns
+## [how far off each of its copies is, the corners of each], the finest first, which is the one that leaves out only what is
+## finer than `off`.
+func add_loose(parts: Array, at := Transform3D.IDENTITY, off := 0.0) -> Array:
+	var base := points.size()
+	_add_points(parts[0], at, -1, Color.WHITE)
+	var size := at.basis.get_scale().abs()
+	var grown := maxf(size.x, maxf(size.y, size.z))
+	var last := finest(parts, off / grown)
+	var far := PackedFloat32Array([0.0])
+	var some: Array[PackedInt32Array] = [_shifted(last, base)]
+	var offs: Array = parts[1].keys()
+	offs.sort()
+	for each: float in offs:
+		var next: PackedInt32Array = parts[1][each]
+		if each * grown > off * 1.05 and next.size() < last.size():
+			last = next
+			far.append(each * grown)
+			some.append(_shifted(next, base))
+	return [far, some]
+
+
+func _add_points(a: Array, at: Transform3D, bone: int, tint: Color) -> void:
+	var base := points.size()
 	var many: int = a[Mesh.ARRAY_VERTEX].size()
 	points.append_array(at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 	normals.append_array(_turned(a[Mesh.ARRAY_NORMAL], at.basis))
@@ -69,25 +115,6 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Col
 		for i in range(before / 4, points.size()):
 			bones[i * 4] = maxi(bone, 0)
 			weights[i * 4] = 1.0
-	var kept: Dictionary = parts[1]
-	var size := at.basis.get_scale().abs()
-	var grown := maxf(size.x, maxf(size.y, size.z))
-	var full := _shifted(finest(parts, least / grown), base)
-	corners.append_array(full)
-	if shaded:
-		shade.append_array(_shifted(Better.shade_of(parts), base))
-	var last := full
-	var offs := kept.keys()
-	offs.sort()
-	var next := 0
-	for i in STEPS.size():
-		var best := -1
-		while next < offs.size() and offs[next] * grown <= STEPS[i] * 1.05:
-			best = next
-			next += 1
-		if best >= 0:
-			last = _shifted(kept[offs[best]], base)
-		simpler[i].append_array(last)
 
 
 ## Only what a part throws its shadow with, for a mesh that does nothing else. Then take shade_arrays().

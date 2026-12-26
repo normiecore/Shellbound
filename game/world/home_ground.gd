@@ -33,6 +33,7 @@ func _show_fringe(id: String) -> void:
 	var part := home._look.put_mesh(Home._draw_fringe(id, laid), home)
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
+	_lay(id)
 
 
 ## Small tufts where tiles meet, so the grid can be felt without being drawn. None comes up through a rug or a floor.
@@ -64,6 +65,13 @@ func _show_tufts(id: String) -> void:
 						m.daisy(p + Vector3(0.05, 0.12, 0), 0.05, Color("fbf6e6"), Color("f6d36b"), 6)
 				m.rng.state = luck  # So that the others stay as they are.
 	home._tufts[id] = [home._look.put(m, home), now]
+	_lay(id)
+
+
+## The lawn, its fringe and its tufts are drawn as one.
+func _lay(id: String) -> void:
+	if home._tufts.has(id):
+		home._batch.lay(id, [home._grounds[id], _fringes[id][0], home._tufts[id][0]] as Array[MeshInstance3D])
 
 
 ## Old shell crust over a terrace that has not opened yet.

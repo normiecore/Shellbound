@@ -151,6 +151,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Wild.mend(state, said)
 	if state.has("cuttings"):
 		Cuttings.mend(state, said)
+	if state.has("brought"):
+		Brought.mend(state, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
@@ -466,6 +468,11 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if look.get("eats_utc") != null and not is_number(look.eats_utc):
 			said.append("feeder.look.eats_utc")
 			look.eats_utc = null
+	if item.id == Heap.ID and item.get("look") is Dictionary:
+		for part: String in ["holds", "soil"]:
+			if item.look.has(part) and not (is_number(item.look[part]) and item.look[part] >= 0 and item.look[part] <= Heap.MOST):
+				said.append("%s.look.%s" % [item.id, part])
+				item.look.erase(part)
 	Refine.mend(item, said)
 	Wheel.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
@@ -675,6 +682,9 @@ static func _plant(plant: Dictionary, stages: int, now: float, said: PackedStrin
 	for key: String in ["stage_ready_utc", "gift_ready_utc"]:
 		if not is_number(plant.get(key)):
 			plant[key] = null
+	if plant.has("rich") and not (is_number(plant.rich) and plant.rich >= 1 and plant.rich <= Heap.TIMES):
+		said.append("%s.rich" % plant.id)
+		plant.erase("rich")
 	var grown := int(plant.stage) >= stages
 	if grown and plant.gift_ready_utc == null or not grown and plant.stage_ready_utc == null and (int(plant.stage) > 0 or plant.cared_this_stage):
 		said.append("%s.waits" % plant.id)
