@@ -1,7 +1,7 @@
 class_name SkyDial
 extends Control
 ## A little round window on the sky. The sun or moon stands where it is at that hour. Four of them lie in Settings, one for
-## each time of day, and one stands at the top right while a postcard is framed. Only the light changes, never the plants or the crab.
+## each time of day, and one stands at the top right while a postcard is framed. The light changes and who is about, never the plants or the crab.
 
 const SIZE := 58.0
 const LIGHTS := ["dawn", "day", "dusk", "night"]

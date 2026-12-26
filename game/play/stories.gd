@@ -4,6 +4,7 @@ extends Node
 ## sights. What can happen is in core/tales.gd. How the places look is in world/headland.gd and world/cove.gd.
 
 const HUM_EVERY := 7.5
+const WORTH_KEEPING := 8  ## Things and plants, before Nipper says that the home is kept.
 const SHIVER := 2.6
 const CHIME := [0, 4, 7, 12, 9, 7]  ## The tune the shell chime plays, in semitones.
 const CHOICES := {
@@ -82,10 +83,25 @@ func step(dt: float) -> void:
 		if "s_teapot" in sim.state.secrets and not sim.seen("told:question") and not sim.seen("below") and int(sim.state.visit.number) > 1:
 			sim.mark_seen("told:question")
 			game.nipper.sometime(game.words.nipper.question_late)
+		_home_is_kept()
 	if game.shore:
 		_ashore(dt)
 	elif _bench:
 		_bench = false
+
+
+## Once there is something here to lose, Nipper has it among his small news that nothing is lost, and another time, where
+## it can be done and hasn't been, that the home can come along to a new phone. Each once in a home.
+func _home_is_kept() -> void:
+	var sim: Sim = game.sim
+	if int(sim.state.visit.number) < 2 or game.together.away.on() or sim.state.home.items.size() + sim.state.home.plants.size() < WORTH_KEEPING:
+		return
+	if not sim.seen("told:home_kept"):
+		sim.mark_seen("told:home_kept")
+		game.nipper.sometime(game.words.nipper.home_kept)
+	elif game.backup.can() and not game.backup.on and int(sim.state.visit.number) > 3 and not sim.seen("told:home_copies"):
+		sim.mark_seen("told:home_copies")
+		game.nipper.sometime(game.words.nipper.home_copies)
 
 
 func begin() -> void:
