@@ -676,7 +676,7 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 	if placed.has("fire_ring") and sim.seen("cooked") and sim.seen("ate") and (sim.state.kitchen.recipes_utc.size() < DISHES or int(sim.state.visit.number) % 4 == 0):
 		var mix := Kitchen.untried(sim)
 		if not mix.is_empty():
-			_add(out, "cook_new", "thing", {"thing": Content.listed(mix.map(func(id: String) -> String: return sim.content.plants[id].gift))}, {"uid": placed.fire_ring})
+			_add(out, "cook_new", "thing", {"thing": Content.listed(mix.map(func(id: String) -> String: return Kitchen.word_for(sim.content, id)))}, {"uid": placed.fire_ring})
 	if sim.seen("cooked") and not sim.seen("ate") and not sim.state.kitchen.dishes.is_empty():
 		_add(out, "eat", "satchel")
 	var fresh := Patterns.fresh(sim).filter(func(id: String) -> bool: return sim.content.objects.has(id))

@@ -20,7 +20,7 @@
 {"id": "bread_oven", "name": "Bread oven", "size": [2, 1], "cost": {"stone": 8}, "tags": ["lamp"], "after": [{"favour": "f_oven"}], "big": true,
  "about": "Clay, stone and patience. It bakes a few things a fire can't.",
  "idea": "It takes a while to warm up. So does everybody.",
- "try": {"goal": "Bake something", "say": "An oven, and nothing in it. Light it, then touch it again. Taro makes a decent loaf.", "stuck": "Touch the oven to light it, touch it again, and choose what goes in."}}
+ "try": {"goal": "Bake something", "say": "An oven, and nothing in it. Light it, then touch it again. Taro roots make a decent loaf.", "stuck": "Touch the oven to light it, touch it again, and choose what goes in."}}
 ], "say": {
  "tea_none": "Just hot water. It's nicer than it sounds.",
  "tea_choose": "What goes in the pot?",

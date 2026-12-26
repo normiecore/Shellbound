@@ -289,7 +289,7 @@ func again(dish: String) -> void:
 
 ## What picking a plant gives, in one word.
 func _word(id: String) -> String:
-	return "ginger" if id == "ginger" else game.content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
+	return Kitchen.word_for(game.content, id)
 
 
 func act(thing: Dictionary) -> void:

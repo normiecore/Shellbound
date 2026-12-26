@@ -102,3 +102,14 @@ func case_a_recipe_that_is_short() -> void:
 		main.satchel._choose(main.hud.cloth.things[at], at)
 		check("pick" in said(), "it says how to get what is missing: " + said())
 	main.hud.close()
+
+
+func case_red_flowers_are_called_ginger() -> void:
+	await quiet_home([["fire_ring", 3, 2]])
+	sim.state.bag.gifts = {"ginger": 2}
+	var out := []
+	Guide._things_to_try(sim, out)
+	for idea: Dictionary in out:
+		if idea.id == "cook_new":
+			check("ginger" in str(idea), "Nipper calls it what the pot does: " + str(idea))
+	check(out.any(func(i: Dictionary) -> bool: return i.id == "cook_new"), "there is something new to try")
