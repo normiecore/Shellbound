@@ -231,6 +231,7 @@ const TOGETHER := [
 	preload("res://look/models/letters.gd"),
 	preload("res://look/models/listening_models.gd"),
 	preload("res://look/models/lost_models.gd"),
+	preload("res://look/models/lump_models.gd"),
 	preload("res://look/models/mending_models.gd"),
 	preload("res://look/models/middle_models.gd"),
 	preload("res://look/models/native_trees.gd"),
