@@ -169,6 +169,7 @@ func _pot(pot: Dictionary) -> bool:
 		game.satchel.open()
 	else:  # Straight to what was dug up.
 		game.satchel.open("", bag.potted[0].id)
+	game.satchel.into = int(pot.uid)
 	game.hud.say(game.words.home.pot, 4.0)
 	return true
 

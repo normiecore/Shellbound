@@ -113,6 +113,7 @@ func _seeds_for(thing: Dictionary) -> bool:
 	if not room or not game.uses.has_to_plant():
 		return false
 	game.satchel.open()
+	game.satchel.into = int(thing.uid)
 	say("seed_here")
 	return true
 

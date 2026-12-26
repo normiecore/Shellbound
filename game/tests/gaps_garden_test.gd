@@ -44,3 +44,26 @@ func case_a_seed_ashore() -> void:
 	await wait(0.6)
 	await choose("seed")
 	check(main.hud.toast_text() == main.words.hints.bed_here, "beside an empty bed, it is said that a seed can go in: " + main.hud.toast_text())
+
+
+## The button used to put it on the nearest free ground, wherever the pot stood.
+func case_a_pot_gets_what_it_asked_for() -> void:
+	await quiet_home([["pot", 4, 1], ["trough", 0, 4]])
+	sim.state.bag.seeds = {"pigface": 3}
+	main.walker.enter(Vector2i(1, 1), main.home.tile_middle, main.open_at_home)
+	for id: String in ["pot", "trough"]:
+		await calm_down()
+		await tap_at(on_screen(main.home.things[int(thing(id).uid)].global_position + Vector3(0, 0.3, 0)))
+		await until(func() -> bool: return main.hud.cloth.open, "an empty %s opens the satchel" % id)
+		await choose("seed")
+		main.satchel._do()
+		await wait(2.0)
+		var plant: Dictionary = sim.state.home.plants[-1] if not sim.state.home.plants.is_empty() else {}
+		check(not plant.is_empty() and Sim.tile_of(plant) in sim.cells(id, Sim.tile_of(thing(id)), 0), "Plant puts the seed in the %s: %s" % [id, plant.get("tile")])
+	await calm_down()
+	main.satchel.open()
+	await wait(0.6)
+	await choose("seed")
+	main.satchel._do()
+	await wait(2.0)
+	check(sim.item_at(Sim.tile_of(sim.state.home.plants[-1])).is_empty(), "from the satchel alone it goes on open ground, as before")

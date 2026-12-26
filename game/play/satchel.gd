@@ -25,6 +25,7 @@ const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it c
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "field", or "home:" and a set of furniture.
+var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind of thing that is laid out (core/shelves.gd), or "" for all of them. Not where things are made, which has pockets.
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
@@ -112,6 +113,7 @@ func open(what_for := "", show := "") -> void:
 	mode = what_for
 	only = ""
 	many = 1
+	into = -1
 	_chosen = ""
 	_chosen_at = INF
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
@@ -647,7 +649,7 @@ func _do() -> void:
 			game.sim.make(thing.id)
 		if game.hands.take_out(thing.kind, thing.id):
 			cloth.open = false
-			game.arrange.put_near()
+			game.arrange.put_near(into)
 		if others > 0:
 			game.hud.say(game.words.satchel.others % others, 5.0)
 
