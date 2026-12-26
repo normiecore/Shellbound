@@ -70,7 +70,8 @@ func _init(main: Node) -> void:
 	tray = ScarfTray.new(main, self)
 	game.sim.happened.connect(func(kind: String, what: String) -> void:
 		if kind == "thanks":
-			_say_thanks(what.get_slice("|", 0), what.get_slice("|", 1)))
+			_say_thanks(what.get_slice("|", 0), what.get_slice("|", 1))
+			_say_taught(what.get_slice("|", 2), what.get_slice("|", 1)))
 
 
 func build() -> void:
@@ -138,6 +139,15 @@ func tell_all() -> String:
 ## Somebody has had their present for a while, and has left something for it.
 func _say_thanks(of: String, who: String) -> void:
 	game.nipper.later((game.words.scarves.thanks as String).format({"name": Sayings.capital(game.dressing.name_of(who)), "what": (Knitted.material(of).name as String).to_lower(), "n": Fleece.THANKS.get(of, 0)}))
+
+
+## And their pattern with it, the first time.
+func _say_taught(id: String, who: String) -> void:
+	if id == "":
+		return
+	var says: Dictionary = game.words.scarves
+	tray.taught_now(id)
+	game.nipper.later((says.taught as String).format({"name": Sayings.capital(game.dressing.name_of(who)), "what": str(Wardrobe.about(id).name).to_lower(), "says": says.teach[id].says}))
 
 
 # --- What is kept -----------------------------------------------------------------------------------------------------

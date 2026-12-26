@@ -11,7 +11,9 @@ const CREAM := "moonflower"
 const MOST := 140  ## Pictures that are kept.
 ## The lowest and the highest point of each, of a picture 1 high.
 const REACH := {"knit_cowl": [0.24, 0.78], "knit_hat": [0.18, 0.84], "knit_bobble": [0.12, 0.74], "knit_shawl": [0.16, 0.82], "knit_jumper": [0.10, 0.90], "knit_ears": [0.14, 0.78], "knit_long_cap": [0.12, 0.84],
-	"knit_poncho": [0.14, 0.86], "knit_lace": [0.18, 0.84], "knit_patterned": [0.10, 0.90], "knit_cable": [0.10, 0.90]}
+	"knit_poncho": [0.14, 0.86], "knit_lace": [0.18, 0.84], "knit_patterned": [0.10, 0.90], "knit_cable": [0.10, 0.90],
+	"knit_collar": [0.20, 0.82], "knit_flat_cap": [0.30, 0.72], "knit_pockets": [0.08, 0.92], "knit_robe": [0.06, 0.93]}
+const COLLAR := [[-0.80, 0.30, -0.72], [-0.44, 0.08, -0.36], [0.0, 0.0, 0.0], [0.44, 0.08, 0.36], [0.80, 0.30, 0.72]]  ## The points of a collar: how far to the side, how high, and where they join it.
 const POM := {"knit_bobble": Vector3(0.0, 0.80, 0.24), "knit_long_cap": Vector3(0.56, 0.78, 0.18)}  ## Across, up and how thick.
 
 static var _kept := {}
@@ -54,6 +56,38 @@ static func spans(id: String, t: float) -> Array:
 					out.append([middle - wide, middle + wide])
 				return out
 			return [[-half, half]]
+		"knit_flat_cap":
+			if t >= 0.24:  # Low, and sloping down to its peak.
+				var up := (t - 0.24) / 0.76
+				return [[lerpf(-0.66, 0.10, pow(up, 1.5)) - 0.10 * sin(up * PI), 0.12 + 0.80 * pow(maxf(0.0, 1.0 - pow(up, 2.6)), 0.5)]]
+			var brim := t / 0.24
+			return [[-0.60 - 0.34 * sqrt(brim), lerpf(-0.22, 0.05, brim)]] + ([[lerpf(-0.22, 0.05, brim), 0.86]] if brim > 0.35 else [])
+		"knit_collar":
+			if t > 0.52:
+				var half := lerpf(0.90, 0.40, pow((t - 0.52) / 0.48, 0.8))
+				var open := 0.27 * sqrt(maxf(0.0, 1.0 - pow((t - 1.0) / 0.22, 2.0)))
+				return [[-half, -open], [open, half]] if open > 0.0 else [[-half, half]]
+			var out := []
+			for tip: Array in COLLAR:  # Its points, each as wide as it can be where they meet.
+				var up := (t - float(tip[1])) / (0.52 - float(tip[1]))
+				if up > 0.0:
+					var middle := lerpf(tip[0], tip[2], up)
+					out.append([middle - 0.18 * up, middle + 0.18 * up])
+			return out
+		"knit_pockets":
+			if t < 0.70:
+				return [[-0.62, -0.14], [0.14, 0.62]]
+			var up := (t - 0.70) / 0.30
+			var half := 0.62 * sqrt(1.0 - up * up)
+			var open := 0.14 * sqrt(maxf(0.0, 1.0 - pow(up / 0.42, 2.0)))
+			return [[-half, -open], [open, half]] if open > 0.0 else [[-half, half]]
+		"knit_robe":
+			var half := lerpf(0.60, 0.36, minf(1.0, t / 0.52)) if t < 0.52 else lerpf(0.36, 0.44, (t - 0.52) / 0.32) if t < 0.84 else lerpf(0.44, 0.20, (t - 0.84) / 0.16)
+			if t < 0.34 or t > 0.90:
+				return [[-half, half]]
+			var out := lerpf(0.94, 0.40, clampf((t - 0.40) / 0.50, 0.0, 1.0)) if t > 0.40 else 0.94 - (0.40 - t) * 1.4
+			var within := lerpf(0.62, 0.44, clampf((t - 0.34) / 0.34, 0.0, 1.0))
+			return [[-out, -within], [-half, half], [within, out]] if t < 0.68 else [[-maxf(out, half), maxf(out, half)]]
 	# A jumper: the body, and a sleeve on each side that hangs down and out.
 	if t > 0.91:
 		return [[-0.25, 0.25]]
@@ -134,6 +168,37 @@ static func _details(out: Image, id: String, stitch: String, runs: Array, made: 
 			var half := 0.29 * sqrt(maxf(0.0, 1.0 - pow(t * 2.0 - 1.0, 2.0))) * big
 			var c: Color = colour_at.call(0.8 + 0.2 * t)
 			out.fill_rect(Rect2i(roundi(big * 0.5 - half), big - 1 - from - roundi(high * 0.77) - i, roundi(half * 2.0), 1), Color(c.darkened(0.5), c.a))
+	var at_ := func(x: float, t: float) -> Vector2: return Vector2((x * 0.5 + 0.5) * big, big - 1 - from - t * high)
+	var last: Color = colour_at.call(0.97)
+	match id:
+		"knit_collar":
+			for tip: Array in COLLAR:
+				_disc(out, at_.call(tip[0], float(tip[1]) + 0.015), 0.055 * big, last)
+				_disc(out, at_.call(float(tip[0]) - 0.02, float(tip[1]) + 0.035), 0.034 * big, Color(last.lightened(0.16), last.a))
+		"knit_flat_cap":
+			_line(out, at_.call(-0.72, 0.25), at_.call(0.88, 0.25), 0.010 * big, Color(colour_at.call(0.25).darkened(0.34), last.a))
+			_disc(out, at_.call(0.20, 0.99), 0.026 * big, last)
+		"knit_pockets":
+			for s: float in [-1.0, 1.0]:
+				var c: Color = colour_at.call(0.93)
+				var from_ := at_.call(s * 0.38 - 0.23, 0.30) as Vector2
+				var to := at_.call(s * 0.38 + 0.23, 0.04) as Vector2
+				out.fill_rect(Rect2i(Vector2i(from_), Vector2i(to - from_)), Color(c.darkened(0.34), c.a))
+				out.fill_rect(Rect2i(Vector2i(from_), Vector2i(to - from_)).grow(-roundi(big * 0.010)), Color(c.darkened(0.06), c.a))
+				out.fill_rect(Rect2i(Vector2i(from_), Vector2i(roundi(to.x - from_.x), roundi(big * 0.045))), Color(last.darkened(0.20), last.a))
+				_disc(out, at_.call(s * 0.38, 0.235), 0.022 * big, Color(Color("a9744a"), last.a))
+		"knit_robe":
+			var c: Color = colour_at.call(0.91)
+			var edge := Color(c.darkened(0.30), c.a)
+			for s: float in [1.0, -1.0]:
+				_line(out, at_.call(s * 0.20, 0.975), at_.call(-s * 0.03, 0.56), 0.036 * big, edge)
+				_line(out, at_.call(s * 0.20, 0.975), at_.call(-s * 0.03, 0.56), 0.026 * big, c)
+			_line(out, at_.call(-0.05, 0.50), at_.call(-0.05, 0.02), 0.006 * big, Color(colour_at.call(0.2).darkened(0.34), c.a))
+			_line(out, at_.call(-0.34, 0.52), at_.call(0.34, 0.52), 0.026 * big, Color(last.darkened(0.30), last.a))
+			_line(out, at_.call(-0.34, 0.52), at_.call(0.34, 0.52), 0.018 * big, last)
+			for s: float in [-1.0, 1.0]:
+				_line(out, at_.call(0.05, 0.51), at_.call(0.05 + s * 0.09, 0.27 + s * 0.02), 0.021 * big, Color(last.darkened(0.30), last.a))
+				_line(out, at_.call(0.05, 0.51), at_.call(0.05 + s * 0.09, 0.27 + s * 0.02), 0.013 * big, last)
 	var step := roundi(big * 0.018)
 	match stitch:
 		"cable":
@@ -159,6 +224,12 @@ static func _details(out: Image, id: String, stitch: String, runs: Array, made: 
 					var x := n * 0.115 + (0.0575 if line % 2 else 0.0)
 					if x > float(span[0]) + 0.08 and x < float(span[1]) - 0.08:
 						_disc(out, Vector2((x * 0.5 + 0.5) * big, big - 1 - from - t * high), step * 0.9, Color(0, 0, 0, 0))
+
+
+static func _line(out: Image, from: Vector2, to: Vector2, r: float, c: Color) -> void:
+	var many := maxi(1, ceili(from.distance_to(to) / maxf(1.0, r * 0.3)))
+	for i in many + 1:
+		_disc(out, from.lerp(to, float(i) / many), r, c)
 
 
 static func _disc(out: Image, middle: Vector2, r: float, c: Color) -> void:

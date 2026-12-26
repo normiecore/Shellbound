@@ -272,6 +272,7 @@ const TOGETHER := [
 	preload("res://look/models/stage_models.gd"),
 	preload("res://look/models/star_models.gd"),
 	preload("res://look/models/stones_models.gd"),
+	preload("res://look/models/taught_models.gd"),
 	preload("res://look/models/tide_models.gd"),
 	preload("res://look/models/vane_models.gd"),
 	preload("res://look/models/ware.gd"),

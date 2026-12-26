@@ -1270,7 +1270,7 @@
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
   "scarves": {
-    "help": "Everything here is counted in rows. Ten of wool knits ten rows. Finish a piece and its rows add up, and that opens the next pattern or the next wool. The shadows are still to come: touch one to see how far off it is.",
+    "help": "Everything here is counted in rows. Ten of wool knits ten rows. Finish a piece and its rows add up, and that opens the next pattern or the next wool. The shadows are still to come: touch one to see how far off it is. Some patterns belong to a neighbour, who shows you once you've knitted something for them.",
     "scarf": "Scarf",
     "rows": "{n} rows",
     "until": "{n} more rows",
@@ -1309,6 +1309,14 @@
     "toward": "{what}: {have} of {rows}",
     "first_wool": "That's wool. Ten of it knits ten rows. It goes in the knitting basket, to be spun.",
     "thanks": "{name} left something by the knitting basket, for the present: {what} for {n} rows.",
+    "taught": "And {name} has drawn out how to make a {what}, to go with it. '{says}'",
+    "knows": "{name} knows",
+    "teach": {
+      "knit_collar": {"ask": "Nettle knows how this one goes. Knit her something for her neck or a jumper, and once she's worn it a few days, she'll show you.", "says": "It's got seven bobbles. One's not funny. Seven's funny."},
+      "knit_flat_cap": {"ask": "Norris knows how this one goes. Knit him a hat or a jumper, nothing bright, and once he's worn it a few days, he'll show you.", "says": "It's for the early one. It keeps the weather off. It doesn't keep anything else off."},
+      "knit_pockets": {"ask": "Doris knows how this one goes. Knit her something for her neck or a jumper, and once she's worn it a few days, she'll show you.", "says": "There's a pocket each end. One for the scone, and one for the other scone."},
+      "knit_robe": {"ask": "Walter knows how this one goes. Knit him a hat or a jumper, and once he's worn it a few days, he'll show you.", "says": "It's for getting out of the bath in. I've hardly had the wear out of it."}
+    },
     "from_three": "of 3 balls",
     "three_first": "Three colours first",
     "tweed": "Ten rows each of {a}, {b} and {c}, twisted together. That makes {all}, with flecks.",

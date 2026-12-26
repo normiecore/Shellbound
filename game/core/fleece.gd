@@ -78,7 +78,8 @@ static func stroke(sim: Sim, c: Dictionary, now: float) -> Dictionary:
 	return {Knitted.WOOL: STROKED}
 
 
-## Somebody whose present is no longer new leaves something for it by the basket, once for each present.
+## Somebody whose present is no longer new leaves something for it by the basket, once for each present, and
+## the first time their own pattern if they have one.
 static func step(sim: Sim, now: float) -> void:
 	for item: Dictionary in Wardrobe.items(sim):
 		if item.at != "friend" or not Knitted.is_knitted(item.id) or item.get("given_utc") == null or item.get("thanked", false) or Knitted.ready_utc(item, now) > 0.0:
@@ -86,7 +87,7 @@ static func step(sim: Sim, now: float) -> void:
 		item.thanked = true
 		var of := thanks_from(sim, str(item.who))
 		Knitted.collect(sim, Knitted.part(sim), of, THANKS[of])
-		sim.happened.emit("thanks", "%s|%s" % [of, item.who])
+		sim.happened.emit("thanks", "%s|%s|%s" % [of, item.who, Knitted.learn_from(sim, Knitted.part(sim), str(item.who))])
 
 
 static func thanks_from(sim: Sim, who: String) -> String:

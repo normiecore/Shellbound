@@ -234,8 +234,11 @@ static func _by_row(low: float, high: float) -> Callable:
 
 
 static func hat(m: MeshKit, id: String) -> void:
+	if id in TaughtModels.IDS:
+		TaughtModels.cap(m)
+		return
 	m.stuff = "knit"
-	var tall := 0.27 if id != "knit_long_cap" else 0.25
+	var tall := 0.25 if id != "knit_long_cap" else 0.235
 	var end := 1.0 if id != "knit_long_cap" else 0.55
 	m.surf(24, 10, func(u: float, v: float) -> Vector3:
 		var a := v * PI * 0.5
@@ -249,26 +252,28 @@ static func hat(m: MeshKit, id: String) -> void:
 		func(_u: float, v: float, _p: Vector3) -> Color: return wool(0.10 + 0.10 * sin(v * TAU), 0.95), true)
 	match id:
 		"knit_bobble":
-			m.ball(Vector3(0, 0.33, -0.04), 0.098, wool(1.0), 12, 9, 0.10)
+			m.ball(Vector3(0, 0.300, -0.04), 0.092, wool(1.0), 12, 9, 0.10)
 		"knit_ears":
 			for s: float in [-1.0, 1.0]:
-				m.ball(Vector3(s * 0.235, 0.235, -0.03), Vector3(0.110, 0.115, 0.062), wool(0.92), 12, 8)
-				m.ball(Vector3(s * 0.235, 0.232, 0.012), Vector3(0.068, 0.072, 0.034), wool(0.05), 10, 6)
+				m.ball(Vector3(s * 0.228, 0.215, -0.04), Vector3(0.100, 0.100, 0.060), wool(0.92), 12, 8)
+				m.ball(Vector3(s * 0.228, 0.212, 0.002), Vector3(0.062, 0.063, 0.034), wool(0.05), 10, 6)
 		"knit_long_cap":
-			m.tube([Vector3(0.02, 0.19, -0.05), Vector3(0.17, 0.27, -0.09), Vector3(0.33, 0.20, -0.13), Vector3(0.44, 0.04, -0.15)], [0.17, 0.125, 0.085, 0.045],
+			m.tube([Vector3(0.02, 0.17, -0.05), Vector3(0.16, 0.225, -0.10), Vector3(0.31, 0.155, -0.15), Vector3(0.42, 0.01, -0.17)], [0.17, 0.125, 0.085, 0.045],
 				func(_u: float, v: float, _p: Vector3) -> Color: return wool(lerpf(0.52, 0.97, v)), 12, 12)
-			m.ball(Vector3(0.455, -0.02, -0.155), 0.072, wool(1.0), 10, 7, 0.10)
+			m.ball(Vector3(0.435, -0.05, -0.175), 0.072, wool(1.0), 10, 7, 0.10)
 	m.stuff = ""
 
 
 static func neck(m: MeshKit, id: String) -> void:
 	m.stuff = "knit"
 	match id:
+		"knit_collar": TaughtModels.collar(m)
+		"knit_pockets": TaughtModels.pockets(m)
 		"knit_cowl":
 			m.surf(22, 10, func(u: float, v: float) -> Vector3:
 				var a := v * TAU
 				var fold := 0.010 * sin(u * TAU * 3.0 + 0.6)
-				return Vector3(cos(u * TAU) * (0.200 + (0.082 + fold) * cos(a)), 0.975 + 0.105 * sin(a) + fold, 0.03 + sin(u * TAU) * (0.182 + (0.084 + fold) * cos(a))),
+				return Vector3(cos(u * TAU) * (0.200 + (0.082 + fold) * cos(a)), 0.960 - 0.032 * maxf(0.0, sin(u * TAU)) + 0.092 * sin(a) + fold, 0.03 + sin(u * TAU) * (0.182 + (0.084 + fold) * cos(a))),
 				func(_u: float, v: float, _p: Vector3) -> Color: return wool(0.5 + 0.5 * sin(v * TAU)), true)
 		_:
 			var lace := id == "knit_lace"
@@ -292,6 +297,9 @@ const HIGH := 1.03
 
 
 static func torso(m: MeshKit, id: String) -> void:
+	if id in TaughtModels.IDS:
+		TaughtModels.robe(m)
+		return
 	if id == "knit_poncho":
 		ClothesModels._cone(m, 0.98, 0.50, 0.17, 0.275, ClothesModels.CREAM)
 		ClothesModels._hips(m, ClothesModels.DENIM)
@@ -326,6 +334,9 @@ static func sleeve(m: MeshKit, s: float) -> void:
 
 ## Round a neck that reaches 1 from its middle. See Outfit.band.
 static func band(m: MeshKit, id: String) -> void:
+	if id in TaughtModels.IDS:
+		TaughtModels.band(m, id)
+		return
 	m.stuff = "knit"
 	if id == "knit_cowl":
 		m.surf(18, 8, func(u: float, v: float) -> Vector3:
@@ -347,6 +358,9 @@ static func band(m: MeshKit, id: String) -> void:
 
 ## Pegged on a line, facing +z.
 static func hung(m: MeshKit, id: String) -> void:
+	if id in TaughtModels.IDS:
+		TaughtModels.hung(m, id)
+		return
 	var up := func(_u: float, v: float, _p: Vector3) -> Color: return wool(1.0 - v)
 	m.stuff = "knit"
 	match id:

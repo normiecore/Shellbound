@@ -10,7 +10,7 @@ extends RefCounted
 
 const HAT := 0.36  ## How wide a head hats are drawn for, from its middle.
 const FINE := 0.0016  ## Detail smaller than this is left out: these are small things on small animals.
-const SHAWLS := ["shawl", "knit_shawl", "knit_lace"]
+const SHAWLS := ["shawl", "knit_shawl", "knit_lace", "knit_collar"]
 const HANGS := ["scarf", "neckerchief"]  ## Long enough in front to touch the ground.
 
 ## Where clothes sit on each kind of animal, at rest, in its own space.
@@ -71,7 +71,12 @@ static func parts(seats: Dictionary, worn: Dictionary) -> Array:
 	if seats.has("neck") and worn.has("neck"):
 		var s: Array = seats.neck
 		var item: Dictionary = worn.neck
-		var on := Transform3D(Basis(Vector3.RIGHT, s[3]), s[1])
+		var lean: float = s[3]
+		if item.id in ["knit_collar", "knit_lace"] and s.size() > 4:  # The widest lie flatter, or the front of them would be in the ground.
+			lean = minf(lean, 0.25)
+		elif item.id == "knit_collar" and lean < 2.0:
+			lean = minf(lean, 0.80)
+		var on := Transform3D(Basis(Vector3.RIGHT, lean), s[1])
 		var wide: Vector2 = s[2]
 		var mean := (wide.x + wide.y) * 0.5
 		var deep := mean * (0.25 if item.id in SHAWLS and s.size() > 4 else 0.72 if item.id == "knit_lace" and s[3] > 0.8 else 1.0)  # Or the hem would be in the ground.
@@ -80,7 +85,9 @@ static func parts(seats: Dictionary, worn: Dictionary) -> Array:
 		if s.size() > 4:
 			var low: Array = s[4]
 			at = Transform3D(Basis(Vector3.RIGHT, low[3]) * Basis.from_scale(Vector3(1.0, low[2] if item.id in HANGS else 1.0, 1.0) * low[1]), low[0])
-		if not Knitted.is_knitted(item.id):
+		if item.id == "knit_pockets":
+			out.append_array(TaughtModels.ends(item.dye, s))
+		elif not Knitted.is_knitted(item.id):
 			out.append([front(item.id, item.dye), s[0], at])
 	return out
 
@@ -105,7 +112,11 @@ static func _joined(a: Animal, on: Array, jumper := {}) -> ArrayMesh:
 	var own := Skins.parts(a.id, a.kind)
 	var wool := []
 	if not jumper.is_empty():
-		var both := KnittedModels.wrapped(own, a.names["body"], KnittedModels.BODY[who(a)], jumper.id, jumper.dye)
+		var how := TaughtModels.reach(KnittedModels.BODY[who(a)], jumper.id)
+		var over := TaughtModels.over(own, a.names["body"], how, jumper.id, jumper.dye)
+		if over != null:
+			on = on + [[over, "body", Transform3D.IDENTITY]]
+		var both := KnittedModels.wrapped(own, a.names["body"], how, jumper.id, jumper.dye)
 		wool = both[0]
 		own = both[1]
 	var j := Join.new()
