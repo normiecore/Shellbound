@@ -15,6 +15,7 @@ const SEATS := {
 }
 const DOORS := {"hut": Vector3(0, 0, 1.12), "cottage": Vector3(-0.5, 0, 1.18)}  ## The middle of the doorstep.
 const PANES := {"hut": [[Vector3(0.78, 1.12, 1.045), Vector3(0.40, 0.46, 0.04)]], "cottage": [[Vector3(0.65, 1.12, 1.115), Vector3(0.62, 0.52, 0.04)], [Vector3(-1.38, 1.12, 1.115), Vector3(0.36, 0.52, 0.04)]]}
+const UPSTAIRS := [[Vector3(-0.80, 2.86, 1.115), Vector3(0.56, 0.60, 0.04)], [Vector3(0.80, 2.86, 1.115), Vector3(0.56, 0.60, 0.04)]]  ## The windows of the floor above in a cottage.
 const CHIMNEY := {"hut": Vector3(-0.75, 2.75, -0.45), "cottage": Vector3(1.15, 3.1, -0.35)}
 ## Where things stand on the shelf.
 const SHELF := [Vector3(-0.20, 1.03, 0), Vector3(0.20, 1.03, 0), Vector3(-0.20, 0.57, 0.02), Vector3(0.20, 0.57, 0.02)]
@@ -86,6 +87,28 @@ static func _cottage_up(m: MeshKit, n: int, of: int) -> void:
 		3: _cottage_deck(m, of == Loft.FLOOR)
 		4: _cottage_above(m, of == Loft.WALLS)
 		5: _cottage_roof(m, STOREY)
+
+
+static var _cottages := {}
+
+
+## A cottage that has got as far as this stage, in one mesh.
+static func cottage(of: int) -> ArrayMesh:
+	if not _cottages.has(of):
+		var m := MeshKit.new(5)
+		for n in range(1, of + 1):
+			_cottage_up(m, n, of)
+		_cottages[of] = m.mesh()
+	return _cottages[of]
+
+
+## How much taller this one is than others of its kind: a cottage grows (core/loft.gd).
+static func lift(thing: Dictionary) -> float:
+	return STOREY if Loft.built(thing) >= Loft.WALLS else 0.0
+
+
+static func chimney(house: Dictionary) -> Vector3:
+	return CHIMNEY[house.id] + Vector3(0, lift(house), 0)
 
 
 static func _cottage_below(m: MeshKit) -> void:
@@ -216,8 +239,17 @@ static func _cottage_above(m: MeshKit, under_canvas: bool) -> void:
 			func(u: float, _v: float, _p: Vector3) -> Color: return Color("f4ead4") if int(u * 7.0) % 2 == 0 else Color("e2b45c"), false, true)
 
 
+static var _vane: ArrayMesh
+
+
 ## The copper vane: a crab over an arrow that points into the wind, along +x.
 static func vane() -> ArrayMesh:
+	if _vane == null:
+		_vane = _draw_vane()
+	return _vane
+
+
+static func _draw_vane() -> ArrayMesh:
 	var m := MeshKit.new(11)
 	var copper := Color("c9784a")
 	m.tube([Vector3(0, -0.12, 0), Vector3(0, 0.34, 0)], [0.022, 0.018], copper.darkened(0.2), 6, 1)
@@ -255,9 +287,9 @@ static func _window(m: MeshKit, at: Vector3, wide: float, high: float) -> void:
 
 
 ## The windows alone, as they look with somebody in.
-static func light(id: String) -> ArrayMesh:
+static func light(house: Dictionary) -> ArrayMesh:
 	var m := MeshKit.new(3)
-	for p: Array in PANES[id]:
+	for p: Array in PANES[house.id] + (UPSTAIRS if Loft.built(house) >= Loft.WALLS else []):
 		m.box(p[0] + Vector3(0, 0, 0.022), p[1] * Vector3(0.96, 0.96, 0.5), Color(1.32, 1.12, 0.62), Vector3.ZERO, 0.0)
 		m.box(p[0] + Vector3(0, 0, 0.034), Vector3(0.030, p[1].y, 0.03), Color("f7efdf"), Vector3.ZERO, 0.0)
 		m.box(p[0] + Vector3(0, 0, 0.034), Vector3(p[1].x, 0.030, 0.03), Color("f7efdf"), Vector3.ZERO, 0.0)

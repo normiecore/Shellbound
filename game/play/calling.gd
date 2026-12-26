@@ -45,7 +45,7 @@ func _called_at() -> Dictionary:
 	var thing: Dictionary = game.sim.by_uid(game._called.uid)
 	if thing.is_empty() or not game.home.things.has(game._called.uid) or not game.home.things[game._called.uid].is_visible_in_tree():
 		return {}
-	var high := PlantModels.height(thing.id, int(thing.stage)) if thing.has("stage") else ObjectModels.height(thing.id)
+	var high := PlantModels.height(thing.id, int(thing.stage)) if thing.has("stage") else ObjectModels.height_of(thing)
 	var top: Vector3 = game.home.things[game._called.uid].global_position + Vector3(0, high + 0.1, 0)
 	return {} if game.view.is_position_behind(top) else {game.content.name_of(thing.id): game.view.unproject_position(top)}
 

@@ -592,7 +592,7 @@ func go_in(house: Dictionary) -> void:
 		game.person.visible = false
 		inside = int(house.uid)
 		_puff = 1.0
-		_pane = game.look.put_mesh(BuildModels.light(house.id), game.home)
+		_pane = game.look.put_mesh(BuildModels.light(house), game.home)
 		_pane.transform = game.home.rest_of(house)
 		say("inside" if game.together.party == null else "inside_friends", 4.5)
 		await _wait(1.8)
@@ -633,7 +633,7 @@ func _indoors(dt: float) -> void:
 	if _puff <= 0.0:
 		_puff = 2.4
 		var house: Dictionary = game.sim.by_uid(inside)
-		game.hands.puff(game.home.global_transform * (game.home.rest_of(house) * BuildModels.CHIMNEY[house.id]), 0.5)
+		game.hands.puff(game.home.global_transform * (game.home.rest_of(house) * BuildModels.chimney(house)), 0.5)
 
 
 ## The chime's tune. Honeyeaters who live here have learnt it, nearly.

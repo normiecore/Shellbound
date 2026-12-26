@@ -211,6 +211,11 @@ static func height(id: String) -> float:
 		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else CupModels.HEIGHT.get(id, 0.15))))
 
 
+## The same for one that stands somewhere, which may have been built higher.
+static func height_of(thing: Dictionary) -> float:
+	return height(thing.id) + BuildModels.lift(thing)
+
+
 static func _tarp_shelter(m: MeshKit) -> void:
 	for x: float in [-0.88, 0.88]:
 		m.part(1 if x < 0.0 else 2, "post")
