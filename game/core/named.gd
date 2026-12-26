@@ -227,11 +227,12 @@ static func share(sim: Sim, id: String, now: float) -> void:
 
 ## What they say when there is no news: the line heard least often of those that hold, and among those, one about something
 ## that has happened before one for any day. "" if they have nothing to say. `heard` says that it was said.
-static func small_talk(sim: Sim, id: String) -> String:
+## `here` is where they are, for what they say about a plant (core/brought.gd).
+static func small_talk(sim: Sim, id: String, here := "") -> String:
 	var said: Dictionary = of(sim).get(id, NEW).said
 	var best := ""
 	var least := INF
-	for l: Variant in about(id).get("lines", []) + TeaParty.hints(sim, id):
+	for l: Variant in about(id).get("lines", []) + Brought.lines(sim, id, here) + TeaParty.hints(sim, id):
 		if l is Dictionary and not Deeds.met(sim, l.get("after", [])):
 			continue
 		var words: String = l if l is String else l.say

@@ -13,6 +13,7 @@ const LEAVES := ["coast_rosemary", "sea_spinach", "ginger", "lilly_pilly", "fing
 
 var _tea := {}  ## The tea being made or drunk: {left, color, line, uid}. The line is the words themselves.
 var _pot := []  ## What has been put in and not poured yet, as in core/tea.gd: [{id, dry}].
+var _bunches: BunchesPlay
 var _sipping := false
 var _smoke: Array[MeshInstance3D] = []
 var _ovens := []  ## The lit ones.
@@ -20,7 +21,12 @@ var _look_again := 0.0
 var _time := 0.0
 
 
+func _ready() -> void:
+	_bunches = BunchesPlay.new(game)
+
+
 func new_home() -> void:
+	_bunches.new_home()
 	_tea = {}
 	_pot = []
 	if _sipping:
@@ -38,6 +44,7 @@ func slots_of(id: String) -> Array:
 func words_for(id: String) -> Dictionary:
 	match id:
 		"drying_rack": return {"choose": "rack_choose", "none": "rack_none", "full": "rack_full", "no": "rack_no"}
+		"bunch_hook": return {"choose": "hook_choose", "none": "hook_none", "full": "hook_full", "no": "rack_no", "rest": "hook_rest"}
 		"pantry": return {"choose": "pantry_choose", "none": "pantry_none", "full": "pantry_full", "no": "pantry_no", "rest": "pantry_rest"}
 		"plate_rack": return {"choose": "plates_choose", "none": "plates_none", "full": "plates_full", "no": "plates_no", "rest": "plate"}
 	return {"choose": "counter_choose", "none": "counter_none", "full": "counter_full", "no": "counter_no", "rest": "counter_choose"}
@@ -54,7 +61,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 				_wash(thing)
 			else:
 				touch_places(thing, at)
-		"drying_rack", "pantry", "plate_rack": touch_places(thing, at)
+		"drying_rack", "bunch_hook", "pantry", "plate_rack": touch_places(thing, at)
 		_: return false
 	return true
 
@@ -62,6 +69,9 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 func was_put(thing: Dictionary, _kind: String, _id: String) -> void:
 	if thing.id == "drying_rack" and Holds.count(thing) == 1:
 		say("rack_up")
+	if thing.id == Bunches.ID and Bunches.is_whole(thing):
+		var does := Bunches.does(thing)
+		say("bunch_" + (does if does != "" else "mixed"), 6.0)
 
 
 func take(thing: Dictionary, i: int) -> void:
@@ -424,6 +434,7 @@ func _drunk() -> void:
 
 
 func step(dt: float) -> void:
+	_bunches.step(dt)
 	if not _smoke.is_empty() and (not is_instance_valid(_smoke[0]) or _smoke[0].get_parent() != game.home):  # It stayed on the other side of a door.
 		for puff: Variant in _smoke:
 			if is_instance_valid(puff):
