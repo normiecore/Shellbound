@@ -130,6 +130,7 @@ func _furnish(now: float) -> void:
 	HomeTune.ensure(self)
 	Recent.ensure(self)
 	Firing.ensure(self)
+	Arranging.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
