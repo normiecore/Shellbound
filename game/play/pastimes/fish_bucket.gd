@@ -121,7 +121,7 @@ func _make_pail() -> void:
 		return
 	_node.fill(Fishing.bucket(game.sim), true)
 	_shown = _what()
-	game.sound.effect("hammer", 1.0, 0.7)
+	game.sound.effect("make", 1.0, 0.8)
 	game.save()
 	say(words.pail_made, 6.0)
 	if not game.view.still:
