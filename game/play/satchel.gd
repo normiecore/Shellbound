@@ -1073,6 +1073,9 @@ func _refuse(thing: Dictionary, index: int) -> void:
 
 ## What it still needs, and where that comes from.
 func _say_short(thing: Dictionary) -> void:
+	if thing.kind == "recipe":
+		game.hud.say(game.words.recipes.short.format({"what": thing.short}), 5.0)
+		return
 	var kind: String = thing.get("from", "")
 	var known: bool = kind in game.words.home.stuff and not game.together.away.on()
 	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), game.where_from(kind) if known else ""]).strip_edges(), 7.0 if known else 4.0)

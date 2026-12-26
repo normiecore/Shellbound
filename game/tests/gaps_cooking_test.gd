@@ -86,3 +86,19 @@ func case_a_dish_away_from_home() -> void:
 	await down()
 	main.satchel._tell({"kind": "dish", "id": "roast_taro"})
 	check("table" not in said() and "Eat" in said(), "on a beach it is only to be eaten: " + said())
+
+
+func case_a_recipe_that_is_short() -> void:
+	await quiet_home([["fire_ring", 3, 2]])
+	sim.state.bag.gifts = {}
+	sim.state.kitchen.recipes_utc = {"roast_taro": main.clock.now()}
+	main.sim.switch(thing("fire_ring"))
+	main.cooking._fire = int(thing("fire_ring").uid)
+	main.satchel.open("cooking")
+	await wait(0.5)
+	var at: int = main.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "recipe")
+	check(at >= 0, "the recipe is on the cloth")
+	if at >= 0:
+		main.satchel._choose(main.hud.cloth.things[at], at)
+		check("pick" in said(), "it says how to get what is missing: " + said())
+	main.hud.close()
