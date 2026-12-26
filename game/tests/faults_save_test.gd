@@ -290,10 +290,13 @@ func case_the_home_before_starting_again_can_be_opened() -> void:
 	await press("More")
 	await press("Homes")
 	var there := buttons().filter(func(b: Button) -> bool: return b.text.begins_with("Biscuit"))
-	check(there.size() == 2, "the old one, and as it was yesterday, are in Settings, under Homes: %s" % [buttons().map(func(b: Button) -> String: return b.text)])
+	check(there.size() == 1, "the old one, once, is in Settings, under Homes: %s" % [buttons().map(func(b: Button) -> String: return b.text)])
 	if there.size():
 		await press(there[0].text)
-		await press(main.words.backup.open_it)
+		await press(main.words.backup.earlier)
+		check(buttons().size() == 3, "as it was yesterday too: %s" % [buttons().map(func(b: Button) -> String: return b.text)])
+		await press("Back")
+		await press("Go to Biscuit's home")
 		sim = main.sim
 		check(main.mode == main.Mode.HOME and sim.state.crab.name == "Biscuit", "and opens from there")
 	_clean(path)

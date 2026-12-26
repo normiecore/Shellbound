@@ -247,7 +247,9 @@ func phones() -> void:
 	one.open_settings()
 	await _press(one, "More")
 	await _press(one, "Homes")
+	await _press(one, "Backups")
 	await _picture("off")
+	await _press(one, "Back")
 	await _press(one, "Back")
 	await _press(one, "Back")  # Homes is behind More, so that is where it goes first.
 	await _press(one, "Save to iCloud: off")
@@ -280,6 +282,7 @@ func phones() -> void:
 	one.open_settings()
 	await _press(one, "More")
 	await _press(one, "Homes")
+	await _press(one, "Backups")
 	await _picture("on")
 	one.hud.close()
 	await _close(one)
@@ -341,18 +344,20 @@ func phones() -> void:
 	one.open_settings()
 	await _press(one, "More")
 	await _press(one, "Homes")
-	await _press(one, "Open another home")
-	await _picture("list")
+	await _picture("homes")
+	check(_buttons(one).filter(func(b: Button) -> bool: return b.text.begins_with("Pebble's home")).size() == 1, "one home is one line, however many days there are of it")
+	await _press(one, "Pebble's home: You are here")
+	await _picture("days")
 	var older: int = one.backup.spares()[0].at
 	var choice := ""
 	for b: Button in _buttons(one):
-		if b.text.begins_with("Pebble") and choice == "":
+		if "things, on an" in b.text and choice == "":
 			choice = b.text
-	check(choice != "", "Settings lists the other homes")
+	check(choice != "", "a touch on it lists its other days")
 	var pick: Dictionary = one.backup.homes().filter(func(h: Dictionary) -> bool: return h.at == older)[0]
-	one.backup._confirm(pick, 0)
+	one.backup._confirm(pick, one.backup.open_page.bind(false))
 	await _picture("confirm")
-	await _press(one, "Open it")
+	await _press(one, "Go back")
 	check(int(one.sim.state.bag.materials.get("stone", 0)) != 77, "the first home is back")
 	check(one.backup.spares().size() == 2, "and the one it replaced is kept too")
 	check(cloud.values().any(func(t: String) -> bool: return int(HomeCopies.open(HomeCopies.read(t)).bag.materials.get("stone", 0)) == 77), "iCloud still has the newer one")
@@ -393,7 +398,8 @@ func phones() -> void:
 
 	# Turning it off, and clearing up.
 	one.backup.open_page()
-	await _press(one, "Stop keeping copies")
+	await _press(one, "Backups")
+	await _press(one, "Save to iCloud: " + one.backup.in_short())
 	await _press(one, "Delete the copies in iCloud")
 	await _press(one, "Delete them")
 	check(cloud.is_empty(), "the player can delete every copy")
@@ -598,21 +604,21 @@ func files() -> void:
 	three.sim.state.crab.name = "Pebble"
 	three.sim.state.bag.materials.stone = 55
 	three.sim.dirty = true
-	three.open_testing()
-	await _press(three, "Save home to Files")
+	three.backup.open_backups()
+	await _press(three, "Save a copy to Files: A spare of Pebble's home")
 	await _picture("filed")
 	await _press(three, "Check the file")
 	await _picture("file opens")
-	check(_buttons(three).any(func(b: Button) -> bool: return b.text == "Open it"), "a home saved to Files can be read back before anything is deleted")
+	check(_buttons(three).any(func(b: Button) -> bool: return b.text == "Go to Pebble's home"), "a home saved to Files can be read back before anything is deleted")
 	await _press(three, "Back")
 	var file: String = three.backup.apple.file
 	three.backup.apple.file = "not a home"
-	await _press(three, "Open home from Files")
-	check(not _buttons(three).any(func(b: Button) -> bool: return b.text == "Open it"), "another kind of file is refused")
+	await _press(three, "Open a copy from Files: Pebble's home stays in the list")
+	check(not _buttons(three).any(func(b: Button) -> bool: return b.text == "Go to Pebble's home"), "another kind of file is refused")
 	three.backup.apple.file = file.left(file.length() / 2)
 	three.backup.open_from_files()
 	await _wait(0.2)
-	check(not _buttons(three).any(func(b: Button) -> bool: return b.text == "Open it"), "and so is half a home")
+	check(not _buttons(three).any(func(b: Button) -> bool: return b.text == "Go to Pebble's home"), "and so is half a home")
 	three.backup.apple.happened.emit({"e": "file", "chosen": false, "found": false, "text": ""})
 	check(int(three.sim.state.bag.materials.stone) == 55, "and the home here is untouched")
 	# Twelve homes put by, the older ones under names with more digits in them.
@@ -630,9 +636,9 @@ func files() -> void:
 	await _close(three)
 	var four := await _open("four")  # As after a new install: nothing here, nothing in iCloud.
 	four.backup.apple.file = file
-	four.open_testing()
-	await _press(four, "Open home from Files")
-	await _press(four, "Open it")
+	four.backup.open_backups()
+	await _press(four, "Open a copy from Files: An unnamed crab's home stays in the list")
+	await _press(four, "Go to Pebble's home")
 	check(four.sim.state.crab.name == "Pebble" and int(four.sim.state.bag.materials.stone) == 55, "the file brings the home back on an empty phone")
 	await _close(four)
 

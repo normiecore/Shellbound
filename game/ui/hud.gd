@@ -930,13 +930,13 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("What you're called", act.bind("you"), 17), _answer("How you look", act.bind("looks"), 17),
 				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
 		links.append(_answer("How to move", act.bind("moving"), 17))
-		if options.get("homes", false):
-			links.append(_answer("Homes", act.bind("homes"), 17))
+		links.append(_answer("Homes", act.bind("homes"), 17))
 		if options.get("privacy", false):
 			links.append(_answer("Privacy", act.bind("privacy"), 17))
 		links.append(_answer("Frames: %d a second" % (30 if options.get("halved", false) else 60), act.bind("rate"), 17))
 		links.append(_answer("Credits", act.bind("credits"), 17))
-		links.append(_answer("For testing", act.bind("testing"), 17) if options.testing else _answer("Start again", act.bind("reset"), 17))
+		if options.testing:
+			links.append(_answer("For testing", act.bind("testing"), 17))
 		for link: Button in links:
 			link.custom_minimum_size.y = 48
 		fold.add_child(_side_by_side(links, 2 if Paper.text < 1.3 else 1))
@@ -994,14 +994,25 @@ func show_light(light: String, says: String) -> void:
 		_sheet.show_light(light, says)
 
 
-func open_testing(options: Dictionary, act: Callable) -> void:
-	var parts := [_answer("How it runs on this phone", act.bind("runs")), _line("The rest change your saved home.", 16),
-		_side_by_side([_answer("Skip 8 hours", act.bind("skip")), _answer("Skip a day", act.bind("day"))], 2), _answer("Start again", act.bind("reset"))]
-	if options.get("friends", false):
-		parts.append(_answer("Try friends and iCloud", act.bind("friends")))
-		parts.append(_side_by_side([_answer("Save home to Files", act.bind("to_files"), 20), _answer("Open home from Files", act.bind("from_files"), 20)], 2 if Paper.text < 1.3 else 1))
-	parts.append(_answer("Back", act.bind("back")))
-	_open(parts, close)
+## A short list on the tray. Each of `rows` is [sign, name, the line under it, whether it is lit, what it does], and each of
+## `under` is a line of answers, [words, what it does], side by side where there is room.
+func open_rows(title: String, note: String, rows: Array, under: Array) -> void:
+	var fold := SettingsFold.new()
+	fold.still = still
+	fold.out = _sheet.out if _sheet is SettingsFold else 0.0
+	fold.add_child(_line(title, 20))
+	if note != "":
+		fold.add_child(_line(note, 16, Cloth.SOFT))
+	for row: Array in rows:
+		fold.add_row(row[0], row[1], row[2], row[3], row[4])
+	for line: Array in under:
+		var answers := line.map(func(a: Array) -> Button: return _answer(a[0], a[1], 17))
+		for b: Button in answers:
+			b.custom_minimum_size.y = 48
+		fold.add_child(_side_by_side(answers, answers.size() if Paper.text < 1.3 else 1))
+	_open([], close, fold)
+	_fresh = 0.25  # The second of two quick touches must not answer the question that the first one opened.
+	_root.move_child(_catch, -1)
 
 
 ## Several lines to read, with answers under them.
