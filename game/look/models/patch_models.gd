@@ -350,3 +350,15 @@ static func _bark_gift() -> MeshKit:
 			func(u: float, v: float, _p: Vector3) -> Color: return Color("f0e2cd") if roundi(v * 14.0 + u * 6.0) % 3 else Color("c99f82"))
 	m.stuff = ""
 	return m
+
+
+## Among the driftwood, against the same old root.
+static func _ship_wheel_stem() -> MeshKit:
+	return _driftwood_stem()
+
+
+## A ship's wheel, as it leans where the sea has put it down.
+static func _ship_wheel_gift() -> MeshKit:
+	var m := MeshKit.new(93)
+	FurnitureModels.SETS.yard.ship_wheel(m, Transform3D(Basis(Vector3.UP, -0.15) * Basis(Vector3.RIGHT, -0.32), Vector3(0.0, 0.50, 0.12)), 0.40)
+	return m

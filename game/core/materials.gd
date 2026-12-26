@@ -6,7 +6,7 @@ extends RefCounted
 
 const PLAIN := ["driftwood", "stone", "fibre"]
 const FOUND := ["shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
-const MADE := ["planks", "bricks"]  ## Never found anywhere: a machine makes them of the others (core/refine.gd).
+const MADE := ["planks", "bricks", "rope"]  ## Never found anywhere: a machine makes them of the others (core/refine.gd).
 const ALL := PLAIN + FOUND + MADE + ["ship_wheel"]
 
 ## One-of-a-kind pieces for something built in stages (core/stages.gd), each at one spot of one place (core/patches.gd). One
