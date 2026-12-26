@@ -17,7 +17,7 @@ static func _trunk(g: MeshKit, k: float, tall: float, thick: float, lean: float,
 
 ## A great round dome, dark, with new leaves in copper. Fruit hangs below it on long stalks.
 static func _mango(g: MeshKit, f: MeshKit, k: float) -> void:
-	_trunk(g, k, 1.0, 0.11, 0.03, Color("7d6350"))
+	_trunk(g, k, 1.5, 0.11, 0.03, Color("7d6350"))
 	g.sway = 0.02
 	for i in 13:
 		var a := i * 2.4
