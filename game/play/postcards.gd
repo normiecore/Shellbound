@@ -5,6 +5,8 @@ extends Node
 ## Nothing leaves the phone unless the player picks where to send it. Friends in the picture: friends/portrait.gd.
 
 const SHARP := 3.5  ## Pixels for each unit of the card, so a card is 1260 by 1680.
+const CLOSER := 20  ## So many moments in the album for a closer look.
+const NEAR := 0.5  ## How much nearer that is.
 static var FILE := "user://%s postcard.jpg" % GameName.text()
 
 var game: Node
@@ -17,6 +19,7 @@ var _line := 0
 var _wave := 0.0
 var _greeting := 0.0
 var _busy := false
+var _held_up := false  ## Whether the view has been told that a card is up.
 var _before: Texture2D  ## The place in the last picture as it was before anything grew there.
 var _back := Callable()
 var _crab_view: SubViewport
@@ -203,7 +206,16 @@ func under() -> String:
 	return here if here != "" else "%s, %s" % [_where(), _date(game.clock.now())]
 
 
+## Step 3 of the album: with enough moments in it a card can be held closer, for very small animals. It is said once.
+func _look_closer() -> bool:
+	return framing and game.mode != game.Mode.VISITING and Album.count(game.sim) >= CLOSER
+
+
 func _how_to_frame() -> String:
+	if _look_closer() and "closer" not in _kept().told:
+		_kept().told.append("closer")
+		game.sim.dirty = true
+		return game.words.postcards.fresh.closer
 	return Friends.say_in("portrait", "frame") if game.together.portrait.in_company() else game.words.postcards.frame
 
 
@@ -228,6 +240,9 @@ static func _date(at: float) -> String:
 
 
 func step(dt: float) -> void:
+	if (page != null and _crab_view == null) != _held_up:  # Step 3 of the album. It goes back when the card is put away.
+		_held_up = not _held_up
+		game.view.come_near(NEAR if _held_up and _look_closer() else 1.0)
 	if page:
 		_white.color.a = 0.35 * page.flash() * page.flash()  # A shutter, and never a whole white screen.
 		if page.taken and _crab_view == null:  # Coming home behind the card would bring the dial back.

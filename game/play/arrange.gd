@@ -173,7 +173,7 @@ func _fill() -> void:
 		for id: String in Colours.known(game.sim):
 			want.append({"kind": "dab", "id": id})
 	elif _sizes:
-		for size: Dictionary in Sizes.of(thing.id):
+		for size: Dictionary in Sizes.open(game.sim, thing.id):
 			want.append({"kind": "one", "id": size.id, "faint": size.id != thing.id and (Sizes.place(game.sim, thing, size.id) == null or not Sizes.short(game.sim, thing.id, size.id).is_empty())})
 		if _is_changed(_uid):
 			want.append({"kind": "back"})
@@ -195,7 +195,7 @@ func _fill() -> void:
 				want.append({"kind": "turn"})
 			if can_colour(thing) and not Colours.known(game.sim).is_empty():
 				want.append({"kind": "colour"})
-			if not Sizes.of(thing.id).is_empty():
+			if not Sizes.open(game.sim, thing.id).is_empty():
 				want.append({"kind": "size"})
 			if can_more(thing.id):
 				want.append({"kind": "another"})
@@ -1475,10 +1475,12 @@ func _boxes(clear: float) -> void:
 func _shape(id: String, own: bool, clear: float) -> void:
 	if own:
 		_layer.draw_arc(Vector2.ZERO, 21.0, 0.0, TAU, 40, Color(Hud.CREAM, clear), 3.0, true)
-	var size := Vector2(game.content.size_of(id, 0).x, ObjectModels.height(id))
+	var shape := func(each: Dictionary) -> Vector2:
+		return Vector2(each.shape[0], each.shape[1]) if each.has("shape") else Vector2(game.content.size_of(each.id, 0).x, ObjectModels.height(each.id))
+	var size: Vector2 = shape.call(Sizes.about(id))
 	var most := 0.0
 	for each: Dictionary in Sizes.of(id):
-		most = maxf(most, maxf(game.content.size_of(each.id, 0).x, ObjectModels.height(each.id)))
+		most = maxf(most, maxf(shape.call(each).x, shape.call(each).y))
 	size *= 25.0 / most
 	_layer.draw_rect(Rect2(-size * 0.5, size), Color(Hud.CREAM, clear))
 

@@ -17,5 +17,12 @@ func picture(card: Dictionary) -> Texture2D:
 	return ImageTexture.create_from_image(image) if image else null
 
 
+# --- STUB of step 3, for pictures in frames. Step 1 has the real one: drop this. ---
+## Has the picture of a card drawn again, and hands it over once it is there, or null.
+func want(_card: Dictionary, ready_: Callable) -> void:
+	ready_.call(null)
+# --- end of the stub ---
+
+
 func file_of(card: Dictionary) -> String:
 	return "%s_album/%s_%d_%d.jpg" % [game.save_file.path.get_basename(), game.sim.state.save_id, int(card.uid), int(card.t)]

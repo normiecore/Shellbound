@@ -84,9 +84,19 @@ static func add(sim: Sim, what: String, who: Array, words: String, place: String
 	it.next = card.uid + 1
 	it.cards.append(card)
 	while it.cards.size() > MOST:
-		it.cards.erase(_spare(it.cards))
+		it.cards.erase(_spare(_loose(sim)))
 	sim.dirty = true
 	return card
+
+
+## All but those that hang in a frame, which are never let go by themselves. The newest comes last, as in the whole list.
+static func _loose(sim: Sim) -> Array:
+	var hung := {}
+	for item: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
+		if item.get("look") is Dictionary and Mend.is_number(item.look.get("card")):
+			hung[int(item.look.card)] = true
+	var out := cards(sim).filter(func(c: Dictionary) -> bool: return not hung.has(int(c.uid)))
+	return out if out.size() > 1 else cards(sim)
 
 
 ## The oldest of the moment there are most pictures of. One that was caught only once goes last, and the newest never does.
