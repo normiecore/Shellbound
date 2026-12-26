@@ -937,9 +937,11 @@ func _view() -> Image:
 	game.look.leave_nothing_out(true)
 	game.crab.leave_nothing_out()
 	get_tree().call_group("crowd", "look_from", eye, float(small.size.x))
+	get_tree().call_group("batches", "suit", 2.0 * tan(deg_to_rad(eye.fov) * 0.5) / small.size.y)
 	await RenderingServer.frame_post_draw
 	get_tree().call_group("crowd", "look_from", null)
 	game.look.leave_nothing_out(false)
+	get_tree().call_group("batches", "suit", 0.0)
 	var image := small.get_texture().get_image()
 	small.queue_free()
 	image.convert(Image.FORMAT_RGB8)

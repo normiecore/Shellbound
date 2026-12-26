@@ -13,6 +13,7 @@ const UNDER := {"tarp_shelter": [1.15, 1.05, 0.70], "bench": [1.0, 0.36, 0.75], 
 const POSTS := ["washing_line", "short_washing_line", "long_washing_line", "hammock", "driftwood_arch", "lantern_string"]  ## These touch the ground at two ends.
 
 const LEAVES := 0.5  ## How dark it is under a tree.
+const SOIL := 0.92  ## How much of the ground dark soil covers.
 
 static var _paint: ShaderMaterial
 var _points := PackedVector3Array()
@@ -55,6 +56,13 @@ func add_leaves(places: Array) -> void:
 			_uvs.append((c + Vector2(place[1])) / 3.0 + Vector2(0.5, 0.5))
 			_colors.append(Color(0, 1, 1, LEAVES))
 		_indices.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+
+
+## Dark soil that has been dug in round a plant.
+func add_soil(at: Transform3D, half := 0.47) -> void:
+	add(at, Vector2.ONE * half, SOIL)
+	for i in 4:
+		_colors[-1 - i] = Color(1, 0, 1, SOIL)
 
 
 func add_thing(at: Transform3D, id: String, stage: int) -> void:
