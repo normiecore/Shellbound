@@ -5,6 +5,8 @@ extends Node
 ## somebody has tea, and are never saved. Tea never goes cold, and nothing here hurries anybody.
 
 signal poured(table: Dictionary, blend: String)
+signal sipped(place: int)  ## By the player. Friends who are over see it: friends/tea_together.gd.
+signal topped(place: int)
 
 const Models := preload("res://look/models/home/dining.gd")
 const SIPS := 4  ## Out of a full cup.
@@ -15,6 +17,8 @@ const HIGH := 0.20  ## How far over a cup the spout is.
 const TIP := -0.62
 
 var game: Node
+var pots := 0  ## Poured so far.
+var leaves := []  ## What is in this one.
 var _table := {}
 var _was := ""  ## How the table stood when the cups were put on it.
 var _blend := ""
@@ -49,6 +53,11 @@ func color() -> Color:
 
 func is_cold() -> bool:
 	return _cold
+
+
+## Whether it stands in a friend's home.
+func is_visiting() -> bool:
+	return is_instance_valid(_holder) and _holder.get_parent() != game.home
 
 
 ## The table that has cups on it, or {}.
@@ -100,22 +109,24 @@ func top_up(place: int) -> void:
 
 
 ## A cup at every place without a dish, and the pot fills one after the other.
-func fill(at_table: Dictionary, leaves: Array, cold := false) -> void:
+func fill(at_table: Dictionary, with: Array, cold := false) -> void:
 	clear()
-	var node: Node3D = game.home.things.get(int(at_table.get("uid", -1)))
+	var node: Node3D = game.here_home().things.get(int(at_table.get("uid", -1)))
 	if at_table.get("id", "") not in Meals.TABLES or node == null:
 		return
 	_table = at_table
 	_was = _stands()
 	_homes = game.homes
+	pots += 1
+	leaves = with
 	_blend = Tea.blend(leaves)
 	_cold = cold
 	_color = Tea.color(leaves, cold)
 	_holder = Node3D.new()
-	game.home.add_child(_holder)
-	_holder.transform = Transform3D(Basis(Vector3.UP, node.rotation.y).scaled(Vector3.ONE * House.scale_under(game.sim, at_table)), node.position)
+	game.here_home().add_child(_holder)
+	_holder.transform = Transform3D(Basis(Vector3.UP, node.rotation.y).scaled(Vector3.ONE * House.scale_under(game.here_sim(), at_table)), node.position)
 	var slots: Array = Models.SLOTS[at_table.id]
-	var own := Tea.own_cups(game.sim)
+	var own := Tea.own_cups(game.here_sim())
 	for place in slots.size():
 		if Holds.on(at_table)[place] == null:
 			var mine: Array = own.pop_front() if not own.is_empty() else []
@@ -140,7 +151,7 @@ func fill(at_table: Dictionary, leaves: Array, cold := false) -> void:
 	_holder.add_child(_tea)
 	_draw_tea()
 	if not Meals.poured.is_empty():
-		game.home.refresh()
+		game.here_home().refresh()
 	_pour(_round(), func() -> void: poured.emit(_table, _blend))
 
 
@@ -158,8 +169,8 @@ func clear() -> void:
 	_table = {}
 	if not Meals.poured.is_empty():
 		Meals.poured = []
-		if is_instance_valid(game.home):
-			game.home.refresh()
+		if is_instance_valid(game.here_home()):
+			game.here_home().refresh()
 	_blend = ""
 
 
@@ -167,7 +178,12 @@ func clear() -> void:
 func step(dt: float) -> void:
 	if _table.is_empty():
 		return
-	if not is_instance_valid(_holder) or _homes != game.homes or _holder.get_parent() != game.home or game.shore != null or not is_same(game.sim.by_uid(int(_table.uid)), _table) or _stands() != _was:
+	var now: Dictionary = game.here_sim().by_uid(int(_table.uid))
+	if not is_instance_valid(_holder) or _homes != game.homes or _holder.get_parent() != game.here_home() or game.shore != null or now.get("id", "") != _table.id:
+		clear()
+		return
+	_table = now  # Of a friend's home there is a new copy whenever something in it changes.
+	if _stands() != _was:
 		clear()
 		return
 	var on := Holds.on(_table)
@@ -189,7 +205,7 @@ func step(dt: float) -> void:
 
 ## Which table it is, where, and whether there is a pot on it.
 func _stands() -> String:
-	return "%s %s %s %s" % [_table.id, _table.tile, _table.turn, not Tea.pot_on(_table).is_empty()]
+	return "%s %s %s %s" % [_table.id, Sim.tile_of(_table), int(_table.turn), not Tea.pot_on(_table).is_empty()]
 
 
 func _draw_tea() -> void:
@@ -211,7 +227,7 @@ func _round() -> Array:
 
 ## Lifts the pot, tips it over each of these cups, and sets it down again. Then does `then`.
 func _pour(places: Array, then := Callable()) -> void:
-	var node: Node3D = game.home.things.get(int(_table.uid))
+	var node: Node3D = game.here_home().things.get(int(_table.uid))
 	_pot = node.get_node_or_null("teapot") if node else null
 	_pouring = _holder.create_tween()
 	_spout = Models.spout_of(Tea.pot_on(_table))

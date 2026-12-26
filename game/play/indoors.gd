@@ -344,6 +344,7 @@ func step(dt: float) -> void:
 	game.build.step(dt)
 	game.cooking.step(dt)
 	game.furniture.step(dt)
+	game.tea.step(dt)
 	game.housemates.step(dt)
 	game.postcards.step(dt)
 	if not on():

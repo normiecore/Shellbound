@@ -158,6 +158,7 @@ const TOGETHER := [
 	preload("res://friends/shared_pot.gd"),
 	preload("res://friends/showing.gd"),
 	preload("res://friends/swapping.gd"),
+	preload("res://friends/tea_together.gd"),
 	preload("res://friends/together.gd"),
 	preload("res://friends/touches.gd"),
 	preload("res://friends/visit_pages.gd"),

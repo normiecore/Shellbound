@@ -122,11 +122,19 @@ func ask(place := -1) -> void:
 	if table.is_empty():
 		return
 	_place = place
+	if _friends_are_over():
+		game.hud.say(words("friends"), 4.0)
+		return
 	if _free(table).is_empty():
 		game.hud.say(words("no_chair"), 4.0)
 		return
 	lay_out()
 	game.hud.say(words("ask") if not _can_come().is_empty() else words("nobody"), 4.0)
+
+
+## Then the chairs are for them. They couldn't see an animal on one.
+func _friends_are_over() -> bool:
+	return game.together.hosting() and not game.together.others().is_empty()
 
 
 func _can_come() -> Array:
@@ -666,7 +674,7 @@ func tap(at: Vector2, thing: Dictionary, near: float) -> bool:
 		touch_guest(g)
 		return true
 	var table := _tea_table()
-	if table.is_empty() or thing.get("id", "") not in Meals.CHAIRS:
+	if table.is_empty() or _friends_are_over() or thing.get("id", "") not in Meals.CHAIRS:
 		return false
 	for place: int in _free(table):
 		if int(Meals.chair_at(game.sim, table, place).uid) == int(thing.uid):
