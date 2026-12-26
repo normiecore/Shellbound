@@ -46,6 +46,8 @@ func lay_out(area: Shore) -> void:
 
 ## On a friend's beach nothing of the player's stands about. It is laid out again when they are back.
 func take_in(area: Shore) -> void:
+	if not area._stands_there:
+		return  # Not laid out yet.
 	for node: Node in area._stands_there.get_children():
 		if node.has_meta("own"):
 			node.queue_free()
