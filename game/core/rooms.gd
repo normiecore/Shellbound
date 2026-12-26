@@ -42,6 +42,8 @@ static func ensure(sim: Sim) -> void:
 			for house: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
 				if house.has("room") and str(int(house.room)) == n:
 					Loft.raise(sim, house)
+	for house: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
+		Loft.raise(sim, house)  # One whose room was lost has none above it either.
 	sweep(sim)
 
 

@@ -102,7 +102,7 @@ func _change_floor(n: int) -> void:
 	_let_go()
 	var was := room
 	Rooms.leave(game.sim)
-	_stand_in(_house, n)
+	_stand_in(_house, n, true)
 	was.queue_free()
 
 
@@ -121,12 +121,11 @@ func _put_up(uid: int, n: int) -> void:
 			node.visible = false
 	game.look.show_outside(false)
 	game.sound.indoors = true
-	_stand_in(uid, n)
+	_stand_in(uid, n, Loft.is_above(n))
 
 
 ## Takes the room with this number for the home, and puts the player in it: inside the door, or at the head of the stairs.
-func _stand_in(uid: int, n: int) -> void:
-	var from := number()
+func _stand_in(uid: int, n: int, by_stairs: bool) -> void:
 	Rooms.enter(game.sim, n)
 	room = Room.new()
 	game.add_child(room)
@@ -139,7 +138,7 @@ func _stand_in(uid: int, n: int) -> void:
 	game.person.visible = true
 	game.person.reparent(room, false)
 	var stair: Variant = Loft.stair(game.sim.state.home)
-	var climbed: bool = stair != null and (from > 0 or room.level == Loft.LEVEL)
+	var climbed: bool = stair != null and by_stairs
 	game.walker.enter(_beside_stairs(stair) if climbed else game.free_tile_near(room.door_tile()), room.tile_middle, game.open_at_home)
 	game.person.rotation.y = 0.0 if climbed else -PI * 0.5
 	game.hud.set_goal("")

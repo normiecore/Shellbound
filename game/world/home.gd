@@ -485,16 +485,12 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
 				_look.put_mesh(ClothesModels.hung(worn.id, worn.dye), node, ObjectModels.peg(peg))
-		if Loft.built(thing) > Loft.COTTAGE:  # TEMPORARY until core/stages.gd draws a thing by its stage. The vane stays.
-			for part in node.get_children():
-				part.free()
-			_look.put_mesh(BuildModels.cottage(Loft.built(thing)), node)
-			if Loft.built(thing) == Loft.ROOF:
-				var vane := Node3D.new()  # It turns (world/weather.gd), so it is never joined with the rest.
-				vane.position = BuildModels.VANE
-				vane.add_to_group("wind_vanes")
-				node.add_child(vane)
-				_look.put_mesh(BuildModels.vane(), vane)
+		if Loft.built(thing) == Loft.ROOF:
+			var vane := Node3D.new()  # It turns (world/weather.gd), so it is never joined with the rest.
+			vane.position = BuildModels.VANE
+			vane.add_to_group("wind_vanes")
+			node.add_child(vane)
+			_look.put_mesh(BuildModels.vane(), vane)
 		if Sites.is_site(thing.id):
 			for piece: Dictionary in SiteModels.up(sim.content, thing):
 				_look.put_mesh(piece.mesh, node)

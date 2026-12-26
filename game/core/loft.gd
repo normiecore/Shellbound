@@ -30,7 +30,7 @@ static func below(n: int) -> int:
 
 
 static func is_loft(room: Dictionary) -> bool:
-	return LEVEL in room.get("terraces", [])
+	return _level(room) == LEVEL
 
 
 ## A floor and a rail so far, with the sky over it.
@@ -45,10 +45,16 @@ static func has_loft(sim: Sim, house: Dictionary) -> bool:
 ## The tile of the stairs in the room somebody is in, or null.
 static func stair(room: Dictionary) -> Variant:
 	var at: Variant = room.get("stair")
-	if not at is Array or at.size() != 2 or not at.all(Mend.is_number) or room.get("terraces", []).is_empty():
+	if not at is Array or at.size() != 2 or not at.all(Mend.is_number) or not Content.ROOM_RECTS.has(_level(room)):
 		return null
 	var tile := Vector2i(int(at[0]), int(at[1]))
 	return tile if Content.rect_of(room.terraces[0]).has_point(tile) else null
+
+
+## Which floor it is, or "" where a save is damaged.
+static func _level(room: Dictionary) -> String:
+	var levels: Variant = room.get("terraces")
+	return levels[0] if levels is Array and levels.size() == 1 and levels[0] is String else ""
 
 
 ## From a tile of one floor to the same place on the other.
@@ -94,11 +100,14 @@ static func raise(sim: Sim, house: Dictionary) -> bool:
 		Rooms.all(sim)[key] = {"items": [], "plants": [], "terraces": [LEVEL], "next_uid": 1, "style": int(room.get("style", 0))}
 		changed = true
 	var loft: Dictionary = Rooms.all(sim)[key]
+	if not is_loft(loft):
+		loft.terraces = [LEVEL]
+		changed = true
 	var top := other_floor(room, stair(room))
 	if stair(loft) != top:
 		loft.stair = [top.x, top.y]
 		changed = true
-	if int(loft.get("built", 0)) != far:
+	if not Mend.is_number(loft.get("built")) or int(loft.built) != far:
 		loft.built = far
 		changed = true
 	if changed:

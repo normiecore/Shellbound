@@ -65,7 +65,8 @@ static func _hut(m: MeshKit) -> void:
 
 ## Whitewashed stone, a tiled roof, two windows and a box of flowers.
 static func _cottage(m: MeshKit) -> void:
-	_cottage_up(m, 1, 1)
+	_cottage_below(m)
+	_cottage_roof(m, 0.0)
 
 
 const STOREY := 1.80  ## How much higher the roof of a cottage is with a room under it.
@@ -87,19 +88,6 @@ static func _cottage_up(m: MeshKit, n: int, of: int) -> void:
 		3: _cottage_deck(m, of == Loft.FLOOR)
 		4: _cottage_above(m, of == Loft.WALLS)
 		5: _cottage_roof(m, STOREY)
-
-
-static var _cottages := {}
-
-
-## A cottage that has got as far as this stage, in one mesh.
-static func cottage(of: int) -> ArrayMesh:
-	if not _cottages.has(of):
-		var m := MeshKit.new(5)
-		for n in range(1, of + 1):
-			_cottage_up(m, n, of)
-		_cottages[of] = m.mesh()
-	return _cottages[of]
 
 
 ## How much taller this one is than others of its kind: a cottage grows (core/loft.gd).
@@ -239,18 +227,25 @@ static func _cottage_above(m: MeshKit, under_canvas: bool) -> void:
 			func(u: float, _v: float, _p: Vector3) -> Color: return Color("f4ead4") if int(u * 7.0) % 2 == 0 else Color("e2b45c"), false, true)
 
 
-static var _vane: ArrayMesh
+static var _vanes := {}
 
 
-## The copper vane: a crab over an arrow that points into the wind, along +x.
-static func vane() -> ArrayMesh:
-	if _vane == null:
-		_vane = _draw_vane()
-	return _vane
+## The copper vane: a crab over an arrow that points into the wind, along +x. It turns about its foot, or stands `on` a roof
+## in a picture.
+static func vane(on := Vector3.ZERO) -> ArrayMesh:
+	if not _vanes.has(on):
+		var m := MeshKit.new(11)
+		m.xf.origin = on
+		_draw_vane(m)
+		_vanes[on] = m.mesh()
+	return _vanes[on]
 
 
-static func _draw_vane() -> ArrayMesh:
-	var m := MeshKit.new(11)
+static func make_all() -> void:
+	vane()
+
+
+static func _draw_vane(m: MeshKit) -> void:
 	var copper := Color("c9784a")
 	m.tube([Vector3(0, -0.12, 0), Vector3(0, 0.34, 0)], [0.022, 0.018], copper.darkened(0.2), 6, 1)
 	m.tube([Vector3(-0.42, 0.34, 0), Vector3(0.42, 0.34, 0)], [0.018, 0.018], copper, 6, 1)
@@ -265,7 +260,6 @@ static func _draw_vane() -> ArrayMesh:
 		m.ball(Vector3(s * 0.07, 0.71, 0), 0.022, Color("3b2a2a"), 6, 4)
 		for i in 3:
 			m.tube([Vector3(s * (0.08 + i * 0.05), 0.44, 0), Vector3(s * (0.13 + i * 0.06), 0.37, 0)], [0.012, 0.008], copper, 5, 1)
-	return m.mesh()
 
 
 ## A round-topped door with a brass knob. It stands on `at`.

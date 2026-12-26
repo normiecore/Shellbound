@@ -33,10 +33,13 @@ func go_in() -> void:
 	await wait(0.5)
 
 
-## As the shared stages do it: one further, and what that brings with it.
+## Finishes the next stage with what is in the satchel.
 func build_on() -> void:
-	house().built = Loft.built(house()) + 1
-	Loft.raise(sim, house())
+	var asks: Dictionary = Stages.next(sim.content, house()).cost
+	for m: String in asks:
+		sim.state.bag.materials[m] = int(asks[m]) + 1
+	Stages.put_in(sim, house(), main.clock.now())
+	check(int(sim.state.bag.materials[asks.keys()[0]]) == 1, "it takes what it says, and no more")
 	main.home.refresh()
 
 
@@ -66,12 +69,18 @@ func stairs_need_room() -> void:
 				room.items.append({"id": "table", "from_place": "long_sand", "skin": null, "uid": 7000 + room.items.size(), "tile": [x, y], "turn": 0})
 	check(Loft.stops(sim, house()) == "stairs", "in a full room there is none, and it is said before anything is used up")
 	room.items.pop_back()
-	check(Loft.stops(sim, house()) == "stairs", "a square that nobody can walk to is not enough")
+	check(Loft.stops(sim, house()) == "", "a square beside the door is enough")
+	room.items.append(room.items.pop_front().merged({"tile": [r.end.x - 1, r.end.y - 1]}, true))
+	check(Loft.stops(sim, house()) == "stairs", "one that nobody can walk to is not")
 	room.items = had
 	house().erase("built")
 
 
 func each_stage() -> void:
+	check(not Stages.is_open(sim, house()), "nobody hears of a second storey before its turn")
+	sim.mark_seen("planks_used")
+	sim.state.unfold = {"walks": 0, "last_utc": null, "known": {"loft": {"t": main.clock.now()}}}
+	check(Stages.is_open(sim, house()), "and then it can be built")
 	var look := {}
 	for n in range(1, Loft.ROOF + 1):
 		if n > 1:
@@ -99,7 +108,7 @@ func up_and_down() -> void:
 	await climb_by_touch()
 	check(main.rooms.on() and not main.rooms.is_upstairs(), "and another comes down again")
 	var stair: Vector2i = Loft.stair(sim.state.home)
-	check((main.walker.tile - stair).length() < 1.5, "beside the stairs")
+	check((main.walker.tile - stair).length() < 1.5, "beside the stairs, at %s and they at %s" % [main.walker.tile, stair])
 
 
 func house_room() -> int:
@@ -110,7 +119,7 @@ func climb_by_touch() -> void:
 	var was: int = main.rooms.number()
 	await recentre()
 	await wait(0.5)
-	var points: Array = main.home.stair_points()
+	var points: Array = main.home.door_points() if main.rooms.is_upstairs() else main.home.stair_points()
 	check(not points.is_empty(), "there are stairs to touch")
 	await tap_at(on_screen(main.home.to_global(points[0])))
 	await until(func() -> bool: return main.rooms.number() != was and main.mode == main.Mode.HOME and main._page <= 0.05, "the stairs are climbed", 20.0)
@@ -118,6 +127,7 @@ func climb_by_touch() -> void:
 
 
 func a_thing_upstairs() -> void:
+	sim.state.bag.materials = {"driftwood": 40, "stone": 40, "fibre": 40}
 	await climb_by_touch()
 	var stair: Vector2i = Loft.stair(sim.state.home)
 	check(not sim.can_place("armchair", stair, 0) and not sim.can_plant(stair), "nothing stands on the stairs")

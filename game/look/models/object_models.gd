@@ -116,6 +116,8 @@ static func paint(id: String) -> Variant:
 
 ## The whole of a thing in one mesh, with whatever moves on it.
 static func whole(id: String, dye := "") -> ArrayMesh:
+	if id == "%s~%d" % [Loft.HOUSE, Loft.ROOF]:
+		return ClothesModels.joined([get_mesh(id), BuildModels.vane(BuildModels.VANE)])
 	return get_mesh(id, dye) if FurnitureModels.moves(id.get_slice("~", 0) if PartBuilt.draws(id) else id).is_empty() else FurnitureModels.whole(id, dye)
 
 

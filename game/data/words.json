@@ -1140,7 +1140,9 @@
     "put": "Put in what you have",
     "finish": "Build it",
     "lacks": "Still to find: {wants}",
-    "done": "That's the last of it. {about}"
+    "done": "That's the last of it. {about}",
+    "stairs": "The stairs need one free square to stand on, with a way to walk to it. Move something inside, then come back.",
+    "rooms": "There are as many rooms as there can be. Empty another house first."
   },
   "cups": {
     "title": "The tea dresser",
