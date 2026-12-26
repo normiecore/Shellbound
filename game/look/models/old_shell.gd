@@ -25,9 +25,17 @@ static func draw(m: MeshKit, soft: MeshKit, c: Vector3, how: String) -> void:
 	_mouth(m, c, how)
 	m.glow = -1.75
 	m.stuff = "grass"
-	m.surf(30, 4, func(u: float, v: float) -> Vector3:  # Level right to the edge, or the corners of the square ground under it show.
-		return c + Vector3(cos(u * TAU) * [0.0, 0.5, 0.97, 1.0, 1.02][roundi(v * 4.0)] * RIM * 0.98, TOP + [0.067, 0.067, 0.067, 0.045, -0.05][roundi(v * 4.0)], sin(u * TAU) * [0.0, 0.5, 0.97, 1.0, 1.02][roundi(v * 4.0)] * RIM * 0.98 * (1.0 if sin(u * TAU) < 0.0 else 0.66 + 0.34 * float(absf(cos(u * TAU)) > 0.3))),
-		func(_u: float, _v: float, p: Vector3) -> Color: return Color("8f7f50").lerp(Color("8d9150"), 0.5 + 0.35 * sin(p.x * 2.1) * cos(p.z * 1.7)), true)
+	m.surf(48, 4, func(u: float, v: float) -> Vector3:  # Level right to the edge, or the corners of the square ground under it show.
+		var a := u * TAU
+		var k := roundi(v * 4.0)
+		var far: float = [0.0, 0.5, 0.97, 1.0, 1.02][k] * RIM * 0.98
+		if k > 1 and how != "clear":  # Grass doesn't end in a circle.
+			far += 0.07 + 0.05 * sin(a * 5.0 + 1.0) + 0.05 * sin(a * 13.0)
+		var short := 1.0 if sin(a) < 0.0 else 0.66 + 0.34 * float(absf(cos(a)) > 0.3)  # Cut away for the stair.
+		return c + Vector3(cos(a) * far, TOP + [0.067, 0.067, 0.067, 0.045, -0.05][k], sin(a) * far * short),
+		func(_u: float, v: float, p: Vector3) -> Color:
+			var green := Color("8f7f50").lerp(Color("8d9150"), 0.5 + 0.35 * sin(p.x * 2.1) * cos(p.z * 1.7))
+			return green.lerp(Color("d0b878"), 0.25 + 0.55 * smoothstep(0.35, 0.8, v)), true)  # Dry at the edge, like the steps below.
 	m.stuff = ""
 	m.glow = 0.0
 	if not Shore.bare:
@@ -180,7 +188,7 @@ static func _grass(m: MeshKit, c: Vector3, how: String) -> void:
 		if absf(out.x) * RIM < 1.1 and out.z > 0.0:
 			continue
 		var low := i % 3 == 0 and how != "clear"
-		_handful(m, c + out * (4.50 if low else 3.62) + Vector3(0, 1.95 if low else TOP + 0.03, 0), out, m.rng.randf_range(0.45, 1.05))
+		_handful(m, c + out * (4.50 if low else 3.62) + Vector3(0, 1.95 if low else TOP - 0.05, 0), out, m.rng.randf_range(0.45, 1.05))
 	for i: int in {"hidden": 16, "wild": 11, "clear": 3}[how]:  # In the seam of the spire.
 		var u := fposmod(i * 0.382, 1.0)
 		var q := pow(SHRINK, 1.0 + i % 2 + u)
@@ -194,3 +202,9 @@ static func _grass(m: MeshKit, c: Vector3, how: String) -> void:
 		m.xf = Transform3D(Basis(Vector3.UP, m.rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * m.rng.randf_range(0.7, 1.0)), c + Vector3(cos(a) * r, TOP + 0.04, sin(a) * r))
 		ShoulderModels.swathe(m, i % 3)
 	m.xf = Transform3D.IDENTITY
+	for i in 58:  # And standing along the edge in clumps, so that from behind it ends as grass does.
+		var a := i * TAU / 58.0
+		var out := Vector3(cos(a), 0, sin(a))
+		if absf(out.x) * RIM < 1.1 and out.z > 0.0 or sin(a * 7.0) + 0.6 * sin(a * 3.0 + 1.0) < -0.5:
+			continue
+		m.tuft(c + out * (RIM - m.rng.randf_range(-0.04, 0.30)) + Vector3(0, TOP + 0.03, 0), 5, m.rng.randf_range(0.20, 0.44), Color("a8925a"), Color("ead592"), 0.03, 0.9)

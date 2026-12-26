@@ -9,7 +9,7 @@ func _initialize() -> void:
 	root.add_child(shelf)
 	shelf.clock = func() -> float: return phones.values()[0].main.clock.now()
 	await set_up(["ann", "ben"])
-	await play([inviting, coming_in, ann_comes_home, side_by_side, she_goes, and_back, cut_short, sent_home, in_a_room, gone_for_good, two_guests, left_open])
+	await play([inviting, coming_in, ann_comes_home, side_by_side, she_goes, and_back, cut_short, a_message, her_house, sent_home, in_a_room, gone_for_good, two_guests, left_open])
 	finish("Meet any time test")
 
 
@@ -191,6 +191,57 @@ func cut_short() -> void:
 	out("ann", false)
 	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "the next time it does", 120.0)
 	await wait(2.0)
+
+
+## Ben puts the game away to answer somebody, for longer than iOS leaves it running, and comes back.
+func a_message() -> void:
+	var main: Node = phones.ben.main
+	phones.ann.main.hud.hush()
+	await put_away("ben", 70.0)
+	check("ben" in names_of("ann") and party("ann").is_away("ben") and company("ann").people.ben.person.visible, "Ann still sees Ben after a minute")
+	check(company("ann").people.ben.name.text.contains("back in a moment"), "and that he isn't looking: " + company("ann").people.ben.name.text)
+	take_out("ben", 70.0)
+	await until(func() -> bool: return "ben" in names_of("ann") and not party("ann").is_away("ben") and not party("ann").has_slipped("ben"), "he is back by himself", 60.0)
+	await wait(1.0)
+	check(main.mode == main.Mode.VISITING and away("ben").pal.is_empty() and "ann" in names_of("ben"), "at the home itself, and sees Ann")
+	check(not toast("ann").contains("reach"), "nobody was missed: " + toast("ann"))
+	await wait(2.0)
+
+
+## While he is away again Ann wants to go into her own house. A tester's friend had gone, and she still couldn't.
+func her_house() -> void:
+	var ann: Node = phones.ann.main
+	var hut: Dictionary = put("hut")
+	await until(func() -> bool: return not hut.is_empty() and ann.home.things.has(int(hut.uid)), "Ann has a hut")
+	await quiet("ann")
+	ann.stories.go_in(hut)
+	await until(func() -> bool: return toast("ann").contains("indoors yet"), "with Ben there her house says that it waits", 30.0)
+	check(ann.together.in_company() and not ann.rooms.enter(hut) and ann.person.visible and not ann.hud.is_open(), "and doesn't pretend to let her in")
+	await put_away("ben", 6.0)
+	check("ben" in names_of("ann") and not ann.together.in_company(), "he has put his phone away")
+	check(ann.rooms.enter(hut), "and her house is hers")
+	await until(func() -> bool: return ann.rooms.on() and ann.mode == ann.Mode.HOME, "she is inside", 30.0)
+	check(party("ann") == null, "nobody is counted as there: %s" % [names_of("ann")])
+	take_out("ben", 40.0)
+	await until(func() -> bool: return ann.together._knocks.has("ben"), "Ben is back, in her garden as she left it", 150.0)
+	check(phones.ben.main.mode == phones.ben.main.Mode.VISITING and ann.rooms.on(), "and she isn't pulled out")
+	ann.rooms.leave()
+	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "outside they see each other", 60.0)
+	await wait(2.0)
+
+
+## The phone in a pocket for so long, the line gone after half a minute. `take_out` says how long it was.
+func put_away(who: String, seconds: float) -> void:
+	sleep(who, true)
+	await wait(minf(seconds, 30.0))
+	if seconds > 30.0:
+		wire.drop(who)
+		await wait(seconds - 30.0)
+
+
+func take_out(who: String, seconds: float) -> void:
+	phones[who].main.together._slept_at = phones[who].main.clock.now() - seconds
+	sleep(who, false)
 
 
 func sent_home() -> void:
