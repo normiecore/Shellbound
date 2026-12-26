@@ -67,8 +67,9 @@ func answer(says: String) -> void:
 	await wait(0.8)
 
 
-func choose_scarf(i: int) -> void:
-	await tap_at(main.hud.cloth.middle_of(i))
+## The finished one.
+func choose_scarf() -> void:
+	main.satchel.turn_to("scarf:1")
 	await wait(0.6)
 
 
@@ -139,6 +140,8 @@ func rules() -> void:
 
 
 func by_hand() -> void:
+	for wool: String in KnittingModels.WOOL:  # Wool that never runs out here. When it does is in knit_craft_test.gd.
+		Knitted.wind(knit.kept(), wool, 900)
 	check(not knit._scarf.is_worn(), "no scarf at first")
 	await start()
 	check(knit.rows() == 0, "nothing is knitted by starting")
@@ -156,9 +159,10 @@ func by_hand() -> void:
 	check(made == [knit.rows(), knit._stitches()], "at rest nothing happens")
 	# Another ball of wool.
 	var before: String = knit.wool()
-	var ball: int = 1 if before != KnittingModels.WOOL[1] else 2
+	var ball: int = 1 if before != knit._in_basket[1] else 2
+	var other: String = knit._in_basket[ball]
 	await tap_at(on_screen(knit._balls[ball].global_position))
-	check(knit.wool() == KnittingModels.WOOL[ball], "a touch on a ball takes that wool")
+	check(knit.wool() == other, "a touch on a ball takes that wool")
 	# Two touches, and a minute of looking away.
 	await wait(1.0)
 	touch(LAWN, true)
@@ -249,7 +253,7 @@ func by_hand() -> void:
 	# Another one.
 	await touch_basket()
 	var cloth: Cloth = main.hud.cloth
-	check(cloth.open and cloth.things.size() == 2 and cloth.things[cloth.chosen].id == ScarfTray.NEW, "the basket shows the finished one and offers a new one")
+	check(cloth.open and cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "scarf") and cloth.things[cloth.chosen].id == ScarfTray.NEW, "the basket shows the finished one and offers a new one")
 	await press("Begin it")
 	await answer("Middle")
 	await until(func() -> bool: return knit.on and main.person.action == "floor", "and they sit down to it")
@@ -266,11 +270,11 @@ func by_hand() -> void:
 	# Off the crab and on again.
 	await touch_basket()
 	check(cloth.things[cloth.chosen].id == str(Scarves.id_of(knit.kept())), "the one on the needles is chosen")
-	await choose_scarf(2)
+	await choose_scarf()
 	await press("Take it off")
 	check(not knit._scarf.is_worn(), "it comes off")
 	await touch_basket()
-	await choose_scarf(2)
+	await choose_scarf()
 	await press("Put it on")
 	check(knit._scarf.is_worn() and knit._phase == "wear", "and goes on")
 	await until(func() -> bool: return not knit.on, "after a look at it", 30.0)
@@ -282,7 +286,7 @@ func by_hand() -> void:
 	check(not knit._scarf.is_worn(), "which comes off too")
 	# Unravelling asks first.
 	await touch_basket()
-	await choose_scarf(2)
+	await choose_scarf()
 	await press("Unravel")
 	check(Scarves.all(knit.kept()).size() == 2, "nothing is unravelled without asking")
 	await answer("Unravel")

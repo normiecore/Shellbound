@@ -9,6 +9,8 @@ extends RefCounted
 ## "begun" and "scarf" (the number of the piece), "garment" (its uid), "flower" (a dye, or "" for none) and "who" (their key).
 
 const NEW := "new"
+const NEW_LOOK := [["ginger", 12], ["moonflower", 12], ["ginger", 12]]  ## What the pattern of a scarf looks like.
+const TWEED := "tweed"
 
 var game: Node
 var _knit: Pastime
@@ -80,14 +82,17 @@ func fill(cloth: Cloth) -> void:
 	for piece: Dictionary in Scarves.all(k):
 		if not piece.get("done", false):
 			_add_begun(cloth, k, piece)
-	_add(cloth, "pattern", NEW, game.hud.thumbs.get("knitting_basket"), says.new, "")
+	_add(cloth, "pattern", NEW, ScarfSide.folded({"runs": NEW_LOOK}), says.new, "")
 	for id: String in Knitted.open_patterns(k):
 		_add(cloth, "pattern", id, GarmentShape.pattern(id), _short(id), says.rows.format({"n": Knitted.rows_of(id)}))
 		cloth.things[-1].new = id in _new_here
 	CraftSteps.lay(cloth, Knitted.ladder(), Knitted.total(k), _shadow, says.until)
-	for of: String in Knitted.open_materials(k):
-		if Knitted.raw(k, of) > 0:
-			_add(cloth, "raw", of, GarmentShape.ball(Knitted.NATURAL, false), Knitted.material(of).name, says.to_spin.format({"n": Knitted.raw(k, of)}))
+	for each: Dictionary in Knitted.materials():  # Also one that hasn't opened, if a friend sent some.
+		var of: String = each.id
+		if Fleece.raw(game.sim, of) > 0:
+			_add(cloth, "raw", of, GarmentShape.ball(Knitted.NATURAL, false), Knitted.material(of).name, says.to_spin.format({"n": Fleece.raw(game.sim, of)}))
+	if TWEED in Knitted.open_materials(k):
+		_add(cloth, "raw", TWEED, GarmentShape.ball(Knitted.key_of(TWEED, _tweed_dye(k)), true), Knitted.material(TWEED).name, says.from_three)
 	for key: String in Knitted.balls(k):
 		_add(cloth, "ball", key, GarmentShape.ball(key, true), _wool_name(key, true), says.rows.format({"n": Knitted.ball(k, key)}))
 	for piece: Dictionary in Scarves.all(k):
@@ -100,6 +105,11 @@ func fill(cloth: Cloth) -> void:
 
 func _add(cloth: Cloth, kind: String, id: String, picture: Texture2D, called: String, under: String) -> void:
 	cloth.things.append({"kind": kind, "id": id, "picture": picture, "name": Sayings.capital(called), "under": under})
+
+
+func _tweed_dye(k: Dictionary) -> String:
+	var from := Knitted.for_tweed(k)
+	return Knitted.NATURAL if from.is_empty() else Knitted.dye_of(from[0])
 
 
 func _add_scarf(cloth: Cloth, k: Dictionary, piece: Dictionary) -> void:
@@ -173,19 +183,21 @@ func offer(thing: Dictionary, cloth: Cloth) -> void:
 	match thing.kind:
 		"pattern":
 			cloth.act = {"says": says.begin}
-			if thing.id != NEW and Knitted.have(k) < Knitted.rows_of(thing.id):
+			if thing.id != NEW and Fleece.have(game.sim) < Knitted.rows_of(thing.id):
 				cloth.more.wish = says.unwish if k.get("wish", "") == thing.id else says.wish
 		"raw":
 			cloth.act = {"says": says.spin}
+			if thing.id == TWEED and Knitted.for_tweed(k).size() < 3:
+				cloth.act = {"says": says.three_first, "short": true}
 		"ball":
 			if Scarves.is_begun(k) and not Scarves.is_full(k) and not k.get("done", false):
 				cloth.act = {"says": says.knit_with, "does": "with"}
 		"flower":
-			var n := Knitted.ball_of(k, _spinning)
+			var n := mini(Knitted.BALL, Fleece.raw(game.sim, _spinning))
 			if n > 0:
 				cloth.act = {"says": says.spin_n.format({"n": n})}
 				if _all_of(thing.id) > 1:
-					cloth.more.all = says.spin_all.format({"n": mini(Knitted.raw(k, _spinning), _all_of(thing.id) * Knitted.BALL)})
+					cloth.more.all = says.spin_all.format({"n": mini(Fleece.raw(game.sim, _spinning), _all_of(thing.id) * Knitted.BALL)})
 			if not _spun.is_empty():
 				cloth.more.undo = says.undo
 			cloth.more.back = says.back
@@ -238,9 +250,10 @@ func tell(thing: Dictionary) -> void:
 		"pattern":
 			line = says.new_says
 			if thing.id != NEW:
-				line = (says.pattern if Knitted.have(k) >= Knitted.rows_of(thing.id) else says.pattern_short).format({"what": Wardrobe.about(thing.id).name, "rows": Knitted.rows_of(thing.id), "have": Knitted.have(k)})
+				line = (says.pattern if Fleece.have(game.sim) >= Knitted.rows_of(thing.id) else says.pattern_short).format({"what": Wardrobe.about(thing.id).name, "rows": Knitted.rows_of(thing.id), "have": Fleece.have(game.sim)})
 		"shadow": line = CraftSteps.tell(Knitted.ladder(), Knitted.total(k), thing.id, says.shadow)
-		"raw": line = says.raw.format({"what": Knitted.material(thing.id).name, "n": Knitted.raw(k, thing.id)}) + " " + Knitted.material(thing.id).says
+		"raw" when thing.id == TWEED: line = _about_tweed(k)
+		"raw": line = says.raw.format({"what": Knitted.material(thing.id).name, "n": Fleece.raw(game.sim, thing.id)}) + " " + Knitted.material(thing.id).says
 		"ball": line = Sayings.capital(says.ball.format({"what": _wool_name(thing.id, true), "n": Knitted.ball(k, thing.id)}))
 		"flower": line = says.plain if thing.id == "" else says.flower.format({"flower": thing.name.to_lower(), "colour": _wool_name(thing.id, false)})
 		"who": line = thing.get("says", "")
@@ -250,6 +263,14 @@ func tell(thing: Dictionary) -> void:
 			line = _knit.tell(piece) if not piece.is_empty() else ""
 	if line != "":
 		game.hud.say(line, 6.0)
+
+
+func _about_tweed(k: Dictionary) -> String:
+	var says: Dictionary = game.words.scarves
+	var from := Knitted.for_tweed(k).map(func(b: String) -> String: return _wool_name(b, false))
+	if from.size() < 3:
+		return says.tweed_not.format({"n": Knitted.TWEED})
+	return says.tweed.format({"a": from[0], "b": from[1], "c": from[2], "n": Knitted.TWEED, "all": Knitted.TWEED * 3})
 
 
 func _about_garment(item: Dictionary) -> String:
@@ -276,6 +297,7 @@ func press(thing: Dictionary, what: String) -> void:
 		return
 	match thing.kind:
 		"pattern": _press_pattern(thing, what)
+		"raw" when thing.id == TWEED: _spin_tweed()
 		"raw":
 			_spinning = thing.id
 			_spun = {}
@@ -305,7 +327,7 @@ func _press_pattern(thing: Dictionary, what: String) -> void:
 			k.erase("wish")
 		else:
 			k.wish = thing.id
-			game.hud.say(says.wished.format({"what": Wardrobe.about(thing.id).name, "rows": Knitted.rows_of(thing.id), "have": Knitted.have(k)}), 6.0)
+			game.hud.say(says.wished.format({"what": Wardrobe.about(thing.id).name, "rows": Knitted.rows_of(thing.id), "have": Fleece.have(game.sim)}), 6.0)
 		game.sim.dirty = true
 		game.satchel._offer()
 		return
@@ -389,7 +411,7 @@ func _sit() -> void:
 func _fill_flowers(cloth: Cloth) -> void:
 	var says: Dictionary = game.words.scarves
 	var k: Dictionary = _knit.kept()
-	_add(cloth, "flower", "", GarmentShape.ball(Knitted.key_of(_spinning, Knitted.NATURAL), true), says.as_it_is, says.left.format({"n": Knitted.raw(k, _spinning)}))
+	_add(cloth, "flower", "", GarmentShape.ball(Knitted.key_of(_spinning, Knitted.NATURAL), true), says.as_it_is, says.left.format({"n": Fleece.raw(game.sim, _spinning)}))
 	var gifts: Dictionary = game.sim.state.bag.gifts
 	for id: String in gifts:
 		if Wardrobe.dyes().has(id) and int(gifts[id]) > 0:
@@ -398,23 +420,24 @@ func _fill_flowers(cloth: Cloth) -> void:
 
 ## How many balls there could be in this colour.
 func _all_of(flower: String) -> int:
-	var balls := ceili(Knitted.raw(_knit.kept(), _spinning) / float(Knitted.BALL))
+	var balls := ceili(Fleece.raw(game.sim, _spinning) / float(Knitted.BALL))
 	return balls if flower == "" else mini(balls, int(game.sim.state.bag.gifts.get(flower, 0)))
 
 
 func _spin(flower: String, times: int) -> void:
 	var k: Dictionary = _knit.kept()
-	var before := Knitted.raw(k, _spinning)
+	var before := Fleece.raw(game.sim, _spinning)
 	var key := ""
 	var used := 0
 	for i in times:
+		Fleece.pull_heads(game.sim, _spinning)
 		var one := Knitted.spin(game.sim, k, _spinning, flower)
 		if one != "":
 			key = one
 			used += 1
 	if key == "":
 		return
-	_spun = {"of": _spinning, "key": key, "rows": before - Knitted.raw(k, _spinning), "flower": flower, "used": used}
+	_spun = {"of": _spinning, "key": key, "rows": before - Fleece.raw(game.sim, _spinning), "flower": flower, "used": used}
 	game.sound.effect("cloth", 1.3, 0.8)
 	if flower != "":
 		game.sound.effect("water", 1.2, 0.5)
@@ -423,13 +446,26 @@ func _spin(flower: String, times: int) -> void:
 	game.satchel.turn_to("flower:" + (flower if int(game.sim.state.bag.gifts.get(flower, 0)) > 0 else ""))
 
 
+func _spin_tweed() -> void:
+	var k: Dictionary = _knit.kept()
+	var key := Knitted.spin_tweed(game.sim, k)
+	if key == "":
+		game.sound.effect("tap", 0.7, 0.7)
+		game.hud.say(_about_tweed(k), 6.0)
+		return
+	game.sound.effect("cloth", 1.3, 0.8)
+	game.buzz(0.25)
+	_turn_to("ball:" + key)
+	game.hud.say(Sayings.capital((game.words.scarves.spun as String).format({"what": _wool_name(key, true), "n": Knitted.TWEED * 3, "all": Knitted.ball(k, key)})), 5.0)
+
+
 ## The last of it loose again, and the flowers back in the satchel.
 func _unspin() -> void:
 	var k: Dictionary = _knit.kept()
 	if _spun.is_empty() or Knitted.ball(k, _spun.key) < int(_spun.rows):
 		return
 	Knitted.wind(k, _spun.key, -int(_spun.rows))
-	Knitted.collect(game.sim, k, _spun.of, int(_spun.rows))
+	Fleece.loosen(game.sim, _spun.of, int(_spun.rows))
 	if _spun.flower != "":
 		var gifts: Dictionary = game.sim.state.bag.gifts
 		gifts[_spun.flower] = int(gifts.get(_spun.flower, 0)) + int(_spun.used)

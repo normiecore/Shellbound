@@ -214,6 +214,7 @@ func tick(now: float, was_away := false) -> void:
 	Patterns.step(self, now)
 	Fruits.step(self)
 	Cups.step(self, now)
+	Fleece.step(self, now)
 	Hopes.step(self)
 	Bond.step(self, now)
 	Links.step(self, now)

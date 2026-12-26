@@ -217,6 +217,8 @@ func _lay_out() -> void:
 		_add("carry", id, pictures.get("carry:" + id, pictures.get("carry")), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
 	if Fishing.is_along(game.sim):
 		_add("rod", "rod", pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod"), "%d of %d" % [Fishing.filled(game.sim), Fishing.room(game.sim)], "Rod")
+	if Fleece.has_basket(game.sim) and Fleece.have(game.sim) > 0 and not game.together.away.on():
+		_add("wool", "wool", GarmentShape.ball(Knitted.NATURAL, false), game.words.scarves.rows.format({"n": Fleece.have(game.sim)}), "Wool")
 	for id: String in game.sim.state.kitchen.dishes:
 		add_dish(id)
 	for id: String in bag.seeds:
@@ -630,6 +632,8 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 		return {"says": says.eat}
 	if thing.kind == "material":
 		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") and _known().any(func(id: String) -> bool: return game.content.objects[id].cost.has(thing.id)) else {}  # Not for what only the workbench or a wall takes.
+	if thing.kind == "wool":  # Spun and knitted at the basket. Out here it is only counted.
+		return {}
 	if thing.kind == "rod":
 		return {"says": game.words.fishing.here if game.shore else game.words.fishing.back} if not game.together.away.on() and not game.together.in_company() else {}
 	if game.together.away.on():
@@ -949,6 +953,7 @@ func face_of(kind: String, id: String, dye := "") -> Array:
 		"carry":
 			picture = pictures.get("carry:" + id, pictures.get("carry"))
 			called = Favours.all()[id].carry
+		"wool": picture = GarmentShape.ball(Knitted.NATURAL, false)
 		"rod":
 			picture = pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod")
 			called = "Rod"
@@ -1241,7 +1246,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode not in ["", "making"] and thing.kind != "dye" and not (thing.kind == "garment" and mode == "sewing"):
 		_choose(thing, index)
 		return
-	if thing.kind in ["carry", "material", "rod"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
+	if thing.kind in ["carry", "material", "rod", "wool"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
 		_tell(thing)
 		return
 	if game.together.away.on():
@@ -1338,6 +1343,7 @@ func _tell(thing: Dictionary) -> void:
 			game.postcards.open()
 		"keepsake":
 			game.hud.say(game.furniture.sets.dining.line("plate") if Plates.is_one(thing.id) else game.words.keepsakes.get(thing.id, "Something you don't recognise."), 7.0)
+		"wool": game.hud.say(game.pastimes.named("knitting").tell_all(), 7.0)
 		"rod":
 			var words: Dictionary = game.words.fishing
 			var who := Fishing.known_in_bucket(game.sim).map(func(f: Dictionary) -> String: return words.swap.format({"name": Wildlife.all()[f.id].name, "cm": int(f.cm)}))

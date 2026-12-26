@@ -186,8 +186,8 @@ static func add_animal(into: Dictionary, look: Look, parent: Node, key: String, 
 		return
 	var holder := Node3D.new()
 	var box := AABB(Vector3(-0.2, 0, -0.2), Vector3(0.4, 0.3, 0.4))
-	if skin == "":
-		holder.add_child(CreatureModels.crablet(look))
+	if skin == "" or Animal.kinds("crablet").any(func(k: Dictionary) -> bool: return k.id == skin):
+		holder.add_child(CreatureModels.crablet(look, skin))
 	else:
 		var a := Animal.make(look, skin, 0)
 		a.clock = 1.0

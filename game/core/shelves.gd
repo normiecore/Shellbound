@@ -5,7 +5,7 @@ extends RefCounted
 
 const ALL := "all"
 const RECENT := "recent"  ## What came in or was used last. Only the player's own satchel knows that. See core/recent.gd.
-const ORDER := [["material", "Materials", ["material"]], ["dish", "Food", ["dish"]], ["plants", "Plants", ["seed", "potted"]], ["gift", "Picked", ["gift", "food"]], ["stored", "To place", ["stored", "thing"]],
+const ORDER := [["material", "Materials", ["material", "wool"]], ["dish", "Food", ["dish"]], ["plants", "Plants", ["seed", "potted"]], ["gift", "Picked", ["gift", "food"]], ["stored", "To place", ["stored", "thing"]],
 	["keepsake", "Keepsakes", ["keepsake"]],
 	["recipe", "Recipes", ["recipe", "new"]], ["pattern", "Patterns", ["pattern", "shadow"]], ["yarn", "Wool", ["raw", "ball"]], ["begun", "Begun", ["begun"]], ["clothes", "Clothes", ["garment", "lend", "scarf"]], ["sew", "To sew", ["sew"]], ["dye", "Dyes", ["dye"]]]  ## These only lie on a tray laid out for a job.
 

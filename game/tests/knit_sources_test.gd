@@ -1,0 +1,190 @@
+extends "res://tests/pastime_kit.gd"
+## Where what is knitted with comes from: tufts on bushes ashore, those who live at home, cotton, thanks for presents, tweed, and the
+## pattern somebody collects for. The rules are in core/fleece.gd. What is made of it is in knit_craft_test.gd.
+## Pictures: T=knit_sources_test gshot OUT [tuft,cotton,satchel,mind,tweed]
+
+var knit: Pastime
+var k: Dictionary
+
+
+func play() -> void:
+	knit = pastime("knitting")
+	light("day")
+	k = knit.kept()
+	check(not Fleece.has_tuft(sim, "long_sand", "patch_grass") and Fleece.stroke(sim, an_animal(), now()).is_empty(), "nobody leaves wool about before there is a basket")
+	for item: Dictionary in sim.state.home.items.duplicate():
+		if item.id in ["bench", "table"]:
+			sim.state.home.items.erase(item)
+	put("knitting_basket", Vector2i(4, 3))
+	await wait(0.5)
+	from_animals()
+	thanks()
+	tweed()
+	wished()
+	seedlings()
+	if wants("cotton"):
+		await cotton()
+	if wants("tuft"):
+		await tufts()
+	if wants("tweed"):
+		await on_the_tray()
+	if wants("satchel") or wants("mind"):
+		await in_the_satchel()
+
+
+func now() -> float:
+	return main.clock.now()
+
+
+func an_animal(id := "quokka", shared := 1) -> Dictionary:
+	return Kin.USUAL.merged({"uid": hash(id) % 1000, "id": id, "shared": shared}, true)
+
+
+func from_animals() -> void:
+	var had := Knitted.raw(k, "wool")
+	check(Fleece.stroke(sim, an_animal(), now()) == {"wool": Fleece.STROKED} and Knitted.raw(k, "wool") == had + Fleece.STROKED, "a stroke brings a little wool")
+	check(Fleece.stroke(sim, an_animal(), now()).is_empty(), "once a day")
+	check(Fleece.stroke(sim, an_animal("gull"), now()).is_empty(), "and none from a gull")
+	check(Fleece.stroke(sim, an_animal(), now() + 86400.0) == {"wool": Fleece.STROKED}, "tomorrow there is more")
+	k.total = 4000
+	check(Fleece.stroke(sim, an_animal("gull", 5), now() + 86400.0) == {"down": Fleece.DOWN}, "later a friend gives down")
+	check(Fleece.stroke(sim, an_animal("penguin", 1), now() + 86400.0).is_empty(), "a stranger doesn't")
+
+
+func present(who: String, at: float) -> Dictionary:
+	var item := Wardrobe.find(sim, "knit_cowl", at)
+	item.runs = [["ginger", 36]]
+	check(Wardrobe.lend_to(sim, int(item.uid), who, at), "%s is given a cowl" % who)
+	return item
+
+
+func thanks() -> void:
+	k.total = 100
+	var item := present("animal:77", now())
+	var had := Knitted.raw(k, "wool")
+	Fleece.step(sim, now() + 86400.0)
+	check(Knitted.raw(k, "wool") == had, "nothing after a day")
+	Fleece.step(sim, now() + 86400.0 * 3.1)
+	Fleece.step(sim, now() + 86400.0 * 3.2)
+	check(Knitted.raw(k, "wool") == had + 20, "after three days there is some wool, once")
+	k.total = 7000
+	check(Fleece.thanks_from(sim, "animal:77") == "merino" and Fleece.thanks_from(sim, "named:sid") == "silk", "and finer things later")
+	Wardrobe.take_off(sim, int(item.uid))
+	check(Wardrobe.lend_to(sim, int(item.uid), "animal:78", now()) and not item.get("thanked", false), "given again, it brings thanks again")
+	Wardrobe.items(sim).erase(item)
+
+
+func tweed() -> void:
+	k.balls = {"ginger": 30, "moonflower": 12, "pigface": 9}
+	check(Knitted.spin_tweed(sim, k) == "" and Knitted.ball(k, "ginger") == 30, "two balls make no tweed")
+	k.balls.pigface = 10
+	var had := Knitted.have(k)
+	check(Knitted.spin_tweed(sim, k) == "tweed.ginger" and Knitted.ball(k, "tweed.ginger") == 30 and Knitted.have(k) == had, "three do, and no row is lost: %s" % [k.balls])
+
+
+func wished() -> void:
+	k.balls = {"ginger": 30}
+	k.raw = {}
+	k.total = 2000
+	k.wish = "knit_jumper"
+	sim.state.bag.gifts.cotton = 1
+	var need := Knitted.rows_of("knit_jumper")
+	check(Fleece.wish(sim) == {"what": "knit_jumper", "have": 30 + Fleece.A_HEAD, "need": need}, "cotton in the satchel counts: %s" % [Fleece.wish(sim)])
+	var task: Array = Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "knit")
+	check(task.size() == 1 and int(task[0].steps[0].have) == 30 + Fleece.A_HEAD, "and it stands in In mind")
+	Hopes.pick(sim, task[0].pin)
+	check(Hopes.now(sim).get("id") == "hope_knit" and Hopes.now(sim).need == need, "it can be kept at the top")
+	Fleece.pull_heads(sim, "cotton")
+	check(Knitted.spin(sim, k, "cotton", "") == "cotton.moonflower" and Knitted.ball(k, "cotton.moonflower") == Fleece.A_HEAD and not sim.state.bag.gifts.has("cotton"), "a head is one ball")
+	Knitted.wind(k, "cotton.moonflower", -20)
+	Fleece.loosen(sim, "cotton", 20)
+	check(int(sim.state.bag.gifts.get("cotton", 0)) == 1, "and undone it is a head again")
+	sim.state.bag.gifts.erase("cotton")
+	Knitted.begin(sim, k, "knit_jumper")
+	Hopes.step(sim)
+	check(Fleece.wish(sim).is_empty() and sim.state.hope == "", "begun, it is no longer looked forward to")
+	Scarves.clear_needles(k)
+
+
+func seedlings() -> void:
+	k.total = 0
+	check(not Fleece.grows(sim, "cotton") and range(60).all(func(_i: int) -> bool: return sim.new_seed(["headland"], "grass_shoulder") != "seed:cotton"), "no cotton before its time")
+	k.total = 200
+	sim.state.places.get_or_add("long_sand", {"spots": []})
+	check(sim.new_seed(["beach"], "long_sand") == "seed:cotton", "then the first seedling is sure to come")
+	sim.state.bag.seeds.cotton = 1
+	check(sim.new_seed(["beach"], "long_sand") != "seed:cotton" and Fleece.grows(sim, "cotton"), "and after that it's one of many")
+
+
+func cotton() -> void:
+	for at: int in 3:
+		sim.state.home.plants.append({"uid": 9100 + at, "id": "cotton", "tile": [2 + at, 6], "planted_utc": now(), "from_place": "grass_shoulder", "stage": at, "cared_this_stage": false,
+			"stage_ready_utc": null if at == 2 else now() + 9000.0, "gift_ready_utc": now() - 5.0 if at == 2 else null})
+	main.home.refresh()
+	main.view.zoom = 0.35
+	main.view.cut()
+	await wait(1.0)
+	await picture("cotton")
+	main.view.zoom = 1.0
+	var plant: Dictionary = sim.state.home.plants.filter(func(p: Dictionary) -> bool: return int(p.uid) == 9102)[0]
+	check(main.take_ripe(plant), "cotton can be picked")
+	check("Cotton 20" in main.hud._got.text or "Cotton 40" in main.hud._got.text, "and says how many rows it is: %s" % main.hud._got.text)
+	await wait(0.3)
+	await picture("cotton_picked")
+	check(Growing.unpick(sim, plant, main._last_pick), "and be put back")
+
+
+func in_the_satchel() -> void:
+	k.wish = "knit_jumper"
+	k.raw = {"wool": 40, "cotton": 20}
+	main.hud.hush()
+	main.satchel.open()
+	await wait(1.0)
+	main.view.cut()
+	var tile: Array = main.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "wool")
+	check(tile.size() == 1 and tile[0].under == "%d rows" % Fleece.have(sim), "the satchel counts it too")
+	if tile.size() == 1:
+		main.satchel._tell(tile[0])
+	await picture("satchel")
+	main.hud.cloth.open = false
+	main.hopes.open_page()
+	await wait(1.5)
+	await picture("mind")
+	main.crabs.close_book()
+	await wait(0.5)
+
+
+func on_the_tray() -> void:
+	k.balls = {"ginger": 30, "moonflower": 22, "pigface": 14}
+	k.total = 2300
+	knit.tray.open(int(knit.basket().uid), "raw:tweed")
+	await wait(1.0)
+	await picture("tweed")
+	main.hud.cloth.open = false
+
+
+func tufts() -> void:
+	for place: String in ["long_sand", "grass_shoulder", "river_mouth"]:
+		await stand_on(place)
+		for there: Critters in main.wildlife.ashore.values():
+			there.clear()
+		for id: String in ["patch_flower", "patch_grass"]:
+			if not main.shore.patches.has(id):
+				continue
+			for off: Vector2i in [Vector2i(0, 2), Vector2i(1, 2), Vector2i(-1, 2), Vector2i(2, 1), Vector2i(-2, 1)]:
+				if main.shore.can_walk(main.shore.spot(id) + off):
+					main.walker.enter(main.shore.spot(id) + off, main.shore.at, main.shore.can_walk)
+					break
+			main.view.recentre()
+			main.view.zoom = 0.6
+			main.view.cut()
+			await wait(1.2)
+			await picture("tuft_%s_%s" % [place, id])
+			var had := Knitted.raw(k, "wool")
+			main.ashore._take_patch(main.shore, id)
+			await wait(1.0)
+			check(Knitted.raw(k, "wool") == had + Fleece.TUFT, "%s at %s has a tuft on it" % [id, place])
+			await picture("took_%s_%s" % [place, id])
+		main.ashore.leave_now()
+		main.set_mode(main.Mode.HOME)
+		await wait(0.5)

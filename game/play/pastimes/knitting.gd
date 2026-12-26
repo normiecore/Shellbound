@@ -67,6 +67,9 @@ var _x := 0.0  ## Where along the row the needles meet.
 func _init(main: Node) -> void:
 	super(main)
 	tray = ScarfTray.new(main, self)
+	game.sim.happened.connect(func(kind: String, what: String) -> void:
+		if kind == "thanks":
+			_say_thanks(what.get_slice("|", 0), what.get_slice("|", 1)))
 
 
 func build() -> void:
@@ -94,6 +97,46 @@ func _put_on() -> void:
 	_scarf.show_rows(Scarves.worn(kept()).get("runs", []))
 	_new_rows = 0
 	_cut_off = false
+
+
+# --- Wool that comes by itself ----------------------------------------------------------------------------------------
+
+
+## Something to spin has gone into the satchel: {material: rows}. The same number as everywhere, and how far that is with what
+## somebody is collecting for.
+func came(got: Dictionary) -> void:
+	var says: Dictionary = game.words.scarves
+	var lines := PackedStringArray()
+	for of: String in got:
+		if int(got[of]) > 0:
+			lines.append(says.came.format({"what": Knitted.material(of).name, "n": int(got[of])}))
+	if lines.is_empty():
+		return
+	var wish := Fleece.wish(game.sim)
+	if not wish.is_empty():
+		lines.append(says.toward.format({"what": Dressing.short_name(Wardrobe.about(wish.what).name), "have": wish.have, "rows": wish.need}))
+	elif not kept().get("told_wool", false):  # Once, or nobody would know what the number is of.
+		kept().told_wool = true
+		game.nipper.later(says.first_wool)
+	game.hud.got("\n".join(lines))
+
+
+## What there is altogether, for whoever touches the wool in the satchel.
+func tell_all() -> String:
+	var many := {}
+	var k := kept()
+	for of: Dictionary in Knitted.materials():
+		many[of.id] = Knitted.raw(k, of.id)
+	for key: String in Knitted.balls(k):
+		many[Knitted.spun_of(key)] += Knitted.ball(k, key)
+	many[Fleece.COTTON] += Fleece.in_heads(game.sim)
+	var parts := many.keys().filter(func(of: String) -> bool: return many[of] > 0).map(func(of: String) -> String: return "%s %d" % [(Knitted.material(of).name as String).to_lower(), many[of]])
+	return game.words.scarves.in_all.format({"n": Fleece.have(game.sim), "list": Content.listed(parts, "and")})
+
+
+## Somebody has had their present for a while, and has left something for it.
+func _say_thanks(of: String, who: String) -> void:
+	game.nipper.later((game.words.scarves.thanks as String).format({"name": Sayings.capital(game.dressing.name_of(who)), "what": (Knitted.material(of).name as String).to_lower(), "n": Fleece.THANKS.get(of, 0)}))
 
 
 # --- What is kept -----------------------------------------------------------------------------------------------------

@@ -174,6 +174,7 @@ static func lend_to(sim: Sim, uid: int, who: String, now := -1.0) -> bool:
 	item.merge({"at": "friend", "who": who}, true)
 	if now >= 0.0 and about(item.id).has("knit"):
 		item.given_utc = now
+		item.erase("thanked")
 	sim.mark_seen("dressed_friend")
 	sim.dirty = true
 	return true
@@ -204,6 +205,7 @@ static func _free(item: Dictionary) -> void:
 	item.merge({"at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null, "sunny": null}, true)
 	item.erase("who")
 	item.erase("given_utc")
+	item.erase("thanked")
 	item.erase("aired")
 
 

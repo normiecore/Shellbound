@@ -335,6 +335,11 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 	var room := Guide.more_room(sim)
 	if sim.seen("made") and not room.is_empty():
 		_add(out, "terrace", HOME, "make", words.guide.terrace.goal, [_step(words.mind.room, false, "terrace", int(room.have), int(room.need))], {"note": words.mind.terrace})
+	var wish := Fleece.wish(sim)
+	if not wish.is_empty():
+		var thing := str(Wardrobe.about(wish.what).name)
+		_add(out, "knit", HOME, "make", words.guide.hope_knit.goal.format({"thing": thing.to_lower()}), [_step(words.mind.knit_rows.format(wish), wish.have >= wish.need, "", wish.have, wish.need), _step(words.mind.knit_it, false)],
+			{"note": words.mind.knit, "pin": "knit:" + wish.what})
 	var site := Sites.standing(sim)
 	if not site.is_empty():
 		var id := Sites.of(site.id)

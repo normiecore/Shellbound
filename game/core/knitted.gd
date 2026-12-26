@@ -25,6 +25,7 @@ const MOST := 80  ## Knitted garments in one wardrobe. They are saved, so there 
 const AHEAD := 3  ## Shadows shown of what is still to come.
 const BALL := 20  ## Rows in one ball. One flower colours one.
 const AT_FIRST := {"moonflower": 35, "ginger": 25}  ## In the basket when it comes: enough for the first scarf.
+const TWEED := 10  ## Rows that go into tweed from each of three balls.
 const KEPT := 60  ## Of each of the seven, for a home that knitted while the basket was always full.
 const NATURAL := "moonflower"  ## The colour of wool nobody has dyed.
 const PLAIN := "moonflower*1"  ## A garment nobody has chosen colours for, in pictures.
@@ -35,6 +36,11 @@ static var _ladder := []
 
 static func kept(sim: Sim) -> Dictionary:
 	return sim.state.get("quiet", {}).get("knitting", {})
+
+
+## The same to write in, made if it isn't there.
+static func part(sim: Sim) -> Dictionary:
+	return Calm.part(sim, "knitting")
 
 
 # --- What there is to learn -------------------------------------------------------------------------------------------
@@ -189,6 +195,26 @@ static func spin(sim: Sim, k: Dictionary, of: String, flower: String) -> String:
 	k.raw[of] = raw(k, of) - rows
 	var key := key_of(of, flower if flower != "" else NATURAL)
 	wind(k, key, rows)
+	k.wool = key
+	sim.mark_seen("spun")
+	sim.dirty = true
+	return key
+
+
+## The balls tweed would be spun from now: the three fullest of plain wool. Fewer if there aren't as many with enough on them.
+static func for_tweed(k: Dictionary) -> Array:
+	return balls(k).filter(func(b: String) -> bool: return spun_of(b) == WOOL and ball(k, b) >= TWEED).slice(0, 3)
+
+
+## Some of three balls twisted into one, in the colour of the fullest, with flecks of the others. Returns its key, or "".
+static func spin_tweed(sim: Sim, k: Dictionary) -> String:
+	var from := for_tweed(k)
+	if from.size() < 3:
+		return ""
+	for b: String in from:
+		wind(k, b, -TWEED)
+	var key := key_of("tweed", dye_of(from[0]))
+	wind(k, key, TWEED * 3)
 	k.wool = key
 	sim.mark_seen("spun")
 	sim.dirty = true
@@ -362,6 +388,7 @@ static func mend(k: Dictionary, said: PackedStringArray) -> void:
 			if not id is String or not Mend.is_number(k[part][id]) or float(k[part][id]) < 0.0:
 				said.append("quiet.knitting.%s.%s" % [part, id])
 				k[part].erase(id)
+	Fleece.mend(k, said)
 	if k.has("wish") and not k.wish is String:
 		said.append("quiet.knitting.wish")
 		k.erase("wish")
