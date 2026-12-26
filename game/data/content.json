@@ -85,7 +85,7 @@
     {"name": "Posts and beams", "about": "Something for a floor to lie on, up where the roof is.", "cost": {"driftwood": 10, "fibre": 6}, "after": [{"part": "loft"}]},
     {"name": "A floor and stairs", "about": "Stairs inside, and a floor at the top of them with the sky over it.", "cost": {"planks": 8, "driftwood": 4}},
     {"name": "Walls and windows", "about": "A room up there, under canvas until it has a roof.", "cost": {"stone": 12, "driftwood": 4}},
-    {"name": "A roof with a vane", "about": "Tiles overhead, and a copper crab that knows where the wind is from.", "cost": {"driftwood": 6, "fibre": 8, "copper": 4}}]},
+    {"name": "A roof with a vane", "about": "Tiles overhead, and a copper crab that knows where the wind is from.", "cost": {"copper_crab": 1, "driftwood": 6, "fibre": 8}, "after": [{"been": "grass_shoulder"}]}]},
   {"id": "perch_post", "name": "Perch post", "phase": "first", "cost": {"driftwood": 2}, "tags": ["perch"]},
   {"id": "small_pond", "name": "Small pond", "phase": "first", "cost": {"stone": 6}, "tags": ["water", "damp"], "size": [2, 2]},
   {"id": "burrow_box", "name": "Burrow box", "phase": "first", "cost": {"driftwood": 4, "fibre": 2}, "tags": ["burrow"]},

@@ -5,7 +5,7 @@ extends RefCounted
 
 const FINE := 0.016  ## How far a wild plant may be from the one at home, in metres. River Mouth has little to spare.
 
-const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark", "ship_wheel"]
+const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark", "ship_wheel", "copper_crab"]
 
 static var _made := {}
 
@@ -20,7 +20,7 @@ static func gift(kind: String) -> Mesh:
 
 ## Where the star goes over it.
 static func high(kind: String) -> float:
-	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05}
+	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05, "copper_crab": 1.0}
 	if Favours.is_lost(kind):
 		return 0.55
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
@@ -349,6 +349,19 @@ static func _bark_gift() -> MeshKit:
 			return each[0] + b * Vector3((u - 0.5) * long, cos(a) * out, sin(a) * out),
 			func(u: float, v: float, _p: Vector3) -> Color: return Color("f0e2cd") if roundi(v * 14.0 + u * 6.0) % 3 else Color("c99f82"))
 	m.stuff = ""
+	return m
+
+
+## Down in the long grass, where the wind has dropped it.
+static func _copper_crab_stem() -> MeshKit:
+	return _fibre_stem()
+
+
+## The vane for a cottage's roof (BuildModels.vane), with its rod stuck in the ground.
+static func _copper_crab_gift() -> MeshKit:
+	var m := MeshKit.new(94)
+	m.xf = Transform3D(Basis(Vector3.UP, 0.30) * Basis(Vector3.BACK, 0.24), Vector3(0.0, 0.14, 0.30))
+	BuildModels._draw_vane(m)
 	return m
 
 

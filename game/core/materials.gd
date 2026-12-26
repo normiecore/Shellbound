@@ -7,13 +7,13 @@ extends RefCounted
 const PLAIN := ["driftwood", "stone", "fibre"]
 const FOUND := ["shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
 const MADE := ["planks", "bricks", "rope"]  ## Never found anywhere: a machine makes them of the others (core/refine.gd).
-const ALL := PLAIN + FOUND + MADE + ["ship_wheel"]
+const ALL := PLAIN + FOUND + MADE + ["ship_wheel", "copper_crab"]
 
 ## One-of-a-kind pieces for something built in stages (core/stages.gd), each at one spot of one place (core/patches.gd). One
 ## lies there for as long as the next stage of something at home wants it and there is none in the satchel. Before and after
 ## that nobody sees it. So it can't be missed or used up, and there is never one too many. It can't be given to a friend, who
 ## would have no use for it.
-const SPECIAL := {"ship_wheel": ["sounding_caves", "patch_wood"]}
+const SPECIAL := {"ship_wheel": ["sounding_caves", "patch_wood"], "copper_crab": ["grass_shoulder", "patch_grass"]}
 
 
 ## Those the satchel counts: the plain ones, and any other that has been found.

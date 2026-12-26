@@ -82,8 +82,11 @@ func each_stage() -> void:
 	sim.state.unfold = {"walks": 0, "last_utc": null, "known": {"loft": {"t": main.clock.now()}}}
 	check(Stages.is_open(sim, house()), "and then it can be built")
 	var look := {}
+	sim.mark_seen("made")
+	sim.state.places.grass_shoulder = {"spots": [], "refills_utc": main.clock.now() + 9e6, "visits": 1}
 	for n in range(1, Loft.ROOF + 1):
 		if n > 1:
+			check((Stages.lying(sim, "grass_shoulder") == {"patch_grass": "copper_crab"}) == (n == Loft.ROOF), "the copper crab lies in the long grass while the roof wants it, and not before")
 			build_on()
 		check(Loft.built(house()) == n, "the cottage is at stage %d" % n)
 		check(Loft.has_loft(sim, house()) == (n >= Loft.FLOOR), "there is a room upstairs from the floor on")
@@ -94,6 +97,7 @@ func each_stage() -> void:
 		look[n] = box.end.y
 		await wait(0.2)
 	check(look[2] > look[1] and look[5] > look[1] + 1.5, "it grows taller: %s" % [look])
+	check(Stages.lying(sim, "grass_shoulder").is_empty(), "there is no second copper crab")
 	check(get_nodes_in_group("wind_vanes").size() == 1, "and a vane turns on its roof")
 	check(SaveFile.version_of(sim.state) == 5, "older builds leave this home alone")
 	check(ObjectModels.height_of(house()) > ObjectModels.height("cottage") + 1.0, "its name stands over the new roof")
