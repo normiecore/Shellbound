@@ -67,3 +67,14 @@ func case_what_a_recipe_says() -> void:
 			check(all.count(line) == 1, "%s says it once: %s" % [dish, line])
 		check(dish == "pot_luck" or main.words.recipes.any not in all, "%s says what goes in it" % dish)
 	main.crabs.close_book()
+
+
+func case_where_the_fire_is() -> void:
+	await quiet_home()
+	sim.state.bag.gifts = {"taro": 5}
+	check(main.cooking.why_not("roast_taro") == main.words.recipes.fire, "with no fire anywhere, one is needed")
+	sim.state.bag.stored_items = [{"id": "fire_ring", "from_place": "long_sand", "skin": null}]
+	check("satchel" in main.cooking.why_not("roast_taro"), "one in the satchel is only to be put out: " + main.cooking.why_not("roast_taro"))
+	sim.state.rooms["1"] = {"items": [{"id": "stove", "uid": 900, "tile": [0, 0], "turn": 0, "from_place": "long_sand", "skin": null}], "plants": [], "terraces": ["room_hut"], "next_uid": 901, "style": 0}
+	check("another room" in main.cooking.why_not("roast_taro"), "one in a house is told of: " + main.cooking.why_not("roast_taro"))
+	sim.state.rooms.erase("1")

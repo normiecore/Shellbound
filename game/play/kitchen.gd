@@ -256,9 +256,18 @@ func why_not(dish: String) -> String:
 	if not missing.is_empty():
 		return says.short.format({"what": Content.listed(missing.map(_word))})
 	if _fire_for(dish).is_empty():
-		var outside: bool = game.rooms.on() and Rooms.garden(game.sim).items.any(func(i: Dictionary) -> bool: return i.id in (["bread_oven"] if is_baked(dish) else ["fire_ring", "stove"]))
-		return says.elsewhere if outside else says.needs_oven if is_baked(dish) else says.fire
+		return _fire_elsewhere(["bread_oven"] if is_baked(dish) else ["fire_ring", "stove"])
 	return ""
+
+
+## Where one of these is, if not here: in the garden, in a room or in the satchel. Only without any does one have to be built.
+func _fire_elsewhere(any_of: Array) -> String:
+	var says: Dictionary = game.words.recipes
+	for place: Array in [["elsewhere", Rooms.garden(game.sim).items], ["indoors", Rooms.items(game.sim)], ["in_bag", game.sim.state.bag.stored_items]]:
+		for thing: Dictionary in place[1]:
+			if thing.id in any_of:
+				return says[place[0]].format({"what": game.content.name_of(thing.id).to_lower()})
+	return says.needs_oven if "bread_oven" in any_of else says.fire
 
 
 ## Goes to the fire, lights it if it is out, and makes the dish.

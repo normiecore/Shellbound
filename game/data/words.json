@@ -1036,7 +1036,7 @@
     "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time", "islands_1": "An island's own fruit and something else, in the pot", "islands_2": "The fruit of two islands, in the pot", "islands_3": "The fruit of three islands, in the pot", "mix": "Choose what goes in yourself, at the fire.",
     "first": "First made on %s.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
     "cook": "Cook it", "bake": "Bake it", "home": "You can make it again at home.", "short": "To make it again, pick {what}.",
-    "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The fire is out in the garden.", "busy": "Something is on the fire already."},
+    "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The {what} is out in the garden.", "indoors": "There's a {what} in another room.", "in_bag": "There's a {what} in your satchel. Find a place for it first.", "busy": "Something is on the fire already."},
   "known": {"once": "You'll only be asked this once. Either is fine.","title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
     "all": "Everything {who} has told you", "you": "You: {what}", "room": "There's room", "day": "{first}, {date}",
     "go": "Go", "to": "Go to {who}", "up": "Climb up to {who}",
