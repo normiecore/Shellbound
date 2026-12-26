@@ -45,7 +45,7 @@ Needed once, for visits while a friend is away. Game Center and iCloud backup wo
 4. `SHELLBOUND_CLOUDKIT: 1` is set in `.github/workflows/testflight.yml`.
 5. `visits=true` is set under `[shellbound]` in `game/project.godot`. After the next build, try it on two phones with different
    Apple Accounts. One lets friends visit (satchel > Friends), touches Add a friend, sends an invitation and closes the
-   game. The other touches Add a friend, pastes it, goes over, waters something and leaves a present. While they
+   game. The other touches the link in it, then Open Teacup Tide, says yes, goes over, waters something and leaves a present. While they
    are there the first opens the game: within a minute the two should see each other, and the parcel should stand there.
    The first closes the game again, and the other should still be in the garden. Then choose More > Stop visits, and check in the
    console that the records `home-`, `copy-`, `invite-` and `door-` are gone.

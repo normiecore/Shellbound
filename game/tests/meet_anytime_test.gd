@@ -37,6 +37,11 @@ func shared() -> String:
 	return phones.ann.apple.said
 
 
+## As the iPhone tells it when somebody touches the button on the page behind an invitation.
+func open_by(who: String, url: String) -> void:
+	phones[who].apple.happened.emit({"e": "opened", "url": url})
+
+
 func let_visit(who: String, name: String) -> void:
 	await friends_page(who)
 	await type_name(who, name)
@@ -135,6 +140,10 @@ func side_by_side() -> void:
 	await picture("ann", "guest_card")
 	await fits("ann", "a guest")
 	check(button("ann", "Send them home") != null and button("ann", "Give a gift") != null and button("ann", "Visit") == null, "she can give him something or send him home")
+	await press("ann", "More")
+	check(button("ann", "Stop being friends") != null, "the rest is behind More")
+	await press("ann", "Back")
+	check(button("ann", "Send them home") != null, "and back from there she is with him again")
 	await press("ann", "Back")
 	await press("ann", "Close")
 
@@ -245,10 +254,26 @@ func two_guests() -> void:
 	await until(func() -> bool: return shared() != "", "Ann has a new message", 40.0)
 	await press("ann", "Close")
 	out("ann")
-	await let_visit("cat", "Teal")
-	await press("cat", "Close")
+	await quiet("cat")
+	for bad: String in ["teacuptide://visit/", "teacuptide://visit/K7QF2MWTXHBB", "teacuptide://visit/" + code("ann"), "teacuptide://x"]:
+		open_by("cat", bad)
+		await wait(0.5)
+		check(phones.cat.main.backup.link == "" and not phones.cat.main.hud.is_open(), "nothing comes of " + bad)
+	var link := "teacuptide://visit/" + Visits.find_code(shared())
+	open_by("cat", link)
+	await until(func() -> bool: return button("cat", "Say yes") != null, "the link in the message opens the game with a question")
+	await picture("cat", "link")
+	await fits("cat", "the question a link brings")
+	await press("cat", "Not now")
+	check(Visits.pals(phones.cat.sim).is_empty() and Friends.shown(phones.cat.sim) == "", "no is an answer")
+	await phones.cat.main.together.open_page()
+	open_by("cat", link)
+	await press("cat", "Say yes")
+	await type_name("cat", "Teal")
+	await press("cat", "Let friends visit")
 	for who: String in ["ben", "cat"]:
-		await use(who, shared())
+		if who == "ben":
+			await use(who, shared())
 		await until(func() -> bool: return button(who, "Visit") != null, who + " is in", 40.0)
 		await press(who, "Visit")
 		await until(func() -> bool: return phones[who].main.mode == phones[who].main.Mode.VISITING, who + " is at Ann's", 40.0)
@@ -258,6 +283,9 @@ func two_guests() -> void:
 	await until(func() -> bool: return names_of("ann").size() == 2 and names_of("ben").size() == 2 and names_of("cat").size() == 2, "Ann comes home, and all three are there", 200.0)
 	await wait(2.0)
 	await picture("ann", "three")
+	open_by("ann", link)
+	await until(func() -> bool: return read_page("ann").contains("That's your own"), "her own invitation is no use to her")
+	await press("ann", "Close")
 	near("ann").go(Visits.pals(phones.ann.sim)[0])
 	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.VISITING, "Ann goes out to see one of them", 60.0)
 	await until(func() -> bool: return not away("ben").pal.is_empty() and not away("cat").pal.is_empty(), "and leaves them in her garden", 60.0)

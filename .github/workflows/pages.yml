@@ -1,7 +1,7 @@
 name: Public pages
 
-# Puts the privacy policy and support page online, which the App Store asks for: only those two files, made by
-# scripts/public_pages.py. Needs Settings > Pages > Source set to GitHub Actions, once.
+# Puts the privacy policy and support page online, which the App Store asks for, and the page an invitation opens: only what
+# scripts/public_pages.py makes. Needs Settings > Pages > Source set to GitHub Actions, once.
 on:
   workflow_dispatch:
   push:

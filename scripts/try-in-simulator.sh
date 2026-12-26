@@ -1,6 +1,6 @@
 #!/bin/bash
-# Runs the finished iPhone app in a simulator. Fails if the game's files can't be read while a home is saved, or if the game
-# doesn't find its link to Apple. macOS on Apple silicon only.
+# Runs the finished iPhone app in a simulator. Fails if the game's files can't be read while a home is saved, if the game
+# doesn't find its link to Apple, or if the link in an invitation doesn't reach it. macOS on Apple silicon only.
 #   scripts/try-in-simulator.sh path/to/Shellbound.app
 # Godot's own simulator library is Intel only, so this takes the real iPhone program and relabels a copy for the simulator.
 set -euo pipefail
@@ -79,9 +79,36 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
   done
   sleep 2
   LIMIT=60 simctl io "$phone" screenshot --display=1 "$work/screen.png" 2> /dev/null || true
+  running=no
+  if grep -aq "Link to Apple: yes" "$log"; then
+    echo "ok      the game found its link to Apple ($way)"
+    # An invitation's link, while the game runs and when it has to start for it. iOS asks first, so the yes is given here.
+    xcrun simctl spawn "$phone" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->teacuptide" -string "$id" || true
+    opened() {
+      LIMIT=60 simctl openurl "$phone" teacuptide://visit/TEST || true
+      for _ in $(seq 30); do
+        sleep 2
+        if [ "$(grep -ac "Opened by a link" "$log")" -ge "$1" ]; then return 0; fi
+      done
+      LIMIT=60 simctl io "$phone" screenshot --display=1 "$work/link-$1.png" 2> /dev/null || true
+      return 1
+    }
+    if opened 1; then running=yes; fi
+    LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
+    sleep 2
+    seen="$(grep -ac "Opened by a link" "$log" || true)"
+    starting=no
+    if opened $((seen + 1)); then starting=yes; fi
+  fi
   LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
   kill $listening $playing 2> /dev/null || true
-  if grep -aq "Link to Apple: yes" "$log"; then echo "ok      the game found its link to Apple ($way)"; exit 0; fi
+  if grep -aq "Link to Apple: yes" "$log"; then
+    echo "a link reaches the game while it runs: $running, and when it starts it: $starting"
+    if [ "$running $starting" = "yes yes" ]; then exit 0; fi
+    grep -aiE "url|scene|link" "$log" | cut -c1-300 | tail -40
+    echo "::error::The link in an invitation did not reach the game"
+    exit 1
+  fi
   echo "== $way"
   tail -30 "$log.out"
   echo "$(wc -l < "$log") lines"
