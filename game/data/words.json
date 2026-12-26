@@ -984,21 +984,16 @@
   "shut_no": "Leave it open",
    "blown": "We never planted that one. The wind's been sowing for us.",
    "and_seed": ", and a seed",
-   "dig": "Dig up the %s and take it with us?",
-   "dig_yes": "Dig it up",
-   "dig_no": "Leave it"
+   "and_more": "and %d other kinds"
   },
   "beds": {
-    "choose": "The earth is dark down here, and damp. What would hold on in it?",
+    "choose": "The earth is dark down here, and damp. We'd sow a few hollows at once, as far as the seeds last.",
     "none": "Something could grow in here. We'd want a seed, or a plant dug up from the garden.",
     "windy": "None of ours would stand this wind. Something from a beach would, or from up on the headland.",
     "growing": "It's holding on. It wants nothing but time.",
-    "bigger": "{plant}. Bigger {when}.",
-    "more": "{plant}. More {gift} {when}.",
+    "bigger": "bigger {when}",
+    "more": "more {gift} {when}",
     "picked": "It's keeping the sand where it is, too.",
-    "dig": "Dig up the %s and take it with us?",
-    "dig_yes": "Dig it up",
-    "dig_no": "Leave it",
     "steps": ["Look at that. There's grass coming up where we didn't plant any.", "It's stopped blowing about. I think things from the forest might like it in here now.", "I remember it being like this. I'd forgotten that I did."],
     "swamp": "The water's found its own shape while we were out. It's a swamp. A good one, too."
   },
