@@ -509,6 +509,8 @@ func put_away(things: Array) -> void:
 	var first: Dictionary = things[0]
 	var stood: Vector3 = game.home.rest_of(first).origin + Vector3(0, 0.3, 0)
 	var called: String = game.content.name_of(first.id).to_lower()
+	if things.size() > 1:  # A whole run of fence.
+		called = "%s and %d more" % [called, things.size() - 1]
 	var room := things.any(Rooms.has_room)
 	if game.chores._errand != game.walker.errand:  # Whoever is at work keeps at it. Nobody stays sitting on what goes.
 		game.walker.stop()
