@@ -44,7 +44,7 @@ const LISTENS := {"listen": "shell", "wind": "string", "plug": "plug"}
 const DONE_AT := {"button:splint": "green_pool", "button:sat": "green_pool", "walter:warm": "green_pool", "monty:plank": "green_pool", "pearl:song": "sounding_caves", "doris:dug": "burrows", "monty:rope": "green_pool"}
 const SHELTERS := {"nest_door": "reed_nest", "hollow_door": "bark_hollow", "bank_door": "sandstone_bank"}  ## The door is there when the shelter is.
 const MOST_OF_ONE := 3  ## Of one thing, before somebody makes something else instead.
-const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest", "storehouse", "saw_bench", "kiln", "rope_walk"]  ## Used too often for anybody to pack them away.
+const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest", "storehouse", "saw_bench", "kiln", "rope_walk", "water_wheel"]  ## Used too often for anybody to pack them away.
 const BEDS := 30  ## Plants in a garden.
 const FULLEST := 400  ## Things standing in the fullest garden, which is more than there is room for.
 const LONG_OPEN := 60  ## Visits a task may stand on the page without a step forward before it is worth a word.
@@ -372,6 +372,16 @@ func tend(busy: float) -> void:
 			sim.care(p, t)
 			Jobs.watched(sim, "water")
 		t += 1.0
+	for c: Dictionary in Kin.about(sim):  # Those who carry go there and back at once.
+		for go in 9:
+			var what := Jobs.next_load(sim, c, t)
+			if what.is_empty():
+				break
+			if what.way == "out":
+				Refine.collect(sim, what.machine, t)
+			elif Refine.fill(sim, what.machine, what.n, t) == 0 or int(sim.state.bag.materials.get(what.of, 0)) < Jobs.KEEPS:
+				fault("somebody carried more than there was to spare", str(what))
+			Jobs.did(sim, c)
 	for c: Dictionary in Kin.about(sim):  # And what those who have learnt it do while somebody is at home.
 		for go in 9:
 			var bed := Jobs.next(sim, c, t)
@@ -830,6 +840,7 @@ func yard() -> void:
 		var about: Dictionary = Refine.MACHINES[machine.id]
 		if Refine.collect(sim, machine, t) > 0:
 			sim.mark_seen("made:" + about.to)
+			Jobs.watched(sim, "carry")
 		if int(sim.state.bag.materials.get(about.to, 0)) < 16 and Refine.fill(sim, machine, r.randi_range(1, 6), t) > 0:
 			sim.mark_seen("used:" + machine.id)
 
