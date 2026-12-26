@@ -188,8 +188,7 @@ func _fill_tea(cloth: Cloth) -> void:
 			cloth.things.append(kept)
 	for dry: bool in [false, true]:
 		for leaf: Dictionary in have.filter(func(l: Dictionary) -> bool: return l.dry == dry):
-			var face: Array = game.satchel.face_of("gift", leaf.id)
-			cloth.things.append({"kind": "dried" if dry else "tea", "id": leaf.id, "dry": dry, "picture": face[0], "name": face[1], "under": "%s, %d" % ["dried", leaf.many] if dry else "%d picked" % leaf.many, "in": _find(_pot, leaf) >= 0})
+			cloth.things.append({"kind": "dried" if dry else "tea", "id": leaf.id, "dry": dry, "picture": game.satchel.face_of("gift", leaf.id)[0], "name": Sayings.capital(Tea.word(leaf.id)), "under": "dried, %d" % leaf.many if dry else "%d picked" % leaf.many, "in": _find(_pot, leaf) >= 0})
 	var brew := cloth.brew
 	cloth.piles = []
 	brew.on = true
@@ -353,7 +352,7 @@ func _cup_picture(blend: String) -> Texture2D:
 
 
 func _paint_cup(blend: String, key: String) -> void:
-	await Thumbs.add(game.hud.thumbs, game.look, self, key, [[_cup_of(Tea.color(Tea.parts(blend).map(func(id: String) -> Dictionary: return {"id": id})))], 0.42, 0.06], null)
+	await Thumbs.add(game.hud.thumbs, game.look, self, key, [[_cup_of(Tea.color(Tea.parts(blend).map(func(id: String) -> Dictionary: return {"id": id})))], 0.29, 0.10], null)
 	if game.hud.cloth.open and game.satchel.mode == "home:kitchen":
 		game.satchel.fill()
 

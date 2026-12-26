@@ -19,6 +19,8 @@ var color := Color("dfeeee"):  ## What the water is turning into.
 		color = to
 var held := -1
 var box := Rect2()
+var left := false  ## For a left thumb it lies the other way round.
+var edge := 0.0  ## What the button that pulls the tray up takes beside the things in it. The words may go over it.
 var _seen := Color("dfeeee")
 var _ring := 0.0  ## Something has just gone in or come out.
 var _bold := Paper.font("Alegreya", 700)
@@ -51,8 +53,13 @@ func _cup() -> float:
 	return minf(high() - 10.0, 84.0) * 0.5
 
 
+## Middle of the row of things in it, which is lower than that of the whole.
+func row() -> float:
+	return _words() + 2.0 + SIDE * 0.5
+
+
 func box_of(i: int) -> Rect2:
-	return Rect2(box.position.x + _cup() * 2.0 + 12.0 + i * (SIDE + GAP), box.position.y + _words() + 2.0, SIDE, SIDE)
+	return Rect2((box.position.x + edge if left else box.position.x + _cup() * 2.0 + 12.0) + i * (SIDE + GAP), box.position.y + _words() + 2.0, SIDE, SIDE)
 
 
 ## Which of the things in it is under a finger, or -1.
@@ -66,7 +73,7 @@ func at(p: Vector2) -> int:
 
 func draw(what: CanvasItem) -> void:
 	var r := _cup()
-	var middle := Vector2(box.position.x + r, box.position.y + high() * 0.5)
+	var middle := Vector2(box.end.x - r if left else box.position.x + r, box.position.y + high() * 0.5)
 	what.draw_circle(middle + Vector2(0, 2.5), r, Tray.CLAY, true, -1.0, true)
 	what.draw_circle(middle, r, Tray.RIM, true, -1.0, true)
 	what.draw_circle(middle, r - 4.0, _seen.darkened(0.24), true, -1.0, true)  # The side of the pot, in the shade of its rim.
@@ -74,8 +81,8 @@ func draw(what: CanvasItem) -> void:
 	if _ring > 0.0:
 		what.draw_arc(middle + Vector2(0, 2.0), (r - 8.0) * (1.0 - _ring * 0.8), 0.0, TAU, 32, Color(1, 1, 1, 0.55 * _ring), 2.0, true)
 	what.draw_arc(middle + Vector2(0, 2.0), r - 13.0, PI * 1.08, PI * 1.42, 12, Color(1, 1, 1, 0.5), 2.5, true)
-	var x := middle.x + r + 12.0
-	var wide := box.end.x - x
+	var x := box.position.x if left else middle.x + r + 12.0
+	var wide := box.size.x - r * 2.0 - 12.0
 	var points := _fit(_bold, called, 20, wide)
 	what.draw_string(_bold, Vector2(x, box.position.y + 20.0 * Paper.text), called, HORIZONTAL_ALIGNMENT_LEFT, wide, points, Tray.RIM)
 	if next != "":
@@ -87,24 +94,26 @@ func draw(what: CanvasItem) -> void:
 				what.draw_arc(one.get_center(), SIDE * 0.5 - 4.0, k * TAU / 10.0, (k + 0.55) * TAU / 10.0, 5, Color(Tray.RIM, 0.55), 2.0, true)
 			continue
 		Tray.well(what, one, true, held == i)
-		picture(what, holds[i].picture, one.grow(-4.0), holds[i].dry)
+		picture(what, holds[i].picture, one.grow(-5.0 if holds[i].dry else -3.0), holds[i].dry)
 		var corner := one.position + Vector2(SIDE - 4.0, 4.0)  # A touch takes it out.
 		what.draw_circle(corner, 8.5, Tray.RIM, true, -1.0, true)
 		for way: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
 			what.draw_line(corner - way * 3.0, corner + way * 3.0, Tray.INK, 2.0, true)
 
 
-## A picked thing. A dried one hangs head down from a string, as it does on the rack, and has gone brown.
+## A picked thing. A dried one hangs head down from a line, as it does on the rack, and has gone brown.
 static func picture(what: CanvasItem, of: Texture2D, where: Rect2, dry: bool, faint := 1.0) -> void:
 	if of == null:
 		return
 	if not dry:
 		what.draw_texture_rect(of, where, false, Color(1, 1, 1, faint))
 		return
-	what.draw_texture_rect(of, Rect2(where.position, Vector2(where.size.x, -where.size.y)), false, Color(0.86, 0.68, 0.50, faint))
-	var top := Vector2(where.get_center().x, where.position.y)
-	what.draw_line(top + Vector2(0, -1), top + Vector2(0, where.size.y * 0.24), Color(Cloth.THREAD, faint), 2.0, true)
-	what.draw_line(top + Vector2(-5, where.size.y * 0.24), top + Vector2(5, where.size.y * 0.24), Color(Cloth.THREAD, faint), 3.0, true)
+	what.draw_texture_rect(of, Rect2(where.position, Vector2(where.size.x, -where.size.y)), false, Color(0.80, 0.60, 0.42, faint))
+	var y := where.position.y + where.size.y * 0.07
+	var ends := [Vector2(where.position.x + where.size.x * 0.12, y), Vector2(where.end.x - where.size.x * 0.12, y)]
+	what.draw_line(ends[0], ends[1], Color(Cloth.THREAD, faint), maxf(2.0, where.size.y * 0.04), true)
+	for end: Vector2 in ends:
+		what.draw_circle(end, maxf(2.2, where.size.y * 0.045), Color(Cloth.THREAD, faint), true, -1.0, true)
 
 
 static func _fit(font: Font, words: String, wanted: float, wide: float) -> int:

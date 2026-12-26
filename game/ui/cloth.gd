@@ -156,7 +156,7 @@ func _turn() -> void:
 func puller() -> Rect2:
 	if not can_spread():
 		return Rect2()
-	return Rect2(Tray.PAD - 4.0 if Tray.left else size.x - Tray.PAD + 4.0 - Pull.MARK, row() + purse() * 0.5 - 15.0, Pull.MARK, 34.0)
+	return Rect2(Tray.PAD - 4.0 if Tray.left else size.x - Tray.PAD + 4.0 - Pull.MARK, row() + (brew.row() if brew.on else purse() * 0.5) - 15.0, Pull.MARK, 34.0)
 
 
 func puller_has(p: Vector2) -> bool:
@@ -181,7 +181,9 @@ func middle_of_chip(id: String) -> Vector2:
 
 
 func _lay_brew() -> void:
-	brew.box = Rect2(_band().x, row() + 2.0, _band().y, purse())
+	brew.box = Rect2(Tray.PAD, row() + 2.0, size.x - Tray.PAD * 2.0, purse())
+	brew.left = Tray.left
+	brew.edge = Pull.MARK + 2.0 if can_spread() else 0.0
 
 
 ## Which of the things in the teapot is under a finger, or -1.
