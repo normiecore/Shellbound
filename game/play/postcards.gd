@@ -401,7 +401,9 @@ func photograph(lens: Dictionary) -> Image:
 	camera.global_transform = lens.from
 	camera.set_frustum(lens.high * view.near, lens.off * view.near, view.near, view.far)
 	camera.make_current()
+	game.look.leave_nothing_out(true)
 	await RenderingServer.frame_post_draw
+	game.look.leave_nothing_out(false)
 	var picture := shot.get_texture().get_image()
 	shot.queue_free()
 	return picture

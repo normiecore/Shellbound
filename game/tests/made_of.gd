@@ -2,6 +2,7 @@ extends "res://tests/field_shot.gd"
 ## What a view is made of, thing by thing: draws, triangles, and how many dots of the picture would change if it weren't
 ## there. Something with many triangles and no dots is hidden and needn't be drawn. Also a picture of each view.
 ##   -s res://tests/made_of.gd -- OUT middle_z60_t288 long_sand_full home_day [only_count]
+## LEAST=1500 lists only what has as many triangles, which is quicker.
 ## Views of the fullest garden are named as in garden_cost.gd, fields as in field_shot.gd, the rest as in places.gd.
 ## Each line: draws, triangles, dots changed, metres to its box, metres to its nearest point, how much of it is within the frame, triangles in full, what it is.
 
@@ -87,6 +88,8 @@ func _aim(main: Node, name: String) -> void:
 
 func _list(name: String, out: String, count_only: bool) -> void:
 	var main := _main
+	for i in 6:  # What is beside the picture is looked for four times a second.
+		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
 	main.process_mode = Node.PROCESS_MODE_DISABLED
@@ -97,6 +100,7 @@ func _list(name: String, out: String, count_only: bool) -> void:
 	_still = main.look.stage.get_texture().get_image()
 	var kinds := [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW].map(func(k: int) -> String:
 		return "%d %d" % [RenderingServer.viewport_get_render_info(main.look.stage.get_viewport_rid(), k, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(main.look.stage.get_viewport_rid(), k, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
+	print("BESIDE %d of the strips" % main.home._batch.get_children().filter(func(n: MeshInstance3D) -> bool: return n.visible and n.mesh and not n.has_meta("shade") and OutOfFrame.is_beside(n.get_aabb(), n.global_transform, main.view.get_frustum())).size())
 	print("VIEW %-20s %4d %7d   seen: %s   shadow: %s" % [name, whole.y, whole.x, kinds[0], kinds[1]])
 	if OS.has_environment("FRAME"):
 		_frame_test()
@@ -106,7 +110,7 @@ func _list(name: String, out: String, count_only: bool) -> void:
 		var eye: Vector3 = main.view.global_position
 		var found := []
 		for node: Variant in main.find_children("*", "GeometryInstance3D", true, false):
-			if not is_instance_valid(node) or not node.is_visible_in_tree() or node.layers == 0:
+			if not is_instance_valid(node) or not node.is_visible_in_tree() or node.layers == 0 or _full(node) < int(OS.get_environment("LEAST")):
 				continue
 			var was: int = node.layers
 			node.layers = 0
@@ -117,7 +121,7 @@ func _list(name: String, out: String, count_only: bool) -> void:
 		found.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 		for each: Array in found:
 			print("%3d %6d %6d  %5.1f %5.1f %3d%%  %6d %s" % each)
-		for item: Variant in main.find_children("*", "CanvasItem", true, false):
+		for item: Variant in [] if OS.has_environment("LEAST") else main.find_children("*", "CanvasItem", true, false):
 			if is_instance_valid(item) and item.is_visible_in_tree():
 				item.visible = false
 				var less: Vector2i = whole - await _now()

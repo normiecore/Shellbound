@@ -239,6 +239,7 @@ func step(dt: float) -> void:
 	game._leave_out_hidden()
 	game._cut_shadows()
 	crab.leave_out_unseen(game.view)
+	game.look.leave_out_sky(game.view)
 	game._look_into_houses(game.shore == null)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
