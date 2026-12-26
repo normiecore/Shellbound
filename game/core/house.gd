@@ -390,7 +390,7 @@ static func fits(sim: Sim, tile: Vector2i, ignore_uid := -1) -> bool:
 
 
 static func is_too_big(id: String) -> bool:
-	return Sites.of(id) in Rooms.TOO_BIG
+	return Sites.of(id) in Rooms.TOO_BIG + Rooms.OUTDOORS
 
 
 ## How large a thing is drawn: 1, or less for what would come out through the roof over it.

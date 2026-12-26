@@ -88,7 +88,7 @@ static func haste(sim: Sim, tile: Vector2i, plant := {}) -> float:
 			if each.plants.any(func(p: Dictionary) -> bool: return is_same(p, plant)):
 				home = each
 	for item: Dictionary in home.items:
-		if item.id == "glasshouse" and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+		if (item.id == "glasshouse" or UnderGlass.built(item) >= UnderGlass.GLASS) and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 			return UNDER_GLASS
 	return 1.0
 
@@ -214,9 +214,9 @@ static func running(sim: Sim) -> Dictionary:
 	return out
 
 
-## The squares those water: {tile: true}.
+## The squares those water, and the gutters of a large glasshouse: {tile: true}.
 static func watered(sim: Sim) -> Dictionary:
-	var out := {}
+	var out := UnderGlass.watered(sim)
 	var water := running(sim)
 	for tile: Vector2i in water:
 		var r: int = REACH[water[tile]]

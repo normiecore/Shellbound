@@ -78,7 +78,7 @@ static func would_fit(sim: Sim, id: String, tile: Vector2i, turn: int) -> bool:
 	if sim.content.layer_of(id) != Content.SOLID or _tiles(sim, id) < 2:
 		return false
 	var level := sim.terrace_of(tile)
-	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:  # Nothing makes way for a house in a house.
+	if Content.ROOM_RECTS.has(level) and House.is_too_big(id):  # Nothing makes way for a house in a house.
 		return false
 	for cell: Vector2i in sim.cells(id, tile, turn):
 		if level == "" or sim.terrace_of(cell) != level or not sim.takes(id, cell):

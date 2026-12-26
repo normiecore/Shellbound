@@ -10,6 +10,7 @@ const TOUCH := {"large_glasshouse": [Vector3(-1.3, 0.15, 1.42), Vector3(0, 0.15,
 const PAINT := {"large_glasshouse": Color("6f9f8c")}
 const MATTER := {"large_glasshouse": "stone"}
 const SOIL := {"large_glasshouse": 0.26}
+const CEILING := {"large_glasshouse": 1.62}
 
 const BRICK := Color("c9714f")
 const CAP := Color("cdbf9f")
