@@ -12,9 +12,9 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on",
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "sow": Color("4f9070")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
@@ -181,6 +181,8 @@ func _fill() -> void:
 		if not thing.has("stage"):
 			if game.stages.can_build(thing):
 				want.append({"kind": "build"})
+			if Wheel.has_belt(thing):
+				want.append({"kind": "belt"})
 			if game.wash_day.can_wash(thing):
 				want.append({"kind": "wash"})
 			if game.uses.holds_any(thing):
@@ -227,6 +229,8 @@ func _fill() -> void:
 func _says(token: Dictionary) -> String:
 	if token.kind == "one":
 		return Sizes.about(token.id).says
+	if token.kind == "belt" and not Wheel.is_belt_on(game.sim.by_uid(_uid)):
+		return "Belt on"
 	return "Undo" if token.kind == "back" and not _is_new(_uid) and not _is_picked(_uid) else SAYS.get(token.kind, "")
 
 
@@ -517,6 +521,8 @@ func _act(token: Dictionary) -> void:
 				_look_ahead(thing, 0, Vector2i.ZERO)
 		"build":
 			game.stages.open(thing)
+		"belt":
+			game.furniture.sets.yard.turn_belt(thing)
 		"door", "fill":
 			game.furniture.sets.inner.change(thing)
 			_fill()
@@ -1327,6 +1333,7 @@ func _picture(kind: String, clear: float) -> void:
 		"eat": _bowl(clear)
 		"add": _plus(Vector2.ZERO, clear)
 		"mend", "build": _hammer(clear)
+		"belt": _loop(clear)
 
 
 ## A flower on its stalk.
@@ -1519,6 +1526,18 @@ func _shirt(at: Vector2, big: float, clear: float) -> void:
 	var cut := [Vector2(-4, -10), Vector2(0, -7), Vector2(4, -10), Vector2(12, -5), Vector2(9, 1), Vector2(6, -1), Vector2(6, 11), Vector2(-6, 11), Vector2(-6, -1), Vector2(-9, 1), Vector2(-12, -5)]
 	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
 		_layer.draw_colored_polygon(PackedVector2Array(cut.map(func(p: Vector2) -> Vector2: return at + p * big + pass_[0])), pass_[1])
+
+
+## Two wheels with a belt round them.
+func _loop(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var by: Vector2 = pass_[0]
+		_layer.draw_arc(Vector2(-5, 0) + by, 7.0, PI * 0.5, PI * 1.5, 16, pass_[1], 2.6, true)
+		_layer.draw_arc(Vector2(7, 0) + by, 4.4, -PI * 0.5, PI * 0.5, 14, pass_[1], 2.6, true)
+		_layer.draw_line(Vector2(-5, -7) + by, Vector2(7, -4.4) + by, pass_[1], 2.6, true)
+		_layer.draw_line(Vector2(-5, 7) + by, Vector2(7, 4.4) + by, pass_[1], 2.6, true)
+		_layer.draw_circle(Vector2(-5, 0) + by, 2.6, pass_[1], true, -1.0, true)
+		_layer.draw_circle(Vector2(7, 0) + by, 1.8, pass_[1], true, -1.0, true)
 
 
 ## Bubbles over water.

@@ -101,6 +101,7 @@ const TOGETHER := [
 	preload("res://core/laundry.gd"),
 	preload("res://core/wares.gd"),
 	preload("res://core/ways.gd"),
+	preload("res://core/wheel.gd"),
 	preload("res://core/wildlife.gd"),
 	preload("res://core/workshop.gd"),
 	preload("res://core/young.gd"),
@@ -489,4 +490,5 @@ const TOGETHER := [
 	preload("res://world/view.gd"),
 	preload("res://world/walker.gd"),
 	preload("res://world/weather.gd"),
+	preload("res://world/wheel_lines.gd"),
 ]

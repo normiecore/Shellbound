@@ -22,7 +22,7 @@ const EATS := 4.0 * 3600.0  ## Seconds between one helping and the next.
 const LEAVES := 2  ## After so many helpings somebody leaves something.
 const DISH := 3  ## And no more than this lies in it at once.
 const REACH := {"driftwood": 1, "clay": 1, "copper": 2}  ## How many squares to either side a channel waters.
-const SOURCES := ["rain_barrel", "small_pond"]
+const SOURCES := ["rain_barrel", "small_pond", Wheel.ID]
 const AROUND: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 
@@ -203,7 +203,7 @@ static func is_channel(id: String) -> bool:
 	return id.begins_with("channel_") and id.trim_prefix("channel_") in OF
 
 
-## Every square that has a channel with water in it: {tile: material}. Water runs from a barrel or a pond into the
+## Every square that has a channel with water in it: {tile: material}. Water runs from a barrel, a pond or a water wheel into the
 ## channel beside it, and on through all that touch it on the same level. Only asked of the garden.
 static func running(sim: Sim) -> Dictionary:
 	var laid := {}
@@ -219,6 +219,9 @@ static func running(sim: Sim) -> Dictionary:
 		elif item.id == "ground_water":
 			from.append(Sim.tile_of(item))
 	var out := {}
+	for tile: Vector2i in Wheel.fills(sim):  # Brought up in buckets.
+		out[tile] = laid[tile]
+		from.append(tile)
 	var head := 0
 	while head < from.size():
 		var at := from[head]
@@ -231,9 +234,9 @@ static func running(sim: Sim) -> Dictionary:
 	return out
 
 
-## The squares those water: {tile: true}.
+## The squares those water, and what a water wheel does by itself: {tile: true}.
 static func watered(sim: Sim) -> Dictionary:
-	var out := {}
+	var out := Wheel.wets(sim)
 	var water := running(sim)
 	for tile: Vector2i in water:
 		var r: int = REACH[water[tile]]

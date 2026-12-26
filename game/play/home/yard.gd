@@ -30,6 +30,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
 		"storehouse": go_to(thing, _shelves.bind(thing))
 		"saw_bench", "kiln", "rope_walk": go_to(thing, _at_machine.bind(thing), false)
+		"water_wheel": go_to(thing, _at_wheel.bind(thing))
 		"brick_arch":
 			game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
 			game.buzz(0.15)
@@ -151,6 +152,63 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 		var t := flying.create_tween()
 		t.tween_property(flying, "global_position", from + Vector3(0.16 * (i - 2), 0.25, 0), 0.25 + 0.08 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+
+
+# --- The water wheel ----------------------------------------------------------------------------------------------
+
+
+## A push sends it round, and it says once what it does, or what it could do if there were anything for it to do it to.
+func _at_wheel(wheel: Dictionary) -> void:
+	wheel = still(wheel)
+	gesture("pat", 0.5)
+	game.home.lines.push()
+	game.sound.effect("splash", 0.9, 0.8)
+	game.sound.effect("creak", 0.8, 0.5)
+	game.buzz(0.3)
+	var built := Stages.built(wheel)
+	var goes := Wheel.landings(game.sim)
+	if built >= Wheel.TERRACES and Wheel.is_covered(game.sim, wheel):
+		say("wheel_roof", 6.0)
+	elif game.rooms.on():
+		say("wheel_indoors", 5.0)
+	elif built >= Wheel.TERRACES and goes.is_empty():
+		say("wheel_nowhere" if built < Wheel.POTS else "wheel_no_pots", 6.0)
+	elif Wheel.has_belt(wheel) and Wheel.is_belt_on(wheel) and Wheel.saw(game.sim).is_empty():
+		say("wheel_no_saw", 5.0)
+	else:
+		_once("wheel_%d" % mini(built, Wheel.BELT))
+	game.stages.touched(wheel)
+
+
+func _once(key: String) -> void:
+	if not game.sim.seen(key):
+		game.sim.mark_seen(key)
+		say(key, 6.0)
+
+
+## The belt goes on, or comes off so that the wood stays wood.
+func turn_belt(wheel: Dictionary) -> void:
+	Wheel.turn_belt(game.sim, wheel)
+	game.sound.effect("rope", 0.9, 0.8)
+	game.buzz(0.2)
+	game.home.refresh()
+	say("belt_on" if Wheel.is_belt_on(wheel) else "belt_off", 4.0)
+	game.save()
+
+
+## The saw on the belt sees to itself, but not while somebody stands at it.
+func _work_saw() -> void:
+	if page != null or game.mode == game.Mode.VISITING or game.rooms.on():
+		return
+	var bench := Wheel.saw(game.sim)
+	if bench.is_empty():
+		return
+	var n := Wheel.work_saw(game.sim, game.clock.now())
+	if n > 0:
+		game.sim.mark_seen("made:planks")
+		_once("belt_first")
+		if game.home.things.has(int(bench.uid)):
+			game.home.pop(int(bench.uid), 0.03, false)
 
 
 ## Whether the player has this one open.
@@ -275,6 +333,8 @@ func step(dt: float) -> void:
 
 ## Which of them are at work, and whether anything has changed on them, or on the shelves, that has to be drawn anew.
 func _look_round() -> void:
+	if game.mode == game.Mode.HOME:
+		_work_saw()
 	var now: float = game.clock.now()
 	var here: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "storehouse" or Refine.is_machine(i.id)) if game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING] else []
 	_busy = here.filter(func(i: Dictionary) -> bool: return Refine.is_working(game.sim, i, now)).map(func(i: Dictionary) -> int: return int(i.uid))
