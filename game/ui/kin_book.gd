@@ -12,11 +12,15 @@ const PLACES := [Vector3(-0.30, 0, 0.95), Vector3(0.32, 0, 0.95), Vector3(-0.66,
 	Vector3(-1.12, 0, 0.0), Vector3(1.14, 0, 0.0), Vector3(-0.68, 0.45, -0.35), Vector3(0.70, 0.45, -0.35)]
 
 static var _said: Dictionary = Kin.data.page
+static var _chosen := false  ## Whether it has been open before. The first time, those at home come first.
 
 
 func _init(from: CrabPlay, safe: Vector2, at := "") -> void:
 	if at != "":
 		tab = at
+	elif not _chosen and Kin.mine(from.game.sim).any(func(c: Dictionary) -> bool: return c.met):
+		tab = MINE
+	_chosen = true
 	super(from, safe)
 
 
