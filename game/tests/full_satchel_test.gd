@@ -1,6 +1,6 @@
 extends "res://tests/home_base.gd"
 ## What fits in the satchel on one outing, and where it goes at home: the rules, then by touch on the beach and back up.
-## godot --headless --path game --fixed-fps 160 -s res://tests/carry_test.gd
+## godot --headless --path game --fixed-fps 160 -s res://tests/full_satchel_test.gd
 
 const T0 := 1782000000.0
 
