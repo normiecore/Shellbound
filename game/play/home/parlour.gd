@@ -26,7 +26,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 				game.sound.effect("cloth", 1.2, 0.7)
 				game.home.pop(int(thing.uid), 0.06, false)
 				say("dry", 3.0))
-		"sofa":
+		"sofa", "long_sofa":
 			sit(thing, tell_room)
 		"low_table":
 			go_to(thing, func() -> void:

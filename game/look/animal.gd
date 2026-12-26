@@ -105,7 +105,9 @@ static func make(look: Look, id_: String, kind_ := 0, fresh := false) -> Animal:
 	a.clock = randf() * 50.0
 	a._blink = randf_range(1.0, 4.0)
 	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if a.about.get("shadow", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not a.about.get("shadow", false):
+	if a.about.get("shadow", false):
+		a.lighten_shadow()
+	else:
 		a.set_meta("no_shadow", true)  # Or Shore.set_far would give it one.
 	for list: PackedVector3Array in [a._to_turn, a._to_shift, a._to_size, a._at_turn, a._at_shift, a._at_size, a._from_turn, a._from_shift, a._from_size]:
 		list.resize(a._parent.size())
@@ -115,6 +117,15 @@ static func make(look: Look, id_: String, kind_ := 0, fresh := false) -> Animal:
 	a._at_size.fill(Vector3.ONE)
 	a.step(0.0)
 	return a
+
+
+## Its shadow is thrown by its simplest copy: see Look.lighten_shadow().
+func lighten_shadow() -> void:
+	if _shade or kind >= Skins.of(id).get("kinds", []).size():
+		return
+	Skins.mesh(id, kind).set_meta("rough", Skins.shade(id, kind))
+	super()
+	_shade.custom_aabb = custom_aabb
 
 
 ## Starts something else. Asking for what it is already doing changes nothing, unless `again`.
@@ -224,6 +235,10 @@ func put_on(ready: Mesh, reach := 0.5) -> void:
 	assert(_parent.size() <= (Figure.MOST if not names.has("lid_l") else MOST_WITH_FACE))
 	mesh = ready
 	custom_aabb = mesh.get_aabb().grow(reach) if mesh.get_surface_count() > 0 else AABB()
+	if _shade:
+		_shade.mesh = Look.shade_mesh(mesh)
+		_shade.custom_aabb = custom_aabb
+		_bend_shade()
 	RenderingServer.skeleton_allocate_data(_bones, _parent.size())
 	if is_inside_tree():
 		RenderingServer.instance_attach_skeleton(get_instance(), _bones)

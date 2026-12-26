@@ -3,7 +3,7 @@ extends RefCounted
 ## The animals at home: where each perches, basks or drinks. world/home.gd shows the ground and the things.
 
 ## Where the bat hangs from other lines: close to a post, clear of the pictures and flags.
-const LINE_ENDS := {"photo_line": Vector3(1.19, 2.08, 0.0), "bunting": Vector3(1.24, 2.07, 0.0)}
+const LINE_ENDS := {"photo_line": Vector3(1.19, 2.08, 0.0), "short_photo_line": Vector3(0.69, 2.08, 0.0), "long_photo_line": Vector3(1.69, 2.08, 0.0), "bunting": Vector3(1.24, 2.07, 0.0)}
 ## Where the gull's feet go, the best first.
 const PERCHES := {"perch_post": Vector3(0, 1.225, 0), "washing_line": Vector3(-1.38, 1.77, 0), "flag": Vector3(-0.37, 2.62, 0), "scarecrow": Vector3(0.40, 1.10, 0)}
 

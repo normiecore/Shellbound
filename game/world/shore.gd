@@ -408,7 +408,10 @@ func set_far(far: bool) -> void:
 		if node.has_meta("shade"):
 			node.visible = not far
 			continue
-		if node.layers == 0:  # Something else draws it, such as a Gather.
+		if node.has_meta("pieces"):
+			Nature.show_pieces(node, far)
+			continue
+		if node.layers == 0 or node.has_meta("piece"):  # Something else draws it, such as a Gather.
 			continue
 		node.layers = 2 if far else 1
 		if node is MeshInstance3D and _is_wide(node.mesh):
@@ -416,6 +419,10 @@ func set_far(far: bool) -> void:
 		if node.has_meta("only_shadow"):
 			node.visible = not far
 		elif not node is Contact and not node.has_meta("no_shadow"):
+			if node is Animal and not far:
+				node.lighten_shadow()  # It says so itself from now on.
+				if node.has_meta("no_shadow"):
+					continue
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
@@ -551,7 +558,9 @@ func build(look: Look, id: String, open := 99) -> void:
 	await Cover.breath()
 	_contact.finish()
 	add_child(_contact)
-	Look.lighten_shadow(_look.put(m, self))
+	var own := _look.put(m, self)
+	Look.lighten_shadow(own)
+	Nature.cut_up(own)
 	_trees = _look.put(_tall, self)
 	_trees.material_override = _look.tall
 	Look.lighten_shadow(_trees, true)
@@ -577,6 +586,7 @@ func _dress_more(id: String) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	var nature := Nature.new(self, hash(id) % 1000 + 7)
+	nature.apart = true
 	var place_kit: GDScript = load(path)
 	await Cover.breath()
 	await place_kit.dress(self, nature)
