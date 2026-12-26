@@ -134,6 +134,7 @@ func _begin(what: String) -> void:
 	else:
 		_climb = Limits.Climb.new(FIRST[what], MOST[what])
 		_show_many(what, 0)
+	DisplayServer.screen_set_keep_on(keeps_awake())
 	_say([_answer("Stop and see what it found", stop)])
 
 
@@ -168,6 +169,11 @@ func _process(_dt: float) -> void:
 		_judge()
 	if part != "":
 		_tell()
+
+
+## While it runs and no longer: left lying there afterwards, the phone may lock by itself.
+func keeps_awake() -> bool:
+	return part != ""
 
 
 func _judge() -> void:
@@ -211,6 +217,7 @@ func stop() -> void:
 func _end(how: String) -> void:
 	part = ""
 	found.end(how, _phone)
+	DisplayServer.screen_set_keep_on(keeps_awake())
 	_show_many("garden", 4)  # So that the phone can cool.
 	open_result()
 
@@ -274,6 +281,7 @@ func send() -> void:
 
 
 func leave() -> void:
+	DisplayServer.screen_set_keep_on(true)  # As the game expects to find it.
 	get_tree().change_scene_to_file(GAME)
 
 
