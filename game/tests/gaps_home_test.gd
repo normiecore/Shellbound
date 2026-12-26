@@ -68,3 +68,21 @@ func case_a_pond_is_not_called_tall() -> void:
 	await wait(0.4)
 	check(House.map(sim).is_empty() and main.hud.toast_text() == main.words.hints.house_wet, "it is said that there is a pond: " + main.hud.toast_text())
 	check(Groundwork.change(sim, "stone", tile, main.clock.now()) == "" and House.change(sim, "wall_timber+tile", tile, main.clock.now()) == "", "and other ground over it helps, as was said")
+
+
+## Undo beside a thing that was moved did nothing at all once something else stood where it came from.
+func case_undo_beside_a_thing_says_why_not() -> void:
+	await home([["table", 2, 3], ["bench", 1, 5]])
+	var table := thing("table")
+	var before := [{"uid": int(table.uid), "tile": Vector2i(2, 3), "turn": 0, "id": "table"}]
+	sim.move_thing(table, Vector2i(4, 4), 0)
+	sim.move_thing(thing("bench"), Vector2i(2, 3), 0)
+	main.home.refresh()
+	main.arrange.moved(before)
+	main.hands.keep_warm(int(table.uid))
+	await wait(1.0)
+	var undo: Array = main.arrange.tokens.filter(func(t: Dictionary) -> bool: return t.kind == "back")
+	check(undo.size() == 1, "Undo lies beside it")
+	await tap_at(undo[0].at)
+	await wait(0.4)
+	check(Sim.tile_of(table) == Vector2i(4, 4) and main.hud.toast_text() == main.words.hints.undo_not, "it stays, and is told why: " + main.hud.toast_text())

@@ -772,6 +772,8 @@ func put_back() -> void:
 			done = true
 	if not done:
 		game.home.pop(_uid, 0.05)
+		game.sound.effect("tap", 0.7, 0.7)
+		game.hud.say(game.words.hints.undo_not, 4.0)
 		return
 	game.home.refresh()
 	game.sound.effect("pick", 0.9, 0.7)
