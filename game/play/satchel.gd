@@ -990,7 +990,7 @@ func _touch(event: InputEvent) -> void:
 				_pull_up(not cloth.spread or cloth.pull.want < 0.9)
 			elif _page_on >= 0:
 				_tell(cloth.pages[_page_on])
-			elif _on_chip >= 0:
+			elif _on_chip >= 0 and _on_chip < cloth.chips.all.size():  # A friend may have filled the pot meanwhile, and then there are none.
 				game.sound.effect("page", 1.15, 0.5)
 				show_shelf(cloth.chips.all[_on_chip].id)
 			elif _from.y < cloth.position.y:

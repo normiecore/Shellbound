@@ -62,3 +62,26 @@ func case_nonsense_kept_about_the_satchel() -> void:
 		await wait(0.3)
 		check(main.hud.cloth.height() < 700.0 and sim.state.recent is Array, what + ": at a height that fits")
 		await shut()
+
+
+## A friend fills the pot in the moment a finger is on one of the kinds.
+func case_the_kinds_go_from_under_a_finger() -> void:
+	await open_home(Homes.full(main.content))
+	main.ideas_on = false
+	main.cooking._fire = int(thing("fire_ring").uid)
+	await opened("cooking")
+	var cloth: Cloth = main.hud.cloth
+	check(cloth.chips.all.size() > 1, "there are kinds along the top")
+	touch(cloth.middle_of_chip(cloth.chips.all[-1].id), true)
+	await wait(0.1)
+	check(main.satchel._on_chip >= 0, "a finger is on one")
+	var spot: Vector2 = main.satchel._from
+	main.together._pot_shared = true
+	main.cooking.pot.assign(["ginger", "taro", "coconut"])
+	main.satchel._pull = -1  # As SharedPot does.
+	main.satchel.fill()
+	touch(spot, false)
+	await wait(0.5)
+	main.together._pot_shared = false
+	main.cooking.pot.clear()
+	await shut()
