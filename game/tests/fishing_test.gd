@@ -239,6 +239,8 @@ func _home_again() -> void:
 	main.wildlife.open_page()
 	await wait(1.5)
 	await picture("home_4_book")
+	main.crabs.close_book()
+	await wait(0.4)
 
 
 ## A ring further out and a stir in a rock pool say what is missing. It is made at home, and then they can be reached.

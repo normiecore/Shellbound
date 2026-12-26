@@ -66,6 +66,12 @@ func case_a_small_crab_is_found() -> void:
 	main.hud.close()
 	var c := _crab(true)
 	c.name = "Pebble"
+	var small := main.crabs.at_home.find_pal(int(c.uid)) as SmallCrabs.Pal
+	small.rides = null  # It may have climbed up on somebody on a roof, where nobody can walk to.
+	small.held = false
+	small.perch = {}
+	small.then = []
+	small.node.position = main.crabs.at_home._middle.call(small.tile)
 	main.crabs.open_book("mine")
 	main.crabs.book.show_crab(int(c.uid))
 	await wait(0.2)
