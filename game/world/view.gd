@@ -56,6 +56,7 @@ const LIMITS := {
 
 const PARTS := ["yaw", "pitch", "distance", "fov", "lift"]
 const STEEPEST := 1.3  ## As far down as it looks to see over something.
+const WHOLE := 0.7  ## Metres below the point it circles that it still looks over a hill at, so that more than a hat shows.
 const BLINK := 0.2  ## Seconds the old picture is held while the next view is made ready behind it.
 const MELT := 0.5  ## Seconds it then takes to melt into that.
 const WIDE := 1.3  ## Radians. A view never swings further than this in one quick sweep, which makes people dizzy. It melts instead.
@@ -375,8 +376,9 @@ func _steeper(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 	var reach := minf(far * cos(pitch), 24.0)
 	var d := 0.6
 	while d < reach:
+		var low := from.y - WHOLE * smoothstep(1.2, 3.0, d)  # Further off than a step in the ground, it sees over it to their feet.
 		for k: float in [-1.0, 0.0, 1.0]:
-			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - from.y, d))
+			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - low, d))
 		d += 0.4 if d < 6.0 else (0.6 if d < 14.0 else 1.2)
 	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 

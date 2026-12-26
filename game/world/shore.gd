@@ -308,6 +308,7 @@ var nudged := {}  ## Tiles where people walk a little to one side of the middle,
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
+var _big := []  ## What the camera looks over: see looks_over.
 var _more_trees: MeshInstance3D  ## Those from world/dress.
 var leaves: MeshInstance3D  ## What a place has on its trees that throws no shadow of its own.
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
@@ -581,6 +582,8 @@ func _dress_more(id: String) -> void:
 				Look.lighten_shadow(node, node == nodes[Nature.SINKS])
 	_more_trees = nodes[Nature.SINKS]
 	_small = nodes[Nature.SMALL]
+	if nodes[Nature.STANDS]:
+		looks_over(nodes[Nature.STANDS])
 
 
 ## Whether a point is over the tiles, and not on the land around them.
@@ -615,7 +618,20 @@ func floor_at(x: float, z: float) -> float:
 
 ## How high the camera must look over at a point: the ground, or what stands on it.
 func sight_floor(x: float, z: float) -> float:
-	return maxf(floor_at(x, z), Headland.high(self, x, z))
+	var top := maxf(floor_at(x, z), Headland.high(self, x, z))
+	for part in drawn():
+		for big: Array in part._big:
+			if big[2].has_point(Vector2(x, z)) and big[0].is_visible_in_tree():
+				var hit: Dictionary = big[1].intersect_segment(Vector3(x, 40, z), Vector3(x, 0, z))
+				if hit:
+					top = maxf(top, hit.position.y)
+	return top
+
+
+## Something drawn here that is neither the ground nor sinks when it is in front of somebody: the camera looks over it.
+func looks_over(node: MeshInstance3D) -> void:
+	var box := node.get_aabb()
+	_big.append([node, node.mesh.generate_triangle_mesh(), Rect2(box.position.x, box.position.z, box.size.x, box.size.z)])
 
 
 func is_blocked(at_: Vector3) -> bool:
