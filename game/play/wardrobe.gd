@@ -293,6 +293,8 @@ func fill(cloth: Cloth) -> void:
 	for id: String in sim.state.bag.gifts:
 		if Wardrobe.dyes().has(id) and int(sim.state.bag.gifts[id]) > 0:
 			cloth.things.append({"kind": "dye", "id": id, "picture": game.hud.thumbs.get("gift:" + id), "under": "for dyeing", "name": _first_up(game.content.plants.get(id, {}).get("gift", "flower"))})
+	for id: String in Tea.wet(sim):
+		cloth.things.append({"kind": "dye", "id": Tea.WET + id, "picture": game.hud.thumbs.get("gift:" + id), "under": "left in the pot", "name": _first_up(Tea.word(id))})
 	for at: String in ["basket", "worn", "friend"]:
 		for item: Dictionary in Wardrobe.items(sim):
 			if item.at == at:
@@ -411,7 +413,7 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 		var theirs := Wardrobe.items_on(sim, friend.who)
 		if not theirs.is_empty():
 			theirs.sort_custom(func(a: Dictionary, _b: Dictionary) -> bool: return Wardrobe.about(a.id).slot == ("head" if at.y < friend.at.y else "neck"))
-			var to: Variant = Wardrobe.own_dye(theirs[0]) if plant == Wardrobe.OWN else plant
+			var to: Variant = Wardrobe.own_dye(theirs[0]) if plant == Wardrobe.OWN else Tea.plant_of(plant)
 			if not Wardrobe.likes_dye(to, friend.who, friend.kind):  # Said before the flower is used up.
 				_answers(friend, theirs[0], "wont")
 				return true
@@ -475,7 +477,7 @@ func is_for_dyeing(plant: String, at: Vector2) -> bool:
 ## Why a flower from the basket coloured nothing.
 func why_not_dyed(plant: String, at: Vector2) -> String:
 	var best := _clothes_at(at)
-	if not best.is_empty() and best.dye == (Wardrobe.own_dye(best) if plant == Wardrobe.OWN else plant):
+	if not best.is_empty() and best.dye == (Wardrobe.own_dye(best) if plant == Wardrobe.OWN else Tea.plant_of(plant)):
 		return Wardrobe.words().same_colour
 	var friend := who_at(at, at)
 	return (Wardrobe.words().nothing_to_dye as String).format({"name": friend.name}) if best.is_empty() and not friend.is_empty() else game.words.home.dye_missed

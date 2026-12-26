@@ -3,7 +3,7 @@ extends "res://tests/home_base.gd"
 
 
 func play() -> void:
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["first", "dried", "keeping", "on_a_table"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["first", "dried", "keeping", "on_a_table", "cold_and_dyes"]:
 		await call(part)
 
 
@@ -129,7 +129,8 @@ func keeping() -> void:
 	await until(func() -> bool: return "touch Keep" in main.hud.toast_text(), "it says that some can be kept")
 	await wait(5.0)
 	await open_tray()
-	check(cloth().brew.next == "", "what isn't there yet is not talked about")
+	check(cloth().brew.next == "Six more kinds of tea and you can pour it cold", "then cold tea: %s" % cloth().brew.next)
+	check(not cloth().more.has("cold"), "which isn't there yet")
 	await tap_on_cloth("tea", "ginger")
 	check(not cloth().more.has("keep"), "ginger by itself hasn't been poured since")
 	await tap_on_cloth("tea", "coast_rosemary")
@@ -165,3 +166,38 @@ func on_a_table() -> void:
 	await tap_act()
 	check(int(sim.state.bag.gifts.ginger) == 1 and not cloth().open, "and pours")
 	await wait(6.0)
+
+
+## Late things: a cold one, and its leaves in the sewing basket for dyeing what the player has on.
+func cold_and_dyes() -> void:
+	sim.state.home.items = []
+	put("tea_tray", Vector2i(2, 2))
+	sim.state.bag.gifts = {"ginger": 1}
+	sim.state.tea = {"n": 21, "blends": {}, "kept": [], "told": {"two": true, "three": true, "keep": true, "cold": true}}
+	await open_tray()
+	check(cloth().more.is_empty(), "nothing to pour cold in an empty pot")
+	await tap_on_cloth("tea", "ginger")
+	await tap_at(cloth().position + cloth().more_box("cold").get_center())
+	check(cloth().brew.called == "Cold ginger tea" and cloth().more.cold == "Hot", "one touch makes it cold, and the next would make it hot")
+	await picture("tea_cold")
+	sim.state.kitchen.hot_until_utc = null
+	await pour_it()
+	check(Kitchen.does(sim, "greens", main.clock.now()) and sim.state.kitchen.hot_until_utc == null, "it cools")
+	await until(func() -> bool: return "sewing basket" in main.hud.toast_text(), "it says what the leaves are good for")
+	var mine: Dictionary = Wardrobe.find(sim, "scarf", main.clock.now())
+	Wardrobe.wear(sim, int(mine.uid), main.clock.now())
+	main.dressing.refresh()
+	main.satchel.mode = "sewing"
+	main.satchel.fill()
+	main.hud.cloth.open = true
+	await until(func() -> bool: return cloth().out > 0.95, "the basket is open")
+	var i := cloth().things.find_custom(func(t: Dictionary) -> bool: return t.kind == "dye" and t.id == Tea.WET + "ginger")
+	check(i >= 0, "the leaves lie in it")
+	if i < 0:
+		return
+	await picture("tea_leaves")
+	check(int(sim.state.bag.gifts.get("ginger", 0)) == 0, "no ginger in the satchel")
+	var on: Vector2 = on_screen(main.person.global_transform * Vector3(0, 0.95, 0))
+	check(main.dressing.drop_dye(Tea.WET + "ginger", on) and mine.dye == "ginger" and Tea.wet(sim).is_empty(), "let go over the scarf they colour it")
+	main.dressing._undye(int(mine.uid), null, "ginger", Tea.WET + "ginger")
+	check(mine.dye == null and Tea.wet(sim) == ["ginger"], "and undone they are back")

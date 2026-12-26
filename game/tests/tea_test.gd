@@ -10,6 +10,8 @@ func play() -> void:
 	from_the_rack()
 	what_opens()
 	kept()
+	cold()
+	left_over()
 	mended()
 
 
@@ -91,8 +93,37 @@ func kept() -> void:
 	check(not Tea.keep(s, "ginger+taro") and s.state.tea.kept.is_empty(), "and let go")
 
 
+func cold() -> void:
+	var s := fresh()
+	check(Tea.name_of("ginger", true) == "Cold ginger tea" and Tea.name_of("", true) == "Hot water", "cold tea says so")
+	check(Tea.color([leaf("ginger")], true).get_luminance() > Tea.color([leaf("ginger")]).get_luminance(), "and is paler")
+	Kitchen.drunk(s, T0, true)
+	check(Kitchen.does(s, "greens", T0 + 60.0) and not Kitchen.does(s, "greens", T0 + Kitchen.HOT + 1.0) and s.state.kitchen.hot_until_utc == null, "it helps with watering for an hour, and doesn't warm")
+	s.state.kitchen.good_utc.greens = T0 + Kitchen.FED
+	Kitchen.drunk(s, T0, true)
+	check(float(s.state.kitchen.good_utc.greens) == T0 + Kitchen.FED, "and takes nothing away from a plate of greens")
+	Kitchen.drunk(s, T0, false)
+	check(float(s.state.kitchen.hot_until_utc) == T0 + Kitchen.HOT, "hot tea warms")
+
+
+func left_over() -> void:
+	var s := fresh()
+	Tea.leave(s, [leaf("ginger")])
+	check(Tea.wet(s).is_empty(), "not yet")
+	s.state.tea.n = Tea.OPENS.dye
+	Tea.leave(s, [leaf("ginger"), leaf("fig"), leaf("lilly_pilly", true)])
+	Tea.leave(s, [leaf("ginger")])
+	check(Tea.wet(s) == ["ginger", "lilly_pilly"], "what has colour is left, one of each")
+	var scarf := Wardrobe.find(s, "scarf", T0)
+	s.state.bag.gifts = {"ginger": 1}
+	check(Wardrobe.dye(s, int(scarf.uid), Tea.WET + "ginger") and scarf.dye == "ginger", "it colours a scarf")
+	check(Tea.wet(s) == ["lilly_pilly"] and int(s.state.bag.gifts.ginger) == 1, "and costs no flower")
+	check(not Wardrobe.dye(s, int(scarf.uid), Tea.WET + "taro") and scarf.dye == "ginger", "what isn't there colours nothing")
+	check(Wardrobe.dye_back(s, int(scarf.uid), null, "ginger", Tea.WET + "ginger") and Tea.wet(s) == ["lilly_pilly", "ginger"] and int(s.state.bag.gifts.ginger) == 1, "undone, the leaves are back")
+
+
 func mended() -> void:
-	var state := {"tea": {"n": "x", "blends": {"ginger": T0, "taro": "no", "new_leaf+ginger": T0}, "kept": ["ginger", 4]}}
+	var state := {"tea": {"n": "x", "blends": {"ginger": T0, "taro": "no", "new_leaf+ginger": T0}, "kept": ["ginger", 4], "wet": ["ginger", 3]}}
 	var said := PackedStringArray()
 	Tea.mend(state, said)
-	check(state.tea.blends.keys() == ["ginger", "new_leaf+ginger"] and state.tea.kept == ["ginger"] and int(state.tea.n) == 2 and state.tea.told == {}, "what is broken is dropped and the rest stays")
+	check(state.tea.blends.keys() == ["ginger", "new_leaf+ginger"] and state.tea.kept == ["ginger"] and int(state.tea.n) == 2 and state.tea.told == {} and state.tea.wet == ["ginger"], "what is broken is dropped and the rest stays")

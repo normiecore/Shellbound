@@ -19,6 +19,7 @@ var _table := {}
 var _was := ""  ## How the table stood when the cups were put on it.
 var _blend := ""
 var _color := Color.WHITE
+var _cold := false
 var _cups := {}  ## Place: {node, full: how much the pot has given or somebody has left, shown: how much is drawn}.
 var _holder: Node3D  ## All of it, in the home, where the table is.
 var _tea: MultiMeshInstance3D  ## What is in the cups, drawn at once.
@@ -44,6 +45,10 @@ func blend() -> String:
 
 func color() -> Color:
 	return _color
+
+
+func is_cold() -> bool:
+	return _cold
 
 
 ## The table that has cups on it, or {}.
@@ -95,7 +100,7 @@ func top_up(place: int) -> void:
 
 
 ## A cup at every place without a dish, and the pot fills one after the other.
-func fill(at_table: Dictionary, leaves: Array) -> void:
+func fill(at_table: Dictionary, leaves: Array, cold := false) -> void:
 	clear()
 	var node: Node3D = game.home.things.get(int(at_table.get("uid", -1)))
 	if at_table.get("id", "") not in Meals.TABLES or node == null:
@@ -104,7 +109,8 @@ func fill(at_table: Dictionary, leaves: Array) -> void:
 	_was = _stands()
 	_homes = game.homes
 	_blend = Tea.blend(leaves)
-	_color = Tea.color(leaves)
+	_cold = cold
+	_color = Tea.color(leaves, cold)
 	_holder = Node3D.new()
 	game.home.add_child(_holder)
 	_holder.transform = Transform3D(Basis(Vector3.UP, node.rotation.y).scaled(Vector3.ONE * House.scale_under(game.sim, at_table)), node.position)
@@ -126,7 +132,7 @@ func fill(at_table: Dictionary, leaves: Array) -> void:
 	_tea = MultiMeshInstance3D.new()
 	_tea.multimesh = MultiMesh.new()
 	_tea.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_tea.multimesh.mesh = Models.tea_top(_color)
+	_tea.multimesh.mesh = Models.tea_top(_color, _cold)
 	_tea.multimesh.instance_count = slots.size()
 	_tea.material_override = game.look.paint
 	_tea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

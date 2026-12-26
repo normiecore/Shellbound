@@ -180,7 +180,7 @@ func _drink_mine(table: Dictionary, place: int) -> void:
 	if not game.tea.is_left(place):
 		game.tea.top_up(place)
 		return
-	if game.furniture.sets.kitchen.drink(int(table.uid), game.tea.color()):
+	if game.furniture.sets.kitchen.drink(int(table.uid), game.tea.color(), game.tea.is_cold()):
 		used(table)
 		game.tea.sip(place)
 		game.tea.lift(place, true)

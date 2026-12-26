@@ -5,7 +5,10 @@ extends RefCounted
 ## nothing dried is ever carried about. Each thing in the pot is one picked thing, however many cups are poured.
 ##
 ## A leaf in the pot is {"id", "dry"}. A blend is known by what is in it, fresh or dried, in any order: "ginger+taro".
-## Saved in state.tea as {"n": different blends ever poured, "blends": {blend: when it was first poured}, "kept": [blends to make again], "told": {what has been said once: true}}.
+##
+## Two things come late. Tea can be poured cold, which does for watering what greens do. And what a pot leaves behind
+## colours cloth: the wet leaves lie in the sewing basket, one of each kind, until they are used.
+## Saved in state.tea as {"n": different blends ever poured, "blends": {blend: when it was first poured}, "kept": [blends to make again], "told": {what has been said once: true}, "wet": [leaves left over to dye with]}.
 
 const MOST := 3  ## Things in the pot at once.
 const REMEMBERED := 60  ## Blends kept in the save. The oldest go first, and n goes on counting.
@@ -14,7 +17,8 @@ const POTS := ["tea_tray", ClayThings.TEAPOT]  ## What can stand in the middle o
 ## What opens at how many different blends. Nothing that was possible before there was any blending waits for a number.
 const OPENS := {"two": 1, "three": 4, "keep": 8, "cold": 14, "dye": 22}
 ## What of that there is in the game so far. Nobody is told about the rest.
-const BUILT := ["two", "three", "keep"]
+const BUILT := ["two", "three", "keep", "cold", "dye"]
+const WET := "wet:"  ## Before the id of a plant among the dyes when it has been in a pot.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tea.json"))
 
@@ -56,7 +60,10 @@ static func is_blend(what: Variant) -> bool:
 	return what is String and what != "" and parts(what).size() <= MOST and parts(what).all(can_go_in)
 
 
-static func name_of(of_blend: String) -> String:
+static func name_of(of_blend: String, cold := false) -> String:
+	if cold and of_blend != "":
+		var plain := name_of(of_blend)
+		return "Cold " + plain[0].to_lower() + plain.substr(1)
 	var all := parts(of_blend)
 	if all.is_empty():
 		return "Hot water"
@@ -81,8 +88,9 @@ static func word(id: String) -> String:
 	return _data.in.get(id, {}).get("word", id)
 
 
-## The colour of the water with these in it. Dried ones make it deeper. With nothing in it, it is water.
-static func color(leaves: Array) -> Color:
+## The colour of the water with these in it. Dried ones make it deeper, and cold it is paler. With nothing in it, it is
+## water.
+static func color(leaves: Array, cold := false) -> Color:
 	var out := Color("dfeeee")
 	if leaves.is_empty():
 		return out
@@ -93,7 +101,7 @@ static func color(leaves: Array) -> Color:
 		sum += Vector3(c.r, c.g, c.b)
 		dry += 1 if leaf.get("dry", false) else 0
 	sum /= leaves.size()
-	return Color(sum.x, sum.y, sum.z).darkened(0.28 * dry / leaves.size())
+	return Color(sum.x, sum.y, sum.z).darkened(0.28 * dry / leaves.size()).lightened(0.22 if cold else 0.0)
 
 
 # --- What there is to put in -------------------------------------------------------------------------------------------
@@ -184,6 +192,51 @@ static func to_heap(sim: Sim) -> bool:
 			Heap.fill_one(sim, thing)
 			return true
 	return false
+
+
+## What was in the pot is left to dye with, if it has colour enough.
+static func leave(sim: Sim, leaves: Array) -> void:
+	if not opened(sim, "dye"):
+		return
+	for leaf: Dictionary in leaves:
+		_put_by(sim, leaf.id)
+
+
+static func _put_by(sim: Sim, id: String) -> void:
+	var left: Array = of(sim).get_or_add("wet", [])
+	if Wardrobe.dyes().has(id) and id not in left:
+		left.append(id)
+		sim.dirty = true
+
+
+## The wet leaves there are to dye with, by the ids of their plants.
+static func wet(sim: Sim) -> Array:
+	return of(sim).get("wet", []).filter(func(id: String) -> bool: return Wardrobe.dyes().has(id))
+
+
+## The plant of one of the dyes, whether it is picked or was in a pot.
+static func plant_of(dye: String) -> String:
+	return dye.trim_prefix(WET)
+
+
+## Uses up one of them, out of the satchel or of what the pot left. Returns whether it was there.
+static func use_dye(sim: Sim, dye: String) -> bool:
+	if not dye.begins_with(WET):
+		return sim.give_away(dye)
+	if plant_of(dye) not in wet(sim):
+		return false
+	of(sim).wet.erase(plant_of(dye))
+	sim.dirty = true
+	return true
+
+
+## Puts it back where it came from.
+static func give_back(sim: Sim, dye: String) -> void:
+	if dye.begins_with(WET):
+		_put_by(sim, plant_of(dye))
+	else:
+		sim.state.bag.gifts[dye] = int(sim.state.bag.gifts.get(dye, 0)) + 1
+		sim.dirty = true
 
 
 ## A pot of it has been poured. Returns what has opened with it, or "".
@@ -348,4 +401,7 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	if state.tea.kept.any(func(id: Variant) -> bool: return not id is String):
 		said.append("tea.kept")
 		state.tea.kept = state.tea.kept.filter(func(id: Variant) -> bool: return id is String)
+	if state.tea.has("wet") and not (state.tea.wet is Array and state.tea.wet.all(func(id: Variant) -> bool: return id is String)):
+		said.append("tea.wet")
+		state.tea.wet = state.tea.wet.filter(func(id: Variant) -> bool: return id is String) if state.tea.wet is Array else []
 	state.tea.n = maxi(int(state.tea.n), state.tea.blends.size())

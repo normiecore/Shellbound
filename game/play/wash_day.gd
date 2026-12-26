@@ -92,7 +92,8 @@ func tub_under(at: Vector2, finger: Vector2) -> Dictionary:
 
 
 ## A flower let go over the water lies in it until the next wash. Returns whether it was taken.
-func flower(plant: String, at: Vector2, finger: Vector2) -> bool:
+func flower(dye: String, at: Vector2, finger: Vector2) -> bool:
+	var plant := Tea.plant_of(dye)
 	if not Wardrobe.dyes().has(plant):
 		return false
 	var tub := tub_under(at, finger)
@@ -101,7 +102,7 @@ func flower(plant: String, at: Vector2, finger: Vector2) -> bool:
 	if in_water(int(tub.uid)) == plant:
 		game.hud.say(game.words.laundry.same_flower, 3.0)
 		return true
-	if not game.sim.give_away(plant):
+	if not Tea.use_dye(game.sim, dye):
 		return false
 	var before := in_water(int(tub.uid))
 	if before != "":  # Whole again, as nothing has been washed with it.

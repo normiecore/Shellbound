@@ -371,10 +371,12 @@ static func sew(sim: Sim, id: String, now: float) -> Dictionary:
 	return item
 
 
-## One picked flower or leaf gives a garment its colour. Dyeing again replaces it.
-static func dye(sim: Sim, uid: int, plant: String) -> bool:
+## One picked flower or leaf gives a garment its colour, or what a pot of tea left of one (Tea.WET). Dyeing again
+## replaces it.
+static func dye(sim: Sim, uid: int, with: String) -> bool:
 	var item := by_uid(sim, uid)
-	if item.is_empty() or not dyes().has(plant) or item.dye == plant or not sim.give_away(plant):
+	var plant := Tea.plant_of(with)
+	if item.is_empty() or not dyes().has(plant) or item.dye == plant or not Tea.use_dye(sim, with):
 		return false
 	if _came_dyed(item) and not item.has("first_dye"):
 		item.first_dye = item.dye if item.dye != null else ""
@@ -418,7 +420,7 @@ static func dye_back(sim: Sim, uid: int, was: Variant, now_dyed: Variant, flower
 		return false
 	item.dye = was
 	if flower != "":
-		sim.state.bag.gifts[flower] = int(sim.state.bag.gifts.get(flower, 0)) + 1
+		Tea.give_back(sim, flower)
 	sim.dirty = true
 	return true
 

@@ -369,10 +369,13 @@ static func tea_cup(i: int) -> ArrayMesh:
 
 
 ## The tea in a cup, a metre across. It is drawn as wide and as high as there is tea.
-static func tea_top(color: Color) -> ArrayMesh:
+static func tea_top(color: Color, cold := false) -> ArrayMesh:
 	var m := MeshKit.new(30)
 	HomeKit.turned(m, Vector3.ZERO, [[-0.002, 1.0], [0.0, 0.96], [0.001, 0.80], [0.001, 0.0]], func(_u: float, v: float, _p: Vector3) -> Color:
 		return color.lightened(0.16) if v < 0.5 else color, 18)
+	if cold:  # A slice of lime.
+		m.ball(Vector3(0.24, 0.002, 0.16), Vector3(0.50, 0.003, 0.50), Color("9db544"), 12, 4)
+		m.ball(Vector3(0.24, 0.004, 0.16), Vector3(0.40, 0.003, 0.40), Color("eef0b8"), 12, 4)
 	return m.mesh()
 
 

@@ -546,6 +546,8 @@ func _most(id: String) -> int:
 func _do_more(what: String) -> void:
 	if what == "keep":
 		game.furniture.sets.kitchen.press_keep()
+	elif what == "cold":
+		game.furniture.sets.kitchen.press_cold()
 	elif what == "many":
 		var most: int = game.cooking.most() if mode == "cooking" else _most(game.hud.cloth.things[game.hud.cloth.chosen].id)
 		var next := MANY.filter(func(n: int) -> bool: return n > many and n <= most)

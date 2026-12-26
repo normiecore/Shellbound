@@ -853,7 +853,8 @@ func _colour(thing: Dictionary, skin: Variant) -> void:
 
 
 ## A picked flower was let go over something. It gives its colour and is kept, because a colour once known is free.
-func dye_at(plant: String, points: Array) -> bool:
+func dye_at(dye: String, points: Array) -> bool:
+	var plant := Tea.plant_of(dye)
 	if game.mode != game.Mode.HOME or plant != Wardrobe.OWN and not Wardrobe.dyes().has(plant):
 		return false
 	for at: Vector2 in points:
