@@ -887,6 +887,8 @@ static func list(cost: Dictionary) -> String:
 
 func _touch(event: InputEvent) -> void:
 	var cloth: Cloth = game.hud.cloth
+	_pull = _pull if _pull < cloth.things.size() else -1  # Something may have been used up while the finger was on it.
+	_page_on = _page_on if _page_on < cloth.pages.size() else -1
 	if event is InputEventScreenTouch and event.pressed:
 		if _touching and event.index != _finger:  # Another finger takes over. What the first was at ends here, or it would never end.
 			lose_finger()
@@ -994,7 +996,9 @@ func _touch(event: InputEvent) -> void:
 				game.sound.effect("page", 1.15, 0.5)
 				show_shelf(cloth.chips.all[_on_chip].id)
 			elif _from.y < cloth.position.y:
-				if mode == "cooking" and not game.cooking.pot.is_empty() and game.hands.thing_at(_from).get("id", "") in ["fire_ring", "stove", "bread_oven"]:
+				if _from.distance_to(Tray.closer_at(cloth.size.x, cloth.position.y)) <= Tray.CLOSER:  # Whatever lies behind that button.
+					_roll_up()
+				elif mode == "cooking" and not game.cooking.pot.is_empty() and game.hands.thing_at(_from).get("id", "") in ["fire_ring", "stove", "bread_oven"]:
 					_do()
 				elif mode == "shelf" and game.shelf.tap(_from):
 					pass

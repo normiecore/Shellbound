@@ -1093,6 +1093,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		travel.touched()
+		if event is InputEventScreenTouch and event.pressed:
+			hands.hand_over()
 		if not hands.busy():
 			_holder = event.index
 		if event.index == _holder:
