@@ -31,6 +31,17 @@ static func is_other(sim: Sim, id: String) -> bool:
 	return sim.state.get("either", {}).get(id, false) == true or not can_pay(sim, sim.content.objects[id].cost)
 
 
+## Whether it can be made: for either price, or only for the second or the first when `other` says which.
+static func can(sim: Sim, id: String, other: Variant = null) -> bool:
+	return can_pay(sim, price(sim, id) if other == null else of(sim.content, id, other))
+
+
+## One of its prices.
+static func of(content: Content, id: String, other: bool) -> Dictionary:
+	var second_one := second(content, id)
+	return second_one if other and not second_one.is_empty() else content.objects[id].get("cost", {})
+
+
 ## What it takes now.
 static func price(sim: Sim, id: String) -> Dictionary:
 	return second(sim.content, id) if is_other(sim, id) else sim.content.objects[id].cost
@@ -59,6 +70,4 @@ static func swap(sim: Sim, id: String) -> void:
 
 ## What a thing that has been made was made of.
 static func paid(content: Content, item: Dictionary) -> Dictionary:
-	var id := Hanging.of(item.id)
-	var other := second(content, id)
-	return other if item.get("other", false) == true and not other.is_empty() else content.objects[id].get("cost", {})
+	return of(content, Hanging.of(item.id), is_same(item.get("other"), true))

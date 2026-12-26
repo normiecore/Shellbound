@@ -197,7 +197,7 @@ func _fill() -> void:
 				want.append({"kind": "colour"})
 			if not Sizes.of(thing.id).is_empty():
 				want.append({"kind": "size"})
-			if can_more(thing.id):
+			if can_more(thing.id, thing):
 				want.append({"kind": "another"})
 			elif _is_made(Land.more(thing.id)):
 				want.append({"kind": "another", "faint": true})
@@ -245,10 +245,10 @@ static func can_colour(thing: Dictionary) -> bool:
 	return not thing.is_empty() and not thing.has("stage") and ObjectModels.paint(thing.id) != null
 
 
-## Whether there could be another of these at once, from the satchel or from materials.
-func can_more(id: String) -> bool:
+## Whether there could be another of these at once, from the satchel or from what this one was made of.
+func can_more(id: String, like: Dictionary) -> bool:
 	id = Land.more(id)
-	return game.sim.stored_count(id) > 0 or _is_made(id) and game.sim.can_make(id)
+	return game.sim.stored_count(id) > 0 or _is_made(id) and game.sim.can_make(id, like.get("other", false))
 
 
 func _is_made(id: String) -> bool:
@@ -885,7 +885,7 @@ func _resized(thing: Dictionary) -> void:
 
 ## Another of these is in the hand: one that looks the same if there is one, then any, then a new one.
 func _one_more(thing: Dictionary) -> bool:
-	if thing.is_empty() or not can_more(thing.id):
+	if thing.is_empty() or not can_more(thing.id, thing):
 		return false
 	game.sim.pick_stored(Sim.look_key(thing))
 	var id := Land.more(thing.id)
@@ -1111,7 +1111,7 @@ func stop_laying() -> void:
 ## Finds where the next would go: on from the piece before, or along the piece itself, whichever side has more room.
 func _look_ahead(thing: Dictionary, count: int, way: Vector2i) -> void:
 	stop_laying()
-	if not can_more(thing.id):
+	if not can_more(thing.id, thing):
 		return
 	var id := Land.more(thing.id)
 	var land: bool = game.content.layer_of(id) == Content.LAND
@@ -1172,7 +1172,7 @@ func _has_seed(id: String) -> bool:
 func _can_lay() -> bool:
 	if lay.has("plant"):
 		return _has_seed(lay.id) and game.sim.can_plant(lay.tile, -1, lay.id)
-	return can_more(lay.id) and game.sim.can_place(lay.id, lay.tile, lay.turn)
+	return can_more(lay.id, game.sim.by_uid(lay.after)) and game.sim.can_place(lay.id, lay.tile, lay.turn)
 
 
 func _lay_height() -> float:

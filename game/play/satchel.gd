@@ -1195,15 +1195,19 @@ func _refuse(thing: Dictionary, index: int) -> void:
 	_say_short(thing)
 
 
+## What else it could be made of, if that has been found before.
+func or_else(id: String) -> String:
+	return " " + game.words.satchel.or_else % list(Either.second(game.content, id)) if Either.is_known(game.sim, id) else ""
+
+
 ## What it still needs, and where that comes from.
 func _say_short(thing: Dictionary) -> void:
 	if thing.kind == "recipe":
 		game.hud.say(game.words.recipes.short.format({"what": thing.short}), 5.0)
 		return
 	var kind: String = thing.get("from", "")
-	var or_else: String = " " + game.words.satchel.or_else % list(Either.second(game.content, thing.id)) if thing.kind == "made" and Either.is_known(game.sim, thing.id) else ""
 	var known: bool = kind in game.words.home.stuff and not game.together.away.on()
-	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), game.where_from(kind) if known else ""]).strip_edges() + or_else, 7.0 if known else 4.0)
+	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), game.where_from(kind) if known else ""]).strip_edges() + (or_else(thing.id) if thing.kind == "made" else ""), 7.0 if known else 4.0)
 
 
 func _pull_out(thing: Dictionary, index: int) -> void:

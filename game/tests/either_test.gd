@@ -67,6 +67,43 @@ func case_the_second_is_paid_back() -> void:
 	check(int(s.state.bag.materials.sandstone) == 5, "and after it was taken up again")
 
 
+func case_putting_back_leaves_the_other_kind() -> void:
+	var s := fresh()
+	with(s, {"sandstone": 2})
+	s.make("low_wall")
+	var golden: Array = s.state.bag.stored_items.duplicate()
+	s.state.bag.stored_items.insert(2, {"id": "low_wall", "from_place": "long_sand", "skin": null})
+	s.unmake("low_wall")
+	check(golden.size() == 3 and s.stored_count("low_wall") == 1 and not s.state.bag.stored_items[0].has("other") and int(s.state.bag.materials.sandstone) == 2, "the grey one stays: %s" % [s.state.bag.stored_items])
+	s.unmake("low_wall")
+	check(s.stored_count("low_wall") == 1, "one alone is not three")
+
+
+func case_another_is_of_the_same() -> void:
+	await open_home(garden())
+	with(sim, {"stone": 3, "sandstone": 6})
+	sim.make("steps")
+	sim.place_stored("steps", Vector2i(3, 3), 0, GameClock.time())
+	main.home.refresh()
+	var grey := thing("steps")
+	check(not grey.has("other") and not main.arrange.can_more(grey.id, grey), "grey steps don't use up the sandstone")
+	grey.other = true
+	check(main.arrange._one_more(grey) and sim.state.bag.stored_items.is_empty() == false and int(sim.state.bag.materials.sandstone) == 3, "golden ones do: %s" % sim.state.bag.materials)
+	check(sim.state.bag.stored_items[-1].get("other", false), "and are golden again")
+	main.hands.drop() if main.hands.has_method("drop") else null
+
+
+func case_a_kept_layout_tells_them_apart() -> void:
+	var s := fresh()
+	with(s, {"stone": 3, "sandstone": 3})
+	s.make("steps", true)
+	s.place_stored("steps", Vector2i(2, 2), 0, T0)
+	s.make("steps", false)
+	s.place_stored("steps", Vector2i(3, 2), 0, T0)
+	var skins := Layouts.parts({"line": Layouts.line(s)}).map(func(p: Dictionary) -> String: return p.skin)
+	check(skins.has("=other") and skins.has(""), "%s" % [skins])
+
+
 func case_a_choice_lasts_while_it_can_be_paid() -> void:
 	var s := fresh()
 	s.state.patterns_utc = {"shell_lamp": T0}

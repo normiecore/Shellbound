@@ -38,18 +38,18 @@ static func _off_the_rug(sim: Sim, plant: Dictionary) -> void:
 		MakeSpace.lift_out(sim, plant, sim.state.last_seen_utc)
 
 
-static func can_make(sim: Sim, id: String) -> bool:
+static func can_make(sim: Sim, id: String, other: Variant = null) -> bool:
 	if sim.content.objects[id].get("found", false) or not Patterns.knows(sim, id):
 		return false
-	return Either.can_pay(sim, Either.price(sim, id))
+	return Either.can(sim, id, other)
 
 
-## Turns materials into something in the bag, ready to place.
-static func make(sim: Sim, id: String) -> bool:
-	if not can_make(sim, id) and not Sites.can_begin(sim, id):
+## Turns materials into something in the bag, ready to place. `for_other` says for which of two prices, if it matters.
+static func make(sim: Sim, id: String, for_other: Variant = null) -> bool:
+	if not can_make(sim, id, for_other) and not Sites.can_begin(sim, id):
 		return false
-	var other := Either.is_other(sim, id)
-	var cost := Either.price(sim, id)
+	var other: bool = Either.is_other(sim, id) if for_other == null else for_other and not Either.second(sim.content, id).is_empty()
+	var cost := Either.of(sim.content, id, other)
 	for material: String in cost:
 		sim.state.bag.materials[material] = int(sim.state.bag.materials[material]) - int(cost[material])
 	Patterns.shown(sim, id)
@@ -66,11 +66,15 @@ static func make(sim: Sim, id: String) -> bool:
 static func unmake(sim: Sim, id: String) -> void:
 	id = Hanging.of(id)
 	var gives := int(sim.content.objects[id].get("gives", 1))
-	if stored_count(sim, id) < gives:
+	var last := next_stored(sim, id)
+	var other: bool = last.get("other", false)
+	var stored: Array = sim.state.bag.stored_items
+	var same := range(stored.size()).filter(func(i: int) -> bool: return stored[i].id == id and stored[i].get("other", false) == other)
+	if last.is_empty() or same.size() < gives:
 		return
-	var back := Either.paid(sim.content, next_stored(sim, id))
-	for i in gives:
-		_take_stored(sim, id)
+	var back := Either.paid(sim.content, last)
+	for i in gives:  # Those made of the same, and never one of the other kind that lies among them.
+		stored.remove_at(same.pop_back())
 	for material: String in back:
 		sim.state.bag.materials[material] = int(sim.state.bag.materials.get(material, 0)) + int(back[material])
 	sim.dirty = true

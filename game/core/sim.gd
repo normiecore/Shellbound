@@ -683,12 +683,12 @@ func room_turned(thing: Dictionary, turn: int, about: Vector2, reach: float) -> 
 	return Placing.room_turned(self, thing, turn, about, reach)
 
 
-func can_make(id: String) -> bool:
-	return Placing.can_make(self, id)
+func can_make(id: String, other: Variant = null) -> bool:
+	return Placing.can_make(self, id, other)
 
 
-func make(id: String) -> bool:
-	return Placing.make(self, id)
+func make(id: String, other: Variant = null) -> bool:
+	return Placing.make(self, id, other)
 
 
 func unmake(id: String) -> void:
