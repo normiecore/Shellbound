@@ -8,8 +8,13 @@ vec3 tone(vec3 c){
 	c=15.5*y*x-40.14*y*c+31.96*y-6.868*x*c+0.4298*x+0.1191*c-0.00232;
 	c=pow(max(c,vec3(0.0)),vec3(1.42)); float l=dot(c,vec3(0.2126,0.7152,0.0722)); return clamp(B*mix(vec3(l),c,1.42),0.0,1.0); }
 
-// What people walk on and the hills behind it are a little quieter than everything that lives there.
-vec3 quieter(vec3 c) { return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.90); }
+// What people walk on and the hills behind it are a little quieter than everything that lives there. Sand keeps its
+// warmth: grey driftwood lying on it is told apart by nothing else.
+vec3 quieter(vec3 c) {
+	float warm = (c.r - c.g) / max(c.r, 0.001);
+	float loud = 1.0 - smoothstep(0.0, 0.1, warm) + smoothstep(0.4, 0.65, warm);
+	return mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), 0.1 * loud);
+}
 
 // The wild leaves of the whole island lean towards one green, so that a tree from one place could stand in the next.
 vec3 one_green(vec3 c) {
