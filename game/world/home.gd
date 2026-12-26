@@ -545,7 +545,9 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			var pots := Shelf.pots(thing)
 			for place: int in pots:
 				var pot := PotteryModels.of(pots[place])
-				_look.put_mesh(pot, node).transform = Shelf.stand(thing, places[place], pot.get_aabb(), true)
+				var part := _look.put_mesh(pot, node)
+				part.transform = Shelf.stand(thing, places[place], pot.get_aabb(), true, pots[place].id)
+				part.set_meta("pot", place)
 		if thing.get("holds") != null:
 			lay_on(node, thing, _look)
 	things[uid] = node
@@ -611,6 +613,11 @@ func pop(uid: int, strength := 0.16, bright := true) -> void:
 		if part is MeshInstance3D:
 			part.set_instance_shader_parameter("flash", 0.8)
 			tween.parallel().tween_method(func(v: float) -> void: part.set_instance_shader_parameter("flash", v), 0.8, 0.0, 0.5)
+
+
+## Its parts are about to move, so it is drawn by itself until it has been still for a while.
+func wake(uid: int) -> void:
+	_batch.disturb(uid)
 
 
 ## A new movement for a thing, in place of any it is still making.

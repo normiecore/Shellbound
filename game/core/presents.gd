@@ -115,6 +115,8 @@ static func stays(sim: Sim, kind: String, id: String, item := {}) -> String:
 		return "stays_full"
 	if is_same(item.get("egg"), true):
 		return "stays_egg"
+	if ClayThings.lodger(item) != "":
+		return "stays_lodger"
 	if id == "painting" and Friends._group(item.get("look")).has("painting"):  # Nothing anybody drew leaves the phone but on a postcard.
 		return "stays_painting"
 	return ""
@@ -141,7 +143,7 @@ static func in_satchel(sim: Sim) -> Array:
 		add.call("potted", id, potted[id])
 	var stored := {}
 	for item: Dictionary in bag.stored_items:
-		stored.get_or_add(Sim.look_key(item) + (":egg" if is_same(item.get("egg"), true) else ""), []).append(item)
+		stored.get_or_add(Sim.look_key(item) + (":egg" if is_same(item.get("egg"), true) or ClayThings.lodger(item) != "" else ""), []).append(item)
 	for key: String in stored:
 		add.call("stored", stored[key][0].id, stored[key].size(), {"key": key.trim_suffix(":egg"), "item": stored[key][0]})
 	for id: String in Materials.ALL.filter(Materials.can_give):
