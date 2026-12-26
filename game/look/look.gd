@@ -18,6 +18,7 @@ const STORM := ["8b98a6", "a3adb4", "b4bcc4", "566274", "35506e", "223650", "8e9
 const HOURS := [[0.0, "night"], [4.6, "night"], [6.0, "dawn"], [8.5, "day"], [16.0, "day"], [18.3, "dusk"], [19.4, "dusk"],
 	[20.6, "night"], [24.0, "night"]]
 const HOUR_OF := {"dawn": 6.4, "day": 12.0, "dusk": 18.8, "night": 22.5}
+const SEA_WIDE := 890.0  ## How far the sea reaches from the eye.
 const SEA_HALF := 256.0  ## Half the width of the coast map, see tools/bake_coast.gd.
 ## Shadow depth, colour strength in light, dark edges, colour strength in shade.
 const TONE := Vector4(1.0, 0.92, 0.35, 0.95)
@@ -61,8 +62,11 @@ var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var gloom := 0.0  ## 1 in the thick of a storm: less light, and grey a long way down the sky.
 var _settle := 6.0
 var budget := Budget.new()
+var beside := OutOfFrame.new()
 var _sky := SkyDome.new()
 var _sea := MeshInstance3D.new()
+var _outside := true  ## The world out there is to be seen at all.
+var _has_hole := false
 var _holed := {}  ## Land and sea with a pool left out of them.
 var _page := ColorRect.new()
 var _kept: Array[SubViewport] = []  ## Two, so that a picture can be kept while the last is still melting.
@@ -95,7 +99,7 @@ func _ready() -> void:
 
 	_sky.build(brush)
 	add_child(_sky)
-	_sea.mesh = _disc(890.0)
+	_sea.mesh = _disc(SEA_WIDE)
 	_sea.material_override = water
 	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sea)
@@ -113,6 +117,7 @@ func _ready() -> void:
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	stage.size_2d_override_stretch = true
 	add_child(stage)
+	stage.add_child(beside)
 	get_viewport().disable_3d = true
 	finish.set_shader_parameter("world", stage.get_texture())
 	get_viewport().size_changed.connect(_fit)
@@ -492,6 +497,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 ## Leaves out the land and the sea inside a circle, where a pool stands lower than they do. A radius of 0 puts them back.
 ## They only have a hole in them while there is one to be seen, because it costs a little everywhere.
 func open_pool(at: Vector3, radius: float) -> void:
+	_has_hole = radius > 0.0
 	for solid: ShaderMaterial in [paint, joined, tall]:
 		solid.set_shader_parameter("wet_below", 0.0 if radius <= 0.0 else -0.82)
 	for ground: ShaderMaterial in [land, water]:
@@ -509,8 +515,29 @@ func open_pool(at: Vector3, radius: float) -> void:
 
 ## Sky and sea, which nobody sees from inside a room.
 func show_outside(on: bool) -> void:
+	_outside = on
 	_sky.visible = on
 	_sea.visible = on
+
+
+## Looking down from home, the sky is all behind the sea and the land, and so it isn't drawn.
+func leave_out_sky(camera: Camera3D) -> void:
+	_sky.visible = _outside and (beside.is_off() or _has_hole or not _looks_below_horizon(camera))
+
+
+## Draws all there is, for a picture taken from somewhere else than the player's eye. Call it with false after that picture.
+func leave_nothing_out(on: bool) -> void:
+	beside.show_all(on)
+	_sky.visible = _outside
+
+
+## Whether even the highest corner of the picture looks down at the sea, by a little more than the horizon lies below the eye.
+static func _looks_below_horizon(camera: Camera3D) -> bool:
+	var up := tan(deg_to_rad(camera.fov) * 0.5)
+	var size := camera.get_viewport().get_visible_rect().size
+	var rise := -camera.global_basis.z.y + up * absf(camera.global_basis.y.y)
+	var way := sqrt(1.0 + up * up * (1.0 + pow(size.x / size.y, 2.0)))
+	return rise / way < -(camera.global_position.y + 2.0) / SEA_WIDE - 0.02
 
 
 ## Less haze, for looking along the coast.
