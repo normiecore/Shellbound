@@ -179,7 +179,7 @@ func later_visit(evening: int) -> void:
 	await pick_from_cloth("settings", "settings")
 	await press("More")
 	await press("For testing")
-	await press("Skip a day")
+	await press("Jump ahead a day: Plants grow, and the crab may move on")
 	await until(func() -> bool: return main.mode == main.Mode.HOME and not main.hud.is_open(), "evening %d opens at home" % evening)
 	await wait(2.5)
 	await picture("evening_%d" % evening)

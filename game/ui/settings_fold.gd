@@ -36,6 +36,15 @@ func _init() -> void:
 	_pair.add_theme_constant_override("v_separation", int(GAP))
 
 
+## A list of things to go to, one under the other, each with a line under its name. The one that is `lit` is on, or where the
+## player is now. The name may be one the player typed, so it is kept apart from the answer.
+func add_row(what: String, name_: String, answer: String, lit: bool, action: Callable) -> void:
+	add_wide(what, "%s: %s" % [name_, answer], action)
+	_wide[-1].set_meta("name", name_)
+	_wide[-1].set_meta("lit", lit)
+	_pair.columns = 1
+
+
 ## Takes touches and says what it is to tests and to whatever reads the screen aloud, but is never drawn itself.
 func _bare(says: String, high: float, action: Callable) -> Button:
 	var b := Button.new()
@@ -110,6 +119,8 @@ func _process(dt: float) -> void:
 
 
 static func is_off(b: Button) -> bool:
+	if b.has_meta("lit"):
+		return not b.get_meta("lit")
 	return b.text.get_slice(": ", 1) in ["off", "less"] or ": " not in b.text
 
 
@@ -129,7 +140,7 @@ func _draw() -> void:
 		var off := is_off(b)
 		Glyphs.mark(self, b.get_meta("sign"), _grid.position + b.position + Vector2(b.size.x * 0.5, 16.0 if ": " in b.text else 21.0), 9.0, Cloth.SOFT if off and ": " in b.text else Cloth.CREAM, Tray.WELL if off else Tray.LIT)
 	for b in _wide:
-		Glyphs.mark(self, b.get_meta("sign"), _pair.position + b.position + Vector2(24, b.size.y * 0.5), 11.0, Cloth.SOFT if is_off(b) and ": " in b.text else Cloth.CREAM, Tray.WELL if is_off(b) else Tray.LIT)
+		Glyphs.mark(self, b.get_meta("sign"), _pair.position + b.position + Vector2(24, b.size.y * 0.5), 11.0, Cloth.SOFT if is_off(b) and ": " in b.text and not b.has_meta("lit") else Cloth.CREAM, Tray.WELL if is_off(b) else Tray.LIT)
 	for b in _rows:
 		var name := b.text.get_slice(": ", 0)
 		var points := Paper.pt(15)
@@ -140,7 +151,7 @@ func _draw() -> void:
 		if ": " in b.text:
 			draw_string(_small, from + Vector2(0, 14.0 * Paper.text), b.text.get_slice(": ", 1), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, Paper.pt(12), Cloth.SOFT if is_off(b) else Cloth.CREAM)
 	for b in _wide:
-		var name := b.text.get_slice(": ", 0)
+		var name: String = b.get_meta("name", b.text.get_slice(": ", 0))
 		var answer := b.text.trim_prefix(name).trim_prefix(": ")
 		var from := _pair.position + b.position + Vector2(46, b.size.y * 0.5 + (-3.0 if answer else 5.0 * Paper.text))
 		_put(_bold, from, name, b.size.x - 52.0, 15, Cloth.CREAM)
