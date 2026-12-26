@@ -146,13 +146,13 @@ static func fits(where: Dictionary, place: String, light: String, weather := "cl
 	return where.place == place and (not where.has("light") or light in where.light) and (not where.has("weather") or weather in where.weather)
 
 
-## Everything that can be there, as {id: the entry in its `where` that fits}. `seats` is {kind: how many} for this place.
+## Everything that can be there, as {id: the entry in its `where` that fits}, a seat of the player's own (PUT_OUT) before any other. `seats` is {kind: how many} for this place.
 ## `has` is asked about each thing it likes, such as "banksia" or "lamp", and one of them is enough.
 static func candidates(place: String, light: String, weather := "clear", seats := {}, has := Callable()) -> Dictionary:
 	var out := {}
 	for id: String in all():
 		for where: Dictionary in all()[id].where:
-			if out.has(id) or not fits(where, place, light, weather) or not (int(seats.get("flowers", 0)) > 0 if where.spot == "flit" else ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
+			if out.has(id) and where.spot not in PUT_OUT or not fits(where, place, light, weather) or not (int(seats.get("flowers", 0)) > 0 if where.spot == "flit" else ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
 				continue
 			if where.has("on") and not (has.is_valid() and has.call("on:" + where.on)):  # Only for a piece of ground that has been drawn.
 				continue

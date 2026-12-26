@@ -529,7 +529,8 @@ func can_care(plant: Dictionary) -> bool:
 ## Things of one kind that look the same are one pile in the satchel. This tells the piles apart.
 static func look_key(item: Dictionary) -> String:
 	var own: Dictionary = item.get("look", {}) if item.get("look") != null else {}
-	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "")
+	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "") \
+			+ (":built %d %s" % [Stages.built(item), item.get("given", {})] if item.has("built") or item.has("given") else "")
 
 
 # --- Ashore ---------------------------------------------------------------------------------------------------
