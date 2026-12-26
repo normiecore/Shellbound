@@ -53,6 +53,23 @@ func case_a_seed_that_is_not_there_is_not_asked_for() -> void:
 	await fresh_home()
 
 
+## A touch on the home's own tree said "Fig tree from Long Sand", just after hearing that no beach has one.
+func case_our_own_tree_is_not_from_a_beach() -> void:
+	await fresh_home()
+	sim.state.home.items = []
+	sim.state.home.plants = []
+	for id: String in ["fig", "taro"]:
+		var plant := sim._add_plant(id, sim_free(), "long_sand", main.clock.now())
+		main.home.refresh()
+		var said := []
+		for i in 5:
+			main._touch_thing(plant)
+			said.append(main.hud.toast_text())
+		var where := said.filter(func(l: String) -> bool: return "planted on" in l)
+		check(where.size() > 0 and where.all(func(l: String) -> bool: return ("Long Sand" in l) == (id == "taro")), "%s: %s" % [id, said])
+	await fresh_home()
+
+
 func sim_free() -> Vector2i:
 	for x in 8:
 		for y in 6:
