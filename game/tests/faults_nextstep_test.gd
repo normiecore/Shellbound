@@ -294,7 +294,9 @@ func case_kinds_lie_along_the_top_of_a_full_satchel() -> void:
 	check(cloth().things.size() > 25, "All is all of it again")
 	await shelf("material")
 	await choose("material", "driftwood")
-	check(says() == "" and main.hud.toast_text() != "", "wood says what it is for, and nothing is done with it")
+	check(says() == "Make something" and main.hud.toast_text() != "", "wood says what it is for, and leads to what can be made: " + says())
+	await tap_act()
+	check(main.satchel.mode == "making", "which is one touch away")
 
 
 ## Pulled up it lies in rows that slide, and everything can be reached and used there.
@@ -325,29 +327,109 @@ func case_pulled_up_it_lies_in_rows() -> void:
 	await until(func() -> bool: return sim.state.home.plants.size() == 1, "it is in the ground", 5.0)
 	check(not cloth().open and sim.state.home.plants[0].id == id, "the tray is out of the way")
 	await satchel()
-	check(not cloth().spread, "it opens low the next time")
+	check(cloth().spread, "it opens as high as it was left")
 
 
-## A finger does the same: up from anywhere above the things, down in two steps.
-func case_a_finger_pulls_it_up_and_down() -> void:
+## It stays at whatever height it is pulled to, and the rows slide in what there is.
+func case_it_stays_where_a_finger_leaves_it() -> void:
 	await full()
 	await satchel()
-	var top := cloth().position.y
-	await drag(Vector2(195, top + 40), Vector2(195, top - 90))
+	var low := cloth().height()
+	var top := cloth().position + Vector2(195, 40)
+	await drag(top, top - Vector2(0, 120))
 	await wait(0.8)
-	check(cloth().spread and cloth().open, "pulled up by its top")
-	await drag(cloth().position + Vector2(195, 40), cloth().position + Vector2(195, 260))
+	var high := cloth().height()
+	var in_sight := (high - cloth()._head() - 8.0) / cloth().cell().y
+	check(cloth().spread and absf(high - low - 120.0) < cloth().cell().y * 0.5 + 2.0, "pulled up, it stays near where it was left: %d and %d" % [low, high])
+	check(absf(in_sight - roundf(in_sight)) < 0.02 and high < cloth().pull.full() - 20.0, "with whole rows in sight, and not all it could show: %.2f" % in_sight)
+	await drag(Vector2(195, 790), Vector2(195, 600))
+	await until(func() -> bool: return cloth().glide == 0.0, "it stops sliding")
+	await wait(0.8)
+	var slid := cloth().down / cloth().cell().y
+	check(absf(slid - roundf(slid)) < 0.02, "no row is cut in half when it comes to rest: %.2f" % slid)
+	check(cloth().down > 80.0 and absf(cloth().height() - high) < 1.0, "the rows slide, and it stays as high: %d, %d and %d" % [cloth().down, cloth().height(), high])
+	cloth().down = cloth().widest_down()
+	var last := cloth().middle_of(cloth().things.size() - 1).y
+	check(last < 820.0 and last > cloth().position.y + 100.0, "the last of them can be reached: %d" % last)
+	main.satchel._roll_up()
+	await wait(0.6)
+	await satchel()
+	check(absf(cloth().height() - high) < 2.0, "it opens as high as it was left")
+	main.satchel._roll_up()
+	await wait(0.6)
+	main.satchel.open("cooking")
+	await wait(0.8)
+	check(not cloth().spread, "but not over the fire")
+	main.satchel._roll_up()
+	await wait(0.6)
+	await satchel()
+	await drag(Vector2(195, 640), Vector2(195, 800))
+	await wait(0.8)
+	check(cloth().open and cloth().height() < high - 60.0, "rows at their beginning take it down with them: %d" % cloth().height())
+	main.satchel.open()
+	cloth().begin(3)
+	await wait(0.2)
+	top = cloth().position + Vector2(195, 40)
+	await drag(top, top + Vector2(0, 260))
 	await wait(0.8)
 	check(cloth().open and not cloth().spread, "pulled down it is one row again")
-	await drag(cloth().position + Vector2(195, 40), cloth().position + Vector2(195, 200))
+	top = cloth().position + Vector2(195, 40)
+	await drag(top, top + Vector2(0, 160))
 	await wait(0.5)
 	check(not cloth().open, "and once more, it closes")
 	await satchel()
 	await tap_at(puller())
 	await wait(0.8)
+	check(cloth().pull.rise > 0.95, "the button takes it all the way up")
 	await tap_at(Vector2(150, 150))
 	await wait(0.5)
 	check(not cloth().open, "a touch on the world closes it from there too")
+
+
+## In the rows, a finger that rests on a thing gets it loose and can carry it home.
+func case_a_thing_can_be_pulled_out_of_the_rows() -> void:
+	await full()
+	await satchel()
+	await tap_at(puller())
+	await wait(0.8)
+	await shelf("stored")
+	var at := cloth().middle_of(cloth().things.find_custom(func(t: Dictionary) -> bool: return t.id == "lantern"))
+	touch(at, true)
+	await wait(0.6)
+	check(cloth().lifted and cloth().open, "it has come loose")
+	for i in 6:
+		slide_to(at - Vector2(0, 12.0 * (i + 1)), at - Vector2(0, 12.0 * i))
+		await process_frame
+	check(main.hands.busy() and not cloth().open, "it is in the hand, and the tray is out of the way")
+	touch(at - Vector2(0, 72), false)
+	await wait(1.0)
+
+
+## A touch brings up all that can be done with a thing.
+func case_a_thing_offers_what_can_be_done_with_it() -> void:
+	await calm([["fire_ring", 1, 1], ["table", 4, 4]])
+	sim.state.bag.gifts = {"taro": 2}
+	sim.state.kitchen.dishes = {"berry_jam": 1}
+	await satchel()
+	await choose("gift", "taro")
+	check(says().begins_with("Give") and cloth().more.has("cook") and cloth().more.has("table"), "given, cooked or set on the table: %s %s" % [says(), cloth().more])
+	var boxes: Array = cloth()._buttons().values()
+	for i in boxes.size():
+		check(Rect2(0, -300, 390, 300).encloses(boxes[i]) and boxes[i].size.y >= 44.0, "a button is on the screen: %s" % boxes[i])
+		for j in i:
+			check(not boxes[i].intersects(boxes[j]), "no button lies over another")
+	await tap_at(cloth().position + cloth().more_box("cook").get_center())
+	await until(func() -> bool: return cloth().open and main.satchel.mode == "cooking", "they go to the fire", 20.0)
+	check(main.cooking.pot == ["taro"], "and it is in the pot: %s" % [main.cooking.pot])
+	main.satchel._roll_up()
+	await wait(0.6)
+	await satchel()
+	await choose("dish", "berry_jam")
+	check(says() == "Eat" and cloth().more.has("table"), "a dish is eaten or set out")
+	await tap_at(cloth().position + cloth().more_box("table").get_center())
+	await until(func() -> bool: return Kitchen.bowls(sim, "berry_jam") == 0, "it is set on the table", 20.0)
+	var table: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "table")[0]
+	check(Shelf.at(table, 0).get("id", "") == "berry_jam", "it stands there: %s" % [Shelf.at(table, 0)])
 
 
 ## What came in or went out last is together in one place, also the next day.

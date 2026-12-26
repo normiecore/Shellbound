@@ -21,6 +21,7 @@ var game: Node
 const LASTING := ["dish", "stored", "potted", "keepsake", "seed"]  ## What gets a daisy when it is new in the satchel.
 const SUGGESTED := 6  ## At most this many things to make lie in the satchel itself. All of them are behind "Make".
 const CROWDED := 6  ## With more than this in the satchel, and more than one kind, the kinds of things lie along its top.
+const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it comes loose. Sooner, it slides the rows.
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "field", or "home:" and a set of furniture.
@@ -33,6 +34,8 @@ var _read := "book"  ## The book that was read last.
 var _finger := -1  ## The one that is on the cloth. Another may be resting somewhere, and what it does is nothing to do with this.
 var _flick := 0.0
 var _spent := false  ## It has pulled the tray up or down, and does nothing more until it is lifted.
+var _sizing := false  ## The finger is pulling the tray to a height.
+var _since := 0.0  ## When the finger came down.
 var _slid := false  ## The finger is sliding the rows up and down.
 var _from := Vector2.ZERO
 var _moved := false
@@ -81,6 +84,7 @@ func takes(event: InputEvent) -> bool:
 ## The view comes in close while something is being sewn or cooked, and goes back out after.
 func _process(dt: float) -> void:
 	_paint_some()
+	_loosen()
 	if game.mode != game.Mode.LOADING and not is_same(game.sim.state, _counted_in):  # Another home. What is in its satchel has been there a while.
 		_counted_in = game.sim.state
 		_counted = Recent.count(game.sim)
@@ -120,8 +124,7 @@ func open(what_for := "", show := "") -> void:
 	cloth.slide = 0.0
 	cloth.glide = 0.0
 	cloth.page_slide = 0.0
-	cloth.spread = false
-	cloth.rise = 0.0
+	cloth.begin(0)
 	cloth.down = 0.0
 	cloth.most = 0
 	cloth.chips.slide = 0.0
@@ -139,6 +142,10 @@ func open(what_for := "", show := "") -> void:
 	if at >= 0 and show != "" and mode in ["", "making"]:  # What somebody was sent here for is chosen already, so the next step is the button.
 		_chosen = _key(cloth.things[at])
 	_offer()
+	if mode in ["", "making"]:  # As high as the player left it. Where something is done at home, home comes first.
+		cloth.begin(int(game.sim.state.get("options", {}).get("bag", 0)))
+		if cloth.spread and at >= 0 and show != "":
+			cloth.show_thing(at)
 	cloth.open = true
 	_opened = game.time()
 	cloth.held = -1
@@ -456,6 +463,11 @@ func _offer() -> void:
 		cloth.act = _what_to_do(thing)
 		if not _full_house(thing).is_empty():
 			cloth.more.see = game.words.satchel.inside
+		if game.mode == game.Mode.HOME and not game.together.away.on():
+			if thing.kind == "gift" and thing.id in Kitchen.larder(game.sim) and not game.together.sharing_pot() and not game.cooking.a_fire().is_empty():
+				cloth.more.cook = game.words.satchel.cook
+			if thing.kind in ["gift", "dish"] and not _table_for(thing.kind).is_empty():
+				cloth.more.table = game.words.satchel.table
 		if thing.kind == "made" and not cloth.act.is_empty():
 			if game.trying.can(thing.id):
 				cloth.more.see = game.words.satchel.see
@@ -488,6 +500,11 @@ func _do_more(what: String) -> void:
 		many = next[0] if not next.is_empty() else 1
 		game.sound.effect("tap", 1.0 + 0.06 * many, 0.6)
 		_offer()
+	elif what == "cook":
+		_leave_with("gift", func(id: String) -> void: game.cooking.start_with(id))
+	elif what == "table":
+		var kind: String = game.hud.cloth.things[game.hud.cloth.chosen].kind
+		_leave_with(kind, func(id: String) -> void: _set_table(kind, id))
 	elif what == "see" and not _full_house(game.hud.cloth.things[game.hud.cloth.chosen]).is_empty():
 		_empty(_full_house(game.hud.cloth.things[game.hud.cloth.chosen]))
 	elif what == "see":
@@ -497,6 +514,43 @@ func _do_more(what: String) -> void:
 		if game.travel.seated:
 			game.travel.leave()
 		game.trying.open(id)
+
+
+## The satchel closes, and somebody goes and does something with what was chosen in it.
+func _leave_with(kind: String, then: Callable) -> void:
+	var id: String = game.hud.cloth.things[game.hud.cloth.chosen].id
+	Recent.note(game.sim, kind, id)
+	_touching = false
+	game.hud.cloth.open = false
+	game.hud.hush()
+	if game.travel.seated:
+		game.travel.leave()
+	then.call(id)
+
+
+## The nearest table with room for a dish or some flowers, or {}.
+func _table_for(kind: String) -> Dictionary:
+	var best := {}
+	var near := INF
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id == "table" and game.home.things.has(int(item.uid)) and Shelf.first_free(item, kind) >= 0:
+			var gap: float = game.home.things[int(item.uid)].position.distance_to(game.person.position)
+			if gap < near:
+				near = gap
+				best = item
+	return best
+
+
+func _set_table(kind: String, id: String) -> void:
+	var table := _table_for(kind)
+	if table.is_empty():
+		return
+	var uid := int(table.uid)
+	game.walker.go(game.sim.cells(table.id, Sim.tile_of(table), int(table.turn)), true, func() -> void:
+		var there: Dictionary = game.sim.by_uid(uid)
+		if not there.is_empty() and Shelf.set_at(game.sim, there, Shelf.first_free(there, kind), kind, id):
+			game.home.refresh()
+			game.hands.thud("table", 0.6))
 
 
 ## A hut or a cottage that waits here with things in it, or {}. Only at home, where they can be put out again.
@@ -521,8 +575,8 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 	var says: Dictionary = game.words.satchel
 	if thing.kind == "dish":
 		return {"says": says.eat}
-	if thing.kind == "material":  # Nothing is done with it by itself.
-		return {}
+	if thing.kind == "material":
+		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") else {}
 	if game.together.away.on():
 		return {"says": says.leave} if Friends.can_be_given(game.content, {"kind": thing.kind, "id": thing.id}) else {}
 	if game.mode == game.Mode.SHORE:  # Everything else is for the garden.
@@ -562,6 +616,9 @@ func _do() -> void:
 			game.dressing.act_for(thing)
 		else:
 			game.dressing.act(thing)
+		return
+	if thing.kind == "material":
+		_tell({"kind": "make"})
 		return
 	_used(thing)
 	if thing.kind == "dish":
@@ -799,10 +856,13 @@ func _touch(event: InputEvent) -> void:
 	var cloth: Cloth = game.hud.cloth
 	if event is InputEventScreenTouch and event.pressed:
 		_touching = true
+		cloth.touched = true
 		_finger = event.index
 		_from = event.position
 		_spent = false
 		_slid = false
+		_sizing = false
+		_since = game.time()
 		_page_on = cloth.page_at(event.position)
 		_moved = absf(cloth.glide) > 120.0 and _page_on < 0  # A touch that stops a sliding cloth only stops it.
 		if game.time() - _opened < 0.25 and game.hud.satchel.get_global_rect().has_point(event.position):  # The second of two quick ones on the satchel.
@@ -836,27 +896,34 @@ func _touch(event: InputEvent) -> void:
 				_moved = true
 				cloth.act_held = false
 				cloth.more_held = ""
-		var in_rows: bool = cloth.spread and cloth.on_things(_from)
-		if in_rows and (cloth.down > 0.0 or _slid):  # Rows slide back to their beginning first.
+		var does := Pull.moves(cloth.spread, cloth.on_things(_from), by, cloth.down, _slid) if _from.y > cloth.position.y and cloth.can_spread() else ""
+		if cloth.lifted:
+			if by.length() > PULL * 0.6 and _pull >= 0:
+				var loose: Dictionary = cloth.things[_pull]
+				var which := _pull
+				_pull = -1
+				cloth.held = -1
+				cloth.lifted = false
+				_spent = true
+				_pull_out(loose, which)
+		elif _sizing or does == "tray":
+			_sizing = true
+			_moved = true
+			_pull = -1
+			_page_on = -1
+			cloth.drag(-event.relative.y)
+			_flick = event.velocity.y
+		elif does == "rows":
 			_slid = true
 			cloth.down = clampf(cloth.down - event.relative.y, 0.0, cloth.widest_down())
 			_flick = event.velocity.y
-		elif by.y > Tray.PULLED and by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y and cloth.spread:  # Down to one row again.
-			_pull_up(false)
-		elif not cloth.spread and by.y < -PULL and -by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y and not cloth.on_things(_from) and cloth.can_spread():
-			_pull_up(true)
 		elif by.y > Tray.PULLED and by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y:  # Pulled down out of the way.
 			lose_finger()
 			_touching = true
 			_moved = true
 			_roll_up()
 			return
-		elif in_rows:
-			if by.length() > 8.0:
-				_slid = by.y < 0.0
-				cloth.down = clampf(cloth.down - event.relative.y, 0.0, cloth.widest_down())
-				_flick = event.velocity.y
-		elif _pull >= 0 and by.y < -PULL and -by.y > absf(by.x) * 0.8:
+		elif _pull >= 0 and not cloth.spread and by.y < -PULL and -by.y > absf(by.x) * 0.8:
 			var thing: Dictionary = cloth.things[_pull]
 			var index := _pull
 			_pull = -1
@@ -872,6 +939,9 @@ func _touch(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch:
 		if _moved and _pull >= 0 and cloth.open:
 			cloth.glide = clampf(_flick, -3000.0, 3000.0)
+		if _sizing:
+			cloth.settle(-_flick)
+			_keep_height()
 		_hold_nothing()
 		if not _moved and cloth.out > 0.6:
 			if _on_act:
@@ -879,7 +949,7 @@ func _touch(event: InputEvent) -> void:
 			elif _on_more != "":
 				_do_more(_on_more)
 			elif _on_puller:
-				_pull_up(not cloth.spread)
+				_pull_up(not cloth.spread or cloth.pull.want < 0.9)
 			elif _page_on >= 0:
 				_tell(cloth.pages[_page_on])
 			elif _on_chip >= 0:
@@ -900,13 +970,26 @@ func _touch(event: InputEvent) -> void:
 		_let_go()
 
 
-## Everything in rows, or one row again.
+## Everything in rows as high as it goes, or one row again.
 func _pull_up(yes: bool) -> void:
 	game.sound.effect("page", 1.1 if yes else 0.95, 0.6)
-	_moved = true
-	_spent = true
-	_pull = -1
 	game.hud.cloth.pull_up(yes)
+	_keep_height()
+
+
+## The player's own height for the satchel, in rows. It opens there the next time.
+func _keep_height() -> void:
+	var cloth: Cloth = game.hud.cloth
+	if mode in ["", "making"]:
+		game._keep_option("bag", cloth.pull.rows())
+
+
+## In the rows a finger slides them. One that rests on a thing gets it loose, and can then pull it out.
+func _loosen() -> void:
+	var cloth: Cloth = game.hud.cloth
+	if _touching and cloth.open and cloth.spread and _pull >= 0 and not _moved and not cloth.lifted and game.time() - _since > LIFT:
+		cloth.lifted = true
+		game.buzz(0.2)
 
 
 func _roll_up() -> void:
@@ -918,6 +1001,9 @@ func _roll_up() -> void:
 
 ## The finger on the cloth is gone without having let go.
 func lose_finger() -> void:
+	if _sizing:
+		game.hud.cloth.settle()
+		_keep_height()
 	_hold_nothing()
 	_let_go()
 
@@ -930,6 +1016,8 @@ func _hold_nothing() -> void:
 	cloth.more_held = ""
 	cloth.puller_held = false
 	cloth.chips.held = -1
+	cloth.lifted = false
+	cloth.touched = false
 
 
 func _let_go() -> void:
@@ -939,6 +1027,7 @@ func _let_go() -> void:
 	_on_chip = -1
 	_slid = false
 	_spent = false
+	_sizing = false
 	_touching = false
 	_pull = -1
 	_page_on = -1
