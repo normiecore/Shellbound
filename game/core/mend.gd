@@ -90,6 +90,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			said.append("kitchen.good_utc")
 			state.kitchen.erase("good_utc")
 		_keep(state.kitchen.get("good_utc", {}), "kitchen.good_utc", said, is_number)
+	if state.get("either") is Dictionary:
+		_keep(state.either, "either", said, func(v: Variant) -> bool: return v is bool)
 	if state.has("handy"):
 		_keep(state.handy, "handy", said, is_number)
 	if state.has("recent"):
@@ -441,6 +443,9 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 	if item.has("on") and not item.on is bool:
 		said.append("%s.on" % item.id)
 		item.erase("on")
+	if item.has("other") and not item.other is bool:
+		said.append("%s.other" % item.id)
+		item.erase("other")
 	if item.get("holds") != null and not _is_one(item.holds):
 		said.append("%s.holds" % item.id)
 		item.erase("holds")

@@ -177,6 +177,8 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 	check(House.stands_since({"home": {}, "rooms": {"1": {"items": [{"id": "pebble_edging"}]}, "2": 5}}) == 3, "and so does edging in a hut")
 	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4]]:
 		check(SaveFile.version_of({"home": {"items": [{"id": one[0], "tile": [1, 1], "turn": 0}]}}) == one[1], "%s needs save_version %d" % one)
+	for one: Array in [[{}, 1], [{"look": {"tea": {"id": "tea_tray"}}}, 8]]:
+		check(SaveFile.version_of({"home": {}, "rooms": {"1": {"items": [{"id": "dining_table"}.merged(one[0])]}}}) == one[1], "%s needs save_version %d" % one)
 	_clean(at)
 
 
@@ -466,6 +468,8 @@ func _lived_in() -> Dictionary:
 	h.colours = ["pigface", "banksia"]
 	h.kitchen.merge({"last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
 	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}}
+	h.either = {"low_wall": true}
+	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
 	h.recent = ["seed:taro", "gift:pigface"]
 	h.sayings = {"a": 1}

@@ -126,6 +126,7 @@ func _furnish(now: float) -> void:
 	Hoard.ensure(self)
 	Layouts.ensure(self)
 	Handy.ensure(self)
+	Either.ensure(state)
 	Recent.ensure(self)
 
 
@@ -532,7 +533,7 @@ func can_care(plant: Dictionary) -> bool:
 ## Things of one kind that look the same are one pile in the satchel. This tells the piles apart.
 static func look_key(item: Dictionary) -> String:
 	var own: Dictionary = item.get("look", {}) if item.get("look") != null else {}
-	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "") \
+	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "") + (":other" if item.get("other", false) else "") \
 			+ (":built %d %s" % [Stages.built(item), item.get("given", {})] if item.has("built") or item.has("given") else "")
 
 
@@ -684,12 +685,12 @@ func room_turned(thing: Dictionary, turn: int, about: Vector2, reach: float) -> 
 	return Placing.room_turned(self, thing, turn, about, reach)
 
 
-func can_make(id: String) -> bool:
-	return Placing.can_make(self, id)
+func can_make(id: String, other: Variant = null) -> bool:
+	return Placing.can_make(self, id, other)
 
 
-func make(id: String) -> bool:
-	return Placing.make(self, id)
+func make(id: String, other: Variant = null) -> bool:
+	return Placing.make(self, id, other)
 
 
 func unmake(id: String) -> void:

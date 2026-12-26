@@ -111,8 +111,21 @@ static func get_mesh(id: String, dye := "") -> ArrayMesh:
 static func _dyed(mesh: ArrayMesh, id: String, dye: String) -> ArrayMesh:
 	if dye.begins_with("~"):  # One of a kind, see FurnitureModels.
 		return FurnitureModels.script_for(id).own_mesh(id, dye.substr(1))
+	if dye == FurnitureModels.SANDSTONE:
+		return Better.repainted(mesh, _to_sandstone)
 	var from: Variant = paint(id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
 	return ClothesModels._repaint(mesh, from, Color(Wardrobe.dyes()[dye])) if from != null and Wardrobe.dyes().has(dye) else mesh
+
+
+## Whatever is grey or nearly so turns to sandstone, as light or dark as it was. Leaves, wood and light stay.
+static func _to_sandstone(colors: PackedColorArray) -> void:
+	for i in colors.size():
+		var c := colors[i]
+		var top := maxf(c.r, maxf(c.g, c.b))
+		var grey := 1.0 - smoothstep(0.24, 0.34, c.s) if top > 0.2 else 0.0
+		if grey > 0.0:
+			var new := Color("dcaa72") * minf(top / 0.78, 1.12)
+			colors[i] = Color(lerpf(c.r, new.r, grey), lerpf(c.g, new.g, grey), lerpf(c.b, new.b, grey), c.a)
 
 
 ## The colour in a thing that a flower can change, or null.

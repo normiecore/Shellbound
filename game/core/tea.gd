@@ -303,6 +303,16 @@ static func take_stored(sim: Sim, pot: Dictionary) -> Dictionary:
 	return {}
 
 
+## The save_version a home needs for the pots on its tables, in any room. Builds that know of none would lose the pot when
+## the table is put away.
+static func since(state: Dictionary) -> int:
+	var rooms: Array = state.rooms.values() if state.get("rooms") is Dictionary else []
+	for home: Variant in [state.home] + rooms:
+		if home is Dictionary and home.get("items") is Array and home.items.any(func(i: Variant) -> bool: return i is Dictionary and i.get("id") is String and i.id in Meals.TABLES and i.get("look") is Dictionary and i.look.has("tea")):
+			return 8
+	return 1
+
+
 ## Fills in what is missing and drops what is broken. Blends of a newer build are left as they are.
 static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	if not state.has("tea"):

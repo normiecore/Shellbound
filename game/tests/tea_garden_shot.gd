@@ -1,0 +1,52 @@
+extends "res://tests/tea_guests_test.gd"
+## A picture of company for tea in the garden, and what it costs to draw. Not a test. Give it a folder after `--`, and a real
+## display, as for housemates_shot.gd.
+
+
+func _init() -> void:
+	OS.set_environment("ONLY", "pictures")
+
+
+func shoot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join(name + ".png"))
+	print("%s: %d draws, %d triangles" % [name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+
+
+func put(id: String, at: Vector2i, turn := 0, more := {}) -> Dictionary:
+	sim.state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null}.merged(more))
+	return sim.place_stored(id, at, turn, main.clock.now())
+
+
+func case_pictures() -> void:
+	await until(func() -> bool: return main.mode == main.Mode.WAKING, "the game opens", 60.0)
+	root.size = Vector2i(1170, 1560)
+	await quiet_home([])
+	company()
+	for id: String in Named.all():
+		for c: Dictionary in Named.chapters(id):
+			Named._kept(sim, id).told[c.id] = main.clock.now() - 90000.0
+	var table := put("dining_table", Vector2i(1, 2))
+	for each: Array in [[Vector2i(1, 3), 2], [Vector2i(2, 3), 2], [Vector2i(1, 1), 0], [Vector2i(2, 1), 0]]:
+		put("dining_chair", each[0], each[1])
+	put("tea_tray", Vector2i(4, 3))
+	Tea.put_pot(sim, table, sim.state.home.items[-1])
+	main.home.refresh()
+	main.tea_guests._tea = main.tea
+	if not main.tea.poured.is_connected(main.tea_guests._on_poured):
+		main.tea.poured.connect(main.tea_guests._on_poured)
+	main.furniture.sets.dining.touch(Meals.chair_at(sim, table, 3), Vector2.ZERO)
+	await wait(6.0)
+	main.view.zoom = 0.42
+	await wait(3.0)
+	await shoot("0_before")
+	main.tea.fill(table, [{"id": "ginger", "dry": true}, {"id": "coast_rosemary", "dry": false}])
+	await wait(7.0)
+	var uid := str(int(Kin.about(sim)[0].uid))
+	for who: Array in [["kin", uid, "Pocket"], ["folk", "nell", "Nell"], ["named", "doris", "Doris"]]:
+		main.tea_guests.invite({"kind": who[0], "id": who[1], "name": who[2]})
+		await sits(who[1])
+	await wait(4.0)
+	main.hud.hush()
+	await wait(1.0)
+	await shoot("1_garden")
