@@ -1327,7 +1327,6 @@ func _picture(kind: String, clear: float) -> void:
 		"eat": _bowl(clear)
 		"add": _plus(Vector2.ZERO, clear)
 		"mend", "build": _hammer(clear)
-		"size": _boxes(clear)
 
 
 ## A flower on its stalk.

@@ -21,7 +21,7 @@ static func of(sim: Sim, tile: Vector2i) -> String:
 		if not item.has("tile") or not tiles.has(Sim.tile_of(item)):
 			continue
 		for kind: String in KINDS:
-			if item.id in KINDS[kind] and kind != found:
+			if Sizes.kind(item.id) in KINDS[kind] and kind != found:
 				if found != "":
 					return ""
 				found = kind

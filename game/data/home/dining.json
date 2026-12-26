@@ -1,4 +1,6 @@
 {"things": [
+{"id": "round_table", "name": "Dining table for two", "short": "Table for two", "cost": {}, "found": true, "tags": [], "pocket": "sizes", "about": "Two elbows each, if you're friends."},
+{"id": "long_dining_table", "name": "Dining table for six", "short": "Table for six", "size": [3, 1], "cost": {}, "found": true, "tags": [], "pocket": "sizes", "about": "Room for everybody, and for whoever they bring."},
 {"id": "dining_table", "name": "Dining table", "size": [2, 1], "cost": {"driftwood": 4, "fibre": 1}, "tags": [], "day": 5, "turn": 30, "after": [{"made": "table"}, {"cooked": "any", "n": 1}], "pocket": "kitchen",
  "about": "Room for four, and nobody has to hold their own bowl.",
  "idea": "You eat standing up. I don't mind, but the soup does. A table with a side for everybody would settle it.",

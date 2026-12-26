@@ -157,7 +157,8 @@ func read_screen(where: String) -> void:
 ## everything there is to give is given.
 func case_every_thing_touched_and_given_reads_well() -> void:
 	await open_home(Homes.full(sim.content))
-	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+	var doors: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["hut", "cottage"])  # Last, because they lead out of the garden.
+	for thing: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i not in doors) + sim.state.home.plants + doors:
 		thing.from_place = "green_pool"
 		for i in 4:
 			main._touch_thing(thing)

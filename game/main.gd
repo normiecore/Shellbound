@@ -589,6 +589,7 @@ func _process(dt: float) -> void:
 	_aim_view(dt)
 	_leave_out_hidden()
 	crab.leave_out_unseen(view)
+	look.leave_out_sky(view)
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)
@@ -1826,7 +1827,7 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 func _touch_thing(thing: Dictionary) -> void:
 	_call(thing)
 	if words.touches.has(thing.id):
-		sim.mark_seen("touched:" + thing.id)
+		sim.mark_seen("touched:" + Sizes.kind(thing.id))
 	if crabs.touch_thing(thing):
 		return
 	var uid := int(thing.uid)
