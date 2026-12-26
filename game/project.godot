@@ -24,7 +24,7 @@ general/ios/mix_with_others=true
 test_version=true
 home_backup=false
 friends=true
-visits=false
+visits=true
 
 [display]
 
