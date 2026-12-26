@@ -898,12 +898,16 @@ func _bubble_room() -> Rect2:
 
 
 ## `note` is a smaller line under the question, such as that it is asked only once.
-func open_choice(question: String, options: Array, outside := Callable(), note := "") -> void:
+## With `beside`, that many go next to each other, all but the last.
+func open_choice(question: String, options: Array, outside := Callable(), note := "", beside := 1) -> void:
 	var parts := [_line(question)] + ([_line(note, 16, THREAD)] if note != "" else [])
 	for o: Array in options:
 		var answer := _answer(o[0], o[1])
 		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		parts.append(answer)
+	if beside > 1:
+		var from := parts.size() - options.size()
+		parts = parts.slice(0, from) + [_side_by_side(parts.slice(from, -1), beside), parts[-1]]
 	_open(parts, outside if outside.is_valid() else _way_out(options))
 
 

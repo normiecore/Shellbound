@@ -216,7 +216,7 @@ class Caught extends Living:
 		wide = maxf(long * 0.55, 0.30)
 		pace = 0.40 + 0.22 * fposmod(hash(id) * 0.013, 1.0)
 		bold = 2.6
-		if id in ["dusky_flathead", "sand_whiting"]:
+		if id in ["dusky_flathead", "sand_whiting", "flounder", "red_morwong", "green_moray", "frillgoby", "jumping_blenny", "purple_gudgeon", "blue_devil", "dumpling_squid"]:
 			low = 1.0
 			high = 2.4
 		body = Animal.make(room.game.look, id)

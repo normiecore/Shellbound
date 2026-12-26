@@ -214,7 +214,7 @@ func _lay_out() -> void:
 	for id: String in Favours.parcels(game.sim):
 		_add("carry", id, pictures.get("carry:" + id, pictures.get("carry")), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
 	if Fishing.is_along(game.sim):
-		_add("rod", "rod", pictures.get("rod"), "%d of %d" % [Fishing.filled(game.sim), Fishing.ROOM], "Rod")
+		_add("rod", "rod", pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod"), "%d of %d" % [Fishing.filled(game.sim), Fishing.room(game.sim)], "Rod")
 	for id: String in game.sim.state.kitchen.dishes:
 		add_dish(id)
 	for id: String in bag.seeds:
@@ -916,7 +916,7 @@ func face_of(kind: String, id: String, dye := "") -> Array:
 			picture = pictures.get("carry:" + id, pictures.get("carry"))
 			called = Favours.all()[id].carry
 		"rod":
-			picture = pictures.get("rod")
+			picture = pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod")
 			called = "Rod"
 	return [picture, SHORT_NAMES.get(called, called)]
 
@@ -1298,7 +1298,7 @@ func _tell(thing: Dictionary) -> void:
 		"rod":
 			var words: Dictionary = game.words.fishing
 			var who := Fishing.known_in_bucket(game.sim).map(func(f: Dictionary) -> String: return words.swap.format({"name": Wildlife.all()[f.id].name, "cm": int(f.cm)}))
-			game.hud.say(words.bag.format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
+			game.hud.say((words.bag_pail if Fishing.has(game.sim, "pail") else words.bag).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":
