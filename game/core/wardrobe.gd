@@ -26,6 +26,8 @@ static func garments() -> Dictionary:
 
 ## What is known about a garment. One from a newer version of the game is treated as a plain shirt.
 static func about(id: String) -> Dictionary:
+	if Linen.PIECES.has(id):
+		return Linen.PIECES[id]
 	return garments().get(id, {"id": id, "name": "Something new", "slot": "body", "base": "d8cdb0"})
 
 
@@ -58,6 +60,7 @@ static func ensure(sim: Sim, now: float) -> void:
 
 ## Anything said to hang on a line that is no longer there is in the basket after all.
 static func _gather_loose(sim: Sim) -> void:
+	Linen.tidy(sim)
 	for item: Dictionary in items(sim):
 		if item.has("whose") and not _is_here(sim, str(item.whose)):
 			item.erase("whose")
@@ -114,7 +117,7 @@ static func on_scarecrow(sim: Sim, uid: int) -> Array:
 ## Lends something to a scarecrow. What it had on there goes into the basket.
 static func lend(sim: Sim, uid: int, scarecrow_uid: int) -> bool:
 	var item := by_uid(sim, uid)
-	if item.is_empty() or item.at == "worn" or item.at == "scarecrow":
+	if item.is_empty() or item.at == "worn" or item.at == "scarecrow" or Linen.is_linen(item):
 		return false
 	for other: Dictionary in on_scarecrow(sim, scarecrow_uid):
 		if about(other.id).slot == about(item.id).slot:
@@ -256,7 +259,7 @@ static func words() -> Dictionary:
 ## Puts something on. What was there before goes to its peg, or into the basket. Returns whether it is warm from the sun.
 static func wear(sim: Sim, uid: int, now: float) -> bool:
 	var item := by_uid(sim, uid)
-	if item.is_empty() or item.at == "worn":
+	if item.is_empty() or item.at == "worn" or Linen.is_linen(item):
 		return false
 	var before: Dictionary = worn(sim).get(about(item.id).slot, {})
 	var sunny: bool = item.at == "line" and not Laundry.is_wet(item) and (item.get("aired", false) or item.hung_utc != null and now - float(item.hung_utc) >= SUN_DRIED)
@@ -379,7 +382,7 @@ static func sew(sim: Sim, id: String, now: float) -> Dictionary:
 ## One picked flower or leaf gives a garment its colour. Dyeing again replaces it.
 static func dye(sim: Sim, uid: int, plant: String) -> bool:
 	var item := by_uid(sim, uid)
-	if item.is_empty() or not dyes().has(plant) or item.dye == plant or not sim.give_away(plant):
+	if item.is_empty() or Linen.is_linen(item) or not dyes().has(plant) or item.dye == plant or not sim.give_away(plant):
 		return false
 	if _came_dyed(item) and not item.has("first_dye"):
 		item.first_dye = item.dye if item.dye != null else ""

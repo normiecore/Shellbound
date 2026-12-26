@@ -1912,6 +1912,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 
 func _lie_down(item: Dictionary) -> void:
 	_use(item, func() -> void:
+		wash_day.enjoy(item)
 		var options := [["Just lie here", lie_back]]
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])

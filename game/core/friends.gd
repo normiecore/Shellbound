@@ -226,7 +226,7 @@ static func clothes_out(state: Dictionary) -> Array:
 	var out: Array = state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow", "friend"])
 	return out.map(func(i: Dictionary) -> Dictionary:
 		var one := i.duplicate()
-		for key: String in ["marks", "wet", "wet_utc", "scent", "aired", "whose"]:  # They see it clean and dry. Drying would be news every second.
+		for key: String in ["marks", "wet", "wet_utc", "scent", "aired", "whose", "of"]:  # They see it clean and dry. Drying would be news every second.
 			one.erase(key)
 		return one)
 
@@ -724,7 +724,7 @@ static func _tidy_creatures(all: Variant, content: Content) -> Dictionary:
 static func _tidy_clothes(list: Variant) -> Array:
 	var out := []
 	for w: Variant in _list(list).slice(0, MOST_CLOTHES):
-		if not w is Dictionary or not w.get("id") is String or not Wardrobe.garments().has(w.id) or not w.get("at") is String:
+		if not w is Dictionary or not w.get("id") is String or not (Wardrobe.garments().has(w.id) or Linen.PIECES.has(w.id) and w.get("at") == "line") or not w.get("at") is String:
 			continue
 		var one := {"uid": whole(w.get("uid")), "id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else null, "at": w.at,
 			"line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}

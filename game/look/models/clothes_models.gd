@@ -503,6 +503,9 @@ static func _top(m: MeshKit, wide: float, long: float, color: Variant, sleeve: C
 
 
 static func _hung(m: MeshKit, id: String) -> void:
+	if Linen.PIECES.has(id):
+		LinenModels.hung(m, id)
+		return
 	match id:
 		"yellow_coat":
 			_top(m, 0.34, 0.68, Color("f2b632"), Color("f2b632"), 0.14)

@@ -5,7 +5,7 @@ extends "res://tests/faults_animals_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["marks", "drying", "rain", "odd_saves", "round_by_hand", "a_flower", "the_rail", "a_bath", "taking_in", "nothing_to_tell", "in_the_wind", "crabs_come", "whose_it_is", "given_back", "washed_from_their_page", "somebody_notices"]))
+		OS.set_environment("ONLY", ",".join(["marks", "drying", "rain", "odd_saves", "round_by_hand", "a_flower", "the_rail", "a_bath", "taking_in", "nothing_to_tell", "in_the_wind", "crabs_come", "whose_it_is", "given_back", "washed_from_their_page", "somebody_notices", "a_quilt", "a_towel", "linen_kept"]))
 
 
 func set_up(more := []) -> void:
@@ -410,3 +410,80 @@ func case_somebody_notices() -> void:
 	Folk.of(sim).today.clear()
 	Folk.of(sim).said.clear()
 	check(not says_so.call(Folk._line_for(sim, "nell", ["home"])), "and not of an empty one")
+
+
+func thing(id: String) -> Dictionary:
+	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)[0]
+
+
+func drawn_as(id: String) -> String:
+	return main.home.drawn(thing(id))
+
+
+## Off the bed, through the water, up on the line, and back with the sun in it.
+func case_a_quilt() -> void:
+	await set_up([["bed", 0, 3]])
+	var bed := thing("bed")
+	bed.skin = "pigface"
+	main.hands.keep_warm(int(bed.uid))
+	await touch_button("strip")
+	await until(func() -> bool: return main.pastimes.now == main.pastimes.named("suds"), "the quilt goes to the water")
+	var quilt := Linen.off(sim, bed)
+	check(quilt.get("dye") == "pigface" and drawn_as("bed") == "bed~bare", "in the colour of its bed, which is bare now")
+	await wait(1.5)
+	await swirl()
+	check(Laundry.is_wet(quilt), "it is wet")
+	main.pastimes.leave()
+	await wait(0.3)
+	main.dressing.touch_line(line(), on_screen(main.home.things[int(line().uid)].global_transform * (ObjectModels.peg(0) - Vector3(0, 0.32, 0))))
+	await until(func() -> bool: return quilt.at == "line", "a touch hangs it up")
+	check(not Wardrobe.wear(sim, int(quilt.uid), 0.0) and not Wardrobe.lend_to(sim, int(quilt.uid), "crab:1") and not Wardrobe.lend(sim, int(quilt.uid), 1) and not Wardrobe.dye(sim, int(quilt.uid), "sea_daisy"), "nobody wears a quilt")
+	Laundry.dry(sim, main.clock.now() + 50.0, 9.0)
+	check(quilt.get("aired") == true and quilt.at == "line", "dry, it waits on the line")
+	main.dressing.ask_hung(line(), int(quilt.peg))
+	await wait(0.8)
+	check(not main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind in ["wear", "down"]), "it can't be worn")
+	await touch_button("back")
+	await until(func() -> bool: return Linen.off(sim, bed).is_empty(), "it goes back")
+	check(drawn_as("bed") == "bed" and Wardrobe.items(sim).is_empty(), "on its bed")
+	sim.state.kitchen.hot_until_utc = null
+	main.wash_day.enjoy(bed)
+	check(Kitchen.is_hot(sim, main.clock.now()) and Linen.enjoy(sim, bed) == "", "and it is warm to lie in, once")
+	# Off again, and back without washing.
+	main.hands.keep_warm(int(bed.uid))
+	Linen.take(sim, bed, main.clock.now())
+	main.home.refresh()
+	check(Laundry.to_wash(sim).size() == 1, "whatever is off a bed goes in the next wash")
+	await touch_button("make")
+	await until(func() -> bool: return Linen.off(sim, bed).is_empty(), "it can go back as it is")
+
+
+## A towel is wet after a bath, and is back over the side in the end, whoever forgets it.
+func case_a_towel() -> void:
+	await set_up([["bath_tub", 0, 3]])
+	var bath := thing("bath_tub")
+	main.wash_day.out_of_bath(int(bath.uid))
+	var towel := Linen.off(sim, bath)
+	check(Laundry.is_wet(towel) and towel.at == "basket" and drawn_as("bath_tub") == "bath_tub~bare", "the towel is wet, and not on the bath")
+	check(Laundry.to_wash(sim).is_empty(), "it wants no washing")
+	main.wash_day.out_of_bath(int(bath.uid))
+	check(Wardrobe.items(sim).size() == 1, "there is only the one")
+	Laundry.dry(sim, main.clock.now() + 5000.0, 1.0)
+	check(Linen.off(sim, bath).is_empty() and Wardrobe.items(sim).is_empty(), "dry, it is back by itself")
+
+
+func case_linen_kept() -> void:
+	await set_up([["picnic_blanket", 0, 3]])
+	var rug := thing("picnic_blanket")
+	var cloth := Linen.take(sim, rug, main.clock.now())
+	Wardrobe.put_up(sim, int(cloth.uid), int(line().uid), 1, main.clock.now())
+	Wardrobe.ensure(sim, main.clock.now())
+	check(cloth.at == "line" and Wardrobe.about(cloth.id).slot == Linen.SLOT, "a cloth on the line is kept")
+	check(Friends.clothes_out(sim.state).size() == 1 and not Friends.clothes_out(sim.state)[0].has("of"), "friends see it there")
+	cloth.at = "worn"  # As an older build may have done with something it didn't know.
+	Wardrobe.ensure(sim, main.clock.now())
+	check(cloth.at == "basket", "nobody has it on")
+	sim.state.home.items.erase(rug)
+	Linen.tidy(sim)
+	main.home.refresh()
+	check(Wardrobe.items(sim).is_empty(), "without its thing there is none")
