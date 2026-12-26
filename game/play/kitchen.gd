@@ -224,8 +224,7 @@ func is_baked(dish: String) -> bool:
 func made_from(dish: String) -> String:
 	var from: Array = Kitchen.about(dish).from
 	if from.is_empty():
-		var islands := int(Kitchen.about(dish).get("islands", 0))
-		return game.words.recipes.islands[islands - 1] if islands > 0 else game.words.recipes.any
+		return game.words.recipes.any
 	return Sayings.capital(game.words.recipes["oven" if is_baked(dish) else "pot"].format({"what": Content.listed(from.map(_word))}))
 
 
@@ -249,7 +248,7 @@ func why_not(dish: String) -> String:
 	var says: Dictionary = game.words.recipes
 	var from: Array = Kitchen.about(dish).from
 	if from.is_empty():
-		return says.mix
+		return says.any + "."
 	if game.shore or game.together.away.on() or game.travel.seated:
 		return says.home
 	if busy() or game.together.sharing_pot():
@@ -258,12 +257,8 @@ func why_not(dish: String) -> String:
 	if not missing.is_empty():
 		return says.short.format({"what": Content.listed(missing.map(_word))})
 	if _fire_for(dish).is_empty():
-		var could := ["fire_ring", "stove", "bread_oven"].filter(func(id: String) -> bool: return Kitchen.dish_from(from, id == "bread_oven") == dish)
-		if game.rooms.on() and Rooms.garden(game.sim).items.any(func(i: Dictionary) -> bool: return i.id in could):
-			return says.elsewhere
-		if could.any(func(id: String) -> bool: return Rooms.house_with(game.sim, id).has("uid")):
-			return says.indoors
-		return says.needs_oven if is_baked(dish) else says.fire
+		var outside: bool = game.rooms.on() and Rooms.garden(game.sim).items.any(func(i: Dictionary) -> bool: return i.id in (["bread_oven"] if is_baked(dish) else ["fire_ring", "stove"]))
+		return says.elsewhere if outside else says.needs_oven if is_baked(dish) else says.fire
 	return ""
 
 

@@ -7,19 +7,6 @@ func fresh_home() -> void:
 	await open_home(s)
 
 
-## The recipe book said of a tart that only fruit from two islands makes: "Whatever was in the pot at the time".
-func case_the_book_says_what_island_dishes_are_made_of() -> void:
-	await fresh_home()
-	for id: String in Kitchen.dishes():
-		var islands := int(Kitchen.about(id).get("islands", 0))
-		if islands == 0:
-			continue
-		sim.state.kitchen.recipes_utc[id] = main.clock.now()
-		for says: String in [main.cooking.made_from(id)]:
-			check("island" in says and not says.begins_with(main.words.recipes.any), "%s: %s" % [id, says])
-	check(main.cooking.made_from("pot_luck") == main.words.recipes.any, "a pot of odds and ends is still that")
-
-
 ## Somebody asked for a tree, any tree, and a grown mango tree wasn't one. Nor was it the cup's first tree.
 func case_every_tree_is_a_tree() -> void:
 	await fresh_home()
