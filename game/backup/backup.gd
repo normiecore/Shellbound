@@ -67,12 +67,17 @@ func opened(state: Dictionary) -> void:
 	if game.keeper.holding and not state.is_empty():  # Back from another app, and the player hasn't answered yet.
 		return
 	_read_notes()
+	var home := str(state.get("save_id", ""))
+	if home != "" and _notes.get("home", home) != home:
+		copies.not_ours()
 	_before = _notes.merged(copies.to_notes(), true).duplicate(true) if game.keeper.holding else {}
 	if state.is_empty() and not _on_purpose:
 		copies.known.erase(copies.writer)  # Its own copies are the ones to offer.
 		copies.all.clear()  # What was found for the last try is no answer to this one. _look finds it again.
 		copies.began_again()
 		copies.fresh = true
+	elif state.is_empty():  # Once more, in case there was no room to write that down.
+		copies.began_again()
 	elif "water" in state.get("steps_seen", []) and float(state.last_seen_utc) - float(state.get("created_utc", 0.0)) > SETTLED:
 		copies.fresh = false
 	_since = HomeCopies.played_at(state) if not state.is_empty() else int(GameClock.time()) if _on_purpose else 0
@@ -80,6 +85,9 @@ func opened(state: Dictionary) -> void:
 	if game.save_file.went == SaveFile.Went.BACK:  # The last copy in iCloud may be newer than the home that could be opened here.
 		copies.fell_behind()
 		game.save_file.went = SaveFile.Went.WELL  # Once is enough. This is asked again each time the game comes back.
+	_notes.home = home
+	if home == "":  # It has no name yet.
+		_notes.erase("home")
 	_ask = {}
 	_asked = GameClock.time() < float(_notes.get("quiet_until", 0.0))
 	_open_for = 0.0
@@ -107,6 +115,7 @@ func put_away() -> void:
 func began_again() -> void:
 	_before = {}
 	copies.began_again()
+	_notes.erase("home")
 	if can():
 		_on_purpose = true
 		_write_notes()
@@ -183,6 +192,7 @@ func _keep() -> void:
 	copies.known[copy.writer] = copies.newest()[copy.writer].at  # Later than this one if the clock was ahead for a while.
 	_changed = false
 	_next = EVERY
+	_notes.home = copy.home
 	_write_notes()
 
 
@@ -269,10 +279,15 @@ func take(copy: Dictionary) -> void:
 	var was := copies.to_notes().duplicate(true)
 	var before := _before
 	_before = {}
+	var home: Variant = _notes.get("home")
 	copies.opened(copy)
+	_notes.home = str(state.get("save_id", ""))
 	if not _write_notes() or not game.save_file.write(state):
 		_before = before
 		copies.from_notes(was)
+		_notes.home = home
+		if home == null:
+			_notes.erase("home")
 		_write_notes()
 		game.hud.say(game.words.backup.no_room)
 		return
@@ -309,21 +324,20 @@ func _put_by(copy: Dictionary) -> bool:
 	return true
 
 
-## Going back and forth between two homes must not push out a third that was put by long ago.
+## Going back and forth between two homes must not push out a third that was put by long ago, nor one that somebody left for
+## an earlier day of the same home. So only what another one here was carried on from may go.
 func _thin_spares(folder: String) -> void:
 	var there := Array(DirAccess.get_files_at(folder))
 	if there.size() <= SPARES:
 		return
 	# Only the time before the underscore: to_int() on the whole name would run the digits after it on to the end.
 	there.sort_custom(func(a: String, b: String) -> bool: return a.get_slice("_", 0).to_int() > b.get_slice("_", 0).to_int())
-	var seen := {}
-	var spare := []
+	var all := {}
 	for file: String in there:
 		var copy := HomeCopies.read(FileAccess.get_file_as_string(folder + "/" + file))
-		var home: String = str(copy.get("home", copy.get("writer", "")))
-		if seen.has(home):
-			spare.append(file)
-		seen[home] = true
+		all[file] = copy if not copy.is_empty() else {"writer": "", "at": file.get_slice("_", 0).to_int(), "came_from": []}  # What can't be read counts as one home.
+	var spare := there.filter(func(file: String) -> bool:
+		return all.values().any(func(c: Dictionary) -> bool: return HomeCopies.goes_on(c, all[file])))
 	for i in mini(there.size() - SPARES, spare.size()):
 		DirAccess.remove_absolute(folder + "/" + spare.pop_back())
 
@@ -343,7 +357,13 @@ func _older() -> Array:
 	for file: String in game.save_file.kept():
 		var state := SaveFile.decode(FileAccess.get_file_as_string(file))
 		if not state.is_empty():
-			out.append(copies.wrap(state, _this_phone()))
+			var copy := copies.wrap(state, _this_phone())
+			# The name and the past here are not this one's. For an older day of this home, nothing says how far it had been
+			# played, so the home as it is now is never taken to be in it.
+			var same: bool = copy.home == str(game.sim.state.get("save_id"))
+			copy.merge({"writer": HomeCopies.new_name(), "came_from": copies.came_from + [copies.writer] if same else [],
+				"came_at": copies.came_at.merged({copies.writer: 0}, true) if same else {}}, true)
+			out.append(copy)
 	return out
 
 

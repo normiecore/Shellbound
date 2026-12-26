@@ -8,7 +8,7 @@ extends "res://tests/together_test.gd"
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
-	await play([come, asking, not_now, putting_down, a_change_of_mind, small_phone, changes_hands, two_guests, answer_lost, phone_put_away, never_arrived])
+	await play([come, asking, not_now, putting_down, a_change_of_mind, small_phone, changes_hands, two_guests, answer_lost, phone_put_away, same_moment, never_arrived])
 	finish("Swap play test")
 
 
@@ -328,6 +328,29 @@ func phone_put_away() -> void:
 	ben.together.woke()
 	await until(func() -> bool: return not part("ben").is_on(), "his closes when he is back", 20.0)
 	check(everything() == before, "and nothing has moved")
+
+
+## Ann puts one more thing down in the very moment in which Ben says that he is happy. Hers counts, nothing moves, and neither
+## is left alone with an open page.
+func same_moment() -> void:
+	var before := everything()
+	await wait(4.0)
+	await start("ben", "ann")
+	await accept("ann", "ben")
+	await until(func() -> bool: return both("ann", "ben"), "one where both are quick")
+	await touch_card("ben", 0, "lantern")
+	await touch_card("ann", 0, "glass")
+	await wait(1.6)
+	await press("ann", "I'm happy with this")
+	await until(func() -> bool: return part("ben").swap.are_they_happy(), "Ann is happy")
+	part("ben").swap.be_happy(true)
+	part("ben").changed()
+	part("ann").swap.set_give(phones.ann.sim, index_of("ann", 0, "stone"), 2)
+	part("ann").changed()
+	check(part("ben").is_changing_hands(), "his things are on their way")
+	await until(func() -> bool: return not part("ben").is_on() and not part("ann").is_on(), "both pages close", 10.0)
+	check(everything() == before, "and everything is where it was")
+	check(phones.ben.sim.state.swaps.waiting.is_empty() and not phones.ben.sim.state.friends.has("on_way"), "with nothing left in doubt")
 
 
 ## Ben's last word never got there, so it didn't happen.
