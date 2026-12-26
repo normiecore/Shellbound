@@ -6,7 +6,7 @@ var _tale := -1
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match Hanging.of(thing.id):
-		"bed", "bed_roll":
+		"bed", "bed_roll", "wide_bed", "wide_bed_roll":
 			used(thing)
 			game._lie_down(thing)
 		"armchair":
@@ -23,7 +23,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 			go_to(thing, _clothes.bind(thing))
 		"mirror":
 			_before(thing, _clothes.bind(thing))
-		"bookcase":
+		"bookcase", "low_bookcase", "wide_bookcase":
 			go_to(thing, _read)
 		_:
 			return false

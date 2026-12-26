@@ -513,7 +513,7 @@ func _seat_near() -> Dictionary:
 	var best := {}
 	var near := SEAT_NEAR
 	for item: Dictionary in game.here_sim().state.home.items:
-		if (item.id in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] or FurnitureModels.has(item.id) and ObjectModels.is_seat(item.id) and ObjectModels.seat(item.id)[2] != "lie") \
+		if (Sizes.kind(item.id) in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] or FurnitureModels.has(item.id) and ObjectModels.is_seat(item.id) and ObjectModels.seat(item.id)[2] != "lie") \
 				and game.here_sim().terrace_of(Sim.tile_of(item)) == game.here_sim().terrace_of(game.walker.tile):
 			var gap: float = game.here_home().things[int(item.uid)].position.distance_to(game.person.position)
 			if gap < near and game.uses.can_sit(item):

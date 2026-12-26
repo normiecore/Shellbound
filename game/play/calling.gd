@@ -18,7 +18,7 @@ func _call(thing: Dictionary) -> void:
 ## What has just been put down says what a touch does, until one of its kind has been touched once. In no other way does a
 ## touch depend on when it comes: it always does what the thing is for, and turning is a token beside it.
 func introduce(thing: Dictionary) -> void:
-	if game.words.touches.has(thing.id) and not game.sim.seen("touched:" + thing.id):
+	if game.words.touches.has(thing.id) and not game.sim.seen("touched:" + Sizes.kind(thing.id)):
 		game._called = {"uid": int(thing.uid), "left": Hands.WARM, "does": game.words.hints.touch_to % game.words.touches[thing.id]}
 
 

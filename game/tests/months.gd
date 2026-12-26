@@ -372,6 +372,16 @@ func tend(busy: float) -> void:
 			sim.care(p, t)
 			Jobs.watched(sim, "water")
 		t += 1.0
+	for c: Dictionary in Kin.about(sim):  # Those who carry go there and back at once.
+		for go in 9:
+			var what := Jobs.next_load(sim, c, t)
+			if what.is_empty():
+				break
+			if what.way == "out":
+				Refine.collect(sim, what.machine, t)
+			elif Refine.fill(sim, what.machine, what.n, t) == 0 or int(sim.state.bag.materials.get(what.of, 0)) < Jobs.KEEPS:
+				fault("somebody carried more than there was to spare", str(what))
+			Jobs.did(sim, c)
 	for c: Dictionary in Kin.about(sim):  # And what those who have learnt it do while somebody is at home.
 		for go in 9:
 			var bed := Jobs.next(sim, c, t)
@@ -830,6 +840,7 @@ func yard() -> void:
 		var about: Dictionary = Refine.MACHINES[machine.id]
 		if Refine.collect(sim, machine, t) > 0:
 			sim.mark_seen("made:" + about.to)
+			Jobs.watched(sim, "carry")
 		if int(sim.state.bag.materials.get(about.to, 0)) < 16 and Refine.fill(sim, machine, r.randi_range(1, 6), t) > 0:
 			sim.mark_seen("used:" + machine.id)
 
@@ -1085,7 +1096,7 @@ func ledger() -> Dictionary:
 		for id: String in Shelf.shows(item):
 			add.call("find", id)
 		for held: Variant in [item.get("holds")] + Holds.on(item):
-			if held != null:
+			if held != null and not held.has("done"):  # What was eaten at the table is gone, and only its plate is left.
 				add.call({"keepsake": "find", "dish": "bowl", "gift": "gift", "thing": "thing"}[held.kind], held.id)
 	for plant: Dictionary in Rooms.plants(sim) + sim.state.bag.get("potted", []):
 		add.call("plant", plant.id)

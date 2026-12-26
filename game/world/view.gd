@@ -58,6 +58,7 @@ const LIMITS := {
 
 const PARTS := ["yaw", "pitch", "distance", "fov", "lift"]
 const STEEPEST := 1.3  ## As far down as it looks to see over something.
+const WHOLE := 0.7  ## Metres below the point it circles that it still looks over a hill at, so that more than a hat shows.
 const BLINK := 0.2  ## Seconds the old picture is held while the next view is made ready behind it.
 const MELT := 0.5  ## Seconds it then takes to melt into that.
 const WIDE := 1.3  ## Radians. A view never swings further than this in one quick sweep, which makes people dizzy. It melts instead.
@@ -95,6 +96,7 @@ var _slide := Vector3.ZERO
 var _lean := Vector3.ZERO
 var _focus := Vector3.ZERO
 var _fresh := true
+var borrowed := {}  ## How the player had it, as kept() gives it, while they are being shown something (play/look_in.gd).
 var _swinging: Tween  ## What is turning or moving the view by itself just now. It ends when the view is put back.
 var _easing: Tween
 
@@ -164,6 +166,9 @@ func reframe(to: String) -> void:
 
 ## To a view made up on the spot, from wherever it is now. See `framed`.
 func frame(what: Dictionary, how_far := []) -> void:
+	for t: Tween in [_swinging, _easing]:  # Or it would go on moving this one.
+		if t:
+			t.kill()
 	framed = what
 	reach = how_far
 	shot = "framed"
@@ -184,7 +189,7 @@ func frame(what: Dictionary, how_far := []) -> void:
 
 ## What the player's own hand has done to this view, to give to unframe() later.
 func kept() -> Dictionary:
-	return {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
+	return borrowed.duplicate() if not borrowed.is_empty() else {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
 
 
 ## Back from such a view to the one before, just as the player had it, from wherever it is now.
@@ -261,6 +266,22 @@ func ease_to(where: Dictionary, seconds: float) -> void:
 	_easing = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for what: String in where:
 		_easing.tween_property(self, what, where[what], seconds)
+
+
+## The same, slowly, to something the player wants to see. Where that would be a wide sweep it melts instead, and with less
+## movement always. Returns whether it is on its way, and not there already behind the old picture.
+func glide(where: Dictionary, seconds: float) -> bool:
+	if _swinging:
+		_swinging.kill()
+	if _easing:
+		_easing.kill()
+	if still or absf(where.turn - turn) > WIDE:
+		for what: String in where:
+			set(what, where[what])
+		blink()
+		return false
+	ease_to(where, seconds)
+	return true
 
 
 func recentre() -> void:
@@ -377,9 +398,10 @@ func _steeper(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 	var reach := minf(far * cos(pitch), 24.0)
 	var d := 0.6
 	while d < reach:
+		var low := from.y - WHOLE * smoothstep(1.2, 3.0, d)  # Further off than a step in the ground, it sees over it to their feet.
 		for k: float in [-1.0, 0.0, 1.0]:
-			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - from.y, d))
-		d += 0.4 if d < 6.0 else (0.6 if d < 14.0 else 1.2)
+			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - low, d * 0.96))  # The top may be between two steps.
+		d += 0.4 if d < 14.0 else 0.8  # Rocks have steep sides.
 	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 
 

@@ -9,6 +9,7 @@
 {"id": "towel_rail", "name": "Towel rail", "cost": {"driftwood": 1, "fibre": 1}, "tags": ["wall"], "after": [{"made": "washstand"}], "pocket": "indoors",
  "about": "It hangs on a wall. The towel is always dry, which nobody can explain.",
  "idea": "You dried your hands on me. I'd like there to be a towel."},
+{"id": "long_sofa", "name": "Sofa for three", "found": true, "cost": {}, "size": [3, 1], "tags": ["rest"], "pocket": "sizes", "short": "Long sofa", "about": "Room for the one who only wanted to stand."},
 {"id": "sofa", "name": "Sofa for two", "short": "Sofa", "cost": {"driftwood": 4, "fibre": 5}, "size": [2, 1], "tags": ["rest"], "day": 20, "turn": 75, "after": [{"made": "armchair"}], "pocket": "indoors",
  "about": "Room for you and one more. It dips in the middle, so you end up friends.",
  "idea": "That armchair is a very good chair for one. I've noticed there are often two of us."},

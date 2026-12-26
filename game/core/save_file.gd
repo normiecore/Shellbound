@@ -230,6 +230,7 @@ func _thin_out(kind: String, most: int) -> void:
 ##   2  the floor above, and what House.SINCE says
 ##   3  edging indoors, and what is tall or still being built in a room (House.stands_since)
 ##   4  what hangs on a wall (Hanging.since), and more squares of garden than Land.PLAIN
+##   5  a plant that stands in water (Cuttings.IN_WATER), or one of the player's own ashore (Wild.is_own)
 ##   6  a room upstairs in a cottage (Loft.since)
 static func version_of(state: Dictionary) -> int:
 	var out := 1
@@ -240,7 +241,15 @@ static func version_of(state: Dictionary) -> int:
 		squares += int(item is Dictionary and item.get("id") is String and item.id in [Land.BOARDS, Land.LAWN])
 	if squares > Land.PLAIN:
 		out = 4
+	if state.home.get("plants", []).any(func(p: Variant) -> bool: return p is Dictionary and p.get("id") is String and p.id in Cuttings.IN_WATER) or _has_own_ashore(state):
+		out = 5
 	return maxi(maxi(out, House.stands_since(state)), maxi(Hanging.since(state), Loft.since(state)))
+
+
+static func _has_own_ashore(state: Dictionary) -> bool:
+	var wild: Variant = state.get("wild")
+	return wild is Dictionary and wild.values().any(func(here: Variant) -> bool:
+		return here is Dictionary and here.values().any(func(it: Variant) -> bool: return it is Dictionary and it.has("own")))
 
 
 static func stamp(state: Dictionary) -> void:

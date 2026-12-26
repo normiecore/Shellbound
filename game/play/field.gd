@@ -4,6 +4,7 @@ extends Node
 ## place adds of its own. The rules are in core/fields.gd, and world/field.gd draws it.
 
 const PICKS := "row"  ## What Pick does here: a row at a time.
+const SOWS := "sow_row"  ## And for sowing it from end to end.
 const PACE := 0.42  ## Seconds a bed takes to plough.
 
 var game: Node
@@ -306,7 +307,7 @@ func fill(_cloth: Cloth) -> void:
 			game.satchel.add_potted(each[1])
 
 
-## A seed goes in here and all along the row, as far as they last. A dug-up plant is one, and goes where it was meant.
+## One seed for each touch, or a dug-up plant. A button beside it plants the rest of the row (`sow_on`).
 func act(thing: Dictionary) -> void:
 	game.hud.cloth.open = false
 	game.hud.hush()
@@ -315,10 +316,9 @@ func act(thing: Dictionary) -> void:
 	var now: float = game.clock.now()
 	if not Fields.put_in(game.sim, _place, _bed, thing.kind, thing.id, now):
 		return
-	if thing.kind == "seed":
-		Fields.sow_row(game.sim, _place, Fields.row_of(_bed), thing.id, now)
 	_do("dig", "scoop")
 	_after(_place)
+	game.wild.touched_bed(self, game.ashore.part(), _bed)
 
 
 func _pick(place: String, row: int) -> void:
@@ -345,7 +345,7 @@ func gathered(got: Dictionary, from: Callable) -> void:
 	var said := PackedStringArray()
 	for id: String in n:
 		var gift: String = game.content.plants[id].gift
-		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + (game.words.fields.and_seed if seeds.has(id) else ""))
+		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + ((game.words.cuttings.and_one if Cuttings.is_one(id) else game.words.fields.and_seed) if seeds.has(id) else ""))
 	if said.size() > Hud.GOT_LINES:  # No more than that can be read beside the satchel.
 		var rest := said.size() - Hud.GOT_LINES + 1
 		said = said.slice(0, -rest)
@@ -370,6 +370,20 @@ func plant_at(place: String, b: String) -> Array:
 
 func is_ripe(place: String, b: String) -> bool:
 	return Fields.has_gift(game.sim, place, b, game.clock.now())
+
+
+## More of the same seed, and room for it in the row.
+func can_sow_on(place: String, b: String) -> bool:
+	var id: String = Fields.beds(game.sim, place).get(b, {}).get("id", "")
+	return int(game.sim.state.bag.seeds.get(id, 0)) > 0 and Fields.suits(game.sim, place, id) \
+			and Array(Fields.empty_beds(game.sim, place)).any(func(each: String) -> bool: return Fields.row_of(each) == Fields.row_of(b))
+
+
+func sow_on(place: String, b: String) -> void:
+	if Fields.sow_row(game.sim, place, Fields.row_of(b), Fields.beds(game.sim, place)[b].id, game.clock.now()).is_empty():
+		return
+	_do("dig", "scoop")
+	_after(place)
 
 
 func pick_ripe(place: String, b: String) -> void:

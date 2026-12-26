@@ -34,7 +34,7 @@ static func room_turned(sim: Sim, thing: Dictionary, turn: int, about: Vector2, 
 
 ## What grew in a pot can't stay on a rug or on floorboards without the pot. It waits in the satchel.
 static func _off_the_rug(sim: Sim, plant: Dictionary) -> void:
-	if not plant.is_empty() and not sim.can_plant(Sim.tile_of(plant), int(plant.uid)):
+	if not plant.is_empty() and not sim.can_plant(Sim.tile_of(plant), int(plant.uid), plant.id):
 		MakeSpace.lift_out(sim, plant, sim.state.last_seen_utc)
 
 
@@ -158,7 +158,7 @@ static func was_made(sim: Sim, id: String, now: float, by_hand: bool) -> void:
 static func move_thing(sim: Sim, thing: Dictionary, tile: Vector2i, turn: int) -> bool:
 	var uid := int(thing.uid)
 	if thing.has("stage"):
-		if not sim.can_plant(tile, uid):
+		if not sim.can_plant(tile, uid, thing.id):
 			return false
 	else:
 		if not sim.can_place(thing.id, tile, turn, uid):

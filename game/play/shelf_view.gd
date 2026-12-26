@@ -10,7 +10,8 @@ const REACH := 34.0  ## Points from a place that a touch is still for it.
 const FAR_REACH := 30.0  ## The same in the garden, where things are small.
 const HOLD_REACH := 13.0  ## The same for a finger that rests on a table: right on what lies there, or the table comes up.
 const FRAMES := {  # How far down it looks, how much of the world is seen from top to bottom, and how large the thing is.
-	"keepsake_shelf": [0.26, 3.1, Vector3(1.0, 1.2, 0.4)], "cabinet": [0.24, 4.8, Vector3(1.9, 1.35, 0.4)], "table": [0.72, 2.6, Vector3(0.9, 0.6, 0.8)],
+	"keepsake_shelf": [0.26, 3.1, Vector3(1.0, 1.2, 0.4)], "cabinet": [0.24, 4.8, Vector3(1.9, 1.35, 0.4)], "table": [0.72, 2.6, Vector3(0.9, 0.6, 0.8)], "long_table": [0.72, 3.9, Vector3(1.9, 0.6, 0.8)],
+	"narrow_cabinet": [0.24, 3.8, Vector3(1.0, 1.35, 0.4)], "one_wall_shelf": [0.12, 2.6, Vector3(1.0, 2.5, 0.4)], "three_wall_shelf": [0.12, 3.6, Vector3(1.0, 2.5, 0.4)],
 	"low_shelf": [0.26, 4.4, Vector3(1.9, 0.75, 0.4)], "tall_shelf": [0.22, 4.1, Vector3(1.0, 1.66, 0.4)], "wide_shelf": [0.24, 4.8, Vector3(1.9, 1.2, 0.4)],
 	"low_table": [0.72, 2.4, Vector3(0.9, 0.4, 0.8)], "hung_keepsake_shelf": [0.12, 3.1, Vector3(1.0, 2.5, 0.4)]}
 const TO_FIND := ["k_sea_glass", "k_paper_boat", "k_spoon", "k_kite_bow", "k_button", "k_key", "k_glass_float", "k_old_mitten", "k_blue_feather", "k_ice_bell"]  ## What a free place may show the shape of. Never what lies in a hidden spot.
@@ -63,7 +64,7 @@ func open(on: Dictionary) -> void:
 	_anchor.global_transform = node.global_transform.orthonormalized()
 	var frame: Array = FRAMES[on.id]
 	var front := _anchor.global_basis.z
-	game.close.look_at_thing(_anchor, frame[2], {"front": atan2(front.x, front.z) if on.id != "table" else INF, "pitch": frame[0], "high": frame[1], "low": LOW}, _stays)
+	game.close.look_at_thing(_anchor, frame[2], {"front": atan2(front.x, front.z) if on.id not in Shelf.TABLES else INF, "pitch": frame[0], "high": frame[1], "low": LOW}, _stays)
 	_say_what()
 
 
@@ -267,7 +268,7 @@ func _draw() -> void:
 	var on := thing()
 	if on.is_empty() or not game.home.things.has(_uid):
 		return
-	var kind := "keepsake" if on.id != "table" or not game.sim.state.bag.keepsakes.is_empty() else "dish"
+	var kind := "keepsake" if on.id not in Shelf.TABLES or not game.sim.state.bag.keepsakes.is_empty() else "dish"
 	var next := _next(kind)
 	for place: int in _free():
 		var at := _spot(on, place) + Vector3(0, 0.10, 0)

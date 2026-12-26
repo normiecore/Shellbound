@@ -189,7 +189,7 @@ static func _still_stands(sim: Sim, trial: Sim, step: Dictionary) -> bool:
 
 static func _stands(thing: Dictionary, sim: Sim) -> bool:
 	if thing.has("stage"):
-		return sim.can_plant(Sim.tile_of(thing), int(thing.uid))
+		return sim.can_plant(Sim.tile_of(thing), int(thing.uid), thing.id)
 	return sim.can_place(thing.id, Sim.tile_of(thing), int(thing.get("turn", 0)), int(thing.uid))
 
 

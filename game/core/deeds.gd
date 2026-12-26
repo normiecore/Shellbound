@@ -254,7 +254,8 @@ static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
 		"talks":
 			return ids.reduce(func(sum: int, id: String) -> int: return sum + int(sim.state.people.get(id, {}).get("talks", 0)), 0)
 		"placed":
-			return Rooms.items(sim).filter(func(i: Dictionary) -> bool: return i.id in ids).size()
+			var kinds := ids.map(Sizes.kind)  # Whichever size it has.
+			return Rooms.items(sim).filter(func(i: Dictionary) -> bool: return Sizes.kind(i.id) in kinds).size()
 		"tag":
 			return Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return _tagged(sim.content.objects, i.id, ids)).size() \
 					+ Rooms.garden(sim).plants.filter(func(p: Dictionary) -> bool: return sim.is_grown(p) and _tagged(sim.content.plants, p.id, ids)).size()

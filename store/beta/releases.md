@@ -13,6 +13,20 @@ page is not about it.
 ## Next build
 
 New
+- Take the rod off your crab and carry it ashore, with a small bucket. Look for rings on the water.
+- Once a place's story is done, take a cutting from its trees and grow it at home. You can also clear the wild ones there and plant something of your own.
+- More furniture comes in sizes.
+- Begin a storehouse, a saw or a kiln with what you have, and fill it as you find more.
+- In the fields and beds ashore, a touch now plants one seed. A button beside it plants the rest.
+
+Fixed
+- "Show me" takes you right up to what it means.
+- Hills and rocks no longer hide you on the beaches.
+- Full gardens and beaches are lighter to draw.
+
+## 20261226.1118
+
+New
 - Visit friends whenever you like, whether they're in or out. When you're both playing, you see each other. You both need this version.
 - All your friends are on one page, and an invitation is a link they tap.
 - Give a friend anything from your satchel, or swap things when you're in the same garden.

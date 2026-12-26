@@ -47,6 +47,7 @@ const ARMS_ASIDE := 6
 const FEELERS_ASIDE := 8
 # The joints of the limbs: three for each leg, then four for each arm.
 const ARM := 18
+const LIMB_PIECES := [[0, 1, 2, 6, 7, 8, 12, 13, 14], [3, 4, 5, 9, 10, 11, 15, 16, 17], [18, 19, 20, 21], [22, 23, 24, 25]]  ## The limbs are drawn as these: the legs of each side, and each arm.
 
 var back := Node3D.new()
 var tuck_for := 0.0  ## Seconds left hiding in the shell.
@@ -100,6 +101,7 @@ var _face := Rig.new()
 var _limbs := Rig.new()
 var _drawn_at := PackedVector3Array()  ## Where the hinge of each part of a limb was drawn.
 var _boxes: Array[AABB] = []
+var _head_box := AABB()  ## Round the head and what doesn't stick out of it far: mouth, nibs and all.
 var _head := Transform3D.IDENTITY
 var neck := Node3D.new()  ## Goes wherever the head goes, for what it wears there.
 var _eye_at: Array[Vector3] = [EYE_REST * Vector3(-1, 1, 1), EYE_REST]
@@ -208,6 +210,7 @@ func _build_face() -> void:
 	_face.material_override = _look.joined
 	_body.add_child(_face)
 	var parts := [[CrabParts.head(), "head"]]
+	_head_box = (parts[0][0] as Mesh).get_aabb().grow(1.2)
 	var pair := func(called: String, at: Vector3, from: String) -> void:
 		for i in 2:
 			_face.joint(called + str(i), at * Vector3(-1.0 if i == 0 else 1.0, 1, 1), from + str(i) if from != "head" else from)
@@ -279,7 +282,7 @@ func _build_limbs() -> void:
 		add.call(CrabParts.palm(s), CLAWS[i])
 		add.call(CrabParts.finger(s), CLAWS[i])
 	_limbs.lighten_shadow()
-	_limbs.wear(parts)
+	_limbs.wear_apart(LIMB_PIECES.map(func(piece: Array) -> Array: return piece.map(func(i: int) -> Array: return parts[i])))
 
 
 ## Puts a part of a limb with its hinge here, in the crab's own space.
@@ -339,23 +342,34 @@ func limbs() -> Array:
 	return out
 
 
-## Its face and its limbs are each one drawing, which the graphics chip takes on whole however little of it is in the picture.
-## So whichever has nothing in the picture is left out. Its shadow stays.
+## Its face is one drawing and its limbs are four, and the graphics chip takes on each of them whole however little of it is
+## in the picture. So whichever has nothing in the picture is left out. Its shadow stays.
 func leave_out_unseen(camera: Camera3D) -> void:
 	var sides := camera.get_frustum()
 	var seen := func(at: Vector3, wide: float) -> bool:
 		return sides.all(func(side: Plane) -> bool: return side.distance_to(at) < wide * SIZE)
-	var face_in: bool = seen.call(_face.spot(HEAD, Vector3.ZERO), 3.2) or seen.call(eye(0), 1.6) or seen.call(eye(1), 1.6)
+	var face_in: bool = not OutOfFrame.is_beside(_head_box, _face.global_transform * _face.of(HEAD), sides) or seen.call(eye(0), 1.6) or seen.call(eye(1), 1.6)
 	for i in 2:
 		for k: int in range(1, 7):
 			face_in = face_in or seen.call(_face.spot(_face.names["feeler%d_%d" % [i, mini(k, 5)]], CrabParts.FEELER[k] * Vector3(i * 2.0 - 1.0, 1, 1)), 1.6)
 	_face.layers = int(face_in)
-	_limbs.layers = int(limbs().any(func(each: Array) -> bool:
-		var to: Transform3D = each[0]
-		var half := (each[1] as AABB).size * 0.5
-		var middle := to * (each[1] as AABB).get_center()
-		return sides.all(func(side: Plane) -> bool:
-			return side.distance_to(middle) < absf(side.normal.dot(to.basis.x)) * half.x + absf(side.normal.dot(to.basis.y)) * half.y + absf(side.normal.dot(to.basis.z)) * half.z + 0.1)))
+	var parts := limbs()
+	var some := 0
+	for k in _limbs.pieces.size():
+		_limbs.pieces[k].layers = int(LIMB_PIECES[k].any(func(i: int) -> bool: return not OutOfFrame.is_beside(parts[i][1], parts[i][0], sides, 0.1)))
+		some += _limbs.pieces[k].layers
+	_limbs.layers = int(some == _limbs.pieces.size())  # Then one drawing of it all does.
+	if _limbs.layers:
+		for piece in _limbs.pieces:
+			piece.layers = 0
+
+
+## All of it, for a picture taken from somewhere else.
+func leave_nothing_out() -> void:
+	_face.layers = 1
+	_limbs.layers = 1
+	for piece in _limbs.pieces:
+		piece.layers = 0
 
 
 ## What a ray meets first: {"what": eye, face, claw, leg or shell, "side": 0 or 1, "along": how far}, or nothing.

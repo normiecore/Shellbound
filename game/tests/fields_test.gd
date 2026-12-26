@@ -73,6 +73,9 @@ func test_climates() -> void:
 			seeds(sim, id, 1)
 			if place == "dunes":
 				sheltered(sim)
+			if id in Cuttings.IN_WATER:
+				check(not Fields.put_in(sim, place, "0_0", "seed", id, START), "%s stays out of the earth at %s" % [id, place])
+				continue
 			check(Fields.put_in(sim, place, "0_0", "seed", id, START), "%s goes in at %s" % [id, place])
 			var hours: float = content.plants[id].grow_hours * (0.5 if id in at_home[place] else 1.0)
 			check(Fields.stage(sim, place, "0_0", START + hours * H * 0.49) == 0 and Fields.stage(sim, place, "0_0", START + hours * H * 0.51) == 1, "%s is young half way at %s" % [id, place])
