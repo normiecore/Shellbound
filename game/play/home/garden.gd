@@ -436,12 +436,19 @@ func act(choice: Dictionary) -> void:
 		"trellis": _climb(thing, choice.id)
 		"flower_stand": _stand_in(thing, _slot, choice.id)
 		"scarecrow":
-			if Wardrobe.lend(game.sim, int(choice.id), int(thing.uid)):
-				used(thing)
+			if lend(thing, int(choice.id)):
 				gesture("tie", 0.4)
-				game.home.refresh()
-				game.home.pop(int(thing.uid), 0.10)
-				game.sound.effect("cloth", 0.95, 0.9)
+
+
+## Something from the basket or a line goes on it, chosen from the tray or let go over it.
+func lend(crow: Dictionary, uid: int) -> bool:
+	if not Wardrobe.lend(game.sim, uid, int(crow.uid)):
+		return false
+	used(crow)
+	game.home.refresh()
+	game.home.pop(int(crow.uid), 0.10)
+	game.sound.effect("cloth", 0.95, 0.9)
+	return true
 
 
 ## Flowers in jars and a jar not yet taken go back first. What a trellis grows, it keeps. Clothes come off in Wardrobe.
