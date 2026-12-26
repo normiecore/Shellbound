@@ -1153,6 +1153,7 @@
     "wants": "Still to go in: {wants}.",
     "more": "It's coming along. Still to go in: {wants}.",
     "done": "That's the last of it. The {thing} is up.",
+    "bare": "Four huts or cottages can be furnished, and you have four already. One more would stay bare inside.",
     "given_back": "Everything that went into it is in your satchel again."
   },
   "cups": {
@@ -1197,6 +1198,7 @@
     "worn": "That's on. Touch it again to take it off.",
     "worn_new": "To take it off, touch it in the sewing basket.",
     "dye": "Pull it up, and let go over something you're wearing or something on the line.",
+    "dye_out": "Plain water. Pull it up, and let go over something dyed. It gets its own colour back.",
     "dye_missed": "Let go over the thing you want to colour.",
     "no_food": "Nothing to cook yet. Greens, roots and berries from the garden all go in.",
     "fire_lit": "Touch it again to cook.",
