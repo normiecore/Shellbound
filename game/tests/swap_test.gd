@@ -12,7 +12,7 @@ var now := 1766700000.0
 
 func _initialize() -> void:
 	OS.add_logger(ears)
-	for test: String in ["agree", "change_takes_it_back", "late_words", "too_much", "deal_twice", "not_what_was_said", "gone_meanwhile", "put_right_later", "nonsense", "a_full_satchel", "mended"]:
+	for test: String in ["agree", "change_takes_it_back", "late_words", "too_much", "deal_twice", "not_what_was_said", "gone_meanwhile", "put_right_later", "the_very_one", "many_in_doubt", "nonsense", "a_full_satchel", "mended"]:
 		var before := failures.size()
 		call("test_" + test)
 		check(ears.mistakes.is_empty(), "the game stumbles: " + ", ".join(ears.mistakes))
@@ -185,6 +185,49 @@ func test_put_right_later() -> void:
 	var gone := home({})
 	gone.state.swaps = a.state.swaps.duplicate(true)
 	check(Swap.settle(gone, air({"id": off.id}.merged(Swap.gift_for(b, off.id))), {}) != null and int(gone.state.bag.materials.glass) == 1, "even if it is gone")
+
+
+## While a swap is in doubt he makes another pot, and somebody gives him another arch. Those aren't what he swapped away.
+func test_the_very_one() -> void:
+	var pot := func(up: float) -> Dictionary: return {"id": "clay_pot", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.push(Pottery.lump(), 0.5, 0.0, up)})}
+	var arch := func(by: String) -> Dictionary: return {"id": "small_driftwood_arch", "from_place": "long_sand", "skin": null, "by": [by], "built_utc": 77.0}
+	for of: Callable in [pot, arch]:
+		var one: Dictionary = of.call(0.03 if of == pot else "n_fern")
+		var other: Dictionary = of.call(-0.03 if of == pot else "n_hazel")
+		var a := home({}, {}, [])
+		var b := home({}, {"glass": 5})
+		a.state.bag.stored_items = [one.duplicate(true)]
+		var s := ready(a, b)
+		var off: Dictionary = s[0].set_off(a, now)
+		s[1].close_deal(b, air(off.words), now)
+		Friends.settle(a, off.sent, false)
+		a.state.bag.stored_items.append(other.duplicate(true))
+		var kept := Sim.new(content, 4)
+		kept.resume(SaveFile.decode(SaveFile.encode(a.state)), now + 86400.0)
+		Swap.settle(kept, air({"id": off.id}.merged(Swap.gift_for(b, off.id))), {})
+		var left: Array = kept.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id == one.id)
+		check(left.size() == 1 and Friends.story_of(left[0]) == Friends.story_of(other), "the other %s stays, and only that: %s" % [one.id, left])
+		# He has put the first one out by now. Nothing else goes in its place.
+		var out := home({}, {}, [])
+		out.state.bag.stored_items = [other.duplicate(true)]
+		Presents.let_go(out, off.sent.gift)
+		check(out.stored_count(one.id) == 1, "another %s isn't taken for it" % one.id)
+
+
+## The line is bad for a whole evening. Whatever a keeper has let go is still remembered.
+func test_many_in_doubt() -> void:
+	var a := home({}, {"glass": 8})
+	var b := home({"ginger": 8})
+	var ids := []
+	for i in 8:
+		var s := ready(a, b)
+		var off: Dictionary = s[0].set_off(a, now + i)
+		s[1].close_deal(b, air(off.words), now + i)
+		Friends.settle(a, off.sent, false)
+		ids.append(off.id)
+	for id: String in ids:
+		Swap.settle(a, air({"id": id}.merged(Swap.gift_for(b, id))), {})
+	check(int(a.state.bag.gifts.get("ginger", 0)) == 8 and int(b.state.bag.materials.glass) == 8 and int(a.state.bag.materials.glass) == 0, "all eight are put right: %s" % [a.state.bag.gifts])
 
 
 func test_nonsense() -> void:
