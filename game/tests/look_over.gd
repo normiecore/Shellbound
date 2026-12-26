@@ -47,6 +47,13 @@ var PAGES := {
 		main.hopes.open_page()
 		main.hopes.page._unrolled = Tasks.open(main.sim, main.words)[0].id
 		main.hopes.page._lay(false),
+	"mind_ready": func() -> void:  # Something to take to somebody: two answers, side by side.
+		Favours.of(main.sim).done.erase("f_bun")
+		Favours.of(main.sim).asked.f_bun = 1.0
+		main.hopes.open_page()
+		main.hopes.page._unrolled = "f_bun"
+		main.hopes.page._lay(false)
+		main.hopes.page._bring_up(),
 	"known": func() -> void: main.known.open_page(),
 	"known_one": func() -> void:
 		main.known.open_page()
@@ -65,6 +72,9 @@ var PAGES := {
 	"crabs_one": func() -> void:
 		main.crabs.open_book("mine")
 		main.crabs.book.show_crab(int(main.sim.crabs.mine()[0].uid)),
+	"crabs_resting_one": func() -> void:
+		main.crabs.open_book("mine")
+		main.crabs.book.show_crab(int(main.sim.crabs.mine().filter(func(c: Dictionary) -> bool: return not c.out)[0].uid)),
 	"animals": func() -> void: main.wildlife.open_page(),
 	"animals_one": func() -> void:
 		main.wildlife.open_page()

@@ -197,4 +197,4 @@ func case_without_a_line_nothing_is_kept_there() -> void:
 	check(way.answer == main.words.known.to.format({"who": "Bartle"}), "it leads to Bartle instead: %s" % way)
 	check(main.hopes.way_to(_task("animal_tree_frog")).answer == "" or _task("animal_tree_frog").pin == "", "and an animal is only read about")
 	main.ideas_on = true
-	check(main.hopes.way_to(_task("f_bun")).answer == main.words.mind.keep, "with ideas on it can be kept")
+	check(main.hopes.way_to(_task("f_bun")).beside.answer == main.words.mind.keep, "with ideas on it can be kept as well")

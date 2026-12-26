@@ -1062,7 +1062,11 @@
       "in": "{who} isn't out today. Another day, perhaps.",
       "ice": "{who} is out on the ice, and that comes and goes.",
       "going": "We're on our way somewhere. We can go and see {who} once {crab} stops.",
-      "busy": "{who} will still be there when you've finished what you're doing."
+      "busy": "{who} will still be there when you've finished what you're doing.",
+      "not_now_many": "{who} aren't about just now. Another time of day, perhaps.",
+      "resting": "{who} is resting in the nook.",
+      "own_home": "{who} is back at your own home.",
+      "own_home_many": "{who} are back at your own home."
     },
     "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "news_ice": "{what}, out on the ice at {place}.",
     "kinds": {"crablets": "little crab", "possum": "possum", "crab": "crab", "bowerbird": "bowerbird", "gull": "gull", "wombat": "wombat", "penguin": "penguin", "rockhopper": "penguin", "turtle": "turtle", "quokka": "quokka"},
