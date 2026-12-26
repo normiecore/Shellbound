@@ -71,3 +71,27 @@ func case_another_pot_has_to_wait() -> void:
 	main.cooking._left = 0.1
 	await wait(1.0)
 	check(int(sim.state.bag.gifts.get("taro", 0)) == 2, "only one was cooked")
+
+
+## Three of them were asked for.
+func case_the_fire_cooks_as_many_as_were_asked_for() -> void:
+	for how: String in ["fire", "third"]:
+		await calm([["fire_ring", 1, 1]])
+		sim.state.bag.gifts = {"taro": 9}
+		sim.state.kitchen.dishes = {}
+		sim.state.home.items[0].on = true
+		main.cooking.start_with("taro")
+		await until(func() -> bool: return cloth().open and cloth().out > 0.95, "the tray", 20.0)
+		if how == "third":
+			main.cooking.act({"kind": "food", "id": "taro"})
+		await small("many")
+		check(main.satchel.many == 2, "two at once")
+		if how == "third":
+			await choose("food", "taro")
+		else:
+			var at: Vector2 = main.view.unproject_position(main.cooking._steam_at())
+			await tap_at(at)
+		await wait(0.5)
+		var left := int(sim.state.bag.gifts.get("taro", 0))
+		check(left == (3 if how == "third" else 7), "%s: twice what was in the pot is used: %d left" % [how, left])
+		await wait(5.0)

@@ -617,9 +617,7 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 func _do() -> void:
 	var cloth: Cloth = game.hud.cloth
 	if mode == "cooking":
-		var times := many
-		many = 1
-		game.cooking.start(true, times)
+		game.cooking.start(true, many)
 		return
 	if mode == "home:dining":
 		game.furniture.sets.dining.press()
@@ -640,6 +638,9 @@ func _do() -> void:
 		return
 	if thing.kind == "material":
 		_tell({"kind": "make"})
+		return
+	if thing.kind == "dish" and game.cooking.is_eating():
+		game.furniture.sets.dining.say("busy")
 		return
 	_used(thing)
 	if thing.kind == "dish":
@@ -981,7 +982,7 @@ func _touch(event: InputEvent) -> void:
 				show_shelf(cloth.chips.all[_on_chip].id)
 			elif _from.y < cloth.position.y:
 				if mode == "cooking" and not game.cooking.pot.is_empty() and game.hands.thing_at(_from).get("id", "") in ["fire_ring", "stove", "bread_oven"]:
-					game.cooking.start()
+					_do()
 				elif mode == "shelf" and game.shelf.tap(_from):
 					pass
 				else:

@@ -290,7 +290,7 @@ func act(thing: Dictionary) -> void:
 			_toss(thing.id, pot.size())
 			game.satchel.fill()
 			if pot.size() >= Kitchen.MOST:
-				start()
+				start(true, game.satchel.many)
 		"recipe":
 			pot.assign(Kitchen.about(thing.id).from)
 			for i in pot.size():
