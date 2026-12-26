@@ -43,7 +43,7 @@ var pot: Pot
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["in_the_garden", "a_person_and_a_story", "in_a_cottage", "going_out"]))
+		OS.set_environment("ONLY", ",".join(["in_the_garden", "a_person_and_a_story", "in_a_cottage", "going_out", "the_pot_itself"]))
 
 
 func lay_table(at: Vector2i) -> Dictionary:
@@ -191,3 +191,29 @@ func case_going_out() -> void:
 	sim.put_away(chair(table, 1))
 	main.home.refresh()
 	await until(func() -> bool: return guests().is_empty(), "without a chair nobody hangs in the air", 40.0)
+
+
+## With the pot of play/tea_table.gd.
+func case_the_pot_itself() -> void:
+	if main.get("tea") == null:
+		return
+	await quiet_home([])
+	company()
+	await wait(2.0)
+	var table := lay_table(Vector2i(1, 2))
+	main.tea_guests._tea = main.get("tea")
+	main.get("tea").fill(table, [{"id": "ginger", "dry": false}])
+	await wait(6.0)
+	check(main.tea_guests.offers(table).size() == 1, "somebody can be asked once it is poured")
+	var uid := str(int(Kin.about(sim)[0].uid))
+	await touch_chair(table, 0)
+	await choose(uid)
+	await sits(uid)
+	main.tea_guests.invite({"kind": "folk", "id": "nell", "name": "Nell"})
+	await sits("nell")
+	for g: Variant in guests():
+		await until(func() -> bool: return g.sips > 0, "%s drinks" % g.id, 60.0)
+	await wait(200.0)
+	check(guests().size() == 2, "and they stay when the cups are empty")
+	main.get("tea").clear()
+	await until(func() -> bool: return guests().is_empty(), "until the table is cleared", 40.0)
