@@ -1,6 +1,12 @@
 extends "res://tests/faults.gd"
 ## Homes are never lost, and only change for another when the player asks.
 ##   scripts/test.py faults_save
+## Also run with: HALF=2
+
+
+## Every piece of a home, damaged in every way, takes as long as all the rest.
+func second_half() -> Array:
+	return ["any_piece_can_be_missing_from_the_game", "any_piece_can_be_wrong", "any_newer_piece_can_be_wrong"]
 
 
 ## The home being left used to save itself on its way out, over the one about to be opened, if anything had just changed.
