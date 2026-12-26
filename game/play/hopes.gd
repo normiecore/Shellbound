@@ -52,13 +52,20 @@ func open_page(offers := false) -> void:
 # --- What can be done about one from the page -------------------------------------------------------------------------
 
 
-## {answer, go, says}: what the answer under its steps is called and does, or a line to read where there is none.
+## {answer, go, says}: what the answer under its steps is called and does, and a line to read, mostly where there is none.
+## `beside` is a second answer of the same kind, if there is one.
 func way_to(task: Dictionary) -> Dictionary:
 	var sim: Sim = game.sim
 	if task.pin != "" and not game.ideas_on:  # There is no line at the top to keep it in.
 		return _way() if not task.pin.begins_with("favour:") else _way_to_whoever(Hopes.id_of(task.pin))
 	if task.pin != "":
-		return _way(game.words.hopes.let_go, let_go) if sim.state.hope == task.pin else _way(game.words.mind.keep if game.ideas_on else game.words.mind.keep_quietly, keep.bind(task.pin))
+		var top := _to_top(task)
+		var to := _way_to_whoever(Hopes.id_of(task.pin)) if task.pin.begins_with("favour:") else _way()
+		if to.answer == "":
+			top.says = to.says
+			return top
+		to.beside = top  # Taking it there comes first, and the line at the top is for later.
+		return to
 	if task.get("id", "").begins_with("news_") and task.note == "" and game.neighbours.manner(task.id.trim_prefix("news_")) == "talks":
 		return _way("", Callable(), game.words.mind.named.later)  # They were asked to keep it for another day.
 	if task.get("id", "").begins_with("news_") and task.steps.size() == 1:  # As from their page in Who's who, which knows where they are at this hour.
@@ -85,6 +92,10 @@ func way_to(task: Dictionary) -> Dictionary:
 	if game.crab_is_moving():
 		return _way("", Callable(), game.words.mind.going.format({"crab": game.crab_name()}))
 	return _way(game.words.mind.go.format({"place": named}), _go.bind(stop, task))
+
+
+func _to_top(task: Dictionary) -> Dictionary:
+	return _way(game.words.hopes.let_go, let_go) if game.sim.state.hope == task.pin else _way(game.words.mind.keep if game.ideas_on else game.words.mind.keep_quietly, keep.bind(task.pin))
 
 
 ## To whoever is waiting for this, once it is done or in the satchel.
