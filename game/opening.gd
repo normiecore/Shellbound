@@ -205,6 +205,7 @@ const TOGETHER := [
 	preload("res://look/models/home/craft.gd"),
 	preload("res://look/models/home/dining.gd"),
 	preload("res://look/models/home/finds.gd"),
+	preload("res://look/models/home/finds_more.gd"),
 	preload("res://look/models/home/garden.gd"),
 	preload("res://look/models/home/glass.gd"),
 	preload("res://look/models/home/ground.gd"),

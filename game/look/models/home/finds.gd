@@ -11,6 +11,8 @@ const USUAL := {"washed_bottle": {"stopper": "wax"}, "washed_jar": {"cover": "re
 	"diver_boots": {"laces": "reeds", "toes": "copper"}, "sea_globe": {"dome": "glass", "foot": "clay"}, "musical_box": {"comb": "copper", "crank": "copper"}, "weather_glass": {"works": "copper", "hand": "copper"}, "concertina": {"bellows": "bark", "straps": "reeds"}, "ship_compass": {"needle": "copper", "pane": "glass"},
 	"washed_bell": {"bracket": "copper", "pull": "rope"}, "washed_trumpet": {"split": "copper"}, "washed_board": {"post": "driftwood", "tie": "rope"}, "washed_lamp": {"pane": "glass", "handle": "copper"}}  ## The last four go back to somebody and never stand at home.
 const BRASS := Color("d9a441")
+const More := preload("res://look/models/home/finds_more.gd")
+const IN_MORE := ["diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass", "washed_bell", "washed_trumpet", "washed_board", "washed_lamp", "ticket_punch", "tin_box"]
 
 
 static func own_look(thing: Dictionary) -> String:
@@ -26,11 +28,13 @@ static func own_mesh(id: String, own: String) -> ArrayMesh:
 		of[USUAL[id].keys()[i]] = made[i]
 	var m := MeshKit.new()
 	draw(m, id, of)
-	return m.build()
+	return m.mesh()
 
 
 ## Draws a find into `m`. `of` is {part: material}, with "" for a part that is still missing.
 static func draw(m: MeshKit, id: String, of: Dictionary) -> void:
+	if id in IN_MORE:
+		return More.draw(m, id, of)
 	m.part(1, "set")
 	var tall: float = HEIGHT.get(id, 0.4)
 	m.ball(Vector3(0, tall * 0.5, 0), Vector3(tall * 0.4, tall * 0.5, tall * 0.4), BRASS, 12, 8)
