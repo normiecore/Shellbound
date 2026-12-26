@@ -9,6 +9,7 @@ func play() -> void:
 	weighing()
 	never_refused()
 	what_is_at_hand()
+	packing_for_something()
 	nothing_is_lost()
 	the_pile()
 	room_in_the_storehouse()
@@ -105,6 +106,34 @@ func what_is_at_hand() -> void:
 	field.state.pack = Fields.PLOUGH.duplicate()
 	field.go_ashore(T0 + 120.0)
 	check(Fields.can_mend_plough(field) and Fields.mend_plough(field) and Carry.pack(field).is_empty(), "with it brought along it can, and it is used up")
+
+
+func packing_for_something() -> void:
+	var s := fresh({"driftwood": 40, "stone": 9, "fibre": 9})
+	lay(s, Carry.STORE)
+	Carry.want(s, Fields.PLOUGH, "plough")
+	check(not Carry.wants(s), "at home nothing has to be brought")
+	s.go_ashore(T0)
+	Carry.want(s, {"driftwood": 99}, "plough")
+	check(s.state.along.is_empty(), "there isn't that much at home either")
+	Carry.want(s, Fields.PLOUGH, "plough")
+	s.come_home(T0 + 60.0)
+	check(Carry.wants(s) and Guide.ideas(s, T0).any(func(i: Dictionary) -> bool: return i.id == "take_along"), "what was missing down there is remembered at home")
+	s.go_ashore(T0 + 90.0)
+	check(not Fields.can_mend_plough(s), "going down without it changes nothing")
+	s.come_home(T0 + 100.0)
+	check(Carry.wants(s) and Carry.pack_wanted(s) == Fields.PLOUGH and not Carry.wants(s), "one touch packs all of it")
+	Carry.unload(s)
+	check(Carry.wants(s), "put back, it can be packed again")
+	Carry.pack_wanted(s)
+	s.go_ashore(T0 + 120.0)
+	check(Fields.mend_plough(s) and s.state.along.is_empty(), "and down there it is enough")
+	var bare := fresh(Fields.PLOUGH.duplicate())
+	bare.go_ashore(T0)
+	Carry.want(bare, Fields.PLOUGH, "plough")
+	bare.come_home(T0 + 60.0)
+	bare.go_ashore(T0 + 90.0)
+	check(Fields.can_mend_plough(bare), "with no storehouse and no pile they bring it by themselves")
 
 
 func nothing_is_lost() -> void:
@@ -349,6 +378,16 @@ func a_storehouse_takes_it_in() -> void:
 
 
 func more_than_it_holds() -> void:
+	sim.state.along = {"cost": Fields.PLOUGH.duplicate(), "what": "plough"}
+	main.hud.hush()
+	await tap_thing(Carry.STORE, Vector3(0, 0.25, 0))
+	await until(func() -> bool: return main.furniture.sets.yard.page != null, "the shelves", 10.0)
+	await wait(0.6)
+	await picture("take_along")
+	await tap_at(main.furniture.sets.yard.page.pack_box().get_center())
+	await wait(0.5)
+	check(Carry.pack(sim) == Fields.PLOUGH, "one touch packs what the plough needs: %s" % [Carry.pack(sim)])
+	await wait(2.0)
 	load_up({"stone": 120})
 	await page_of(Carry.STORE)
 	check(Carry.stands(sim, Carry.PILE), "what doesn't fit lies beside it")

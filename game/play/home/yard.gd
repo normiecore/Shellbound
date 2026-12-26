@@ -365,6 +365,10 @@ func _shelves(store: Dictionary) -> void:
 		game.satchel.open("making", id))
 	it.make_pack.connect(_make_pack)
 	it.pack = _larger()
+	if Carry.wants(game.sim):
+		var cost: Dictionary = game.sim.state.along.cost
+		it.help = line("along_what").format({"cost": Satchel.list(cost).replace(", ", " and "), "what": Guide._packed_for(game.sim)})
+		it.pack = {"id": cost.keys()[0], "name": line("along"), "line": it.help, "can": true, "now": true}
 	var id := Refine.next(game.sim)
 	if id == "":
 		return
@@ -385,6 +389,15 @@ func _larger() -> Dictionary:
 
 ## It is on their back at once, and they turn round to show it.
 func _make_pack() -> void:
+	if Carry.wants(game.sim):
+		var from := still(_of)
+		var put := Carry.pack_wanted(game.sim)
+		_close()
+		for of: String in put:
+			_fly(from, of, put[of])
+		say("along_done", 4.0)
+		game.save()
+		return
 	var id := Carry.offer(game.sim)
 	if not Carry.make(game.sim, id):
 		return

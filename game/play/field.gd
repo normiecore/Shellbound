@@ -118,6 +118,7 @@ func _use_plough(place: String, _which: String) -> void:
 		game.wild.ask(game.ashore.part(), func() -> Vector3: return v.plough.global_position + Vector3(0, 0.35, 0), [["mend", game.words.fields.mend, _mend.bind(place)]])
 		game.hud.say(game.words.fields.can_mend, 6.0)
 	else:
+		Carry.want(game.sim, Fields.PLOUGH, "plough")
 		var short: Array = Fields.PLOUGH.keys().filter(func(m: String) -> bool: return Carry.at_hand(game.sim, m) < int(Fields.PLOUGH[m]))
 		game.hud.say("%s %s" % [game.words.fields.broken % _missing(), game.where_from(short[0])], 7.0)
 

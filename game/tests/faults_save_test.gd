@@ -424,6 +424,7 @@ func _lived_in() -> Dictionary:
 	var corner := Content.rect_of("room_hut").position
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.pack = {"driftwood": 2, "stone": 1}
+	h.along = {"cost": {"driftwood": 3, "stone": 2}, "what": "plough"}
 	h.packs = {"backpack": true}
 	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true}, true)
 	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],

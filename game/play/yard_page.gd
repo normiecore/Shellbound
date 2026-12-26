@@ -34,7 +34,7 @@ var kinds := []
 var about := Callable()  ## A material to what is said of it.
 var chosen := ""
 var next := {}  ## {id, name, line, known} of what comes after, or nothing.
-var pack := {}  ## {id, name, line, can} of something larger to carry things in (core/carry.gd), or nothing.
+var pack := {}  ## {id, name, line, can} of something larger to carry things in (core/carry.gd), or nothing. With `now` the first touch does it.
 var _asked := false  ## It has been touched and has said what it is and takes. The next touch makes it.
 
 var _down := false
@@ -168,7 +168,7 @@ func _do(what: String) -> void:
 	_asked = what == "pack"
 	match what:
 		"pack":
-			if asked and pack.can:
+			if pack.get("now", false) or asked and pack.can:
 				make_pack.emit()
 			else:
 				chosen = ""
@@ -274,7 +274,7 @@ func _draw_shelves() -> void:
 			draw_texture_rect(shown, Rect2(Vector2(box.get_center().x, box.position.y + side * 0.5 - 1.0) - Vector2.ONE * tall * 0.5, Vector2.ONE * tall), false)
 		_middle(str(int(counts.get(of, 0))), Rect2(box.position.x, box.end.y - 13.0 - 7.0 * _grown(), box.size.x, 17.0), 15, CREAM)
 	if not pack.is_empty():
-		_offer(pack_box(), pack.id, "" if _asked and pack.can else pack.line, said.pack_make if _asked and pack.can else pack.name, true, _asked and pack.can, "pack")
+		_offer(pack_box(), pack.id, "" if _asked and pack.can else pack.line, said.pack_make if _asked and pack.can else pack.name, true, pack.can and (_asked or pack.get("now", false)), "pack")
 	if not next.is_empty():
 		_offer(button_box(), next.id, next.line, said.next.format({"name": next.name}), next.known, next.known, "button")
 

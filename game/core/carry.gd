@@ -26,10 +26,15 @@ const WITH_GIANT := 0.6
 static func ensure(sim: Sim) -> void:
 	sim.state.get_or_add("pack", {})  # Older homes have everything at home,
 	sim.state.get_or_add("packs", {})  # and only the satchel.
+	sim.state.get_or_add("along", {})
 
 
 ## Drops what can't be. Kinds from a newer build stay.
 static func mend(state: Dictionary, said: PackedStringArray) -> void:
+	var along: Dictionary = state.get("along", {})
+	if not along.is_empty() and not (along.get("what") is String and along.get("cost") is Dictionary and along.cost.values().all(func(n: Variant) -> bool: return (n is int or n is float) and is_finite(n) and n > 0)):
+		said.append("along")
+		state.along = {}
 	for id: Variant in state.get("packs", {}).keys():
 		if not state.packs[id] is bool:
 			said.append("packs.%s" % id)
@@ -66,6 +71,10 @@ static func pack(sim: Sim) -> Dictionary:
 
 ## From here on what is gained goes into the satchel.
 static func go_ashore(sim: Sim) -> void:
+	if place(sim).is_empty():  # With nowhere to pack it from, they have thought of it themselves.
+		pack_wanted(sim)
+	if not wants(sim):
+		sim.state.along = {}
 	pack(sim)
 	sim.had = sim.state.bag.materials.duplicate()
 
@@ -120,6 +129,43 @@ static func is_heavy(sim: Sim) -> bool:
 static func pace(sim: Sim) -> float:
 	var free: float = 1.0 if sim.state.get("fishing", {}).get("giant", {}).is_empty() else WITH_GIANT
 	return clampf(2.0 - part(sim), SLOWEST, free)
+
+
+# --- Packing for something ashore ---------------------------------------------------------------------------------
+
+
+## They were ashore and hadn't brought enough for something, though there is enough at home. state.along keeps what it was, as
+## {cost: {material: n}, what: id}, so that one touch at home packs it.
+static func want(sim: Sim, cost: Dictionary, what: String) -> void:
+	var weighs := {}
+	for kind: String in cost:
+		if counts(kind):
+			weighs[kind] = int(cost[kind])
+	if sim.ashore and weighs.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= weighs[m]) and weighs.keys().any(func(m: String) -> bool: return at_hand(sim, m) < weighs[m]):
+		sim.state.along = {"cost": weighs, "what": what}
+		sim.dirty = true
+
+
+## Whether something is still to be packed, and there is enough of it.
+static func wants(sim: Sim) -> bool:
+	var cost: Dictionary = sim.state.along.get("cost", {})
+	var in_it := pack(sim)
+	return cost.keys().any(func(m: String) -> bool: return int(in_it.get(m, 0)) < int(cost[m])) and cost.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(cost[m]))
+
+
+## Puts it into the satchel, and returns what went in.
+static func pack_wanted(sim: Sim) -> Dictionary:
+	var out := {}
+	if not wants(sim):
+		return out
+	var in_it := pack(sim)
+	for m: String in sim.state.along.cost:
+		var more := int(sim.state.along.cost[m]) - int(in_it.get(m, 0))
+		if more > 0:
+			out[m] = more
+			in_it[m] = int(in_it.get(m, 0)) + more
+	sim.dirty = true
+	return out
 
 
 # --- Something larger to carry it in ------------------------------------------------------------------------------
