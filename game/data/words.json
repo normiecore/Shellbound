@@ -150,6 +150,7 @@
   "nudge": "The dry little one, by the rug. Give it a touch.",
   "name": "Ah. That. We live on a giant crab. What shall we call it?",
   "named": "{crab}. Suits it. Everything up here is yours now.",
+  "renamed": "{crab} it is, then.",
   "met": ["Oh! Hello. I'm Nipper. I've been asleep in the shell.", "I know this crab rather well. If you're ever stuck, touch me."],
   "you_hint": "I've never asked what to call you. Touch me, if you'd like to say.",
   "you": "What shall I call you? A nickname will do.",

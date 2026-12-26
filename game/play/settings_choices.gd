@@ -79,7 +79,10 @@ func _on_settings(what: String) -> void:
 		"settings":
 			open_settings()
 		"name":
-			game.ask_name(func() -> void: pass)
+			var was: String = game.sim.state.crab.name
+			game.ask_name(func() -> void:
+				if game.sim.state.crab.name != was:
+					game.nipper.say(game.words.nipper.renamed))
 		"you":
 			var now_called := Friends.me(game.sim)
 			game.ask_you(game.words.nipper.you if now_called == "" else (game.words.nipper.you_again as String).format({"you": now_called}))
