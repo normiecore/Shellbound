@@ -13,10 +13,10 @@ const LIFT := 2.9  ## How far the garden is raised above the tray.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
 const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "brick_path": "Paving", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
-	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs", "whole_house": "All of it",
+	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glazed_nagashi": "Cream", "wall_glazed_longquan": "Longquan", "wall_glazed_jun": "Jun", "wall_glazed_kashan": "Turquoise", "wall_glazed_hares_fur": "Hare's fur", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs", "whole_house": "All of it",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
 const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "brick_path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
-	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood", "whole_house": "wood"}
+	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glazed_nagashi": "stone", "wall_glazed_longquan": "stone", "wall_glazed_jun": "stone", "wall_glazed_kashan": "stone", "wall_glazed_hares_fur": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood", "whole_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors", "Things"]
 const THINGS := 4  ## The tab for what stands about, and the only one in a room.
 const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
@@ -164,7 +164,7 @@ func _settle() -> void:
 func choices() -> Array:
 	match tab:
 		1:
-			var walls := House.WALLS.map(func(id: String) -> String: return "wall_" + id)
+			var walls := House.walls(game.sim).map(func(id: String) -> String: return "wall_" + id)
 			if is_high():  # After those everybody can make, so that it's seen without pulling.
 				walls.insert(4, House.BALCONY)
 			if is_removing() and has_floors():  # First, so that it's seen at once.
@@ -984,7 +984,7 @@ func _purse() -> Array:
 			return game.content.objects[what].cost.keys()
 		return Materials.PLAIN + (["planks"] if Groundwork.needs_planks(game.sim) or int(game.sim.state.bag.materials.get("planks", 0)) > 0 else [])
 	var kinds := House.cost_of(_brush()).keys()
-	return kinds if kinds.any(func(m: String) -> bool: return m in Materials.FOUND) else Materials.PLAIN
+	return kinds if kinds.any(func(m: String) -> bool: return m in Materials.FOUND + Materials.MADE) else Materials.PLAIN
 
 
 ## A gable, and an arrow down through it.
