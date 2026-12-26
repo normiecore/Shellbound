@@ -363,6 +363,8 @@ const TOGETHER := [
 	preload("res://play/pastimes/drift.gd"),
 	preload("res://play/pastimes/fish_bucket.gd"),
 	preload("res://play/pastimes/fishing.gd"),
+	preload("res://play/pastimes/giant.gd"),
+	preload("res://play/pastimes/open_sea.gd"),
 	preload("res://play/pastimes/flag.gd"),
 	preload("res://play/pastimes/frogs.gd"),
 	preload("res://play/pastimes/hearth.gd"),
