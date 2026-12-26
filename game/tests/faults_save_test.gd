@@ -477,7 +477,8 @@ func _lived_in() -> Dictionary:
 	h.friends.on_way = [{"kind": "stored", "id": "stool", "item": {"id": "stool", "from_place": "long_sand", "skin": "pigface"}}, {"kind": "seed", "id": "taro"}, {"kind": "material", "id": "glass", "many": 4}, {"kind": "potted", "id": "taro", "plant": {"id": "taro", "stage": 1, "cared_this_stage": false, "stage_ready_utc": 60.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": now - 9000.0}}]
 	h.friends.away = _with_friends(now)
 	h.patterns_new = ["log_stool"]
-	h.quiet = {"suds": {"flower": "pigface", "uid": 1}, "mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
+	h.quiet = {"knitting": {"runs": [["ginger", 12], ["pigface", 8]], "wool": "pigface", "stitches": 3, "on": true, "shown": true, "told": true, "id": 2, "goal": 55, "done": false, "wears": 1,
+		"more": [{"id": 1, "runs": [["sea_daisy", 55]], "stitches": 0, "goal": 55, "done": true}]}, "suds": {"flower": "pigface", "uid": 1}, "mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
@@ -588,6 +589,13 @@ func _ask_all(s: Sim, now: float) -> void:
 			FurnitureModels.state(item, s)
 	Meals.sweep(s)
 	Plates.at_tray(s)
+	var knitted := Calm.part(s, "knitting")
+	for piece: Dictionary in Scarves.all(knitted) + [Scarves.worn(knitted)]:
+		Scarves.left(piece)
+		Scarves.wools(piece)
+		Scarves.is_worn(knitted, piece)
+		if Scarves.rows(piece) > 0:
+			ScarfSide.picture(piece.runs, Scarves.rows(piece), Scarves.rows(piece) + 3, 9, "ginger")
 	for c: Dictionary in Kin.mine(s):
 		Young.of(s, c)
 	Calm.moved(s, "long_sand 1")

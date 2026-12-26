@@ -9,6 +9,7 @@ const BASKET := "knitting_basket"
 const LONG_HOLD := 4.0  ## Held this long, the needles go on when the thumb is lifted.
 const TWICE := 0.38  ## Two touches within this do the same.
 const QUICK := 0.28  ## A touch shorter than this is not meant for knitting.
+const SHORT := 0.40  ## On the small scarf at the side, a touch asks about it, and one held longer than this knits like anywhere else.
 const LAP := 27  ## Rows that can be seen before the rest is in the basket.
 const WIDE := 0.50  ## Of the piece on the lap, in the person's own space.
 const TALL := 0.034  ## Of one row.
@@ -442,7 +443,7 @@ func touched(event: InputEvent) -> void:
 		if event.canceled:
 			return
 		if _began_on == "whole":
-			if _side_view.at(event.position) == "whole":
+			if _held <= SHORT and _side_view.at(event.position) == "whole":
 				_ask()
 			return
 		if _began_on in ["undo", "redo"]:
@@ -637,7 +638,7 @@ func step(dt: float) -> void:
 	_since_tap += dt
 	if not game.walker.is_seated() or _lap == null:
 		return
-	var knits: bool = (_down and _began_on in ["", "wool"] and _held > 0.10 or _own) and not is_full() and not game.hud.is_open() and game.person.action == "floor"
+	var knits: bool = (_down and (_began_on in ["", "wool"] and _held > 0.10 or _began_on == "whole" and _held > SHORT) or _own) and not is_full() and not game.hud.is_open() and game.person.action == "floor"
 	_going = move_toward(_going, float(knits), dt * 3.0)
 	if _going > 0.0:
 		_beat += dt * Scarves.PACE * smoothstep(0.0, 1.0, _going)

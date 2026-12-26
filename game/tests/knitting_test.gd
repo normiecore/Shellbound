@@ -211,6 +211,17 @@ func by_hand() -> void:
 	await tap_at(side.redo_at())
 	await wait(0.3)
 	check(JSON.stringify(knit._runs()).replace(".0", "") == runs.replace(".0", "") and not side.redo_on, "and Redo puts them back as they were")
+	touch(side.plate().get_center(), true)  # A thumb that rests on the small scarf knits like anywhere else.
+	await wait(2.0)
+	var on: int = knit._stitches() + knit.rows() * KnittingModels.ACROSS
+	await wait(1.0)
+	check(knit._stitches() + knit.rows() * KnittingModels.ACROSS > on, "held there, it is knitted too")
+	touch(side.plate().get_center(), false)
+	await wait(0.5)
+	check(not main.hud.is_open(), "and nothing is asked")
+	knit.kept().runs = JSON.parse_string(runs)
+	knit.kept().stitches = 0
+	await wait(1.0)
 	touch(side.undo_at(), true)
 	await wait(1.6)
 	touch(side.undo_at(), false)
@@ -540,6 +551,10 @@ func tray_pictures() -> void:
 	await press("Knit on")
 	await until(func() -> bool: return knit.on and main.person.action == "floor", "they sit down")
 	await wait(4.0)
+	if OS.has_environment("TEXT"):  # As on a phone with a notch and other words.
+		main.hud.notch = Vector2(62, 34)
+		Paper.text = float(OS.get_environment("TEXT"))
+		main.hud.resize_words()
 	touch(LAWN, true)
 	await wait(1.6)
 	touch(LAWN, false)
