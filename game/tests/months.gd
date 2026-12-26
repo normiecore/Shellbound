@@ -480,7 +480,7 @@ func by_hand(place: String) -> void:
 
 ## The little one that turns up in the garden: a wheel, a bowl and a nest for it, and something kind each day.
 func raise() -> void:
-	if Kin.is_due(sim):
+	if Kin.is_due(sim, t):
 		Kin.arrive(sim, t)
 		return
 	for c: Dictionary in Kin.about(sim):
