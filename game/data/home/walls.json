@@ -8,7 +8,7 @@
  "idea": "Bare walls make a room sound empty. A rug would do it, if it could hang on."}
 ],
 "say": {
-"astray": "The {thing} came off with the wall. It's in your satchel.",
+"astray": "The {thing} came off with the wall, and went into your satchel.",
 "astray_all": "What hung there came off with the wall. It's all in your satchel.",
 "no_wall": "This hangs on a wall. Carry it into a house, to a bit of wall with no window in it.",
 "no_wall_left": "There's no bare wall left in here. Move something along, or draw a wall in place of a window with Build.",

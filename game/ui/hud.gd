@@ -990,7 +990,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 
 
 ## `loudness` is that of Sound, `changed` is told a part and how loud it is by now, and `act` is that of Settings.
-func open_volume(loudness: Dictionary, on: bool, changed: Callable, act: Callable) -> void:
+func open_volume(loudness: Dictionary, on: bool, changed: Callable, act: Callable, waits := false) -> void:
 	var fold := SettingsFold.new()
 	fold.still = still
 	fold.out = _sheet.out if _sheet is SettingsFold else 0.0
@@ -1003,6 +1003,8 @@ func open_volume(loudness: Dictionary, on: bool, changed: Callable, act: Callabl
 		fold.add_child(one)
 	if not on:
 		fold.add_child(_line("All sound is off.", 15, Cloth.SOFT))
+	elif waits:
+		fold.add_child(_line("Music waits while something else is playing on this phone.", 15, Cloth.SOFT))
 	var under := [_answer("Sound: " + ("on" if on else "off"), act.bind("volume_sound"), 17), _answer("Back", act.bind("settings"), 17)]
 	for b: Button in under:
 		b.custom_minimum_size.y = 46

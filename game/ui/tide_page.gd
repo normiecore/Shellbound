@@ -108,4 +108,6 @@ func show_mine() -> void:
 			list.add_child(_words("You wrote: " + answer[0].format(crab), 17, Color(CREAM, 0.8), false))
 			if i + 1 < int(Tides.of(play.game.sim).letters):  # The answer has come.
 				list.add_child(_words(answer[1].format(crab) + " P.", 20, CREAM, false))
+		elif play.game.tides.can_reply(i):
+			list.add_child(_answer(_said().write_back, play.game.tides.write_back.bind(i)))
 	_foot("mine")

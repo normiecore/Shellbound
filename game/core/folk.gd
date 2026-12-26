@@ -47,6 +47,11 @@ static func name_of(who: String, sim: Sim = null) -> String:
 	return about(who).name
 
 
+## The same in the middle of a sentence: "Mr Dace", and not "Mr Dace, on holiday".
+static func called(who: String, sim: Sim = null) -> String:
+	return name_of(who, sim).get_slice(",", 0)
+
+
 static func ensure(sim: Sim) -> void:
 	of(sim)
 
@@ -188,7 +193,7 @@ static func _worth(sim: Sim, who: String, place: String) -> int:
 		var ride: String = about(who).get("home", "")
 		if ride != "" and rides()[ride].who == who and int(of(sim).rode.get(ride, -1)) == int(of(sim).visit):
 			return 3
-		if Favours.ready_from(sim, who) != "":
+		if Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "":
 			return 2
 	return int(has_news(sim, who, place))
 
