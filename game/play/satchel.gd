@@ -840,6 +840,8 @@ func shelf() -> Array:
 		out.append(["tides", "The tide"])
 	if not Kitchen.known(game.sim).is_empty():
 		out.append(["recipes", "Recipes"])
+	if Firing.knows(game.sim, Firing.MIX) or not Glazes.known(game.sim).is_empty():
+		out.append(["glazes", "Glazes"])
 	if GuestBook.has_any(game.sim):
 		out.append(["guests", Friends.say_in("guest_book", "tab")])
 	return out
@@ -856,8 +858,18 @@ func open_shelf(id := "") -> void:
 		"animals": game.wildlife.open_page()
 		"tides": game.tides.open_page()
 		"recipes": game.cooking.open_page()
+		"glazes": _open_glazes()
 		"guests": game.together.guests.open_page()
 		_: game.crabs.open_book()
+
+
+func _open_glazes() -> void:
+	game.hud.close()
+	game.sound.effect("page", 1.0, 0.8)
+	var page := GlazePage.new(game.crabs, game.hud._safe)
+	game.crabs.book = page
+	game.hud.show_page(page)
+	page.stand_among(shelf(), "glazes")
 
 
 func _back_page() -> void:
@@ -1316,7 +1328,7 @@ func _tell(thing: Dictionary) -> void:
 		"rod":
 			var words: Dictionary = game.words.fishing
 			var who := Fishing.known_in_bucket(game.sim).map(func(f: Dictionary) -> String: return words.swap.format({"name": Wildlife.all()[f.id].name, "cm": int(f.cm)}))
-			game.hud.say((words.bag_pail if Fishing.has(game.sim, "pail") else words.bag).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
+			game.hud.say((words[["bag", "bag_pail", "bag_tub"][Fishing.vessel(game.sim)]] as String).format({"who": words.nobody if who.is_empty() else words.in_it.format({"who": "; ".join(who)})}), 6.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":

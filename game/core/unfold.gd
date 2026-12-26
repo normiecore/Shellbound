@@ -14,6 +14,7 @@ const PARTS := {
 	"fishing": {"after": [{"seen": "cup_twice"}], "turn": 22},
 	"own_fruit": {"after": [{"grown": "any", "n": 3}, {"cooked": "any"}], "turn": 35},
 	"loft": {"after": [{"seen": "planks_used"}, {"made": "cottage"}, {"been": "grass_shoulder"}], "turn": 65},  # The room upstairs in a cottage (core/loft.gd).
+	"glazes": {"after": [{"seen": "clay_8"}], "turn": 40},  # Mixing a glaze and opening the fire (core/firing.gd).
 	"creek": {"after": [{"revived": "dunes:2"}], "turn": 45},
 }
 const LANDED := 5.0 * 60.0  ## Seconds between two, if the crab has walked somewhere since.
@@ -34,7 +35,7 @@ static func has_room(sim: Sim, now: float) -> bool:
 	return since >= (LANDED if int(sim.state.crab.walks) != int(it.walks) else STAYED)
 
 
-static func _came(sim: Sim, now: float) -> void:
+static func came(sim: Sim, now: float) -> void:
 	ensure(sim)
 	sim.state.unfold.walks = int(sim.state.crab.walks)
 	sim.state.unfold.last_utc = now
@@ -56,7 +57,7 @@ static func let_through(sim: Sim, ids: Array, now: float) -> Array:
 	if could.is_empty():
 		return out
 	could.sort_custom(func(a: String, b: String) -> bool: return turn_of(sim, a) < turn_of(sim, b))
-	_came(sim, now)
+	came(sim, now)
 	if PARTS.has(could[0]):
 		sim.state.unfold.known[could[0]] = {"t": now}
 		sim.happened.emit("part", could[0])

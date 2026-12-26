@@ -29,9 +29,20 @@ static func know_the_four(state: Dictionary) -> Dictionary:
 	return state
 
 
+static var _seen := []
+
+
+## What somebody has seen who has seen everything. A full home takes seconds to fill, so it is asked for once.
+static func seen_all(content: Content) -> Array:
+	if _seen.is_empty():
+		_seen = full(content).steps_seen
+	return _seen.duplicate()
+
+
 ## Three months in, with everything there is: every terrace full, one of each thing (what doesn't fit is in the satchel),
 ## every plant, every animal settled, every place seen, every story told, every garment, dish and small crab.
-static func full(content: Content, seed_value := 7) -> Dictionary:
+## `levels` leaves some of the terraces out.
+static func full(content: Content, seed_value := 7, levels: Array = Content.TERRACE_RECTS.keys()) -> Dictionary:
 	var now := GameClock.time()
 	var sim := Sim.new(content, seed_value)
 	sim.start_new(now - 90.0 * DAY)
@@ -40,7 +51,7 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 	s.visit = {"started_utc": now - 5.0 * HOUR, "number": 80, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
 	s.steps_seen = ["water", "nipper", "turned", "sky", "dressed", "unpacked", "packed", "shore", "made", "planted", "picked", "nudged", "met", "met_crab", "lifted",
 		"satchel", "sewed", "cooked", "ate", "dyed", "hung", "turned_one", "helped", "built", "sown", "postcard", "hook"]
-	s.home.terraces = Content.TERRACE_RECTS.keys()
+	s.home.terraces = levels.duplicate()
 	s.bag.materials = {"driftwood": 40, "stone": 40, "fibre": 40}
 	for id: String in content.objects:
 		if id == Friends.PARCEL or Sizes.kind(id) != id or s.home.items.any(func(i: Dictionary) -> bool: return i.id == id):

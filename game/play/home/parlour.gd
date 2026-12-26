@@ -6,7 +6,7 @@ const Drawn := preload("res://look/models/home/parlour.gd")
 var _washes := 0
 
 
-func touch(thing: Dictionary, _at: Vector2) -> bool:
+func touch(thing: Dictionary, at: Vector2) -> bool:
 	match thing.id:
 		"washstand":
 			_facing(thing, _wash.bind(thing))
@@ -29,8 +29,10 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"sofa", "long_sofa":
 			sit(thing, tell_room)
 		"low_table":
+			if game.uses.on_clay(thing, at):
+				return true
 			go_to(thing, func() -> void:
-				if Shelf.shows(thing).is_empty() and game.sim.state.bag.keepsakes.is_empty():
+				if not game.uses.holds_any(thing) and game.sim.state.bag.keepsakes.is_empty() and Shelf.pots_in_satchel(game.sim).is_empty():
 					game.stories.say("shelf", 4.0)
 				else:
 					game.shelf.open(thing))

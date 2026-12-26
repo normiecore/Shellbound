@@ -23,12 +23,12 @@ extends RefCounted
 ##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
 ##   bye {out}                   `out` is there when the host sends somebody home, and the home isn't just closed
 
-const VERSION := 6  ## 5: plants that grow from cuttings. 6: a cottage with a room upstairs.
+const VERSION := 7  ## 5: plants that grow from cuttings. 6: a cottage with a room upstairs. 7: the ground of a grown crab.
 const MOST := 4
 const LONGEST := 90000  ## Letters in one message. Apple carries no more, and only a host has reason to say this much.
 const LONG := 4000  ## Letters in what anybody else has to say.
 const MOST_PIECES := 400
-const MOST_UNPACKED := 1000000  ## Letters in a friend's home once unpacked. A garden with something on every tile has a sixth of that.
+const MOST_UNPACKED := 1000000  ## Letters in a friend's home once unpacked. A garden with something on every tile has a third of that.
 const MOST_KEPT := 4000  ## Things in the plain copy of a home.
 const MOST_PRESENTS := 200  ## From one person in one visit.
 const PIECE := 12000  ## Letters in each piece of a home. Apple takes about 87,000 at most, and small pieces travel better.

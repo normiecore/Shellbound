@@ -198,7 +198,7 @@ func _lay_out(where: Callable, offers: Array) -> void:
 	if game.shore:
 		game.wild.ask(game.ashore.part(), where, offers)
 	else:
-		game.arrange.offer(where, offers)
+		game.arrange.offer_some(where, offers)
 
 
 ## The card, with them in it. The view goes to them in the garden. Elsewhere it is close enough, or the player moves it.
