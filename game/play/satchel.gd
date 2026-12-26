@@ -576,7 +576,7 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 	if thing.kind == "dish":
 		return {"says": says.eat}
 	if thing.kind == "material":
-		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") else {}
+		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") and _known().any(func(id: String) -> bool: return game.content.objects[id].cost.has(thing.id)) else {}  # Not for what only the workbench or a wall takes.
 	if game.together.away.on():
 		return {"says": says.leave} if Friends.can_be_given(game.content, {"kind": thing.kind, "id": thing.id}) else {}
 	if game.mode == game.Mode.SHORE:  # Everything else is for the garden.
