@@ -483,7 +483,11 @@ func show_kind(id: String) -> void:
 ## One line about where to look, or the way to be sure of a rare one.
 func hint(kind: Dictionary) -> String:
 	if kind.has("sure_way"):
-		return play.say("hint_sure", {"way": kind.sure_way})
+		var way := play.say("hint_sure", {"way": kind.sure_way})
+		var known: Array = kind.where.filter(func(p: String) -> bool: return play.game.content.places.has(p))
+		if kind.where.size() < 2 or known.is_empty():  # With one place, the way to be sure already names it.
+			return way
+		return way + " " + play.say("hint_then", {"place": Content.listed(known.map(_place), "or")})
 	var open: Array = kind.where.filter(func(p: String) -> bool: return play.game.content.places.has(p))
 	if open.is_empty():
 		return play.say("hint_far", {"place": _place(kind.where[0])})
@@ -609,7 +613,7 @@ func show_crab(uid: int) -> void:
 	body.add_child(_words("%s, %s" % [{"little": "Little", "grown": "Grown", "grand": "Fully grown"}[c.age], kind.name.to_lower() if c.name != "" else play.rules.rarity_names[kind.rarity].to_lower()], 17, THREAD))
 	body.add_child(_words("Came home from %s on %s." % [_place(c.met_at), _date(c.met_utc)], 17, Color(CREAM, 0.85)))
 	if play.rules.wants_shell(c):
-		body.add_child(_words(play.say("wants" if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
+		body.add_child(_words(play.say(("wants" if c.out else "wants_out") if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
 	_add_clothes(body, CrabPlay.key(c), c.kind)
 	var under: Control = _column if Paper.text < 1.1 else body  # With large words they would leave no room to say who this is.
 	var name_it := _answer("Change its name", _name_it.bind(uid))
