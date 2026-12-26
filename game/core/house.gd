@@ -13,11 +13,13 @@ extends RefCounted
 ## {"0" to "3", as in Rims: one of SIDES}. `back` and `roof_back` are what is handed back for the walls and for the roof.
 
 const ID := "house"
-const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glass"]  ## The last three, and the last two roofs, are of what is found at one place only (core/materials.gd).
+const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glazed_nagashi", "glazed_longquan", "glazed_jun", "glazed_kashan", "glazed_hares_fur", "glass"]  ## Shells, clay and glass, and the last two roofs, are of what is found at one place only (core/materials.gd).
+const GLAZED := "glazed_"  ## Walls of bricks out of the kiln, each in the glaze of the ware it is called after (data/wares.json).
 const ROOFS := ["shingle", "tile", "thatch", "turf", "shell", "copper", "glass"]
 const SIDES := ["door", "window", "wall", "open"]
-const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
-const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2}}
+const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2, "glazed_nagashi": 6, "glazed_longquan": 6, "glazed_jun": 6, "glazed_kashan": 6, "glazed_hares_fur": 6}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
+const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2},
+	"glazed_nagashi": {"bricks": 4}, "glazed_longquan": {"bricks": 4}, "glazed_jun": {"bricks": 4}, "glazed_kashan": {"bricks": 4}, "glazed_hares_fur": {"bricks": 4}}
 const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}, "shell": {"stone": 1, "fibre": 1}, "copper": {"copper": 1}, "glass": {"glass": 1}}
 const BALCONY := "wall_open"  ## To draw with, on the floor above.
 const FLOOR := {"driftwood": 1}  ## What a room on the floor above takes besides its walls and roof.
@@ -48,6 +50,20 @@ static func is_house(item: Dictionary) -> bool:
 ## "roof_tile" or REMOVE.
 static func is_ours(what: String) -> bool:
 	return what == REMOVE or what.begins_with("wall_") or what.begins_with("roof_")
+
+
+static func is_glazed(wall: String) -> bool:
+	return wall.begins_with(GLAZED)
+
+
+## The walls there are to choose from: all of them from the start, except that glazed ones wait for the first bricks, and each
+## for its own glaze to be known at the wheel.
+static func walls(sim: Sim) -> Array:
+	var glazes := []
+	if sim.seen("made:bricks"):
+		for kind: Dictionary in Wares.known(sim):
+			glazes.append_array(kind.wares.map(func(ware: Dictionary) -> String: return GLAZED + ware.id))
+	return WALLS.filter(func(wall: String) -> bool: return not is_glazed(wall) or wall in glazes)
 
 
 static func is_up(tile: Vector2i) -> bool:
