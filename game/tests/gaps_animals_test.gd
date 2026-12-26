@@ -36,7 +36,7 @@ func case_unripe_food_is_not_asked_for() -> void:
 
 
 func case_whoever_moved_in_can_be_seen() -> void:
-	for pair: Array in [["flying_fox", "photo_line"], ["flying_fox", "bunting"], ["water_dragon", "sand_garden"]]:
+	for pair: Array in [["flying_fox", "photo_line"], ["flying_fox", "bunting"], ["water_dragon", "sand_garden"], ["gull", "flag"]]:
 		await quiet_home([[pair[1], 3, 3]])
 		sim.state.creatures = {pair[0]: {"step": "settled", "since_utc": main.clock.now() - 9.0, "home_uid": null}}
 		main.home.refresh()
@@ -45,6 +45,8 @@ func case_whoever_moved_in_can_be_seen() -> void:
 		var node: Node3D = main.home.animals[pair[0]]
 		var there: Vector3 = main.home.things[int(thing(pair[1]).uid)].global_position
 		check(node.visible and node.global_position.distance_to(there) < 3.0, "%s with %s" % pair)
+		if pair[0] == "gull":
+			check(node.global_position.y - there.y > 2.5, "on top of the pole, not in the air beside it")
 
 
 func case_a_resting_crab_is_asked_out_first() -> void:

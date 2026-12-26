@@ -4,6 +4,8 @@ extends RefCounted
 
 ## Where the bat hangs from other lines: close to a post, clear of the pictures and flags.
 const LINE_ENDS := {"photo_line": Vector3(1.19, 2.08, 0.0), "bunting": Vector3(1.24, 2.07, 0.0)}
+## Where the gull's feet go, the best first.
+const PERCHES := {"perch_post": Vector3(0, 1.225, 0), "washing_line": Vector3(-1.38, 1.77, 0), "flag": Vector3(-0.37, 2.62, 0), "scarecrow": Vector3(0.40, 1.10, 0)}
 
 var home: Home
 var _basking := -1  ## The flat stone the water dragon has taken.
@@ -175,13 +177,13 @@ func is_basking_on(uid: int) -> bool:
 	return uid >= 0 and uid == _basking and home.animals.has("water_dragon")
 
 
-## A perch post if there is one, otherwise the end of the washing line.
+## A perch post if there is one, then the end of the washing line, then whatever else stands high enough.
 func _perch() -> Vector3:
-	for id: String in ["perch_post", "washing_line"]:
+	for id: String in PERCHES:
 		for item: Dictionary in home.sim.state.home.items:
 			if item.id == id and home.things.has(int(item.uid)):
 				home._sits_on = int(item.uid)
-				return home.things[int(item.uid)].transform * (Vector3(0, 1.225, 0) if id == "perch_post" else Vector3(-1.38, 1.77, 0))
+				return home.things[int(item.uid)].transform * PERCHES[id]
 	return _find("perch") + Vector3(0, 1.20, 0)
 
 
