@@ -450,6 +450,7 @@ func _lived_in() -> Dictionary:
 	h.sayings = {"a": 1}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
 	h.wardrobe.loved = ["biscuit"]
+	h.wardrobe.items[-1].first_dye = "sea_daisy"
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
 	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
 	var little: Dictionary = Kin.USUAL.duplicate(true)

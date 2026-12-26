@@ -1191,6 +1191,7 @@
     "worn": "That's on. Touch it again to take it off.",
     "worn_new": "To take it off, touch it in the sewing basket.",
     "dye": "Pull it up, and let go over something you're wearing or something on the line.",
+    "dye_out": "Plain water. Pull it up, and let go over something dyed. It gets its own colour back.",
     "dye_missed": "Let go over the thing you want to colour.",
     "no_food": "Nothing to cook yet. Greens, roots and berries from the garden all go in.",
     "fire_lit": "Touch it again to cook.",

@@ -294,6 +294,7 @@ static func welcome(sim: Sim, pal: Dictionary) -> void:
 		sim.state.bag.stored_items.append({"id": HALF, "from_place": sim.state.crab.place, "skin": null})
 		var scarf := Wardrobe.find(sim, "scarf", float(pal.since_utc))
 		scarf.dye = shared_dye(d.code, pal.code)
+		scarf.first_dye = scarf.dye  # Its own colour, whatever it is dyed later.
 	sim.dirty = true
 
 

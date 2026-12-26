@@ -66,7 +66,7 @@ func step(dt: float) -> void:
 	_step_lay(dt)
 	if not _away.is_empty() and _held.is_empty():
 		_away.left -= dt
-		if _away.left <= 0.0 or _away.home != game.home or not game.build.undo.is_last(game.sim, _away.step):
+		if _away.left <= 0.0 or _away.home != game.home or _away.has("step") and not game.build.undo.is_last(game.sim, _away.step):
 			_away = {}
 	var want := _wanted()
 	var here := want != -1 and want == _uid
@@ -265,7 +265,7 @@ func _room() -> Rect2:
 
 func _thing_rect() -> Rect2:
 	if _uid == AWAY:
-		var place: Vector3 = game.home.to_global(_away.at) if not _away.is_empty() else Vector3.INF
+		var place: Vector3 = Vector3.INF if _away.is_empty() else _away.where.call() if _away.has("where") else game.home.to_global(_away.at)
 		return Rect2() if not place.is_finite() or game.view.is_position_behind(place) else Rect2(game.view.unproject_position(place) - Vector2(12, 12), Vector2(24, 24))
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	if thing.is_empty() or not game.home.things.has(_uid):
@@ -531,8 +531,19 @@ func put_away(things: Array) -> void:
 	_away = {"step": step, "at": stood, "left": AWAY_FOR, "home": game.home}
 
 
+## Undo lies for a while beside something that has no buttons of its own, such as clothes on somebody. `where` gives its
+## place in the world, and `back` undoes it.
+func offer_undo(where: Callable, back: Callable) -> void:
+	_away = {"where": where, "back": back, "left": AWAY_FOR, "home": game.home}
+
+
 func _bring_out() -> void:
 	game.hud.hush()
+	if _away.has("back"):
+		var back: Callable = _away.back
+		_away = {}
+		back.call()
+		return
 	if not _away.is_empty() and game.build.undo.is_last(game.sim, _away.step) and not game.build.things.go_back():
 		game.hud.say(game.words.hints.undo_not, 4.0)
 	_away = {}
@@ -642,13 +653,13 @@ func _colour(thing: Dictionary, skin: Variant) -> void:
 
 ## A picked flower was let go over something. It gives its colour and is kept, because a colour once known is free.
 func dye_at(plant: String, points: Array) -> bool:
-	if game.mode != game.Mode.HOME or not Wardrobe.dyes().has(plant):
+	if game.mode != game.Mode.HOME or plant != Wardrobe.OWN and not Wardrobe.dyes().has(plant):
 		return false
 	for at: Vector2 in points:
 		var thing: Dictionary = game.hands.thing_at(at)
 		if can_colour(thing) and not game.chores.has(int(thing.uid)):
 			Colours.learn(game.sim, plant)
-			paint(thing, plant)
+			paint(thing, plant if plant != Wardrobe.OWN else "")
 			return true
 	return false
 
