@@ -81,12 +81,24 @@ func seen_from(it: Dictionary, zoom: float) -> void:
 	await wait(1.0)
 
 
+## From stakes and string to the round window, a stage at a time.
 func by_hand() -> void:
 	sim.state.home.terraces = ["terrace_1", "terrace_2"]
-	var it := put(UnderGlass.ID, Vector2i(1, 1))
-	it.built = 1
+	sim.state.bag.stored_items.append({"id": Sites.MARK + UnderGlass.ID, "from_place": "long_sand", "skin": null})
+	var it := sim.place_stored(Sites.MARK + UnderGlass.ID, Vector2i(1, 1), 0, main.clock.now())
+	sim.state.bag.materials = {"stone": 3, "bricks": 8}
 	main.home.refresh()
 	await wait(0.5)
+	await tap_thing(it.id, Vector3(-1.8, 0.4, 1.3))
+	await until(func() -> bool: return not it.get("given", {}).is_empty(), "what there is goes in")
+	check(not sim.can_plant(Vector2i(2, 1)), "there are no beds yet")
+	await wait(2.0)
+	await picture("begun")
+	sim.state.bag.materials.stone = 9
+	await tap_thing(it.id, Vector3(-1.8, 0.4, 1.3))
+	await until(func() -> bool: return it.id == UnderGlass.ID, "with the rest of it the beds are there")
+	check(sim.can_plant(Vector2i(2, 1)), "and can be planted in")
+	await wait(2.0)
 	await tap_at(main.view.unproject_position(main.home.to_global(main.home.tile_middle(Vector2i(2, 2)))))
 	await until(func() -> bool: return main.walker.tile == Vector2i(2, 2), "a touch on the walk goes in")
 	sim.state.bag.seeds = {"sea_daisy": 2}
@@ -99,12 +111,13 @@ func by_hand() -> void:
 		plant(each[0], Vector2i(each[1], each[2]))
 	var glass: HomeSet = main.furniture.sets.glass
 	for built in range(1, 5):
-		it.built = built
-		main.home.refresh()
+		if built > 1:
+			await build_on(it, built)
 		await seen_from(it, 0.55)
-		await wait(2.0)
+		await wait(6.0)
 		check(glass._flights.size() == (3 if built == 4 else 0), "butterflies come with the window: %d, %d" % [built, glass._flights.size()])
 		await picture("stage_%d" % built)
+	check(not main.stages.can_build(it) and sim.state.home.plants.size() == 8, "it is whole, and all that grew in it still does")
 	for f: Dictionary in glass._flights:
 		check(f.node.position.y - main.home.tile_middle(Vector2i(2, 2)).y < 2.4, "they stay under the roof")
 	await wait(12.0)
@@ -118,3 +131,21 @@ func by_hand() -> void:
 	main.arrange.put_away([it])
 	await wait(1.0)
 	check(sim.stored_count(UnderGlass.ID) == 1, "it can be put away: %s" % [sim.state.bag.stored_items.map(func(i: Dictionary) -> String: return i.id)])
+
+
+## Touches the button beside it, and the one on the tray, with everything the next stage wants in the satchel.
+func build_on(it: Dictionary, to: int) -> void:
+	for m: String in Stages.next(main.content, it).cost:
+		sim.state.bag.materials[m] = int(Stages.next(main.content, it).cost[m])
+	await seen_from(it, 0.8)
+	main.hands.keep_warm(int(it.uid))
+	await until(func() -> bool: return main.arrange._out > 0.95 and main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind == "build"), "Build on lies beside it")
+	if to == 2:
+		await picture("build_on")
+	await tap_at(main.arrange.tokens.filter(func(t: Dictionary) -> bool: return t.kind == "build")[0].at)
+	await until(func() -> bool: return main.stages.page != null, "the tray opens")
+	await wait(0.8)
+	await picture("tray_%d" % to)
+	await tap_at(main.stages.page.button_box().get_center())
+	await until(func() -> bool: return Stages.built(it) == to, "stage %d is built" % to)
+	await wait(3.0)
