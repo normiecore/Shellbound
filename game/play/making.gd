@@ -9,6 +9,7 @@ extends Control
 signal changed
 signal done
 signal made
+signal unmade
 signal turned(by: float)
 
 const CREAM := Potting.CREAM
@@ -33,6 +34,12 @@ var _all_colours := []
 var help := ""
 var place := Callable()  ## Where the thing on the bench is on the screen.
 var closing := false
+var can_undo := false:  ## What was made last can still be put back.
+	set(yes):
+		can_undo = yes
+		_had_undo = _had_undo or yes
+var _had_undo := false  ## The second of two quick touches there does nothing, and doesn't leave the bench.
+var buttons := Callable()  ## Draws the small round button for that, as at home.
 var _on := ""
 var _down := false
 var _from := Vector2.ZERO
@@ -91,6 +98,13 @@ func closer() -> Vector2:
 	return Tray.closer_at(size.x, tray_top())
 
 
+## Beside the thing on the bench, clear of the words over the tray.
+func back_middle() -> Vector2:
+	var side := 112.0 if not Tray.left else -112.0
+	var at: Vector2 = place.call()
+	return Vector2(clampf(at.x + side, 48.0, size.x - 48.0), clampf(at.y - 20.0, _safe.x + 60.0, maxf(_safe.x + 60.0, tray_top() - 190.0)))
+
+
 func jobs_box() -> Rect2:
 	return Rect2(10, of_box().position.y - 52.0, size.x - 20.0, 44.0)
 
@@ -137,6 +151,8 @@ func _begin(at: Vector2) -> void:
 	_slid = 0.0
 	if at.distance_to(closer()) < Tray.CLOSER + 6.0:
 		_on = "away"
+	elif _had_undo and at.distance_to(back_middle()) < Arrange.SIZE + 6.0:
+		_on = "back"
 	elif colours_box().has_point(at):
 		_on = "colours"
 	elif of_box().has_point(at):
@@ -174,6 +190,9 @@ func _end(at: Vector2) -> void:
 				look.mark = Workshop.MARKS[(Workshop.MARKS.find(look.mark) + 1) % Workshop.MARKS.size()]
 				changed.emit()
 		"make": made.emit()
+		"back":
+			if can_undo:
+				unmade.emit()
 		"away": done.emit()
 
 
@@ -233,6 +252,8 @@ func _draw() -> void:
 	Tray.well(self, make_box(), enough, _press > 0.0)
 	_middle("Make it" if enough else "Needs %d more" % (Workshop.COST[job] - counts.call(look.of)), make_box(), 21, CREAM if enough else LACKS)
 	Glyphs.closer(self, closer(), "down")
+	if can_undo and not closing:  # Nobody is at the bench to say where it stands any more.
+		buttons.call(self, [{"kind": "back", "says": Arrange.SAYS.back, "at": back_middle(), "press": float(_down and _on == "back")}])
 	if help != "":
 		var points := Paper.pt(20)
 		var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0 - Tray.CLOSER * 2.0 - 10.0, points).y

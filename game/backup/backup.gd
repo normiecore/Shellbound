@@ -219,7 +219,8 @@ func _was_kept(well: bool) -> void:
 func _process(dt: float) -> void:
 	if not on or not can():
 		return
-	_open_for += dt
+	if game.shore == null and not game.hud.is_open():  # Back on a beach or at a page, the question can still come once they are home.
+		_open_for += dt
 	_next -= dt
 	if _next <= 0.0:
 		_next = EVERY

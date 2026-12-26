@@ -1,7 +1,7 @@
 class_name WayHome
 extends Control
-## The button that leads back up from a beach, for whoever has names switched on: a small house on a round of glaze with a
-## word under it. It lies under the cog and never moves. It used to be a name pinned to the giant crab, which slid down the side of
+## The button that leads back up from a beach, for everybody: a small house on a round of glaze with a word under it.
+## It lies under the cog and never moves. It used to be a name pinned to the giant crab, which slid down the side of
 ## the screen as the view turned and took touches meant for the sand.
 
 const R := 22.0
@@ -13,7 +13,6 @@ var says := "":
 		if says != to:
 			says = to
 			queue_redraw()
-var always := false  ## At a friend's it shows with names off too, because nothing else there leads home.
 var _font := Paper.font("Nunito", 750)
 var _drawn := 0
 
